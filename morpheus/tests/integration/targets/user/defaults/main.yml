@@ -1,0 +1,10 @@
+---
+# Phases of the user target in the order they must run; morpheus_test_phases
+# (setup_morpheus defaults, overridable from integration_config.yml) selects
+# a subset.
+user_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent

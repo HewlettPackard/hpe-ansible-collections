@@ -1,0 +1,10 @@
+{
+  "include": ["plugins", "tests", "scripts"],
+  "exclude": ["plugins/module_utils/sdk", ".venv", "tests/output"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "extraPaths": [".venv/collections"],
+  "pythonVersion": "3.10",
+  "typeCheckingMode": "standard",
+  "reportMissingModuleSource": "warning"
+}

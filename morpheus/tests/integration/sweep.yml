@@ -1,0 +1,50 @@
+---
+# Remove objects left on the appliance by failed integration runs: the
+# equivalent of the Terraform provider's `make sweep`. Everything the tests
+# create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
+#
+#   make sweep                                   # appliance from the environment
+#   make sweep MORPHEUS_TEST_PREFIX=ansible-test
+#
+- name: Sweep hpe.morpheus integration-test leftovers
+  hosts: localhost
+  gather_facts: false
+  # The connection arguments collected by setup_morpheus (token or
+  # username/password/tenant subdomain) apply to every hpe.morpheus module.
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  roles:
+    - setup_morpheus
+  tasks:
+    - name: List users carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/users?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_users
+
+    - name: Select the users to remove
+      ansible.builtin.set_fact:
+        sweep_user_ids: >-
+          {{ sweep_users.json.users | selectattr('username', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_user_ids | length }} user(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_user_ids }}"
+
+    - name: Remove the leftover users
+      hpe.morpheus.user:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_user_ids }}"
+
+    # The listing is a single page; a larger backlog needs another pass.
+    - name: Check that the listing was complete
+      ansible.builtin.assert:
+        that:
+          - (sweep_users.json.meta.total | default(0) | int) <= (sweep_users.json.users | length)
+        fail_msg: >-
+          {{ sweep_users.json.meta.total | default(0) }} users match the prefix but only
+          {{ sweep_users.json.users | length }} were listed and swept; run `make sweep` again.

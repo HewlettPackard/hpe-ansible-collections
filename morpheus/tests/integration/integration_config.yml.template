@@ -1,0 +1,18 @@
+---
+# Connection settings for `ansible-test integration`.
+#
+# Preferred: export the environment and run `make integration`, which renders
+# this file for you (scripts/integration-config.sh) from MORPHEUS_API_URL,
+# MORPHEUS_API_TOKEN or MORPHEUS_API_USERNAME/MORPHEUS_API_PASSWORD,
+# MORPHEUS_API_VALIDATE_CERTS and MORPHEUS_TEST_CAPABILITIES -- or from the
+# Terraform provider's TF_VAR_testacc_morpheus_* / TF_ACC_CAPABILITIES.
+#
+# Alternatively copy this file to tests/integration/integration_config.yml
+# (git-ignored) and fill it in.
+morpheus_api_url: https://morpheus.example.com
+morpheus_api_token: ""
+morpheus_api_username: ""
+morpheus_api_password: ""
+morpheus_api_tenant_subdomain: ""
+morpheus_validate_certs: true
+morpheus_test_capabilities: [all]

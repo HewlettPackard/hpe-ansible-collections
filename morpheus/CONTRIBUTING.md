@@ -1,0 +1,237 @@
+# Contributing to hpe.morpheus
+
+This document covers the layout of the collection, how its schemas are
+generated, how to write a module and how to run the tests. The user-facing
+documentation is in `README.md` and in the modules themselves
+(`ansible-doc hpe.morpheus.<module>`).
+
+## Layout
+
+```text
+galaxy.yml                         collection metadata (hpe.morpheus)
+meta/runtime.yml                   ansible-core floor and the `morpheus` action group
+plugins/modules/                   hand-written modules
+plugins/module_utils/morpheus.py   MorpheusModule: connection arguments, SDK client, error handling
+plugins/module_utils/sdk/          Speakeasy-generated Python client for the Morpheus API
+plugins/module_utils/schemas/      GENERATED *_gen.py: ARGUMENT_SPEC, rules, RETURN_DOC, dataclass models
+plugins/doc_fragments/             hand-written connection options (morpheus.py) and GENERATED *_gen.py option docs
+scripts/integration-config.sh      renders the appliance settings into integration_config.yml
+tests/unit/                        unit tests (mocked SDK)
+tests/integration/                 integration tests (live appliance only)
+```
+
+Files named `*_gen.py` are generated from the Morpheus OpenAPI specification
+through the `terraform-provider-ai` codegen pipeline
+(`tfplugingen-framework generate ansible`) and are overwritten on every run --
+do not hand-edit them. The `sdk/` tree is generated separately by Speakeasy.
+Everything else is hand-written.
+
+For now only the `user` schema is generated (the generator's
+`--name user --resources --prune` selection, see "Regenerating the schemas");
+the remaining resources and data sources are added as their modules are
+written.
+
+## Regenerating the schemas
+
+From a `terraform-provider-ai` workspace checkout (see its `tools/README.md`,
+section "Generating the Ansible collection schemas"). The generator reads the
+Terraform provider's `specs/` (the provider checkout the workspace points at),
+so regenerate from the provider branch whose schema you want. `COLLECTION`
+must point at **this directory** (the collection root), not the repository
+root:
+
+```bash
+task generate-ansible                                                        # repo checked out as a sibling: ../hpe-ansible-collections/morpheus
+task generate-ansible COLLECTION=/path/to/hpe-ansible-collections/morpheus    # any other checkout (absolute path)
+
+# only the schemas named, removing previously generated ones (the current setup):
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user --resources --prune"
+```
+
+After regenerating, paste the schema's `RETURN_DOC` into the module's
+`RETURN` block (a unit test checks they are identical) and review the
+header notes of the generated file: they list every attribute the generator
+renamed, dropped or decided about (write-only values, `no_log`, attributes
+that are never read back).
+
+## Writing a module
+
+`plugins/modules/user.py` is the reference implementation. Generate the new
+resource's schema first (e.g. `ANSIBLE_GEN_ARGS="--name user,os_type --resources --prune"`
+to add `os_type` alongside `user`); a module then combines three
+generated/shared pieces:
+
+- `module_utils/schemas/<name>_gen.py` -- `ARGUMENT_SPEC`, relationship rules,
+  `CREATE_REQUIRED`, `CREATE_DEFAULTS`, `IMMUTABLE_FIELDS`, `WRITE_ONLY_FIELDS`,
+  `RETURN_DOC` and the `<Name>Model` dataclass (generated).
+- `doc_fragments/<name>_gen.py` -- the option documentation for those
+  arguments (generated).
+- `module_utils/morpheus.py` -- `MorpheusModule` (an `AnsibleModule` that
+  composes the schema with the `api_*` connection arguments, builds the SDK
+  client, translates SDK errors and enforces create-time requirements) and
+  `doc_fragments/morpheus.py` for the connection options (hand-written).
+
+```python
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
+from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import os_type_gen as schema
+
+DOCUMENTATION = r'''
+module: os_type
+short_description: Manage Morpheus OS types
+extends_documentation_fragment:
+  - hpe.morpheus.morpheus
+  - hpe.morpheus.os_type_gen
+...
+'''
+RETURN = r'''...'''  # paste schema.RETURN_DOC: ansible-doc only reads string literals
+
+module = MorpheusModule(schema, required_one_of=[["id", "name"]], supports_check_mode=True)
+desired = schema.OsTypeModel.from_dict(module.params)
+
+with module.api_call("looking up OS type %r" % desired.name):
+    found = module.sdk.library.list_os_types(name=desired.name)
+
+module.validate_create(desired.to_dict(), "creating OS type %r" % desired.name)  # before a create
+```
+
+Add the module to the `morpheus` action group in `meta/runtime.yml`.
+
+Conventions the user module establishes:
+
+- Terraform `required` becomes `CREATE_REQUIRED`, enforced only when creating,
+  so updates and deletes need just a selector (`id` or the natural key).
+- Spec defaults become `CREATE_DEFAULTS`, applied only when creating
+  (`module.apply_create_defaults(desired)`); an argument_spec default would be
+  filled in for omitted arguments and turn every partial update into a change.
+- Omitted arguments leave the attribute alone, and an update sends only the
+  attributes that differ: the API binds just the keys present in the payload.
+- An empty string (or `0` for integer references) clears a nullable
+  attribute. Check how the API takes the clear: for the user's Linux and
+  Windows usernames an explicit `null` is answered with HTTP 500 and `""` is
+  what clears them.
+- Lists of references (`role_ids`) are the set the object must hold: missing
+  entries are added, entries the API added on its own are left in place.
+- Passwords (`*_password`, generated from the provider's write-only `*_wo`
+  attributes) are sent on create, and on update only with
+  `update_password: always`. Everything in `WRITE_ONLY_FIELDS` is removed
+  from the returned object (`user_result()`), passwords and trigger
+  arguments the API never reports alike.
+- `IMMUTABLE_FIELDS` are checked against the existing object and the module
+  fails rather than recreating it; with `state: absent` the same check keeps
+  a mismatched selector from deleting an object in another tenant.
+- A failed API call is reported as a failure (`module.api_call(...)`), never
+  second-guessed by re-reading the object.
+- The returned object is `null` when `state: absent` found nothing to delete
+  (the generated RETURN documentation says so).
+
+Cross-check the OpenAPI specification against the Morpheus implementation
+for the resource: the specification is a contract that drifts, and the
+appliance's behaviour is what the module has to match.
+
+## Testing
+
+### Policy
+
+- **Integration tests run only against a live Morpheus appliance**, the one
+  configured through `tests/integration/integration_config.yml`. There is no
+  fake or mock service; a passing integration run means the appliance
+  accepted what the module sent.
+- **Unit tests mock the SDK.** The module runs unchanged; `openapi.SDK` is
+  replaced by a mock whose methods return canned SDK response models or raise
+  the SDK's exceptions, and the tests assert the calls the module made
+  (`tests/unit/conftest.py`, `tests/unit/payloads.py`).
+- **Fakes are canned payloads only**, used inside unit tests. The one SDK
+  behaviour a module relies on (how nullable request fields are serialised)
+  is pinned by a direct model test, not by a service.
+
+### Running the tests
+
+The workflow mirrors the Terraform provider's: export the appliance details
+and run `make`. The same variables as the provider's acceptance tests are
+accepted, so one exported environment serves both projects.
+
+| Purpose | Collection variable | Terraform provider variable (accepted as fallback) |
+|---|---|---|
+| Appliance URL | `MORPHEUS_API_URL` | `TF_VAR_testacc_morpheus_url` |
+| Access token | `MORPHEUS_API_TOKEN` | `TF_VAR_testacc_morpheus_access_token` |
+| Username / password | `MORPHEUS_API_USERNAME`, `MORPHEUS_API_PASSWORD` | `TF_VAR_testacc_morpheus_username`, `TF_VAR_testacc_morpheus_password` |
+| Sub-tenant login | `MORPHEUS_API_TENANT_SUBDOMAIN` | -- |
+| TLS verification | `MORPHEUS_API_VALIDATE_CERTS=false` | `TF_VAR_testacc_morpheus_insecure=true` |
+| Capabilities | `MORPHEUS_TEST_CAPABILITIES` (default `all`) | `TF_ACC_CAPABILITIES` |
+
+A token takes precedence: when one is set the username, password and
+tenant subdomain are not written into the configuration.
+
+```bash
+export MORPHEUS_API_URL=https://morpheus.example.com MORPHEUS_API_TOKEN=...
+make test                                   # sanity + units + integration
+make integration TARGETS=user               # one target
+make integration PHASES=create KEEP=1       # only the create phase, leave the users on the appliance
+make sweep                                  # delete ansible-test-* leftovers (the provider's `make sweep`)
+make lint                                   # pyright over the collection's Python (pyrightconfig.json)
+```
+
+**Inspecting what a test creates.** Each target is split into phases (for
+`user`: `create`, `check_mode`, `update`, `errors`, `absent`, see its
+`defaults/main.yml`). `PHASES=` runs a subset in canonical order -- `create`
+is always needed, the other phases depend only on the user it makes -- and
+`KEEP=1` skips the end-of-run cleanup and prints the names and ids left
+behind, so you can look at them in the Morpheus UI or API; `make sweep`
+removes them afterwards. The `absent` phase deletes the users itself, so pair
+`KEEP=1` with phases that stop before it. Both knobs, and
+`MORPHEUS_TEST_PREFIX` (the name prefix of everything the tests create),
+travel through `integration_config.yml` like the connection settings.
+
+The Makefile manages its own toolchain in `.venv/` (ansible-core, the vendored
+SDK, the test requirements; created on first use, `make deps` refreshes it)
+and runs everything through it. That is deliberate: `ansible-test` always
+runs pytest and the modules with the interpreter it was installed into, so a
+globally installed ansible (Homebrew, pipx, ...) would need the SDK and
+pytest installed into *its* Python. The collection supports ansible-core
+>= 2.17; the developer toolchain needs >= 2.19, whose
+`ansible.module_utils.testing` the unit tests use. `PYTHON=python3.12 make deps`
+picks the interpreter the venv is built from (the SDK needs >= 3.10);
+`make distclean` removes it. The venv also carries an
+`ansible_collections/hpe/morpheus` symlink layout on its path, so
+`.venv/bin/pytest tests/unit` and pyright resolve the collection's own imports
+without `ansible-test`.
+
+`ansible-test` only passes a fixed set of environment variables through to
+the plays, so `make integration` renders the environment into
+`integration_config.yml` (`scripts/integration-config.sh`, readable by you
+only) inside a build copy of the collection under `$TMPDIR` -- the
+`ansible_collections/hpe/morpheus` layout ansible-test requires -- and
+credentials never land in the source tree. A hand-written
+`tests/integration/integration_config.yml` (copy the `.template`; git-ignored)
+is used when the environment is not set.
+
+**Capabilities**: as with the provider's `TF_ACC_CAPABILITIES`, a target
+declares the infrastructure it needs (`morpheus_test_required_capabilities`
+in its `vars/main.yml`, default `[all]`) and is skipped unless every entry is
+in `MORPHEUS_TEST_CAPABILITIES`. Unlike the provider the default grants `all`
+(running `make integration` is already an explicit opt-in); set
+`MORPHEUS_TEST_CAPABILITIES=vmware` (etc.) on shared hardware to exclude the
+`all` tests.
+
+**Unit tests** (`tests/unit/`) wire the responses the mocked SDK methods
+return and assert the calls the module makes, so they exercise argument
+handling, request payloads, idempotency, check/diff mode and error handling
+without an appliance:
+
+```python
+def test_clears_os_usernames_with_empty_strings(sdk, run_module):
+    existing_user(sdk, linuxUsername="lin", windowsUsername="win")   # list_users/get_user return this user
+    updated_user(sdk)                                                # the read-back after the PUT
+
+    result = run_module(user_module.main, {**BASE_ARGS, "linux_username": "", "windows_username": ""})
+
+    sdk.users.update_user.assert_called_once_with(id=100, user={"linux_username": "", "windows_username": ""})
+```
+
+**Integration tests** (`tests/integration/targets/<module>/`) are harvested
+from the Terraform provider's acceptance tests for the matching resource
+(`terraform-provider-hpe/morpheus/framework/resources/<name>/resource_test.go`).
+`setup_morpheus` validates the connection and discovers the roles/key pairs
+the tests need instead of hardcoding ids. Every run uses unique
+`ansible-test-*` names and removes what it created in an `always:` block;
+`make sweep` cleans up after an aborted run.

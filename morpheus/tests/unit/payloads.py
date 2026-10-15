@@ -1,0 +1,124 @@
+# -*- coding: utf-8 -*-
+# (C) Copyright 2026 Hewlett Packard Enterprise Development LP
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Canned Morpheus API payloads for the unit tests.
+
+The unit tests mock the SDK client (see ``conftest.py``): each test wires the
+responses the mocked methods return and asserts the calls the module makes.
+The helpers here build those responses as the SDK's own response models, from
+the JSON the appliance would have sent (camelCase keys, as the API returns
+them), and the exceptions the SDK raises for error responses. They hold no
+state and implement no behaviour.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, Optional
+
+import httpx
+from openapi import errors as sdk_errors
+from openapi import models
+
+TOKEN = "test-token"
+BASE_URL = "https://morpheus.test"
+
+# A user as GET /api/users/{id} returns it; overrides use the same camelCase keys.
+USER: Dict[str, Any] = {
+    "id": 100,
+    "accountId": 1,
+    "username": "jdoe",
+    "email": "jdoe@example.com",
+    "firstName": None,
+    "lastName": None,
+    "linuxUsername": None,
+    "windowsUsername": None,
+    "linuxKeyPairId": None,
+    "passwordExpired": False,
+    "receiveNotifications": True,
+    "roles": [{"id": 3, "authority": "Standard User", "name": "Standard User"}],
+    "dateCreated": "2026-01-01T00:00:00Z",
+    "lastUpdated": "2026-01-01T00:00:00Z",
+}
+
+
+def user(**overrides: Any) -> Dict[str, Any]:
+    """A user object as the API returns it, with ``overrides`` applied."""
+    return {**USER, **overrides}
+
+
+def get_user(**overrides: Any) -> models.GetUserResponse:
+    """The response of GET /api/users/{id}."""
+    return models.GetUserResponse.model_validate({"user": user(**overrides)})
+
+
+def list_users(*users: Dict[str, Any]) -> models.ListUsersResponse:
+    """The response of GET /api/users listing ``users`` (built with ``user()``)."""
+    return models.ListUsersResponse.model_validate(
+        {"users": list(users), "meta": {"size": len(users), "total": len(users), "offset": 0, "max": 100}}
+    )
+
+
+def add_user(**overrides: Any) -> models.AddUserResponse:
+    """The response of POST /api/users."""
+    return models.AddUserResponse.model_validate({"success": True, "user": user(**overrides)})
+
+
+def update_user(**overrides: Any) -> models.UpdateUserResponse:
+    """The response of PUT /api/users/{id}."""
+    return models.UpdateUserResponse.model_validate({"success": True, "user": user(**overrides)})
+
+
+def delete_user() -> models.DeleteUserResponse:
+    """The response of DELETE /api/users/{id}."""
+    return models.DeleteUserResponse.model_validate({"success": True})
+
+
+def access_token(token: str = TOKEN) -> models.GetAccessTokenResponse:
+    """The response of POST /oauth/token."""
+    return models.GetAccessTokenResponse.model_validate(
+        {"access_token": token, "token_type": "bearer", "expires_in": 3600, "scope": "write"}
+    )
+
+
+def api_error(
+    operation: str,
+    status_code: int,
+    msg: Optional[str] = None,
+    errors: Optional[Dict[str, str]] = None,
+    body: Optional[Dict[str, Any]] = None,
+) -> sdk_errors.SDKError:
+    """The exception the SDK raises when ``operation`` answers ``status_code``.
+
+    ``operation`` is the SDK method name (``get_user``, ``list_users``, ...);
+    the SDK raises a per-operation ``...ClientError`` (4xx) or
+    ``...ServerError`` (5xx) carrying the parsed error body. ``body`` is that
+    JSON body; by default the standard ``{"success": false, "msg": ...,
+    "errors": ...}`` one.
+    """
+    if body is None:
+        body = {"success": False, "msg": msg}
+        if errors is not None:
+            body["errors"] = errors
+
+    response = httpx.Response(status_code, json=body, request=httpx.Request("GET", BASE_URL))
+    prefix = "".join(part.capitalize() for part in operation.split("_"))
+    kind = "ServerError" if status_code >= 500 else "ClientError"
+    error_class = getattr(sdk_errors, prefix + kind)
+    data_class = getattr(sdk_errors, prefix + kind + "Data")
+
+    return error_class(data_class.model_validate(body), response)
+
+
+def get_role(role_id: int, parent_role_id: Optional[int] = None, **overrides: Any) -> models.GetRoleResponse:
+    """The response of GET /api/roles/{id}; ``parent_role_id`` marks a tenant's copy of a master role."""
+    role: Dict[str, Any] = {
+        "id": role_id,
+        "authority": "role-%d" % role_id,
+        "name": "role-%d" % role_id,
+        "roleType": "user",
+        "parentRoleId": parent_role_id,
+    }
+    role.update(overrides)
+
+    return models.GetRoleResponse.model_validate({"role": role})

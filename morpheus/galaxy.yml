@@ -1,0 +1,30 @@
+---
+namespace: hpe
+name: morpheus
+version: 0.1.0
+readme: README.md
+authors:
+  - HPE
+description: Manage HPE Morpheus resources from Ansible.
+# Ansible requires modules to be GPL-3.0-or-later (validate-modules enforces
+# the header); the vendored SDK under plugins/module_utils/sdk is AGPL-3.0-only.
+license:
+  - GPL-3.0-or-later
+tags:
+  - cloud
+  - infrastructure
+  - hpe
+  - morpheus
+repository: https://github.com/HPE-EMU/hpe-ansible-collections
+build_ignore:
+  # Developer documentation; it names the internal tooling the schemas are
+  # generated with and is not part of the shipped collection.
+  - CONTRIBUTING.md
+  - tests/output
+  - tests/integration/integration_config.yml
+  - .venv
+  - "*.pyc"
+  - __pycache__
+  # Speakeasy generator state for the vendored SDK (gen.lock is ~150k lines);
+  # not needed at runtime.
+  - plugins/module_utils/sdk/.speakeasy

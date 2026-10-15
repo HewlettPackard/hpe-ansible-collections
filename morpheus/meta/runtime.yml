@@ -1,0 +1,8 @@
+---
+requires_ansible: ">=2.17.0"
+
+# Every module joins this group so a play can set the connection arguments
+# once: module_defaults: {group/hpe.morpheus.morpheus: {api_url: ..., ...}}.
+action_groups:
+  morpheus:
+    - user

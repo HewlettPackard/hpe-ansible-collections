@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Render tests/integration/integration_config.yml from the environment.
+#
+# Mirrors the Terraform provider's acceptance-test configuration: the same
+# appliance details are read from the environment and the tests run against
+# them. ansible-test only passes a fixed set of variables through to the
+# plays, so the environment is bridged into integration_config.yml instead
+# of being read by the plays directly.
+#
+# Both spellings are accepted, the collection's first, so that one exported
+# environment serves the Terraform provider and this collection:
+#
+#   MORPHEUS_API_URL               TF_VAR_testacc_morpheus_url
+#   MORPHEUS_API_TOKEN             TF_VAR_testacc_morpheus_access_token
+#   MORPHEUS_API_USERNAME          TF_VAR_testacc_morpheus_username
+#   MORPHEUS_API_PASSWORD          TF_VAR_testacc_morpheus_password
+#   MORPHEUS_API_TENANT_SUBDOMAIN  (no Terraform equivalent)
+#   MORPHEUS_API_VALIDATE_CERTS    TF_VAR_testacc_morpheus_insecure (inverted)
+#   MORPHEUS_TEST_CAPABILITIES     TF_ACC_CAPABILITIES   (default: all)
+#   MORPHEUS_TEST_PHASES           comma-separated phases of a target to run (default: all)
+#   MORPHEUS_TEST_KEEP             1/true leaves created objects on the appliance (default: clean up)
+#   MORPHEUS_TEST_PREFIX           name prefix of the objects the tests create (default: ansible-test)
+#
+# A token takes precedence: when one is set, the username, password and
+# tenant subdomain are left out of the configuration (the module treats a
+# token and a username as mutually exclusive).
+#
+# Usage: integration-config.sh OUTPUT [FALLBACK]
+#   Writes OUTPUT from the environment. When the environment is not
+#   configured and FALLBACK exists (a hand-written integration_config.yml),
+#   FALLBACK is copied instead, with the MORPHEUS_TEST_* knobs appended.
+#   Otherwise prints the variables above and exits 1.
+
+set -euo pipefail
+
+# The output holds credentials: readable by the current user only.
+umask 077
+
+output=${1:?usage: integration-config.sh OUTPUT [FALLBACK]}
+fallback=${2:-}
+
+url=${MORPHEUS_API_URL:-${TF_VAR_testacc_morpheus_url:-}}
+token=${MORPHEUS_API_TOKEN:-${TF_VAR_testacc_morpheus_access_token:-}}
+username=${MORPHEUS_API_USERNAME:-${TF_VAR_testacc_morpheus_username:-}}
+password=${MORPHEUS_API_PASSWORD:-${TF_VAR_testacc_morpheus_password:-}}
+subdomain=${MORPHEUS_API_TENANT_SUBDOMAIN:-}
+capabilities=${MORPHEUS_TEST_CAPABILITIES:-${TF_ACC_CAPABILITIES:-all}}
+phases=${MORPHEUS_TEST_PHASES:-}
+prefix=${MORPHEUS_TEST_PREFIX:-}
+keep=false
+case "${MORPHEUS_TEST_KEEP:-}" in
+  1|true|TRUE|True|yes|YES|Yes) keep=true ;;
+esac
+
+if [[ -n $token ]]; then
+  username=""
+  password=""
+  subdomain=""
+fi
+
+# validate_certs: the collection variable wins; otherwise invert the
+# provider's "insecure"; otherwise verify.
+validate_certs=true
+case "${MORPHEUS_API_VALIDATE_CERTS:-}" in
+  "") case "${TF_VAR_testacc_morpheus_insecure:-}" in
+        1|true|TRUE|True|yes|YES|Yes) validate_certs=false ;;
+      esac ;;
+  0|false|FALSE|False|no|NO|No) validate_certs=false ;;
+esac
+
+# Single-quoted YAML scalars; a literal ' is doubled.
+yaml() {
+  local value=$1
+  value=${value//\'/\'\'}
+  printf "'%s'" "$value"
+}
+
+# Comma-separated list -> YAML flow sequence of quoted scalars.
+yaml_list() {
+  local out="" item
+  IFS=',' read -ra items <<< "$1"
+  for item in "${items[@]}"; do
+    item=${item// /}
+    [[ -n $item ]] && out+="$( [[ -n $out ]] && printf ', ' )$(yaml "$item")"
+  done
+  printf '[%s]' "$out"
+}
+
+# The MORPHEUS_TEST_* knobs; appended to both the rendered and the copied config.
+test_knobs() {
+  echo "morpheus_test_keep: $keep"
+  if [[ -n $phases ]]; then
+    echo "morpheus_test_phases: $(yaml_list "$phases")"
+  fi
+  if [[ -n $prefix ]]; then
+    echo "morpheus_test_prefix: $(yaml "$prefix")"
+  fi
+}
+
+configured=1
+if [[ -z $url ]] || { [[ -z $token ]] && { [[ -z $username ]] || [[ -z $password ]]; }; }; then
+  configured=0
+fi
+
+if (( ! configured )); then
+  if [[ -n $fallback && -f $fallback ]]; then
+    {
+      cat "$fallback"
+      echo
+      echo "# Appended by scripts/integration-config.sh from MORPHEUS_TEST_*."
+      test_knobs
+    } > "$output"
+    echo "integration config: using $fallback (environment not configured)" >&2
+    exit 0
+  fi
+
+  cat >&2 <<'EOF'
+The Morpheus appliance for the integration tests is not configured.
+
+Export the collection's variables:
+
+  export MORPHEUS_API_URL=https://morpheus.example.com
+  export MORPHEUS_API_TOKEN=...                 # or MORPHEUS_API_USERNAME + MORPHEUS_API_PASSWORD
+  export MORPHEUS_API_VALIDATE_CERTS=false      # optional
+  export MORPHEUS_TEST_CAPABILITIES=all         # optional, default "all"
+
+or the Terraform provider's acceptance-test variables, which are accepted as
+fallbacks (TF_VAR_testacc_morpheus_url, TF_VAR_testacc_morpheus_access_token,
+TF_VAR_testacc_morpheus_username, TF_VAR_testacc_morpheus_password,
+TF_VAR_testacc_morpheus_insecure, TF_ACC_CAPABILITIES), or write
+tests/integration/integration_config.yml (see integration_config.yml.template).
+EOF
+  exit 1
+fi
+
+{
+  echo "# Generated by scripts/integration-config.sh from the environment; do not commit."
+  echo "morpheus_api_url: $(yaml "$url")"
+  echo "morpheus_api_token: $(yaml "$token")"
+  echo "morpheus_api_username: $(yaml "$username")"
+  echo "morpheus_api_password: $(yaml "$password")"
+  echo "morpheus_api_tenant_subdomain: $(yaml "$subdomain")"
+  echo "morpheus_validate_certs: $validate_certs"
+  echo "morpheus_test_capabilities: $(yaml_list "$capabilities")"
+  test_knobs
+} > "$output"
+
+echo "integration config: written to $output for $url" >&2

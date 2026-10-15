@@ -1,0 +1,164 @@
+---
+# TestAccMorpheusUserResourceUpdateOk, "checks apply of changes to all
+# changeable fields" followed by "checks plan has no effect".
+
+- name: Change every changeable attribute in one update
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    username: "{{ user_name_renamed }}"
+    email: "bar-{{ morpheus_test_run_id }}@testacc.com"
+    password: Secret456!
+    update_password: always
+    role_ids:
+      - "{{ role_b }}"
+      - "{{ role_a }}"
+    first_name: ""
+    last_name: ""
+    linux_username: torvalds
+    linux_password: Linux1.0!
+    linux_key_pair_id: "{{ key_pair_b | default(omit) }}"
+    receive_notifications: true
+    windows_username: gates
+    windows_password: Windows95!
+  register: updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.user.id == user_id | int
+      - updated.user.username == user_name_renamed
+      - updated.user.email == 'bar-' ~ morpheus_test_run_id ~ '@testacc.com'
+      - updated.user.role_ids | sort == [role_a | int, role_b | int] | sort
+      - updated.user.first_name is none
+      - updated.user.last_name is none
+      - updated.user.linux_username == 'torvalds'
+      - updated.user.windows_username == 'gates'
+      - updated.user.receive_notifications == true
+      - updated.diff.before.username == user_name
+      - updated.diff.after.username == user_name_renamed
+      - updated.diff.after.password == '<updated>'
+
+- name: Verify the key pair change
+  ansible.builtin.assert:
+    that:
+      - updated.user.linux_key_pair_id == key_pair_b | int
+  when: key_pair_b is defined
+
+- name: Apply the same desired state again (passwords only on create)
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    username: "{{ user_name_renamed }}"
+    email: "bar-{{ morpheus_test_run_id }}@testacc.com"
+    password: Secret456!
+    role_ids:
+      - "{{ role_b }}"
+      - "{{ role_a }}"
+    first_name: ""
+    last_name: ""
+    linux_username: torvalds
+    linux_password: Linux1.0!
+    linux_key_pair_id: "{{ key_pair_b | default(omit) }}"
+    receive_notifications: true
+    windows_username: gates
+    windows_password: Windows95!
+  register: updated_again
+
+- name: Verify the second apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+      - updated_again.user == updated.user
+
+- name: Find the renamed user by its new username
+  hpe.morpheus.user:
+    username: "{{ user_name_renamed }}"
+  register: renamed_lookup
+
+- name: Verify the rename took effect
+  ansible.builtin.assert:
+    that:
+      - renamed_lookup is not changed
+      - renamed_lookup.user.id == user_id | int
+
+- name: Remember the new name for the phases that follow
+  ansible.builtin.set_fact:
+    user_current_name: "{{ user_name_renamed }}"
+
+- name: Confirm the old username no longer resolves
+  hpe.morpheus.user:
+    username: "{{ user_name }}"
+    state: absent
+  # Predict only: should the rename have silently failed, a real run would
+  # delete the test user.
+  check_mode: true
+  register: old_name
+
+- name: Verify the old username is gone
+  ansible.builtin.assert:
+    that:
+      - old_name is not changed
+      - old_name.user is none
+
+# role_ids is the set of roles the user must hold; the module never removes
+# a role, so asking for one of the two held roles changes nothing.
+
+- name: Ask for one of the roles the user already holds
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    role_ids:
+      - "{{ role_b }}"
+  register: one_role
+
+- name: Verify the other role was left in place
+  ansible.builtin.assert:
+    that:
+      - one_role is not changed
+      - one_role.user.role_ids | sort == [role_a | int, role_b | int] | sort
+
+- name: Re-send the passwords with update_password=always
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    password: Secret456!
+    update_password: always
+  register: password_always
+
+- name: Verify a forced password update always reports a change
+  ansible.builtin.assert:
+    that:
+      - password_always is changed
+      - password_always.user == one_role.user
+      - password_always.diff.before.password == '<unknown>'
+      - password_always.diff.after.password == '<updated>'
+
+# Clearing the OS usernames: the API rejects an explicit null for these two
+# with HTTP 500, so the module sends an empty string, which reads back as
+# null (MORPH-18060 / MORPH-18061).
+
+- name: Clear the Linux and Windows usernames
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    linux_username: ""
+    windows_username: ""
+  register: os_names_cleared
+
+- name: Verify both usernames were cleared
+  ansible.builtin.assert:
+    that:
+      - os_names_cleared is changed
+      - os_names_cleared.user.linux_username is none
+      - os_names_cleared.user.windows_username is none
+      - os_names_cleared.diff.before.linux_username == 'torvalds'
+      - os_names_cleared.diff.after.linux_username is none
+
+- name: Clear them again
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    linux_username: ""
+    windows_username: ""
+  register: os_names_cleared_again
+
+- name: Verify clearing is idempotent
+  ansible.builtin.assert:
+    that:
+      - os_names_cleared_again is not changed

@@ -1,0 +1,6 @@
+# Dependencies of the Morpheus Python SDK. The SDK itself is vendored under
+# plugins/module_utils/sdk and must be installed into the interpreter that
+# runs the modules (`pip install plugins/module_utils/sdk` from the
+# collection root) before `ansible-test integration`.
+httpx>=0.28.1
+pydantic>=2.11.2

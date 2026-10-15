@@ -1,0 +1,81 @@
+---
+# TestAccMorpheusUserResourceUpdateOk, the "checks plan detects <field>
+# change" steps: each single-field change must be predicted in check mode
+# without touching the appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { first_name: "" }                         # first_name change to null
+      - { first_name: Foo }                        # first_name change
+      - { last_name: "" }                          # last_name change to null
+      - { last_name: Bar }                         # last_name change
+      - { email: "changed-{{ morpheus_test_run_id }}@testacc.com" }
+      - { role_ids: ["{{ role_a }}", "{{ role_b }}"] }   # changed role_ids
+      - { username: "{{ user_name_renamed }}" }    # changed username
+      - { windows_username: gates }                # changed windows username
+      - { linux_username: torvalds }               # changed linux username
+      - { receive_notifications: true }            # changed receive_notifications
+      - { password: Secret456!, update_password: always }          # changed password version
+      - { linux_password: Linux1.0!, update_password: always }     # changed linux password version
+      - { windows_password: Windows95!, update_password: always }  # changed windows password version
+
+- name: Add the key pair change when the appliance has a second key pair
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'linux_key_pair_id': key_pair_b}] }}"
+  when: key_pair_b is defined
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='username') | unique | list == [user_name]
+
+- name: Verify the password change prediction masks the values
+  ansible.builtin.assert:
+    that:
+      - item.diff.before.password == '<unknown>'
+      - item.diff.after.password == '<updated>'
+      - "'password' not in item.user"
+  loop: "{{ predicted.results | selectattr('item.password', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item | dict2items | map(attribute='key') | list }}"
+
+# "checks plan detects no change if only password_wo is changed": with the
+# default update_password=on_create a different password is not a change.
+
+- name: Offer a different password without update_password=always
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    password: SomethingElse!
+    linux_password: SomethingElse!
+    windows_password: SomethingElse!
+  # Passwords are never read back, so a regression could not be detected
+  # afterwards: predict only, as every other step in this file.
+  check_mode: true
+  register: password_only
+
+- name: Verify a password alone is not a change
+  ansible.builtin.assert:
+    that:
+      - password_only is not changed
+
+- name: Read the user back after the check-mode runs
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.user == created.user

@@ -1,0 +1,99 @@
+---
+# Shared setup for the hpe.morpheus integration targets: validate the
+# connection settings, obtain a token for raw API lookups, and discover the
+# appliance objects the tests need (the Terraform acceptance tests hardcode
+# role ids 1/3 and key pair ids 100/101; these are discovered instead).
+
+- name: Skip this target when its capabilities are not available
+  block:
+    - name: Report the missing capabilities
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: needs capabilities {{ morpheus_test_required_capabilities }} but only
+          {{ morpheus_test_capabilities }} are available (MORPHEUS_TEST_CAPABILITIES / TF_ACC_CAPABILITIES).
+    - name: End the target
+      ansible.builtin.meta: end_host
+  when: morpheus_test_required_capabilities | difference(morpheus_test_capabilities) | length > 0
+
+- name: Check that the Morpheus connection is configured
+  ansible.builtin.assert:
+    that:
+      - morpheus_api_url | length > 0
+      - (morpheus_api_token | length > 0) or (morpheus_api_username | length > 0 and morpheus_api_password | length > 0)
+    fail_msg: >-
+      Set morpheus_api_url and either morpheus_api_token or morpheus_api_username/morpheus_api_password in
+      tests/integration/integration_config.yml (see integration_config.yml.template) or the MORPHEUS_API_* environment.
+
+- name: Collect the connection arguments shared by every module call
+  ansible.builtin.set_fact:
+    morpheus_auth:
+      api_url: "{{ morpheus_api_url }}"
+      api_token: "{{ morpheus_api_token | default('', true) or omit }}"
+      api_username: "{{ morpheus_api_username | default('', true) or omit }}"
+      api_password: "{{ morpheus_api_password | default('', true) or omit }}"
+      api_tenant_subdomain: "{{ morpheus_api_tenant_subdomain | default('', true) or omit }}"
+      validate_certs: "{{ morpheus_validate_certs }}"
+  no_log: true
+
+- name: Obtain an access token with the OAuth password grant (raw API lookups)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/oauth/token"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      grant_type: password
+      scope: write
+      client_id: morph-api
+      # Sub-tenant users log in as subdomain\username, as the module does.
+      username: >-
+        {{ (morpheus_api_tenant_subdomain ~ '\\' if morpheus_api_tenant_subdomain | length > 0 else '') ~ morpheus_api_username }}
+      password: "{{ morpheus_api_password }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_login
+  when: morpheus_api_token | length == 0
+  no_log: true
+
+- name: Record the token used for raw API lookups
+  ansible.builtin.set_fact:
+    morpheus_raw_token: "{{ morpheus_api_token if morpheus_api_token | length > 0 else morpheus_login.json.access_token }}"
+  no_log: true
+
+- name: Discover roles that can be assigned to users
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/roles?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_roles
+
+- name: Discover SSH key pairs (optional; used for linux_key_pair_id)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/key-pairs?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_key_pairs
+  failed_when: false
+
+- name: Record the discovered ids
+  ansible.builtin.set_fact:
+    # Prefer user roles (roleType "user"); older appliances may not report a roleType.
+    morpheus_test_role_ids: >-
+      {{ ((morpheus_roles.json.roles | selectattr('roleType', 'defined') | selectattr('roleType', 'equalto', 'user') | list)
+          or morpheus_roles.json.roles) | map(attribute='id') | list }}
+    morpheus_test_key_pair_ids: >-
+      {{ ((morpheus_key_pairs.json | default({})).keyPairs | default([])) | map(attribute='id') | list }}
+
+- name: Note when the key pair steps will be skipped
+  ansible.builtin.debug:
+    msg: >-
+      Fewer than two SSH key pairs are visible (ids {{ morpheus_test_key_pair_ids }};
+      GET /api/key-pairs answered {{ morpheus_key_pairs.status | default('nothing') }}):
+      the linux_key_pair_id steps are skipped.
+  when: morpheus_test_key_pair_ids | length < 2
+
+- name: Check that enough roles exist for the tests
+  ansible.builtin.assert:
+    that:
+      - morpheus_test_role_ids | length >= 2
+    fail_msg: "The user tests need at least two assignable roles on the appliance; found {{ morpheus_test_role_ids }}"

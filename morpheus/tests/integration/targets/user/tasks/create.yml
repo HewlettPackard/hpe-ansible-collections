@@ -1,0 +1,167 @@
+---
+# TestAccMorpheusUserResourceExample / TestAccMorpheusUserResourceAllAttrsOk:
+# create with every attribute (example.tf.tmpl) and verify each one.
+
+- name: Create a user with every attribute
+  hpe.morpheus.user:
+    username: "{{ user_name }}"
+    email: "{{ user_email }}"
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+    first_name: Joe
+    last_name: User
+    linux_username: linuser
+    linux_password: Linux123!
+    linux_key_pair_id: "{{ key_pair_a | default(omit) }}"
+    receive_notifications: false
+    windows_username: winuser
+    windows_password: Windows123!
+  register: created
+
+- name: Verify the created user
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.user.id is number
+      - created.user.tenant_id is number
+      - created.user.username == user_name
+      - created.user.email == user_email
+      - created.user.role_ids == [role_a | int]
+      - created.user.first_name == 'Joe'
+      - created.user.last_name == 'User'
+      - created.user.linux_username == 'linuser'
+      - created.user.windows_username == 'winuser'
+      - created.user.receive_notifications == false
+      - created.user.password_expired == false
+      - "'password' not in created.user"
+      - "'linux_password' not in created.user"
+      - "'windows_password' not in created.user"
+      - created.diff.before is none
+      - created.diff.after.username == user_name
+
+- name: Verify the key pair was applied
+  ansible.builtin.assert:
+    that:
+      - created.user.linux_key_pair_id == key_pair_a | int
+  when: key_pair_a is defined
+
+- name: Remember the user id and its current name (update.yml renames it)
+  ansible.builtin.set_fact:
+    user_id: "{{ created.user.id }}"
+    user_current_name: "{{ user_name }}"
+
+- name: Create the same user again
+  hpe.morpheus.user:
+    username: "{{ user_name }}"
+    email: "{{ user_email }}"
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+    first_name: Joe
+    last_name: User
+    linux_username: linuser
+    linux_password: Linux123!
+    linux_key_pair_id: "{{ key_pair_a | default(omit) }}"
+    receive_notifications: false
+    windows_username: winuser
+    windows_password: Windows123!
+  register: created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.user.id == user_id | int
+      - created_again.user == created.user
+
+# TestAccMorpheusUserResourceImportOk: a bare id reads the object back
+# unchanged (the module's equivalent of terraform import).
+
+- name: Read the user back by id only
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+  register: by_id
+
+- name: Verify the read-back matches the created user
+  ansible.builtin.assert:
+    that:
+      - by_id is not changed
+      - by_id.user == created.user
+
+- name: Read the user back by username only
+  hpe.morpheus.user:
+    username: "{{ user_name }}"
+  register: by_username
+
+- name: Verify the username lookup finds the same user
+  ansible.builtin.assert:
+    that:
+      - by_username is not changed
+      - by_username.user.id == user_id | int
+
+# TestAccMorpheusUserResourceRequiredAttrsOk: only the create-required
+# attributes, API defaults for the rest.
+
+- name: Create a user with only the required attributes
+  hpe.morpheus.user:
+    username: "{{ user_name_minimal }}"
+    email: "{{ user_name_minimal }}@testacc.com"
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+  register: minimal
+
+- name: Verify the minimal user and the API defaults
+  ansible.builtin.assert:
+    that:
+      - minimal is changed
+      - minimal.user.username == user_name_minimal
+      - minimal.user.role_ids == [role_a | int]
+      - minimal.user.receive_notifications == true
+      - minimal.user.first_name is none
+      - minimal.user.last_name is none
+      - minimal.user.linux_username is none
+      - minimal.user.windows_username is none
+      - minimal.user.linux_key_pair_id is none
+
+- name: Create the minimal user again
+  hpe.morpheus.user:
+    username: "{{ user_name_minimal }}"
+    email: "{{ user_name_minimal }}@testacc.com"
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+  register: minimal_again
+
+- name: Verify the minimal user is stable
+  ansible.builtin.assert:
+    that:
+      - minimal_again is not changed
+
+# TestAccMorpheusUserResourceExample sets tenant_id explicitly: create in
+# the caller's own tenant by id and look the user up tenant-scoped.
+
+- name: Create a user with an explicit tenant_id
+  hpe.morpheus.user:
+    tenant_id: "{{ created.user.tenant_id }}"
+    username: "{{ user_name_tenant }}"
+    email: "{{ user_name_tenant }}@testacc.com"
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+  register: tenant_user
+
+- name: Look the tenant user up with the tenant scope
+  hpe.morpheus.user:
+    tenant_id: "{{ created.user.tenant_id }}"
+    username: "{{ user_name_tenant }}"
+  register: tenant_user_again
+
+- name: Verify the tenant-scoped user
+  ansible.builtin.assert:
+    that:
+      - tenant_user is changed
+      - tenant_user.user.tenant_id == created.user.tenant_id
+      - tenant_user_again is not changed
+      - tenant_user_again.user.id == tenant_user.user.id
