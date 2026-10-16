@@ -60,7 +60,7 @@ MORPHEUS_TEST_PREFIX ?=
 PYTHON_VERSION     = $(shell $(VENV_PYTHON) -c 'import sys; print("%d.%d" % sys.version_info[:2])')
 
 CHECKOUT_ID       := $(shell pwd | shasum | cut -c1-8)
-BUILD_DIR         ?= $(or $(TMPDIR),/tmp)/hpe-morpheus-ansible-test-$(CHECKOUT_ID)
+BUILD_DIR         ?= $(patsubst %/,%,$(or $(TMPDIR),/tmp))/hpe-morpheus-ansible-test-$(CHECKOUT_ID)
 COLLECTION_DIR    := $(BUILD_DIR)/ansible_collections/hpe/morpheus
 CONFIG            := tests/integration/integration_config.yml
 TARGETS           ?= $(filter-out setup_morpheus,$(notdir $(wildcard tests/integration/targets/*)))
