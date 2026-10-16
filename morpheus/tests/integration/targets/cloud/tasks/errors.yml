@@ -1,0 +1,181 @@
+---
+# TestAccMorpheusCloudResourceValidationRequiredAttrs / ValidationOneOf: a
+# create is refused when a create-time requirement is missing or a choice is
+# invalid. The tenant/type guards and the sub-tenant visibility rule
+# (TestAccMorpheusCloudVisibilityPublicRequiresMasterTenant_MORPH16419).
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to create a cloud without a configuration block
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+  register: missing_config
+  failed_when: "missing_config.msg | default('') is not search('one of the following arguments is required to create it: config, config_aws, config_azure, config_hvm, config_vmware')"
+
+- name: Try to create a cloud without a tenant_id
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    config_hvm: {}
+  register: missing_tenant
+  failed_when: "missing_tenant.msg | default('') is not search('required to create it: tenant_id')"
+
+- name: Try to create a cloud without a name (no selector at all)
+  hpe.morpheus.cloud:
+    tenant_id: "{{ cloud_tenant_id }}"
+    config_hvm: {}
+  register: no_name
+  failed_when: "no_name.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try to create a free-form cloud without its type
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    config:
+      certificateProvider: internal
+  register: missing_type
+  failed_when: "missing_type.msg | default('') is not search('cloud_type_code is required with a free-form config')"
+
+- name: Try to combine a typed block with the free-form configuration
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    config_hvm: {}
+    config:
+      certificateProvider: internal
+  register: both_configs
+  failed_when: "both_configs.msg | default('') is not search('mutually exclusive')"
+
+- name: Try a free-form configuration carrying a lifted key
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    cloud_type_code: standard
+    config:
+      applianceUrl: https://somewhere.com
+  register: lifted_key
+  failed_when: "lifted_key.msg | default('') is not search('use the matching argument')"
+
+- name: Try a free-form configuration carrying a derived hash key
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    cloud_type_code: standard
+    config:
+      apiPasswordHash: abc123
+  register: hash_key
+  failed_when: "hash_key.msg | default('') is not search('derives')"
+
+- name: Try an invalid choice for each enumerated attribute
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    config_hvm: {}
+  args: "{{ item }}"
+  loop:
+    - { agent_install_mode: invalid }
+    - { costing_mode: invalid }
+    - { guidance_mode: invalid }
+    - { import_existing_vms: invalid }
+    - { security_mode: invalid }
+    - { visibility: invalid }
+  register: invalid_choice
+  failed_when: "invalid_choice.msg | default('') is not search('value of ' ~ (item | dict2items | first).key ~ ' must be one of')"
+
+- name: Confirm none of the refused clouds were created
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_missing }}"
+    state: absent
+  register: refused_cleanup
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - refused_cleanup is not changed
+
+# tenant_id is immutable: the module refuses rather than recreating.
+
+- name: Read the cloud before the refused updates
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+  register: pre_refusals
+
+- name: Try to move the cloud to another tenant
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+    tenant_id: "{{ (cloud_tenant_id | int) + 1 }}"
+    location: moved
+  register: moved
+  failed_when: "moved.msg | default('') is not search('tenant_id is immutable')"
+
+- name: Verify the refusal reports the existing cloud
+  ansible.builtin.assert:
+    that:
+      - moved.cloud.id == cloud_id | int
+      - moved.cloud.tenant_id == cloud_tenant_id | int
+
+# The cloud type cannot change: a block for another type is refused.
+
+- name: Try to turn the HVM cloud into a vSphere cloud
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+    config_vmware:
+      api_url: https://vcenter.example.com/sdk
+      api_version: "7.0"
+      datacenter: DC1
+  register: retyped
+  failed_when: "retyped.msg | default('') is not search(\"is a 'standard' cloud; its type cannot be changed to 'vmware'\")"
+
+- name: Verify the cloud was not touched
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+  register: after_refusals
+
+- name: Verify the cloud is unchanged after the refused updates
+  ansible.builtin.assert:
+    that:
+      - after_refusals is not changed
+      - after_refusals.cloud.tenant_id == cloud_tenant_id | int
+      - after_refusals.cloud.cloud_type_code == 'standard'
+      # unchanged by the refused location: moved updates (whatever phases ran before)
+      - after_refusals.cloud.location == pre_refusals.cloud.location
+
+# An id that does not exist cannot be created into.
+
+- name: Try to manage a cloud by an id that does not exist
+  hpe.morpheus.cloud:
+    id: 2147483647
+    name: "{{ cloud_name_ghost }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    config_hvm: {}
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('2147483647 not found; omit id')"
+
+- name: Verify no ghost cloud was created
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_ghost }}"
+    state: absent
+  register: ghost_cleanup
+  failed_when: ghost_cleanup is changed
+
+# MORPH-16419: a sub-tenant caller asking for visibility=public is refused
+# before anything is sent. Only meaningful for sub-tenant callers.
+
+- name: Try to create a public cloud as a sub-tenant
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_ghost }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    visibility: public
+    config_hvm: {}
+  register: public_as_subtenant
+  failed_when: "public_as_subtenant.msg | default('') is not search('requires the master tenant')"
+  when: not morpheus_test_is_master | bool
+
+- name: Verify the public cloud was not created
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_ghost }}"
+    state: absent
+  register: public_cleanup
+  failed_when: public_cleanup is changed
+  when: not morpheus_test_is_master | bool

@@ -40,11 +40,47 @@
         state: absent
       loop: "{{ sweep_user_ids }}"
 
-    # The listing is a single page; a larger backlog needs another pass.
-    - name: Check that the listing was complete
+    # After the removals, so each run makes progress on an oversized backlog.
+    - name: Check that the user listing was complete
       ansible.builtin.assert:
         that:
-          - (sweep_users.json.meta.total | default(0) | int) <= (sweep_users.json.users | length)
+          - (sweep_users.json.meta | default({})).total | default(0) | int <= sweep_users.json.users | length
+        fail_msg: "More test users than one page; this page is swept, run the sweep again"
+
+    - name: List clouds carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/zones?phrase={{ morpheus_test_prefix | urlencode }}&max=200"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_clouds
+
+    - name: Select the clouds to remove
+      ansible.builtin.set_fact:
+        sweep_cloud_ids: >-
+          {{ sweep_clouds.json.zones | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_cloud_ids | length }} cloud(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_cloud_ids }}"
+
+    - name: Remove the leftover clouds
+      hpe.morpheus.cloud:
+        api_url: "{{ morpheus_api_url }}"
+        api_token: "{{ morpheus_api_token | default('', true) or omit }}"
+        api_username: "{{ morpheus_api_username | default('', true) or omit }}"
+        api_password: "{{ morpheus_api_password | default('', true) or omit }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        id: "{{ item }}"
+        state: absent
+        force: true
+      loop: "{{ sweep_cloud_ids }}"
+
+    - name: Check that the cloud listing was complete
+      ansible.builtin.assert:
+        that:
+          - (sweep_clouds.json.meta | default({})).total | default(0) | int <= sweep_clouds.json.zones | length
         fail_msg: >-
-          {{ sweep_users.json.meta.total | default(0) }} users match the prefix but only
-          {{ sweep_users.json.users | length }} were listed and swept; run `make sweep` again.
+          More test clouds than one page ({{ (sweep_clouds.json.meta | default({})).total | default(0) }} total,
+          {{ sweep_clouds.json.zones | length }} listed); this page is swept, run the sweep again

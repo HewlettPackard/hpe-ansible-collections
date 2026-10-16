@@ -12,9 +12,11 @@ specs and models come from the generated ``schemas`` package.
 from __future__ import annotations
 
 import copy
+import json
 import traceback
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any, Dict, Generator, Optional
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any, Dict, Generator, Optional, cast
 
 from ansible.module_utils.basic import AnsibleModule, env_fallback, missing_required_lib
 
@@ -25,6 +27,9 @@ if TYPE_CHECKING:
     import openapi
     import pydantic
     from openapi import errors as sdk_errors
+    from openapi._hooks import HookContext
+    from openapi.basesdk import BaseSDK
+    from openapi.utils import SerializedRequestBody
 
 try:
     import httpx
@@ -138,12 +143,36 @@ def unset_to_none(value: Any) -> Any:
     return None if isinstance(value, UnsetType) else value
 
 
+def error_data_from_body(body: Any) -> Optional[SimpleNamespace]:
+    """The ``msg``/``errors`` of a Morpheus error body that no generated model parsed.
+
+    Errors raised by request_json() carry only the raw body; shaping it like
+    the generated operation errors' ``data`` lets describe_sdk_error() treat
+    both the same way.
+    """
+    if not isinstance(body, str) or not body.strip():
+        return None
+
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return None
+
+    if not isinstance(payload, dict):
+        return None
+
+    return SimpleNamespace(msg=payload.get("msg"), errors=payload.get("errors"))
+
+
 def describe_sdk_error(err: Exception) -> MorpheusApiError:
     """Turn any SDK exception into a MorpheusApiError with status, message and validation errors."""
     if HAS_SDK and isinstance(err, sdk_errors.SDKError):
         message = err.message
         errors: Any = None
         data = getattr(err, "data", None)
+
+        if data is None:
+            data = error_data_from_body(err.body)
 
         if data is not None:
             msg = unset_to_none(getattr(data, "msg", None))
@@ -192,6 +221,7 @@ class MorpheusModule(AnsibleModule):
             self.fail_json(msg=missing_required_lib(SDK_REQUIREMENT), exception=SDK_IMPORT_ERROR)
 
         self._sdk: Optional["openapi.SDK"] = None
+        self._warned_raw_params = False
 
     @property
     def sdk(self) -> "openapi.SDK":
@@ -271,6 +301,87 @@ class MorpheusModule(AnsibleModule):
 
             self.fail_json(**result)
 
+    def request_json(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
+        """Send a JSON request through the SDK's transport; return the decoded response body.
+
+        For the operations whose generated request models cannot carry the
+        payload. The cloud zone body is the case in point: its typed config
+        union silently serialises any map it does not recognise as ``{}``, the
+        create model drops the keys it does not declare (``costingMode``,
+        ``guidanceMode``), and the update model requires fields the API does
+        not and always emits spec defaults into a partial PUT.
+
+        The request still goes through the SDK's own plumbing -- base URL,
+        bearer token, user agent, hooks, timeout -- so it looks like any other
+        SDK call on the wire, and a 4XX/5XX answer raises an SDKError that
+        api_call() reports like the generated operations' errors.
+        """
+        try:
+            # SDK-internal surfaces, imported lazily (like _load_params in
+            # given()) so a regenerated SDK that moves them breaks only this
+            # escape hatch, not every module's import of the SDK.
+            from openapi._hooks import HookContext
+            from openapi.basesdk import BaseSDK
+            from openapi.utils import SerializedRequestBody
+        except ImportError:
+            self.fail_json(
+                msg="the installed SDK no longer exposes the internals request_json() uses "
+                "(a regenerated SDK?); the generated operations are unaffected",
+                exception=traceback.format_exc(),
+            )
+
+        config = self.sdk.sdk_configuration
+        base = BaseSDK(config, parent_ref=self.sdk)
+
+        def serialized_body() -> Optional[SerializedRequestBody]:
+            if body is None:
+                return None
+
+            return SerializedRequestBody(media_type="application/json", content=json.dumps(body))
+
+        request = base._build_request(  # pylint: disable=protected-access  # the generated operations use this builder
+            method=method,
+            path=path,
+            base_url=None,
+            url_variables=None,
+            request=None,
+            request_body_required=body is not None,
+            request_has_path_params=False,
+            request_has_query_params=False,
+            user_agent_header="user-agent",
+            accept_header_value="application/json",
+            security=config.security,
+            timeout_ms=config.timeout_ms,
+            get_serialized_body=serialized_body,
+        )
+
+        hook_ctx = HookContext(
+            config=config,
+            base_url=base._get_url(None, None),  # pylint: disable=protected-access
+            operation_id="%s %s" % (method, path),
+            oauth2_scopes=None,
+            security_source=config.security,
+            tags=None,
+            extensions=None,
+        )
+
+        # With no error hooks registered do_request() hands a 4XX/5XX back
+        # rather than raising; raise here so api_call() reports it.
+        response = base.do_request(hook_ctx=hook_ctx, request=request, is_error_status_code=lambda code: code >= 400)
+
+        if response.status_code >= 400:
+            raise sdk_errors.SDKError("HTTP %d" % response.status_code, response)
+
+        if not response.content:
+            return None
+
+        try:
+            return response.json()
+        except ValueError as decode_error:
+            # A non-JSON 2xx (a proxy page, an HTML error): report it like
+            # any other API failure rather than a traceback.
+            raise sdk_errors.SDKError("HTTP %d: the response is not JSON" % response.status_code, response) from decode_error
+
     def apply_create_defaults(self, desired: Any) -> None:
         """Fill the schema's CREATE_DEFAULTS into a model's unset fields.
 
@@ -306,3 +417,46 @@ class MorpheusModule(AnsibleModule):
     def is_not_found(self, err: Exception) -> bool:
         """True when an SDK exception is an HTTP 404."""
         return self.sdk_status_is(err, 404)
+
+    def is_api_error(self, err: Exception) -> bool:
+        """True for the exceptions api_call() translates: SDK, transport and (de)serialisation errors.
+
+        For code that handles an API failure itself (a 404 meaning "absent",
+        a lookup that may fail open). Deliberately narrower than ValueError:
+        pydantic validation and JSON decode failures subclass it, but a plain
+        ValueError is a programming error and should propagate.
+        """
+        return isinstance(err, (sdk_errors.SDKError, httpx.HTTPError, pydantic.ValidationError, json.JSONDecodeError))
+
+    def given(self, name: str) -> Any:
+        """The value of a root argument as the task supplied it, or None when it was omitted.
+
+        ``params`` cannot tell an omitted argument from one Ansible filled in
+        with its ``default``. For a nested block that matters: the generated
+        schemas keep spec defaults on sub-options (``config_vmware.cluster``
+        defaults to ``all``), so ``params`` reports every sub-option as set
+        whenever the block is given, and a partial update would reset the
+        ones the task omitted. The raw arguments (``_load_params()``, which
+        ansible-core offers to modules for exactly this, without promising
+        its stability) show what was really given. Falls back to ``params``
+        if they cannot be read.
+        """
+        try:
+            # A private ansible-core internal: imported lazily so its removal
+            # breaks this fallback, not the module import.
+            from ansible.module_utils.basic import _load_params
+
+            raw = _load_params()
+        except Exception:  # noqa: BLE001 - a changed ansible-core internal must not break the module
+            if not self._warned_raw_params:
+                self._warned_raw_params = True
+                self.warn(
+                    "the raw task arguments are unavailable (ansible-core internal changed); "
+                    "sub-options omitted from a given block are treated as set to their documented defaults"
+                )
+            raw = self.params
+
+        if not isinstance(raw, dict):
+            return self.params.get(name)
+
+        return cast(Dict[str, Any], raw).get(name)

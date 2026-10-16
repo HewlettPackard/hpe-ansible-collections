@@ -1,0 +1,260 @@
+---
+# TestAccMorpheusCloudResourceExampleOk: create the HVM example
+# (example.tf.tmpl) with every attribute and verify each one; then the
+# import step (read back by a bare id). TestAccMorpheusCloudResourceExampleGenericOk:
+# the same cloud through the free-form config and cloud_type_code.
+
+- name: Create an HVM cloud with every attribute
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    group_id: "{{ cloud_group_id | default(omit) }}"
+    code: "{{ cloud_code }}"
+    external_id: "{{ cloud_code }}"
+    labels: [aLabel1, aLabel2]
+    data_center_name: aDatacenter
+    enabled: true
+    location: somewhere
+    visibility: "{{ cloud_visibility }}"
+    agent_install_mode: ssh
+    appliance_url: https://somewhere.com
+    auto_recover_power_state: true
+    import_existing_vms: "off"
+    costing_mode: costing
+    guidance_mode: "off"
+    security_mode: "off"
+    keyboard_layout: us
+    default_security_group_sync_active: true
+    config_hvm:
+      certificate_provider: internal
+      enable_network_type_selection: false
+  register: created
+
+- name: Verify the created cloud
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.cloud.id is number
+      - created.cloud.tenant_id == cloud_tenant_id | int
+      - created.cloud.cloud_type_code == 'standard'
+      - created.cloud.name == cloud_name
+      - created.cloud.code == cloud_code
+      - created.cloud.external_id == cloud_code
+      - created.cloud.labels == ['aLabel1', 'aLabel2']
+      - created.cloud.data_center_name == 'aDatacenter'
+      - created.cloud.enabled == true
+      - created.cloud.location == 'somewhere'
+      - created.cloud.visibility == cloud_visibility
+      - created.cloud.agent_install_mode == 'ssh'
+      - created.cloud.appliance_url == 'https://somewhere.com'
+      - created.cloud.auto_recover_power_state == true
+      - created.cloud.import_existing_vms == 'off'
+      - created.cloud.costing_mode == 'costing'
+      - created.cloud.guidance_mode == 'off'
+      - created.cloud.security_mode == 'off'
+      - created.cloud.keyboard_layout == 'us'
+      - created.cloud.default_security_group_sync_active == true
+      - created.cloud.config_hvm.certificate_provider == 'internal'
+      - created.cloud.config_hvm.enable_network_type_selection == false
+      - created.cloud.config is none
+      - created.cloud.config_vmware is none
+      - created.cloud.write_only_revision is none
+      - created.diff.before is none
+      - created.diff.after.name == cloud_name
+
+- name: Verify the group assignment
+  ansible.builtin.assert:
+    that:
+      - created.cloud.group_id == cloud_group_id | int
+  when: cloud_group_id is defined
+
+- name: Remember the cloud id and its current name
+  ansible.builtin.set_fact:
+    cloud_id: "{{ created.cloud.id }}"
+    # Later phases select by name; update.yml advances this on rename so
+    # errors/absent work in any PHASES subset.
+    cloud_current_name: "{{ cloud_name }}"
+
+- name: Create the same cloud again
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    group_id: "{{ cloud_group_id | default(omit) }}"
+    code: "{{ cloud_code }}"
+    external_id: "{{ cloud_code }}"
+    labels: [aLabel1, aLabel2]
+    data_center_name: aDatacenter
+    enabled: true
+    location: somewhere
+    visibility: "{{ cloud_visibility }}"
+    agent_install_mode: ssh
+    appliance_url: https://somewhere.com
+    auto_recover_power_state: true
+    import_existing_vms: "off"
+    costing_mode: costing
+    guidance_mode: "off"
+    security_mode: "off"
+    keyboard_layout: us
+    default_security_group_sync_active: true
+    config_hvm:
+      certificate_provider: internal
+      enable_network_type_selection: false
+  register: created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.cloud.id == cloud_id | int
+      - created_again.cloud == created.cloud
+
+# The import step: a bare id reads the object back unchanged (the module's
+# equivalent of terraform import).
+
+- name: Read the cloud back by id only
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+  register: by_id
+
+- name: Verify the read-back matches the created cloud
+  ansible.builtin.assert:
+    that:
+      - by_id is not changed
+      - by_id.cloud == created.cloud
+
+- name: Read the cloud back by name only
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name }}"
+  register: by_name
+
+- name: Verify the name lookup finds the same cloud
+  ansible.builtin.assert:
+    that:
+      - by_name is not changed
+      - by_name.cloud.id == cloud_id | int
+
+# TestAccMorpheusCloudResourceExampleGenericOk: the free-form configuration
+# with the cloud type given explicitly (example_generic.tf.tmpl).
+
+- name: Create a cloud through the free-form configuration
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_generic }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    group_id: "{{ cloud_group_id | default(omit) }}"
+    cloud_type_code: standard
+    code: "{{ cloud_code }}-generic"
+    labels: [aLabel1, aLabel2]
+    enabled: true
+    location: somewhere
+    visibility: "{{ cloud_visibility }}"
+    agent_install_mode: ssh
+    auto_recover_power_state: true
+    costing_mode: costing
+    guidance_mode: "off"
+    security_mode: "off"
+    appliance_url: https://somewhere.com
+    keyboard_layout: us
+    data_center_name: aDatacenter
+    external_id: "{{ cloud_code }}-generic"
+    import_existing_vms: "off"
+    default_security_group_sync_active: true
+    config:
+      certificateProvider: internal
+      enableNetworkTypeSelection: false
+  register: generic
+
+- name: Verify the generic cloud
+  ansible.builtin.assert:
+    that:
+      - generic is changed
+      - generic.cloud.cloud_type_code == 'standard'
+      - generic.cloud.name == cloud_name_generic
+      - generic.cloud.code == cloud_code ~ '-generic'
+      - generic.cloud.labels == ['aLabel1', 'aLabel2']
+      - generic.cloud.appliance_url == 'https://somewhere.com'
+      - generic.cloud.keyboard_layout == 'us'
+      - generic.cloud.data_center_name == 'aDatacenter'
+      - generic.cloud.external_id == cloud_code ~ '-generic'
+      - generic.cloud.import_existing_vms == 'off'
+      # the free-form view, without the attributes reported at the top level
+      - generic.cloud.config.certificateProvider == 'internal'
+      - generic.cloud.config.enableNetworkTypeSelection == false
+      - "'applianceUrl' not in generic.cloud.config"
+      # and the typed view of the same configuration
+      - generic.cloud.config_hvm.certificate_provider == 'internal'
+      - generic.cloud.config_hvm.enable_network_type_selection == false
+
+- name: Create the generic cloud again
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_generic }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    group_id: "{{ cloud_group_id | default(omit) }}"
+    cloud_type_code: standard
+    code: "{{ cloud_code }}-generic"
+    labels: [aLabel1, aLabel2]
+    enabled: true
+    location: somewhere
+    visibility: "{{ cloud_visibility }}"
+    agent_install_mode: ssh
+    auto_recover_power_state: true
+    costing_mode: costing
+    guidance_mode: "off"
+    security_mode: "off"
+    appliance_url: https://somewhere.com
+    keyboard_layout: us
+    data_center_name: aDatacenter
+    external_id: "{{ cloud_code }}-generic"
+    import_existing_vms: "off"
+    default_security_group_sync_active: true
+    config:
+      certificateProvider: internal
+      enableNetworkTypeSelection: false
+  register: generic_again
+
+- name: Verify the generic cloud is stable
+  ansible.builtin.assert:
+    that:
+      - generic_again is not changed
+      - generic_again.cloud == generic.cloud
+
+# Only the create-required attributes and an empty block: spec defaults for
+# the rest.
+
+- name: Create a cloud with only the required attributes
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_minimal }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    config_hvm: {}
+  register: minimal
+
+- name: Verify the minimal cloud and the spec defaults
+  ansible.builtin.assert:
+    that:
+      - minimal is changed
+      - minimal.cloud.name == cloud_name_minimal
+      - minimal.cloud.cloud_type_code == 'standard'
+      - minimal.cloud.agent_install_mode == 'cloudInit'
+      - minimal.cloud.auto_recover_power_state == false
+      - minimal.cloud.costing_mode == 'off'
+      - minimal.cloud.guidance_mode == 'off'
+      - minimal.cloud.security_mode == 'off'
+      - minimal.cloud.visibility == 'private'
+      - minimal.cloud.enabled == true
+      - minimal.cloud.default_datastore_sync_active == true
+      - minimal.cloud.default_security_group_sync_active == true
+      - minimal.cloud.labels == []
+      - minimal.cloud.location is none
+      - minimal.cloud.appliance_url is none
+      - minimal.cloud.config_hvm.certificate_provider == 'internal'
+
+- name: Create the minimal cloud again
+  hpe.morpheus.cloud:
+    name: "{{ cloud_name_minimal }}"
+    tenant_id: "{{ cloud_tenant_id }}"
+    config_hvm: {}
+  register: minimal_again
+
+- name: Verify the minimal cloud is stable
+  ansible.builtin.assert:
+    that:
+      - minimal_again is not changed

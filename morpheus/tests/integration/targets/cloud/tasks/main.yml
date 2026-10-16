@@ -1,0 +1,110 @@
+---
+# Integration tests for hpe.morpheus.cloud, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_cloud
+# (terraform-provider-hpe/morpheus/framework/resources/cloud/cloud_test.go):
+#
+#   TestAccMorpheusCloudResourceExampleOk               -> create.yml (the HVM example, read back by id)
+#   TestAccMorpheusCloudResourceExampleGenericOk        -> create.yml (free-form config + cloud_type_code)
+#   TestAccMorpheusCloudResourceUpdate                  -> check_mode.yml (plan-detects-change steps),
+#                                                          update.yml (apply, re-apply, clear)
+#   TestAccMorpheusCloudResourceValidationOneOf         -> errors.yml (choices)
+#   TestAccMorpheusCloudResourceValidationRequiredAttrs -> errors.yml (create-time requirements)
+#   TestAccMorpheusCloudVisibilityPublicRequiresMasterTenant_MORPH16419
+#                                                       -> errors.yml (sub-tenant callers only)
+#   sweeper (TestAccMorpheus* prefix)                   -> the always: block below
+#
+# TestAccMorpheusCloudResourceExampleAzureOk is plan-only in the provider
+# (no Azure credentials) and has no analogue here; the Azure, vSphere and AWS
+# typed blocks are only exercised against an appliance with the matching
+# credentials.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+# Only HVM (standard) clouds are created: they need no external credentials.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         (create always runs: every later phase depends on
+#                         the cloud it creates)
+#   morpheus_test_keep    true leaves the created clouds on the appliance for
+#                         manual inspection (skips the cleanup below); note the
+#                         absent phase deletes them itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    cloud_name: "{{ morpheus_test_prefix }}-cloud-{{ morpheus_test_run_id }}"
+    cloud_name_renamed: "{{ morpheus_test_prefix }}-cloud-{{ morpheus_test_run_id }}-renamed"
+    cloud_name_generic: "{{ morpheus_test_prefix }}-generic-{{ morpheus_test_run_id }}"
+    cloud_name_minimal: "{{ morpheus_test_prefix }}-min-{{ morpheus_test_run_id }}"
+    cloud_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    cloud_name_ghost: "{{ morpheus_test_prefix }}-ghost-{{ morpheus_test_run_id }}"
+    cloud_code: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}"
+    # The provider's tests use the caller's own tenant (from whoami).
+    cloud_tenant_id: "{{ morpheus_test_tenant_id | int }}"
+    # Sub-tenants cannot create public clouds (MORPH-16419).
+    cloud_visibility: "{{ 'public' if morpheus_test_is_master | bool else 'private' }}"
+
+# The provider's tests hardcode group 1; discover one instead. Optional: with
+# no group the clouds are created unassigned.
+- name: Discover the groups a cloud can be assigned to
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/groups?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_groups
+  failed_when: false
+
+- name: Record the discovered groups
+  ansible.builtin.set_fact:
+    morpheus_test_group_ids: >-
+      {{ ((morpheus_groups.json | default({})).groups | default([])) | map(attribute='id') | list }}
+
+- name: Record a group to assign the clouds to
+  ansible.builtin.set_fact:
+    cloud_group_id: "{{ morpheus_test_group_ids | first | int }}"
+  when: morpheus_test_group_ids | length > 0
+
+- name: Run the selected phases of the cloud module tests
+  module_defaults:
+    hpe.morpheus.cloud: "{{ morpheus_auth }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, because every later phase depends on the cloud it
+    # creates.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cloud_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ cloud_name }} (id {{ created.cloud.id | default('not created') }}, current name {{ cloud_current_name | default(cloud_name) }})"
+          - "{{ cloud_name_generic }} (id {{ generic.cloud.id | default('not created') }})"
+          - "{{ cloud_name_minimal }} (id {{ minimal.cloud.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any cloud left behind by this run
+      hpe.morpheus.cloud:
+        name: "{{ item }}"
+        state: absent
+        force: true
+      loop:
+        - "{{ cloud_name }}"
+        - "{{ cloud_name_renamed }}"
+        - "{{ cloud_name_generic }}"
+        - "{{ cloud_name_minimal }}"
+        - "{{ cloud_name_missing }}"
+        - "{{ cloud_name_ghost }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool
