@@ -27,22 +27,29 @@
 #                             KEEP=1 leaves the created objects on the appliance for
 #                             manual inspection (then `make sweep` to remove them)
 #   make test                 all of the above
-#   make pyright / make lint  static type checking (pyright) of the collection's code
+#   make pyright              static type checking (pyright) of the collection's code
 #   make sweep                delete ansible-test-* objects left on the appliance
 #   make clean                remove BUILD_DIR and caches (VENV is kept; make distclean removes it)
 #
-# Variables: PYTHON (interpreter used to create VENV, default python3; the
-# SDK needs >= 3.10), VENV, TARGETS (integration targets, default: every
+# Variables: PYTHON (interpreter used to create VENV, default python3;
+# ansible-core 2.21 needs >= 3.12 on the controller, so a plain `python3` is
+# often too old -- `PYTHON=python3.13 make deps` is what CI uses), VENV,
+# ANSIBLE_CORE (pip requirement for the ansible-core installed into VENV,
+# default the 2.21 line; changing it needs `make distclean` first, the venv
+# stamp only tracks files), TARGETS (integration targets, default: every
 # target), PHASES, KEEP, MORPHEUS_TEST_PREFIX (name prefix of the objects the
 # tests create and `sweep` removes, default ansible-test), ANSIBLE_TEST_ARGS
 # (extra flags), BUILD_DIR.
 #
-# The collection supports ansible-core >= 2.17 (meta/runtime.yml); the
-# developer toolchain installed here needs >= 2.19, whose
-# ansible.module_utils.testing the unit tests use.
+# The collection requires ansible-core >= 2.21 (meta/runtime.yml) and is
+# tested against the 2.21 line: ANSIBLE_CORE installs it here (and in the
+# Pyright workflow); the ansible-test workflow pins stable-2.21. When 2.21
+# reaches end of life (Nov 2027), bump all three and requires_ansible
+# together.
 
 PYTHON            ?= python3
 VENV              ?= .venv
+ANSIBLE_CORE      ?= ansible-core~=2.21.0
 # Absolute: the ansible-test targets cd into BUILD_DIR.
 VENV_ABS          := $(abspath $(VENV))
 # Relative to the collection root when VENV lives inside it (rsync and find
@@ -68,7 +75,7 @@ TARGETS           ?= $(filter-out setup_morpheus,$(notdir $(wildcard tests/integ
 VENV_STAMP        := $(VENV)/.hpe-morpheus-deps
 SDK_SOURCES       := $(shell find plugins/module_utils/sdk/src -name '*.py' 2>/dev/null) plugins/module_utils/sdk/pyproject.toml
 
-.PHONY: deps layout sanity units integration test pyright lint sweep clean distclean where
+.PHONY: deps layout sanity units integration test pyright sweep clean distclean where
 
 deps: $(VENV_STAMP)
 
@@ -76,11 +83,21 @@ deps: $(VENV_STAMP)
 # packages, an ansible_collections/hpe/morpheus symlink layout is created
 # under VENV and added to the interpreter's path (.pth), so that pyright and
 # a plain `pytest tests/unit` resolve the collection's own imports.
+#
+# The interpreter check runs against the venv's Python, not $(PYTHON): an
+# existing venv is reused as is, so a venv built with an older interpreter
+# would otherwise fail inside pip with "No matching distribution found for
+# ansible-core", which does not say why.
 $(VENV_STAMP): $(SDK_SOURCES) tests/unit/requirements.txt tests/integration/requirements.txt pyrightconfig.json
 	test -x $(VENV_PYTHON) || $(PYTHON) -m venv $(VENV)
+	@$(VENV_PYTHON) -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' || { \
+		echo "error: $(VENV) uses Python $$($(VENV_PYTHON) -c 'import sys; print("%d.%d" % sys.version_info[:2])'), but $(ANSIBLE_CORE) needs >= 3.12." >&2; \
+		echo "       Run 'make distclean', then 'PYTHON=python3.13 make deps' (any interpreter >= 3.12)." >&2; \
+		exit 1; \
+	}
 	$(VENV_PYTHON) -m pip install --quiet --disable-pip-version-check --upgrade pip
 	$(VENV_PYTHON) -m pip install --quiet --disable-pip-version-check \
-		'ansible-core>=2.19' 'pytest>=8' pyright ./plugins/module_utils/sdk \
+		'$(ANSIBLE_CORE)' 'pytest>=8' pyright ./plugins/module_utils/sdk \
 		-r tests/unit/requirements.txt -r tests/integration/requirements.txt
 	mkdir -p $(VENV_ABS)/collections/ansible_collections/hpe
 	ln -sfn $(abspath .) $(VENV_ABS)/collections/ansible_collections/hpe/morpheus
@@ -95,11 +112,16 @@ layout:
 		--exclude '/plugins/module_utils/sdk/.speakeasy' \
 		./ $(COLLECTION_DIR)/
 
-# --requirements lets ansible-test install its own tooling (pylint, pytest,
-# pytest-xdist, ...) into VENV on first use. The vendored Speakeasy SDK
+# --requirements lets ansible-test install the tooling each test needs on
+# first use: sanity's (pylint, pycodestyle, yamllint, ...) into per-test
+# virtualenvs it keeps under ~/.ansible/test/venv, the unit tests' (pytest,
+# pytest-xdist, ...) into VENV. The vendored Speakeasy SDK
 # (plugins/module_utils/sdk) is a standalone Python package -- absolute
 # imports, asserts, its own style -- and is excluded from sanity; the
-# collection's own code is what the checks apply to.
+# collection's own code is what the checks apply to. On success ansible-test
+# prints nothing but the test names; ANSIBLE_TEST_ARGS="-vvv" shows the
+# command behind each test, "--junit" writes one result file per test
+# (passing tests included) under $(COLLECTION_DIR)/tests/output/junit.
 sanity: deps layout
 	cd $(COLLECTION_DIR) && $(ANSIBLE_TEST) sanity --requirements --python $(PYTHON_VERSION) \
 		--exclude plugins/module_utils/sdk/ $(ANSIBLE_TEST_ARGS)
@@ -118,11 +140,9 @@ integration: deps layout
 test: sanity units integration
 
 # Static type checking of the collection's own Python (pyrightconfig.json
-# excludes the vendored SDK). Not part of `make test`; run it as `make lint`.
+# excludes the vendored SDK). Not part of `make test`.
 pyright: deps
 	$(VENV_BIN)/pyright
-
-lint: pyright
 
 # Deletes objects named with the test prefix that a failed run left behind
 # (the Terraform provider's `make sweep`). Runs outside ansible-test, so the

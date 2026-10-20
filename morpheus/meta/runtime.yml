@@ -1,5 +1,8 @@
 ---
-requires_ansible: ">=2.17.0"
+# The line the collection is tested against; bump together with the
+# Makefile's ANSIBLE_CORE and the ansible-core-version in
+# .github/workflows/ansible-test.yaml.
+requires_ansible: ">=2.21.0"
 
 # Every module joins this group so a play can set the connection arguments
 # once: module_defaults: {group/hpe.morpheus.morpheus: {api_url: ..., ...}}.

@@ -9,10 +9,10 @@ controller through the Morpheus REST API.
 
 ## Requirements
 
-- ansible-core >= 2.17
-- Python >= 3.10 on the controller, with the Morpheus Python SDK that ships
-  inside the collection installed into it (see below). The SDK depends on
-  `httpx` and `pydantic` >= 2.
+- ansible-core >= 2.21
+- Python >= 3.12 on the controller (what ansible-core 2.21 requires), with
+  the Morpheus Python SDK that ships inside the collection installed into it
+  (see below). The SDK depends on `httpx` and `pydantic` >= 2.
 
 ## Installation
 
@@ -208,13 +208,14 @@ creates them unassigned when there is none; the `user` target exercises
 `linux_key_pair_id` only when the appliance has at least two SSH key pairs.
 
 The Makefile manages its own toolchain in `.venv/`
-(ansible-core, the vendored SDK, the test requirements; created on first use,
-`make deps` refreshes it) and runs everything through it. That is deliberate:
-`ansible-test` always runs pytest and the modules with the interpreter it was
-installed into, so a globally installed ansible (Homebrew, pipx, ...) would
-need the SDK and pytest installed into *its* Python. `PYTHON=python3.12 make
-deps` picks the interpreter the venv is built from (the SDK needs >= 3.10);
-`make distclean` removes it. The venv also carries an
+(ansible-core 2.21, the vendored SDK, the test requirements; created on first
+use, `make deps` refreshes it) and runs everything through it. That is
+deliberate: `ansible-test` always runs pytest and the modules with the
+interpreter it was installed into, so a globally installed ansible (Homebrew,
+pipx, ...) would need the SDK and pytest installed into *its* Python.
+`PYTHON=python3.13 make deps` picks the interpreter the venv is built from
+(ansible-core 2.21 needs >= 3.12; `make deps` refuses an older venv and says
+so); `make distclean` removes it. The venv also carries an
 `ansible_collections/hpe/morpheus` symlink layout on its path, so
 `.venv/bin/pytest tests/unit` and pyright resolve the collection's own imports
 without `ansible-test`.
