@@ -543,6 +543,13 @@ class CloneInstanceHVMInstanceConfigurationTypedDict(TypedDict):
     r"""Enable or disable the QEMU boot menu at VM startup. When enabled, the VM displays a boot selection menu. Defaults to true for new HVM VMs."""
     boot_to_bios_menu_timeout: NotRequired[Nullable[int]]
     r"""Boot menu display duration in seconds (0-30). Only applicable when bootToBios is true. A value of 0 means no delay."""
+    user_data: NotRequired[Nullable[str]]
+    r"""Cloud-init user data for the virtual machine, as cloud-config YAML or a plain script. Applied
+    once, when the virtual machine is first provisioned (or cloned); changing it on an existing
+    instance has no effect until the instance is reprovisioned or cloned. The `bootcmd` and `runcmd`
+    lists run before the entries Morpheus generates; other keys are merged over the user data from
+    the cloud, OS type, image, layout and type set, with list values replaced rather than appended.
+    """
 
 
 class CloneInstanceHVMInstanceConfiguration(BaseModel):
@@ -606,6 +613,16 @@ class CloneInstanceHVMInstanceConfiguration(BaseModel):
     ] = 0
     r"""Boot menu display duration in seconds (0-30). Only applicable when bootToBios is true. A value of 0 means no delay."""
 
+    user_data: Annotated[OptionalNullable[str], pydantic.Field(alias="userData")] = (
+        UNSET
+    )
+    r"""Cloud-init user data for the virtual machine, as cloud-config YAML or a plain script. Applied
+    once, when the virtual machine is first provisioned (or cloned); changing it on an existing
+    instance has no effect until the instance is reprovisioned or cloned. The `bootcmd` and `runcmd`
+    lists run before the entries Morpheus generates; other keys are merged over the user data from
+    the cloud, OS type, image, layout and type set, with list values replaced rather than appended.
+    """
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -623,6 +640,7 @@ class CloneInstanceHVMInstanceConfiguration(BaseModel):
                 "provisionPoweredOff",
                 "bootToBios",
                 "bootToBiosMenuTimeout",
+                "userData",
             ]
         )
         nullable_fields = set(
@@ -632,6 +650,7 @@ class CloneInstanceHVMInstanceConfiguration(BaseModel):
                 "createUser",
                 "bootToBios",
                 "bootToBiosMenuTimeout",
+                "userData",
             ]
         )
         serialized = handler(self)

@@ -26,10 +26,10 @@ through the `terraform-provider-ai` codegen pipeline
 do not hand-edit them. The `sdk/` tree is generated separately by Speakeasy.
 Everything else is hand-written.
 
-For now only the `user` schema is generated (the generator's
-`--name user --resources --prune` selection, see "Regenerating the schemas");
-the remaining resources and data sources are added as their modules are
-written.
+The schemas are generated for the resources that have a module -- currently
+`user`, `cloud` and `image` -- and are added one at a time, as each module is
+written: `--name <new> --resources` without `--prune` generates the new
+schema alongside the existing ones (see "Regenerating the schemas").
 
 ## Regenerating the schemas
 
@@ -44,8 +44,11 @@ root:
 task generate-ansible                                                        # repo checked out as a sibling: ../hpe-ansible-collections/morpheus
 task generate-ansible COLLECTION=/path/to/hpe-ansible-collections/morpheus    # any other checkout (absolute path)
 
-# only the schemas named, removing previously generated ones (the current setup):
-task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user --resources --prune"
+# add one resource's schema, leaving the existing ones in place (how modules are added):
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name image --resources"
+
+# only the schemas named, removing every other generated one (pass the full list):
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image --resources --prune"
 ```
 
 After regenerating, paste the schema's `RETURN_DOC` into the module's
@@ -57,8 +60,8 @@ that are never read back).
 ## Writing a module
 
 `plugins/modules/user.py` is the reference implementation. Generate the new
-resource's schema first (e.g. `ANSIBLE_GEN_ARGS="--name user,os_type --resources --prune"`
-to add `os_type` alongside `user`); a module then combines three
+resource's schema first (e.g. `ANSIBLE_GEN_ARGS="--name os_type --resources"`
+to add `os_type` alongside the existing schemas); a module then combines three
 generated/shared pieces:
 
 - `module_utils/schemas/<name>_gen.py` -- `ARGUMENT_SPEC`, relationship rules,

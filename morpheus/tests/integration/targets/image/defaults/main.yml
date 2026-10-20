@@ -1,0 +1,19 @@
+---
+# Phases of the image target in the order they must run; morpheus_test_phases
+# (setup_morpheus defaults, overridable from integration_config.yml) selects
+# a subset.
+image_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent
+
+# The storage bucket the images are uploaded to, looked up by name (the
+# provider's ImageStorageBucket("Local Storage")). Override it in
+# integration_config.yml, or with MORPHEUS_TEST_IMAGE_STORAGE_BUCKET /
+# TF_VAR_testacc_morpheus_image_storage_bucket through `make integration`.
+morpheus_test_image_storage_bucket: Local Storage
+
+# The cloud image the provider's example.tf.tmpl and acceptance tests use.
+image_url: https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/cloud/generic_alpine-3.22.2-x86_64-bios-cloudinit-r0.qcow2

@@ -20,6 +20,8 @@
 #   MORPHEUS_TEST_PHASES           comma-separated phases of a target to run (default: all)
 #   MORPHEUS_TEST_KEEP             1/true leaves created objects on the appliance (default: clean up)
 #   MORPHEUS_TEST_PREFIX           name prefix of the objects the tests create (default: ansible-test)
+#   MORPHEUS_TEST_IMAGE_STORAGE_BUCKET  TF_VAR_testacc_morpheus_image_storage_bucket
+#                                  storage bucket the image tests upload to (default: Local Storage)
 #
 # A token takes precedence: when one is set, the username, password and
 # tenant subdomain are left out of the configuration (the module treats a
@@ -47,6 +49,7 @@ subdomain=${MORPHEUS_API_TENANT_SUBDOMAIN:-}
 capabilities=${MORPHEUS_TEST_CAPABILITIES:-${TF_ACC_CAPABILITIES:-all}}
 phases=${MORPHEUS_TEST_PHASES:-}
 prefix=${MORPHEUS_TEST_PREFIX:-}
+image_bucket=${MORPHEUS_TEST_IMAGE_STORAGE_BUCKET:-${TF_VAR_testacc_morpheus_image_storage_bucket:-}}
 keep=false
 case "${MORPHEUS_TEST_KEEP:-}" in
   1|true|TRUE|True|yes|YES|Yes) keep=true ;;
@@ -94,6 +97,9 @@ test_knobs() {
   fi
   if [[ -n $prefix ]]; then
     echo "morpheus_test_prefix: $(yaml "$prefix")"
+  fi
+  if [[ -n $image_bucket ]]; then
+    echo "morpheus_test_image_storage_bucket: $(yaml "$image_bucket")"
   fi
 }
 

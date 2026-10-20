@@ -16,3 +16,5 @@ morpheus_api_password: ""
 morpheus_api_tenant_subdomain: ""
 morpheus_validate_certs: true
 morpheus_test_capabilities: [all]
+# Optional: the storage bucket the image tests upload to (default "Local Storage").
+# morpheus_test_image_storage_bucket: Local Storage

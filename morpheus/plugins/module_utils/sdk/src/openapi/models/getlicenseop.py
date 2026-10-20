@@ -15,7 +15,7 @@ from openapi.types import (
 import pydantic
 from pydantic import model_serializer
 from typing import List, Literal, Optional, Union
-from typing_extensions import Annotated, NotRequired, TypeAliasType, TypedDict
+from typing_extensions import Annotated, NotRequired, TypedDict
 
 
 class GetLicenseErrorsTypedDict(TypedDict):
@@ -1328,22 +1328,12 @@ class GetLicenseCurrentUsage(BaseModel):
         return m
 
 
-GetLicenseMaxTypedDict = TypeAliasType("GetLicenseMaxTypedDict", Union[int, float])
-
-
-GetLicenseMax = TypeAliasType("GetLicenseMax", Union[int, float])
-
-
-GetLicenseUsedTypedDict = TypeAliasType("GetLicenseUsedTypedDict", Union[int, float])
-
-
-GetLicenseUsed = TypeAliasType("GetLicenseUsed", Union[int, float])
-
-
 class GetLicenseLicenseLimitTypedDict(TypedDict):
     code: NotRequired[str]
-    max: NotRequired[Nullable[GetLicenseMaxTypedDict]]
-    used: NotRequired[GetLicenseUsedTypedDict]
+    max: NotRequired[Nullable[int]]
+    r"""Limit; null when unlimited"""
+    used: NotRequired[int]
+    r"""Current usage"""
     percent_used: NotRequired[float]
     warning: NotRequired[bool]
     limit_reached: NotRequired[bool]
@@ -1353,9 +1343,11 @@ class GetLicenseLicenseLimitTypedDict(TypedDict):
 class GetLicenseLicenseLimit(BaseModel):
     code: Optional[str] = None
 
-    max: OptionalNullable[GetLicenseMax] = UNSET
+    max: OptionalNullable[int] = UNSET
+    r"""Limit; null when unlimited"""
 
-    used: Optional[GetLicenseUsed] = None
+    used: Optional[int] = None
+    r"""Current usage"""
 
     percent_used: Annotated[Optional[float], pydantic.Field(alias="percentUsed")] = None
 

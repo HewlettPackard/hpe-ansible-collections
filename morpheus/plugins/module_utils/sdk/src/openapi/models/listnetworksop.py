@@ -28,7 +28,7 @@ class ListNetworksRequestTypedDict(TypedDict):
     r"""The Cluster ID for filtering."""
     include_tenants: NotRequired[bool]
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
-    tenant_id: NotRequired[float]
+    tenant_id: NotRequired[int]
     r"""Filter by Tenant ID. Only available to the master account."""
 
 
@@ -86,7 +86,7 @@ class ListNetworksRequest(BaseModel):
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
 
     tenant_id: Annotated[
-        Optional[float],
+        Optional[int],
         pydantic.Field(alias="tenantId"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None

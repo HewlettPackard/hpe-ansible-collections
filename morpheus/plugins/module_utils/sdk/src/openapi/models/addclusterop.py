@@ -374,11 +374,30 @@ class AddClusterConfigServer7TypedDict(TypedDict):
     compute_interface_name: NotRequired[str]
     compute_vlans: NotRequired[str]
     overlay_interface_name: NotRequired[str]
+    r"""Name of the host network interface used for the overlay (VXLAN) Open vSwitch bridge, for example `ens193`. Optional: Morpheus creates the overlay bridge only when it is set, and recommends setting it whenever overlay networks will be used. Applies to HVM 1.x cluster layouts; HVM 2.0 (virtual switch) layouts do not use it. Note that on Morpheus 9.0.x with an HVM 1.x layout, omitting it makes every host fail to build at the \"HVM Host Build OVS Interface\" step (`build-ovs.py` exits with `KeyError: None`), so set it until the appliance fix is available."""
     create_user: NotRequired[bool]
     migration_concurrency_limit: NotRequired[str]
     r"""Sets the maximum number of VMs to migrate in parallel per host during maintenance mode."""
     migration_concurrency_auto_mode: NotRequired[str]
     r"""When enabled, Morpheus automatically sizes maintenance mode migration concurrency based on available bandwidth and VM count, using Migration Concurrency (if set) as an upper bound. When disabled, Migration Concurrency runs as a fixed number of parallel migrations at all times."""
+    virt_switch_name: NotRequired[str]
+    r"""Name of the HVM virtual switch. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    dns1: NotRequired[str]
+    r"""Primary DNS server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    dns2: NotRequired[str]
+    r"""Secondary DNS server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    dns3: NotRequired[str]
+    r"""Tertiary DNS server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    search_domain: NotRequired[str]
+    r"""DNS search domain for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    ntp1: NotRequired[str]
+    r"""Primary NTP server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    ntp2: NotRequired[str]
+    r"""Secondary NTP server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    proxy: NotRequired[str]
+    r"""Proxy server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+    no_proxy: NotRequired[str]
+    r"""Comma-separated list of hosts that bypass the proxy. Requires a cluster layout with clusterVersion 2.0 or greater."""
 
 
 class AddClusterConfigServer7(BaseModel):
@@ -415,6 +434,7 @@ class AddClusterConfigServer7(BaseModel):
     overlay_interface_name: Annotated[
         Optional[str], pydantic.Field(alias="overlayInterfaceName")
     ] = None
+    r"""Name of the host network interface used for the overlay (VXLAN) Open vSwitch bridge, for example `ens193`. Optional: Morpheus creates the overlay bridge only when it is set, and recommends setting it whenever overlay networks will be used. Applies to HVM 1.x cluster layouts; HVM 2.0 (virtual switch) layouts do not use it. Note that on Morpheus 9.0.x with an HVM 1.x layout, omitting it makes every host fail to build at the \"HVM Host Build OVS Interface\" step (`build-ovs.py` exits with `KeyError: None`), so set it until the appliance fix is available."""
 
     create_user: Annotated[Optional[bool], pydantic.Field(alias="createUser")] = None
 
@@ -427,6 +447,35 @@ class AddClusterConfigServer7(BaseModel):
         Optional[str], pydantic.Field(alias="migrationConcurrencyAutoMode")
     ] = None
     r"""When enabled, Morpheus automatically sizes maintenance mode migration concurrency based on available bandwidth and VM count, using Migration Concurrency (if set) as an upper bound. When disabled, Migration Concurrency runs as a fixed number of parallel migrations at all times."""
+
+    virt_switch_name: Annotated[
+        Optional[str], pydantic.Field(alias="virtSwitchName")
+    ] = None
+    r"""Name of the HVM virtual switch. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    dns1: Optional[str] = None
+    r"""Primary DNS server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    dns2: Optional[str] = None
+    r"""Secondary DNS server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    dns3: Optional[str] = None
+    r"""Tertiary DNS server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    search_domain: Annotated[Optional[str], pydantic.Field(alias="searchDomain")] = None
+    r"""DNS search domain for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    ntp1: Optional[str] = None
+    r"""Primary NTP server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    ntp2: Optional[str] = None
+    r"""Secondary NTP server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    proxy: Optional[str] = None
+    r"""Proxy server for the HVM cluster. Requires a cluster layout with clusterVersion 2.0 or greater."""
+
+    no_proxy: Annotated[Optional[str], pydantic.Field(alias="noProxy")] = None
+    r"""Comma-separated list of hosts that bypass the proxy. Requires a cluster layout with clusterVersion 2.0 or greater."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -444,6 +493,15 @@ class AddClusterConfigServer7(BaseModel):
                 "createUser",
                 "migrationConcurrencyLimit",
                 "migrationConcurrencyAutoMode",
+                "virtSwitchName",
+                "dns1",
+                "dns2",
+                "dns3",
+                "searchDomain",
+                "ntp1",
+                "ntp2",
+                "proxy",
+                "noProxy",
             ]
         )
         serialized = handler(self)

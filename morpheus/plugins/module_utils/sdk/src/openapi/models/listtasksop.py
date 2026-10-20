@@ -350,6 +350,8 @@ class ListTasksShellTaskConfigTypedDict(TypedDict):
     host: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
     local_script_git_id: NotRequired[Nullable[str]]
+    shell_sudo: NotRequired[Nullable[str]]
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
 
 
 class ListTasksShellTaskConfig(BaseModel):
@@ -375,6 +377,11 @@ class ListTasksShellTaskConfig(BaseModel):
         OptionalNullable[str], pydantic.Field(alias="localScriptGitId")
     ] = UNSET
 
+    shell_sudo: Annotated[OptionalNullable[str], pydantic.Field(alias="shell.sudo")] = (
+        UNSET
+    )
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -387,6 +394,7 @@ class ListTasksShellTaskConfig(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         nullable_fields = set(
@@ -399,6 +407,7 @@ class ListTasksShellTaskConfig(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         serialized = handler(self)
@@ -713,6 +722,8 @@ class ListTasksPowerShellTaskConfigTypedDict(TypedDict):
     password: NotRequired[Nullable[str]]
     password_hash: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
+    winrm_elevated: NotRequired[Nullable[str]]
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
 
 
 class ListTasksPowerShellTaskConfig(BaseModel):
@@ -738,6 +749,11 @@ class ListTasksPowerShellTaskConfig(BaseModel):
 
     ssh_key: Annotated[OptionalNullable[str], pydantic.Field(alias="sshKey")] = UNSET
 
+    winrm_elevated: Annotated[
+        OptionalNullable[str], pydantic.Field(alias="winrm.elevated")
+    ] = UNSET
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -750,6 +766,7 @@ class ListTasksPowerShellTaskConfig(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         nullable_fields = set(
@@ -762,6 +779,7 @@ class ListTasksPowerShellTaskConfig(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         serialized = handler(self)
@@ -1782,13 +1800,13 @@ ListTasksTaskTypedDict = TypeAliasType(
     "ListTasksTaskTypedDict",
     Union[
         ListTasksNestedWorkflowTaskConfigTypedDict,
-        ListTasksShellTaskConfigTypedDict,
         ListTasksGroovyTaskConfigTypedDict,
         ListTasksRestartTaskConfigTypedDict,
-        ListTasksPowerShellTaskConfigTypedDict,
         ListTasksWriteAttributesTaskConfigTypedDict,
         ListTasksVRealizeOrchestratorTaskConfigTypedDict,
+        ListTasksShellTaskConfigTypedDict,
         ListTasksJavaTaskConfigTypedDict,
+        ListTasksPowerShellTaskConfigTypedDict,
         ListTasksLibraryTemplateTaskConfigTypedDict,
         ListTasksLibraryScriptTaskConfigTypedDict,
         ListTasksPuppetTaskConfigTypedDict,
@@ -1806,13 +1824,13 @@ ListTasksTask = TypeAliasType(
     "ListTasksTask",
     Union[
         ListTasksNestedWorkflowTaskConfig,
-        ListTasksShellTaskConfig,
         ListTasksGroovyTaskConfig,
         ListTasksRestartTaskConfig,
-        ListTasksPowerShellTaskConfig,
         ListTasksWriteAttributesTaskConfig,
         ListTasksVRealizeOrchestratorTaskConfig,
+        ListTasksShellTaskConfig,
         ListTasksJavaTaskConfig,
+        ListTasksPowerShellTaskConfig,
         ListTasksLibraryTemplateTaskConfig,
         ListTasksLibraryScriptTaskConfig,
         ListTasksPuppetTaskConfig,

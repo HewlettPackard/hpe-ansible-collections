@@ -5,6 +5,7 @@ controller through the Morpheus REST API.
 
 | Module | Purpose |
 |---|---|
+| `hpe.morpheus.image` | Create, update or delete a Morpheus virtual image |
 | `hpe.morpheus.user` | Create, update or delete a Morpheus user |
 
 ## Requirements
@@ -31,9 +32,10 @@ return values.
 
 ## Regenerating the schemas
 
-The `user` and `cloud` schemas are generated (the generator's
-`--name user,cloud --resources --prune` selection); the remaining resources
-and data sources are added as their modules are written. The generated
+The `user`, `cloud` and `image` schemas are generated; the remaining
+resources and data sources are added one at a time as their modules are
+written (`--name <new> --resources`, without `--prune`, generates the new
+schema alongside the existing ones). The generated
 `module_kwargs()` composes other schemas' `module_kwargs()`
 (`cloud_gen.module_kwargs(<connection schema>.module_kwargs())`), which is
 how `MorpheusModule` merges the connection arguments in.
@@ -48,8 +50,11 @@ at **this directory** (the collection root), not the repository root:
 task generate-ansible                                                        # repo checked out as a sibling: ../hpe-ansible-collection/morpheus
 task generate-ansible COLLECTION=/path/to/hpe-ansible-collection/morpheus    # any other checkout (absolute path)
 
-# only the schemas named, removing previously generated ones (the current setup):
-task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud --resources --prune"
+# add one resource's schema, leaving the existing ones in place (how modules are added):
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name image --resources"
+
+# only the schemas named, removing every other generated one (pass the full list):
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image --resources --prune"
 ```
 
 ## Writing a module
@@ -58,8 +63,8 @@ task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud --resou
 resource; `plugins/modules/cloud.py` of one with nested configuration blocks,
 write-only secrets and a request body the generated SDK models cannot carry.
 Generate the new resource's schema first (e.g.
-`ANSIBLE_GEN_ARGS="--name user,cloud,os_type --resources --prune"` to add
-`os_type` alongside the existing ones); a module then combines three
+`ANSIBLE_GEN_ARGS="--name os_type --resources"` to add `os_type` alongside
+the existing ones); a module then combines three
 generated/shared pieces:
 
 - `module_utils/schemas/<name>_gen.py` -- `ARGUMENT_SPEC`, relationship rules,
@@ -190,7 +195,7 @@ Set them once for a play with the collection's action group:
 ```
 
 **Inspecting what a test creates.** Each target is split into phases (for
-`user` and `cloud`: `create`, `check_mode`, `update`, `errors`, `absent`, see
+`user`, `cloud` and `image`: `create`, `check_mode`, `update`, `errors`, `absent`, see
 their `defaults/main.yml`). `PHASES=` runs a subset in canonical order and `KEEP=1`
 skips the end-of-run cleanup and prints the names and ids left behind, so you
 can look at them in the Morpheus UI or API; `make sweep` removes them

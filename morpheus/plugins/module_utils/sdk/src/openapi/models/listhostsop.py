@@ -89,7 +89,7 @@ class ListHostsRequestTypedDict(TypedDict):
     r"""This can be used to exclude the `stats` object in the response by passing `false` which can increase performance when returning a large number of servers."""
     include_tenants: NotRequired[bool]
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
-    tenant_id: NotRequired[float]
+    tenant_id: NotRequired[int]
     r"""Filter by Tenant ID. Only available to the master account."""
 
 
@@ -282,7 +282,7 @@ class ListHostsRequest(BaseModel):
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
 
     tenant_id: Annotated[
-        Optional[float],
+        Optional[int],
         pydantic.Field(alias="tenantId"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None

@@ -35,7 +35,7 @@ class ListStorageVolumesRequestTypedDict(TypedDict):
     r"""Filter by UUID"""
     include_tenants: NotRequired[bool]
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
-    tenant_id: NotRequired[float]
+    tenant_id: NotRequired[int]
     r"""Filter by Tenant ID. Only available to the master account."""
 
 
@@ -90,7 +90,7 @@ class ListStorageVolumesRequest(BaseModel):
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
 
     tenant_id: Annotated[
-        Optional[float],
+        Optional[int],
         pydantic.Field(alias="tenantId"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None

@@ -15,7 +15,7 @@ from openapi.types import (
 import pydantic
 from pydantic import model_serializer
 from typing import List, Literal, Optional, Union
-from typing_extensions import Annotated, NotRequired, TypeAliasType, TypedDict
+from typing_extensions import Annotated, NotRequired, TypedDict
 
 
 InstallLicenseInstallAction = Literal[
@@ -1369,26 +1369,12 @@ class InstallLicenseCurrentUsage(BaseModel):
         return m
 
 
-InstallLicenseMaxTypedDict = TypeAliasType(
-    "InstallLicenseMaxTypedDict", Union[int, float]
-)
-
-
-InstallLicenseMax = TypeAliasType("InstallLicenseMax", Union[int, float])
-
-
-InstallLicenseUsedTypedDict = TypeAliasType(
-    "InstallLicenseUsedTypedDict", Union[int, float]
-)
-
-
-InstallLicenseUsed = TypeAliasType("InstallLicenseUsed", Union[int, float])
-
-
 class InstallLicenseLicenseLimitTypedDict(TypedDict):
     code: NotRequired[str]
-    max: NotRequired[Nullable[InstallLicenseMaxTypedDict]]
-    used: NotRequired[InstallLicenseUsedTypedDict]
+    max: NotRequired[Nullable[int]]
+    r"""Limit; null when unlimited"""
+    used: NotRequired[int]
+    r"""Current usage"""
     percent_used: NotRequired[float]
     warning: NotRequired[bool]
     limit_reached: NotRequired[bool]
@@ -1398,9 +1384,11 @@ class InstallLicenseLicenseLimitTypedDict(TypedDict):
 class InstallLicenseLicenseLimit(BaseModel):
     code: Optional[str] = None
 
-    max: OptionalNullable[InstallLicenseMax] = UNSET
+    max: OptionalNullable[int] = UNSET
+    r"""Limit; null when unlimited"""
 
-    used: Optional[InstallLicenseUsed] = None
+    used: Optional[int] = None
+    r"""Current usage"""
 
     percent_used: Annotated[Optional[float], pydantic.Field(alias="percentUsed")] = None
 

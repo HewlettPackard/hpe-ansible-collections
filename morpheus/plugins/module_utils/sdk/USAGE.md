@@ -8,7 +8,7 @@ with SDK(
     bearer_auth="<YOUR_BEARER_TOKEN_HERE>",
 ) as sdk:
 
-    res = sdk.activity.list_activity(max=25, offset=0, sort="name", order="asc", name="example", user_id=6, tenant_id=3.0, timeframe="month")
+    res = sdk.activity.list_activity(max=25, offset=0, sort="name", order="asc", name="example", user_id=6, tenant_id=3, timeframe="month")
 
     # Handle response
     print(res)
@@ -29,7 +29,7 @@ async def main():
         bearer_auth="<YOUR_BEARER_TOKEN_HERE>",
     ) as sdk:
 
-        res = await sdk.activity.list_activity_async(max=25, offset=0, sort="name", order="asc", name="example", user_id=6, tenant_id=3.0, timeframe="month")
+        res = await sdk.activity.list_activity_async(max=25, offset=0, sort="name", order="asc", name="example", user_id=6, tenant_id=3, timeframe="month")
 
         # Handle response
         print(res)

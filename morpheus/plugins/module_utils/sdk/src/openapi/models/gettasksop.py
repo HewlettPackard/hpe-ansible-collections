@@ -255,6 +255,8 @@ class GetTasksShellTaskConfigTypedDict(TypedDict):
     host: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
     local_script_git_id: NotRequired[Nullable[str]]
+    shell_sudo: NotRequired[Nullable[str]]
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
 
 
 class GetTasksShellTaskConfig(BaseModel):
@@ -280,6 +282,11 @@ class GetTasksShellTaskConfig(BaseModel):
         OptionalNullable[str], pydantic.Field(alias="localScriptGitId")
     ] = UNSET
 
+    shell_sudo: Annotated[OptionalNullable[str], pydantic.Field(alias="shell.sudo")] = (
+        UNSET
+    )
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -292,6 +299,7 @@ class GetTasksShellTaskConfig(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         nullable_fields = set(
@@ -304,6 +312,7 @@ class GetTasksShellTaskConfig(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         serialized = handler(self)
@@ -618,6 +627,8 @@ class GetTasksPowerShellTaskConfigTypedDict(TypedDict):
     password: NotRequired[Nullable[str]]
     password_hash: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
+    winrm_elevated: NotRequired[Nullable[str]]
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
 
 
 class GetTasksPowerShellTaskConfig(BaseModel):
@@ -643,6 +654,11 @@ class GetTasksPowerShellTaskConfig(BaseModel):
 
     ssh_key: Annotated[OptionalNullable[str], pydantic.Field(alias="sshKey")] = UNSET
 
+    winrm_elevated: Annotated[
+        OptionalNullable[str], pydantic.Field(alias="winrm.elevated")
+    ] = UNSET
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -655,6 +671,7 @@ class GetTasksPowerShellTaskConfig(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         nullable_fields = set(
@@ -667,6 +684,7 @@ class GetTasksPowerShellTaskConfig(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         serialized = handler(self)
@@ -1771,12 +1789,12 @@ GetTasksTaskOptionsUnionTypedDict = TypeAliasType(
         GetTasksNestedWorkflowTaskConfigTypedDict,
         GetTasksConditionalWorkflowTaskConfigTypedDict,
         GetTasksGroovyTaskConfigTypedDict,
-        GetTasksShellTaskConfigTypedDict,
         GetTasksRestartTaskConfigTypedDict,
-        GetTasksPowerShellTaskConfigTypedDict,
         GetTasksWriteAttributesTaskConfigTypedDict,
         GetTasksVRealizeOrchestratorTaskConfigTypedDict,
+        GetTasksShellTaskConfigTypedDict,
         GetTasksJavaTaskConfigTypedDict,
+        GetTasksPowerShellTaskConfigTypedDict,
         GetTasksPuppetTaskConfigTypedDict,
         GetTasksLibraryTemplateTaskConfigTypedDict,
         GetTasksLibraryScriptTaskConfigTypedDict,
@@ -1797,12 +1815,12 @@ GetTasksTaskOptionsUnion = TypeAliasType(
         GetTasksNestedWorkflowTaskConfig,
         GetTasksConditionalWorkflowTaskConfig,
         GetTasksGroovyTaskConfig,
-        GetTasksShellTaskConfig,
         GetTasksRestartTaskConfig,
-        GetTasksPowerShellTaskConfig,
         GetTasksWriteAttributesTaskConfig,
         GetTasksVRealizeOrchestratorTaskConfig,
+        GetTasksShellTaskConfig,
         GetTasksJavaTaskConfig,
+        GetTasksPowerShellTaskConfig,
         GetTasksPuppetTaskConfig,
         GetTasksLibraryTemplateTaskConfig,
         GetTasksLibraryScriptTaskConfig,

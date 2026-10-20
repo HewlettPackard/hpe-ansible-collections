@@ -82,7 +82,7 @@ class ListInstancesRequestTypedDict(TypedDict):
     r"""Include details=true to return more details about the instance and its container(s) and server(s), ie. instancePrice, apps, powerSchedule, isScalable, instanceThreshold, containerDetails.server."""
     include_tenants: NotRequired[bool]
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
-    tenant_id: NotRequired[float]
+    tenant_id: NotRequired[int]
     r"""Filter by Tenant ID. Only available to the master account."""
 
 
@@ -291,7 +291,7 @@ class ListInstancesRequest(BaseModel):
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
 
     tenant_id: Annotated[
-        Optional[float],
+        Optional[int],
         pydantic.Field(alias="tenantId"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None

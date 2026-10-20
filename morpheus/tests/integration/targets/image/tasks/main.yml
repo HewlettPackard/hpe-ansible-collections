@@ -1,0 +1,169 @@
+---
+# Integration tests for hpe.morpheus.image, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_image
+# (terraform-provider-hpe/morpheus/framework/resources/image/*_test.go):
+#
+#   TestAccMorpheusImageResourceExampleOk                  -> create.yml: the example.tf.tmpl image
+#       (image_test.go)                                       (qcow2 from the Alpine 3.22 URL, labels,
+#                                                             user_data, ssh_username, min_ram/min_disk,
+#                                                             storage bucket, os type), the returned
+#                                                             object without ssh_password/url, an
+#                                                             idempotent re-run, a read back by id (the
+#                                                             ImportOk step), and the out-of-band API
+#                                                             delete after which a re-run recreates the
+#                                                             image (MORPH-18584)
+#   TestAccMorpheusImageResourceUpdate                     -> check_mode.yml: the "plan detects change"
+#       (update_test.go)                                      steps as a single-field check-mode loop,
+#                                                             appliance untouched afterwards;
+#                                                          -> update.yml: the in-place update incl.
+#                                                             rename, idempotent re-apply, a task that
+#                                                             omits the updatable attributes changes
+#                                                             nothing, the tag-set change;
+#                                                          -> errors.yml: the description change that
+#                                                             forces a replace in Terraform fails
+#                                                             (immutable) instead of recreating
+#   TestAccMorpheusImageResourceUpdatePassword             -> create.yml (an image created with an SSH
+#       (update_test.go)                                      password, required attributes only);
+#                                                          -> check_mode.yml: a changed ssh_password
+#                                                             alone is not a change under the default
+#                                                             update_password=on_create;
+#                                                          -> update.yml: update_password=always
+#                                                             re-sends it and reports a change; leaving
+#                                                             the password out changes nothing
+#   TestAccMorpheusImageRemovedAttributesAreCleared        -> update.yml: clear labels ([]), min_disk (0),
+#       (clearable_test.go, MORPH-17990)                      ssh_username (""), user_data (""),
+#                                                             os_type_id (0); cleared on read-back, the
+#                                                             re-run is idempotent, min_ram is kept
+#   TestAccMorpheusImageResourceValidationNegativeMinRam   -> errors.yml: min_ram -6 rejected by the
+#       (validation_test.go, MORPH-11809)                     schema CONSTRAINTS check
+#   TestAccMorpheusImageResourceValidationNegativeMinDisk  -> errors.yml: min_disk -6 likewise
+#       (validation_test.go, MORPH-11809)
+#   TestAccMorpheusImageVisibilityPublicRequiresMasterTenant_MORPH16419
+#       (image_test.go)                                    -> errors.yml: sub-tenant callers only
+#                                                             (skipped on the master tenant, as in the
+#                                                             provider)
+#   TestAccMorpheusImageResourceWriteOnlyOk                -> partial analogue: the password semantics in
+#       (write_only_test.go, MORPH-18005)                     check_mode.yml/update.yml, and create.yml
+#                                                             asserting the password is never returned.
+#                                                             No analogue for the rest: the in-process
+#                                                             RecordRequests inspection of the request
+#                                                             bodies, the digest-based change detection
+#                                                             and the deprecated version marker, and the
+#                                                             import forms -- all Terraform state
+#                                                             mechanics (Ansible has no state and cannot
+#                                                             compare a password it never reads back)
+#   TestAccMorpheusImageResourceWriteOnlyDriftDetected     -> no analogue: detecting an out-of-band
+#       (write_only_drift_test.go)                            password rotation compares the appliance's
+#                                                             sshPasswordHash with a baseline persisted in
+#                                                             Terraform's private state; the module keeps
+#                                                             no state between runs
+#   sweeper (sweep/sweep.go, TestAccMorpheus* prefix)      -> the always: block below, and the virtual
+#                                                             image stanza in tests/integration/sweep.yml
+#
+# Fixtures are discovered rather than copied from the provider: the storage
+# bucket by name (morpheus_test_image_storage_bucket, default "Local
+# Storage") and the "linux" OS type through the API.
+#
+# Needs a live appliance with outbound internet access: the create phase
+# makes it download the Alpine cloud image (twice), which takes minutes. See
+# tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         (create always runs: every later phase depends on
+#                         the images it creates)
+#   morpheus_test_keep    true leaves the created images on the appliance for
+#                         manual inspection (skips the cleanup below); the
+#                         absent phase deletes them itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    image_name: "{{ morpheus_test_prefix }}-image-{{ morpheus_test_run_id }}"
+    image_name_renamed: "{{ morpheus_test_prefix }}-image-{{ morpheus_test_run_id }}-renamed"
+    image_name_password: "{{ morpheus_test_prefix }}-image-pw-{{ morpheus_test_run_id }}"
+    image_name_missing: "{{ morpheus_test_prefix }}-image-missing-{{ morpheus_test_run_id }}"
+    # Sub-tenants cannot create public images (MORPH-16419); the provider's
+    # TenantVisibility.
+    image_visibility: "{{ 'public' if morpheus_test_is_master | bool else 'private' }}"
+
+# The provider's tests read these through the hpe_morpheus_storage_bucket and
+# hpe_morpheus_os_type data sources.
+- name: Discover the storage bucket the images are uploaded to
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/storage-buckets?name={{ morpheus_test_image_storage_bucket | urlencode }}&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: image_buckets
+
+- name: Discover the linux OS type
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/operating-systems/os-types?name=linux&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: image_os_types
+
+- name: Record the discovered fixtures
+  ansible.builtin.set_fact:
+    image_bucket_ids: >-
+      {{ (image_buckets.json.storageBuckets | default([])) | selectattr('name', 'equalto', morpheus_test_image_storage_bucket)
+         | map(attribute='id') | list }}
+    image_os_type_ids: >-
+      {{ (image_os_types.json.osTypes | default([])) | selectattr('name', 'equalto', 'linux') | map(attribute='id') | list }}
+
+- name: Check that the fixtures exist
+  ansible.builtin.assert:
+    that:
+      - image_bucket_ids | length == 1
+      - image_os_type_ids | length == 1
+    fail_msg: >-
+      The image tests need exactly one storage bucket named {{ morpheus_test_image_storage_bucket | quote }}
+      (found ids {{ image_bucket_ids }}; set morpheus_test_image_storage_bucket) and one OS type named
+      'linux' (found ids {{ image_os_type_ids }}).
+
+- name: Record the fixture ids
+  ansible.builtin.set_fact:
+    image_bucket_id: "{{ image_bucket_ids | first | int }}"
+    image_os_type_id: "{{ image_os_type_ids | first | int }}"
+
+- name: Run the selected phases of the image module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, because every later phase depends on the images it
+    # creates.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ image_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ image_name }} (id {{ image_id | default('not created') }}, current name {{ image_current_name | default(image_name) }})"
+          - "{{ image_name_password }} (id {{ password_image.image.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any image left behind by this run
+      hpe.morpheus.image:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ image_name }}"
+        - "{{ image_name_renamed }}"
+        - "{{ image_name_password }}"
+        - "{{ image_name_missing }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

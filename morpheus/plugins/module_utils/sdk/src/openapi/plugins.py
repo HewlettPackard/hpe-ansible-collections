@@ -22,6 +22,7 @@ class Plugins(BaseSDK):
         direction: Optional[models.ListPluginsDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
+        code: Optional[str] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -38,6 +39,7 @@ class Plugins(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
+        :param code: If specified will return an exact match on code
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -60,6 +62,7 @@ class Plugins(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
+            code=code,
         )
 
         req = self._build_request(
@@ -127,6 +130,7 @@ class Plugins(BaseSDK):
         direction: Optional[models.ListPluginsDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
+        code: Optional[str] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -143,6 +147,7 @@ class Plugins(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
+        :param code: If specified will return an exact match on code
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -165,6 +170,7 @@ class Plugins(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
+            code=code,
         )
 
         req = self._build_request_async(

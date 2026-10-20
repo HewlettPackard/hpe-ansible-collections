@@ -84,3 +84,35 @@
         fail_msg: >-
           More test clouds than one page ({{ (sweep_clouds.json.meta | default({})).total | default(0) }} total,
           {{ sweep_clouds.json.zones | length }} listed); this page is swept, run the sweep again
+
+    - name: List virtual images carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/virtual-images?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_images
+
+    - name: Select the virtual images to remove
+      ansible.builtin.set_fact:
+        sweep_image_ids: >-
+          {{ sweep_images.json.virtualImages | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_image_ids | length }} virtual image(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_image_ids }}"
+
+    - name: Remove the leftover virtual images
+      hpe.morpheus.image:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_image_ids }}"
+
+    - name: Check that the virtual image listing was complete
+      ansible.builtin.assert:
+        that:
+          - (sweep_images.json.meta | default({})).total | default(0) | int <= sweep_images.json.virtualImages | length
+        fail_msg: >-
+          More test virtual images than one page ({{ (sweep_images.json.meta | default({})).total | default(0) }} total,
+          {{ sweep_images.json.virtualImages | length }} listed); this page is swept, run the sweep again

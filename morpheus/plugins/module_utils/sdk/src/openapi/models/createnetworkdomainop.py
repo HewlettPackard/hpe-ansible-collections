@@ -6,8 +6,45 @@ from __future__ import annotations
 from openapi.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SENTINEL
 import pydantic
 from pydantic import model_serializer
-from typing import Optional
+from typing import Literal, Optional
 from typing_extensions import Annotated, NotRequired, TypedDict
+
+
+CreateNetworkDomainVisibility = Literal[
+    "private",
+    "public",
+]
+r"""Visibility, private or public. Only honoured for the master tenant; a domain owned by a sub-tenant is always private."""
+
+
+class CreateNetworkDomainAccountRequestTypedDict(TypedDict):
+    r"""Owning tenant. Only honoured for the master tenant; defaults to the caller's tenant."""
+
+    id: NotRequired[int]
+    r"""Tenant ID"""
+
+
+class CreateNetworkDomainAccountRequest(BaseModel):
+    r"""Owning tenant. Only honoured for the master tenant; defaults to the caller's tenant."""
+
+    id: Optional[int] = None
+    r"""Tenant ID"""
+
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler):
+        optional_fields = set(["id"])
+        serialized = handler(self)
+        m = {}
+
+        for n, f in type(self).model_fields.items():
+            k = f.alias or n
+            val = serialized.get(k, serialized.get(n))
+
+            if val != UNSET_SENTINEL:
+                if val is not None or k not in optional_fields:
+                    m[k] = val
+
+        return m
 
 
 class CreateNetworkDomainNetworkDomainRequestTypedDict(TypedDict):
@@ -39,6 +76,10 @@ class CreateNetworkDomainNetworkDomainRequestTypedDict(TypedDict):
     r"""Guest Username. If set, will change the instances RPC Service User after joining a Domain."""
     guest_password: NotRequired[str]
     r"""Guest Password"""
+    visibility: NotRequired[CreateNetworkDomainVisibility]
+    r"""Visibility, private or public. Only honoured for the master tenant; a domain owned by a sub-tenant is always private."""
+    account: NotRequired[CreateNetworkDomainAccountRequestTypedDict]
+    r"""Owning tenant. Only honoured for the master tenant; defaults to the caller's tenant."""
 
 
 class CreateNetworkDomainNetworkDomainRequest(BaseModel):
@@ -93,6 +134,12 @@ class CreateNetworkDomainNetworkDomainRequest(BaseModel):
     )
     r"""Guest Password"""
 
+    visibility: Optional[CreateNetworkDomainVisibility] = "private"
+    r"""Visibility, private or public. Only honoured for the master tenant; a domain owned by a sub-tenant is always private."""
+
+    account: Optional[CreateNetworkDomainAccountRequest] = None
+    r"""Owning tenant. Only honoured for the master tenant; defaults to the caller's tenant."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -110,6 +157,8 @@ class CreateNetworkDomainNetworkDomainRequest(BaseModel):
                 "ouPath",
                 "guestUsername",
                 "guestPassword",
+                "visibility",
+                "account",
             ]
         )
         serialized = handler(self)
@@ -161,12 +210,12 @@ class CreateNetworkDomainErrors(BaseModel):
     r"""Validation errors, with a key for Object containing error messages for each invalid parameter (key)"""
 
 
-class CreateNetworkDomainAccountTypedDict(TypedDict):
+class CreateNetworkDomainAccountResponseTypedDict(TypedDict):
     id: NotRequired[int]
     name: NotRequired[str]
 
 
-class CreateNetworkDomainAccount(BaseModel):
+class CreateNetworkDomainAccountResponse(BaseModel):
     id: Optional[int] = None
 
     name: Optional[str] = None
@@ -235,7 +284,7 @@ class CreateNetworkDomainNetworkDomainResponseTypedDict(TypedDict):
     zone_type: NotRequired[Nullable[str]]
     dnssec: NotRequired[Nullable[str]]
     domain_serial: NotRequired[Nullable[str]]
-    account: NotRequired[CreateNetworkDomainAccountTypedDict]
+    account: NotRequired[CreateNetworkDomainAccountResponseTypedDict]
     owner: NotRequired[CreateNetworkDomainOwnerTypedDict]
 
 
@@ -294,7 +343,7 @@ class CreateNetworkDomainNetworkDomainResponse(BaseModel):
         OptionalNullable[str], pydantic.Field(alias="domainSerial")
     ] = UNSET
 
-    account: Optional[CreateNetworkDomainAccount] = None
+    account: Optional[CreateNetworkDomainAccountResponse] = None
 
     owner: Optional[CreateNetworkDomainOwner] = None
 

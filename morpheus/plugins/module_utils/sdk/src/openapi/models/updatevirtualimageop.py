@@ -475,10 +475,10 @@ class UpdateVirtualImageOsTypeTypedDict(TypedDict):
     code: NotRequired[str]
     name: NotRequired[str]
     description: NotRequired[Nullable[str]]
-    vendor: NotRequired[str]
-    category: NotRequired[str]
-    os_family: NotRequired[str]
-    os_version: NotRequired[str]
+    vendor: NotRequired[Nullable[str]]
+    category: NotRequired[Nullable[str]]
+    os_family: NotRequired[Nullable[str]]
+    os_version: NotRequired[Nullable[str]]
     bit_count: NotRequired[int]
     platform: NotRequired[str]
 
@@ -492,13 +492,17 @@ class UpdateVirtualImageOsType(BaseModel):
 
     description: OptionalNullable[str] = UNSET
 
-    vendor: Optional[str] = None
+    vendor: OptionalNullable[str] = UNSET
 
-    category: Optional[str] = None
+    category: OptionalNullable[str] = UNSET
 
-    os_family: Annotated[Optional[str], pydantic.Field(alias="osFamily")] = None
+    os_family: Annotated[OptionalNullable[str], pydantic.Field(alias="osFamily")] = (
+        UNSET
+    )
 
-    os_version: Annotated[Optional[str], pydantic.Field(alias="osVersion")] = None
+    os_version: Annotated[OptionalNullable[str], pydantic.Field(alias="osVersion")] = (
+        UNSET
+    )
 
     bit_count: Annotated[Optional[int], pydantic.Field(alias="bitCount")] = None
 
@@ -520,7 +524,9 @@ class UpdateVirtualImageOsType(BaseModel):
                 "platform",
             ]
         )
-        nullable_fields = set(["description"])
+        nullable_fields = set(
+            ["description", "vendor", "category", "osFamily", "osVersion"]
+        )
         serialized = handler(self)
         m = {}
 
@@ -852,7 +858,7 @@ class UpdateVirtualImageCloud(BaseModel):
 
 class UpdateVirtualImageLocationTypedDict(TypedDict):
     id: NotRequired[int]
-    cloud: NotRequired[UpdateVirtualImageCloudTypedDict]
+    cloud: NotRequired[Nullable[UpdateVirtualImageCloudTypedDict]]
     code: NotRequired[str]
     internal_id: NotRequired[Nullable[str]]
     external_id: NotRequired[Nullable[str]]
@@ -875,7 +881,7 @@ class UpdateVirtualImageLocationTypedDict(TypedDict):
 class UpdateVirtualImageLocation(BaseModel):
     id: Optional[int] = None
 
-    cloud: Optional[UpdateVirtualImageCloud] = None
+    cloud: OptionalNullable[UpdateVirtualImageCloud] = UNSET
 
     code: Optional[str] = None
 
@@ -958,6 +964,7 @@ class UpdateVirtualImageLocation(BaseModel):
         )
         nullable_fields = set(
             [
+                "cloud",
                 "internalId",
                 "externalId",
                 "externalDiskId",
@@ -999,11 +1006,11 @@ class UpdateVirtualImageVirtualImageResponseTypedDict(TypedDict):
     r"""A name for the virtual image"""
     description: NotRequired[Nullable[str]]
     r"""A description for the virtual image"""
-    labels: NotRequired[List[str]]
+    labels: NotRequired[Nullable[List[str]]]
     r"""Array of label strings, can be used for filtering."""
-    owner_id: NotRequired[int]
+    owner_id: NotRequired[Nullable[int]]
     r"""Owner of the image"""
-    tenant: NotRequired[UpdateVirtualImageTenantTypedDict]
+    tenant: NotRequired[Nullable[UpdateVirtualImageTenantTypedDict]]
     image_type: NotRequired[str]
     r"""Code of image type. eg. vmware, ami, etc."""
     user_uploaded: NotRequired[bool]
@@ -1027,7 +1034,7 @@ class UpdateVirtualImageVirtualImageResponseTypedDict(TypedDict):
     r"""Minimum required RAM in gigabytes"""
     min_disk: NotRequired[Nullable[int]]
     r"""Minimum required disk size in bytes"""
-    min_disk_gb: NotRequired[Nullable[str]]
+    min_disk_gb: NotRequired[Nullable[float]]
     r"""Minimum required disk size in gigabytes"""
     raw_size: NotRequired[Nullable[int]]
     r"""Size of image in bytes"""
@@ -1083,13 +1090,13 @@ class UpdateVirtualImageVirtualImageResponse(BaseModel):
     description: OptionalNullable[str] = UNSET
     r"""A description for the virtual image"""
 
-    labels: Optional[List[str]] = None
+    labels: OptionalNullable[List[str]] = UNSET
     r"""Array of label strings, can be used for filtering."""
 
-    owner_id: Annotated[Optional[int], pydantic.Field(alias="ownerId")] = None
+    owner_id: Annotated[OptionalNullable[int], pydantic.Field(alias="ownerId")] = UNSET
     r"""Owner of the image"""
 
-    tenant: Optional[UpdateVirtualImageTenant] = None
+    tenant: OptionalNullable[UpdateVirtualImageTenant] = UNSET
 
     image_type: Annotated[Optional[str], pydantic.Field(alias="imageType")] = None
     r"""Code of image type. eg. vmware, ami, etc."""
@@ -1139,9 +1146,9 @@ class UpdateVirtualImageVirtualImageResponse(BaseModel):
     min_disk: Annotated[OptionalNullable[int], pydantic.Field(alias="minDisk")] = UNSET
     r"""Minimum required disk size in bytes"""
 
-    min_disk_gb: Annotated[OptionalNullable[str], pydantic.Field(alias="minDiskGB")] = (
-        UNSET
-    )
+    min_disk_gb: Annotated[
+        OptionalNullable[float], pydantic.Field(alias="minDiskGB")
+    ] = UNSET
     r"""Minimum required disk size in gigabytes"""
 
     raw_size: Annotated[OptionalNullable[int], pydantic.Field(alias="rawSize")] = UNSET
@@ -1299,6 +1306,9 @@ class UpdateVirtualImageVirtualImageResponse(BaseModel):
         nullable_fields = set(
             [
                 "description",
+                "labels",
+                "ownerId",
+                "tenant",
                 "sshUsername",
                 "sshPassword",
                 "sshPasswordHash",

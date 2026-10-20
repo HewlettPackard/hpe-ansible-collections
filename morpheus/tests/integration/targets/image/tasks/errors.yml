@@ -1,0 +1,137 @@
+---
+# TestAccMorpheusImageResourceValidationNegativeMinRam / NegativeMinDisk
+# (MORPH-11809), the create-time requirements, the immutable-attribute change
+# TestAccMorpheusImageResourceUpdate makes (a replace in Terraform, a failure
+# here) and TestAccMorpheusImageVisibilityPublicRequiresMasterTenant_MORPH16419.
+#
+# Module-specific, no provider analogue: the state=absent immutable-attribute
+# guard (Terraform deletes by the id recorded in state, so it cannot delete a
+# mismatched image; an Ansible selector can).
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try a negative min_ram
+  hpe.morpheus.image:
+    name: "{{ image_name_missing }}"
+    image_type: qcow2
+    min_ram: -6
+  register: negative_min_ram
+  failed_when: "negative_min_ram.msg | default('') is not search('min_ram must be at least 0')"
+
+- name: Try a negative min_disk
+  hpe.morpheus.image:
+    name: "{{ image_name_missing }}"
+    image_type: qcow2
+    min_disk: -6
+  register: negative_min_disk
+  failed_when: "negative_min_disk.msg | default('') is not search('min_disk must be at least 0')"
+
+- name: Try to clear min_ram
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    min_ram: 0
+  register: zero_min_ram
+  failed_when: "zero_min_ram.msg | default('') is not search('min_ram cannot be 0')"
+
+- name: Try to create an image without its type
+  hpe.morpheus.image:
+    name: "{{ image_name_missing }}"
+  register: missing_type
+  failed_when: "missing_type.msg | default('') is not search('required to create it: image_type')"
+
+- name: Try to manage an image without a selector
+  hpe.morpheus.image:
+    image_type: qcow2
+  register: no_selector
+  failed_when: "no_selector.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try an invalid visibility
+  hpe.morpheus.image:
+    name: "{{ image_name_missing }}"
+    image_type: qcow2
+    visibility: shared
+  register: bad_visibility
+  failed_when: "bad_visibility.msg | default('') is not search('visibility must be one of')"
+
+- name: Try to update an image id that does not exist
+  hpe.morpheus.image:
+    id: 999999999
+    name: "{{ image_name_missing }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('not found; omit id to create')"
+
+- name: Check that none of the refused tasks created an image
+  hpe.morpheus.image:
+    name: "{{ image_name_missing }}"
+    state: absent
+  check_mode: true
+  register: nothing_created
+  failed_when: nothing_created is changed
+
+# Terraform replaces the image when these change; the module refuses.
+- name: Try to change each immutable attribute
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  args: "{{ item }}"
+  loop:
+    - { description: this is a test image2 }
+    - { image_type: raw }
+    - { storage_provider_id: "{{ image_bucket_id | int + 1000000 }}" }
+  register: immutable
+  failed_when: "immutable.msg | default('') is not search(item.keys() | first ~ ' cannot be changed on an existing image')"
+
+- name: Read the image back after the refused changes
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  register: after_refusals
+
+- name: Verify the refused changes left the image alone
+  ansible.builtin.assert:
+    that:
+      - after_refusals is not changed
+      - after_refusals.image.description == 'this is an example image'
+      - after_refusals.image.image_type == 'qcow2'
+      - after_refusals.image.storage_provider_id == image_bucket_id | int
+
+# With state: absent the same attributes guard the delete: a mismatch means
+# the selector found a different image than the playbook describes, and the
+# module refuses rather than delete it.
+- name: Try to delete the image with a mismatched immutable attribute
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    state: absent
+  args: "{{ item }}"
+  loop:
+    - { description: this is a test image2 }
+    - { image_type: raw }
+    - { storage_provider_id: "{{ image_bucket_id | int + 1000000 }}" }
+  register: absent_mismatch
+  failed_when: "absent_mismatch.msg | default('') is not search(item.keys() | first ~ ' cannot be changed on an existing image.*; it was not deleted')"
+
+- name: Verify the refused deletes left the image in place
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  register: after_absent_refusals
+  failed_when: after_absent_refusals is changed or after_absent_refusals.image.image_type != 'qcow2'
+
+# MORPH-16419: Morpheus silently stores "private" for a sub-tenant; the module
+# refuses before creating anything. Only meaningful for sub-tenant callers.
+- name: Try to create a public image as a sub-tenant
+  hpe.morpheus.image:
+    name: "{{ image_name_missing }}"
+    image_type: qcow2
+    url: "{{ image_url }}"
+    visibility: public
+  register: public_subtenant
+  failed_when: "public_subtenant.msg | default('') is not search('master tenant')"
+  when: not morpheus_test_is_master | bool
+
+- name: Check that the refused public image was not created
+  hpe.morpheus.image:
+    name: "{{ image_name_missing }}"
+    state: absent
+  check_mode: true
+  register: no_public_image
+  failed_when: no_public_image is changed
+  when: not morpheus_test_is_master | bool

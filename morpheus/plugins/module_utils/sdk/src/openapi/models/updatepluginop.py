@@ -103,13 +103,17 @@ class UpdatePluginErrors(BaseModel):
 
 class UpdatePluginProviderTypedDict(TypedDict):
     name: NotRequired[str]
+    r"""The display name of the provider."""
     type: NotRequired[str]
+    r"""The provider type, for example `Cloud`, `IPAM` or `Task`."""
 
 
 class UpdatePluginProvider(BaseModel):
     name: Optional[str] = None
+    r"""The display name of the provider."""
 
     type: Optional[str] = None
+    r"""The provider type, for example `Cloud`, `IPAM` or `Task`."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -129,11 +133,11 @@ class UpdatePluginProvider(BaseModel):
 
 
 class UpdatePluginConfigResponseTypedDict(TypedDict):
-    pass
+    r"""The plugin's configuration values, keyed by its option type field names."""
 
 
 class UpdatePluginConfigResponse(BaseModel):
-    pass
+    r"""The plugin's configuration values, keyed by its option type field names."""
 
 
 class UpdatePluginOptionListTypedDict(TypedDict):
@@ -445,85 +449,125 @@ class UpdatePluginOptionType(BaseModel):
 
 class UpdatePluginPluginResponseTypedDict(TypedDict):
     id: NotRequired[int]
+    r"""The ID of the plugin."""
     name: NotRequired[str]
+    r"""The display name reported by the plugin."""
     code: NotRequired[str]
+    r"""The unique code reported by the plugin, for example `morpheus-infoblox-plugin`. Uploading a jar whose code matches an installed plugin updates that plugin."""
     description: NotRequired[str]
+    r"""The description reported by the plugin."""
     version: NotRequired[str]
+    r"""The version of the installed plugin jar."""
     enabled: NotRequired[bool]
+    r"""Whether the plugin is enabled."""
     author: NotRequired[Nullable[str]]
+    r"""The author reported by the plugin."""
     website_url: NotRequired[Nullable[str]]
+    r"""The plugin's website URL."""
     source_code_location_url: NotRequired[Nullable[str]]
+    r"""The URL of the plugin's source code."""
     issue_tracker_url: NotRequired[Nullable[str]]
+    r"""The URL of the plugin's issue tracker."""
     valid: NotRequired[bool]
+    r"""Whether the plugin descriptor was valid and the plugin class could be loaded."""
     has_valid_update: NotRequired[bool]
+    r"""Whether a newer compatible version was found on the plugin exchange by the last update check."""
     is_prepackaged: NotRequired[bool]
+    r"""Indicates whether the plugin is prepackaged and bundled with the appliance."""
     status: NotRequired[str]
+    r"""The lifecycle status of the plugin, one of `installing`, `updating`, `loaded` or `error`."""
     status_message: NotRequired[Nullable[str]]
+    r"""Details of the last load failure when the status is `error`."""
     providers: NotRequired[List[UpdatePluginProviderTypedDict]]
+    r"""The providers (integrations, task types, option sources, tabs and so on) registered by the plugin."""
     config: NotRequired[UpdatePluginConfigResponseTypedDict]
+    r"""The plugin's configuration values, keyed by its option type field names."""
     option_types: NotRequired[List[UpdatePluginOptionTypeTypedDict]]
+    r"""The option types describing the plugin's configurable settings."""
     date_created: NotRequired[datetime]
+    r"""The date and time the plugin was installed."""
     last_updated: NotRequired[datetime]
+    r"""The date and time the plugin was last updated."""
 
 
 class UpdatePluginPluginResponse(BaseModel):
     id: Optional[int] = None
+    r"""The ID of the plugin."""
 
     name: Optional[str] = None
+    r"""The display name reported by the plugin."""
 
     code: Optional[str] = None
+    r"""The unique code reported by the plugin, for example `morpheus-infoblox-plugin`. Uploading a jar whose code matches an installed plugin updates that plugin."""
 
     description: Optional[str] = None
+    r"""The description reported by the plugin."""
 
     version: Optional[str] = None
+    r"""The version of the installed plugin jar."""
 
     enabled: Optional[bool] = None
+    r"""Whether the plugin is enabled."""
 
     author: OptionalNullable[str] = UNSET
+    r"""The author reported by the plugin."""
 
     website_url: Annotated[
         OptionalNullable[str], pydantic.Field(alias="websiteUrl")
     ] = UNSET
+    r"""The plugin's website URL."""
 
     source_code_location_url: Annotated[
         OptionalNullable[str], pydantic.Field(alias="sourceCodeLocationUrl")
     ] = UNSET
+    r"""The URL of the plugin's source code."""
 
     issue_tracker_url: Annotated[
         OptionalNullable[str], pydantic.Field(alias="issueTrackerUrl")
     ] = UNSET
+    r"""The URL of the plugin's issue tracker."""
 
     valid: Optional[bool] = None
+    r"""Whether the plugin descriptor was valid and the plugin class could be loaded."""
 
     has_valid_update: Annotated[
         Optional[bool], pydantic.Field(alias="hasValidUpdate")
     ] = None
+    r"""Whether a newer compatible version was found on the plugin exchange by the last update check."""
 
     is_prepackaged: Annotated[Optional[bool], pydantic.Field(alias="isPrepackaged")] = (
         None
     )
+    r"""Indicates whether the plugin is prepackaged and bundled with the appliance."""
 
     status: Optional[str] = None
+    r"""The lifecycle status of the plugin, one of `installing`, `updating`, `loaded` or `error`."""
 
     status_message: Annotated[
         OptionalNullable[str], pydantic.Field(alias="statusMessage")
     ] = UNSET
+    r"""Details of the last load failure when the status is `error`."""
 
     providers: Optional[List[UpdatePluginProvider]] = None
+    r"""The providers (integrations, task types, option sources, tabs and so on) registered by the plugin."""
 
     config: Optional[UpdatePluginConfigResponse] = None
+    r"""The plugin's configuration values, keyed by its option type field names."""
 
     option_types: Annotated[
         Optional[List[UpdatePluginOptionType]], pydantic.Field(alias="optionTypes")
     ] = None
+    r"""The option types describing the plugin's configurable settings."""
 
     date_created: Annotated[Optional[datetime], pydantic.Field(alias="dateCreated")] = (
         None
     )
+    r"""The date and time the plugin was installed."""
 
     last_updated: Annotated[Optional[datetime], pydantic.Field(alias="lastUpdated")] = (
         None
     )
+    r"""The date and time the plugin was last updated."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):

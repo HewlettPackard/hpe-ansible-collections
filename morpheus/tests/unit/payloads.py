@@ -122,3 +122,55 @@ def get_role(role_id: int, parent_role_id: Optional[int] = None, **overrides: An
     role.update(overrides)
 
     return models.GetRoleResponse.model_validate({"role": role})
+
+
+# A virtual image as GET /api/virtual-images/{id} returns it (sizes in bytes);
+# overrides use the same camelCase keys.
+VIRTUAL_IMAGE: Dict[str, Any] = {
+    "id": 200,
+    "name": "alpine",
+    "description": None,
+    "labels": [],
+    "imageType": "qcow2",
+    "userUploaded": True,
+    "systemImage": False,
+    "isCloudInit": True,
+    "sshUsername": None,
+    "osType": None,
+    "minRam": None,
+    "minDisk": None,
+    "rawSize": None,
+    "trialVersion": False,
+    "virtioSupported": True,
+    "uefi": None,
+    "isAutoJoinDomain": False,
+    "vmToolsInstalled": True,
+    "installAgent": True,
+    "isForceCustomization": False,
+    "isSysprep": False,
+    "fipsEnabled": False,
+    "userData": None,
+    "storageProvider": None,
+    "externalId": None,
+    "visibility": "private",
+    "accounts": [],
+    "tags": [],
+    "status": "Active",
+}
+
+
+def virtual_image(**overrides: Any) -> Dict[str, Any]:
+    """A virtual image object as the API returns it, with ``overrides`` applied."""
+    return {**VIRTUAL_IMAGE, **overrides}
+
+
+def get_virtual_image(**overrides: Any) -> models.GetVirtualImageResponse:
+    """The response of GET /api/virtual-images/{id}."""
+    return models.GetVirtualImageResponse.model_validate({"virtualImage": virtual_image(**overrides)})
+
+
+def list_virtual_images(*images: Dict[str, Any]) -> models.ListVirtualImagesResponse:
+    """The response of GET /api/virtual-images listing ``images`` (built with ``virtual_image()``)."""
+    return models.ListVirtualImagesResponse.model_validate(
+        {"virtualImages": list(images), "meta": {"size": len(images), "total": len(images), "offset": 0, "max": 100}}
+    )

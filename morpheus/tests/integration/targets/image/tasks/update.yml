@@ -1,0 +1,180 @@
+---
+# TestAccMorpheusImageResourceUpdate: the in-place update (with a rename),
+# its idempotent re-apply, a task that names only the immutable attributes,
+# and the tag-set change. TestAccMorpheusImageRemovedAttributesAreCleared
+# (MORPH-17990): clearing the nullable attributes.
+# TestAccMorpheusImageResourceUpdatePassword: re-sending the SSH password.
+
+- name: Set the updated attributes (the provider's second Update step)
+  ansible.builtin.set_fact:
+    image_update_args:
+      id: "{{ image_id }}"
+      name: "{{ image_name_renamed }}"
+      labels: [ansible-image, ansible-test]
+      install_agent: false
+      cloud_init: false
+      min_ram: 2
+      uefi: true
+      min_disk: 25
+      trial_version: false
+      ssh_username: test-user2
+      user_data: |-
+        #!/bin/sh
+        apk add --no-cache bash go
+      tags:
+        - { name: test-tag, value: "true" }
+        - { name: test-tag2, value: "false" }
+      virtio_supported: false
+      visibility: "{{ image_visibility }}"
+
+- name: Update the image in place
+  hpe.morpheus.image:
+  args: "{{ image_update_args }}"
+  diff: true
+  register: updated
+
+- name: Record the image's current name
+  ansible.builtin.set_fact:
+    image_current_name: "{{ image_name_renamed }}"
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.image.id == image_id | int
+      - updated.image.name == image_name_renamed
+      - updated.image.labels | sort == ['ansible-image', 'ansible-test']
+      - updated.image.install_agent == false
+      - updated.image.cloud_init == false
+      - updated.image.min_ram == 2
+      - updated.image.min_disk == 25
+      - updated.image.uefi == true
+      - updated.image.trial_version == false
+      - updated.image.ssh_username == 'test-user2'
+      - updated.image.user_data == "#!/bin/sh\napk add --no-cache bash go"
+      - "updated.image.tags | sort(attribute='name') == [{'name': 'test-tag', 'value': 'true'}, {'name': 'test-tag2', 'value': 'false'}]"
+      - updated.image.virtio_supported == false
+      - updated.image.visibility == image_visibility
+      # Untouched by the update.
+      - updated.image.description == 'this is an example image'
+      - updated.image.storage_provider_id == image_bucket_id | int
+      - updated.image.os_type_id == image_os_type_id | int
+      - updated.diff.before.name == image_name
+      - updated.diff.after.name == image_name_renamed
+
+- name: Apply the same update again
+  hpe.morpheus.image:
+  args: "{{ image_update_args }}"
+  register: updated_again
+
+# The provider's third step leaves the updatable attributes out of the
+# configuration; in Ansible an omitted argument leaves the attribute alone.
+- name: Name only the immutable attributes, unchanged
+  hpe.morpheus.image:
+    name: "{{ image_name_renamed }}"
+    description: this is an example image
+    image_type: qcow2
+    url: "{{ image_url }}"
+    storage_provider_id: "{{ image_bucket_id | int }}"
+  register: immutable_only
+
+- name: Verify the re-applies change nothing
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+      - updated_again.image == updated.image
+      - immutable_only is not changed
+      - immutable_only.image == updated.image
+
+- name: Replace the tag set (the provider's last Update step keeps one tag)
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    tags:
+      - { name: test-tag, value: "true" }
+  register: tags_replaced
+
+- name: Verify the tag set was replaced
+  ansible.builtin.assert:
+    that:
+      - tags_replaced is changed
+      - "tags_replaced.image.tags == [{'name': 'test-tag', 'value': 'true'}]"
+
+# MORPH-17990: the provider clears an attribute removed from the
+# configuration; here the clear is explicit.
+- name: Clear labels, min_disk, ssh_username, user_data and os_type_id
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    labels: []
+    min_disk: 0
+    ssh_username: ""
+    user_data: ""
+    os_type_id: 0
+  register: cleared
+
+- name: Read the image back after the clear
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  register: cleared_read
+
+- name: Clear them again
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    labels: []
+    min_disk: 0
+    ssh_username: ""
+    user_data: ""
+    os_type_id: 0
+  register: cleared_again
+
+- name: Verify the attributes were cleared, idempotently, and min_ram kept
+  ansible.builtin.assert:
+    that:
+      - cleared is changed
+      - cleared_read.image.labels == []
+      - cleared_read.image.min_disk is none
+      - cleared_read.image.ssh_username is none
+      - cleared_read.image.user_data is none
+      - cleared_read.image.os_type_id is none
+      # Not clearable: Morpheus answers a null minimum memory with HTTP 500.
+      - cleared_read.image.min_ram == 2
+      - cleared_again is not changed
+
+# TestAccMorpheusImageResourceUpdatePassword on the password image.
+- name: Change only the SSH password (update_password defaults to on_create)
+  hpe.morpheus.image:
+    name: "{{ image_name_password }}"
+    ssh_password: this-is-a-test-password2
+  register: password_on_create
+
+- name: Re-send the SSH password with update_password=always
+  hpe.morpheus.image:
+    name: "{{ image_name_password }}"
+    ssh_password: this-is-a-test-password2
+    update_password: always
+  diff: true
+  register: password_always
+
+- name: Re-send it once more with update_password=always
+  hpe.morpheus.image:
+    name: "{{ image_name_password }}"
+    ssh_password: this-is-a-test-password2
+    update_password: always
+  register: password_always_again
+
+- name: Leave the password out
+  hpe.morpheus.image:
+    name: "{{ image_name_password }}"
+  register: password_omitted
+
+- name: Verify the write-only password handling
+  ansible.builtin.assert:
+    that:
+      - password_on_create is not changed
+      - password_always is changed
+      - password_always.diff.before.ssh_password == '<unknown>'
+      - password_always.diff.after.ssh_password == '<updated>'
+      - "'ssh_password' not in password_always.image"
+      # The API cannot confirm the stored value, so always is always a change.
+      - password_always_again is changed
+      - password_omitted is not changed
+      - password_omitted.image.id == password_image.image.id

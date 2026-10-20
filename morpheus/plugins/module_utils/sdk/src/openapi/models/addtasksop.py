@@ -246,6 +246,8 @@ class AddTasksShellTaskConfigRequestTypedDict(TypedDict):
     host: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
     local_script_git_id: NotRequired[Nullable[str]]
+    shell_sudo: NotRequired[Nullable[str]]
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
 
 
 class AddTasksShellTaskConfigRequest(BaseModel):
@@ -271,6 +273,11 @@ class AddTasksShellTaskConfigRequest(BaseModel):
         OptionalNullable[str], pydantic.Field(alias="localScriptGitId")
     ] = UNSET
 
+    shell_sudo: Annotated[OptionalNullable[str], pydantic.Field(alias="shell.sudo")] = (
+        UNSET
+    )
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -283,6 +290,7 @@ class AddTasksShellTaskConfigRequest(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         nullable_fields = set(
@@ -295,6 +303,7 @@ class AddTasksShellTaskConfigRequest(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         serialized = handler(self)
@@ -609,6 +618,8 @@ class AddTasksPowerShellTaskConfigRequestTypedDict(TypedDict):
     password: NotRequired[Nullable[str]]
     password_hash: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
+    winrm_elevated: NotRequired[Nullable[str]]
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
 
 
 class AddTasksPowerShellTaskConfigRequest(BaseModel):
@@ -634,6 +645,11 @@ class AddTasksPowerShellTaskConfigRequest(BaseModel):
 
     ssh_key: Annotated[OptionalNullable[str], pydantic.Field(alias="sshKey")] = UNSET
 
+    winrm_elevated: Annotated[
+        OptionalNullable[str], pydantic.Field(alias="winrm.elevated")
+    ] = UNSET
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -646,6 +662,7 @@ class AddTasksPowerShellTaskConfigRequest(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         nullable_fields = set(
@@ -658,6 +675,7 @@ class AddTasksPowerShellTaskConfigRequest(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         serialized = handler(self)
@@ -1762,12 +1780,12 @@ AddTasksTaskOptionsRequestUnionTypedDict = TypeAliasType(
         AddTasksNestedWorkflowTaskConfigRequestTypedDict,
         AddTasksConditionalWorkflowTaskConfigRequestTypedDict,
         AddTasksGroovyTaskConfigRequestTypedDict,
-        AddTasksShellTaskConfigRequestTypedDict,
         AddTasksRestartTaskConfigRequestTypedDict,
-        AddTasksPowerShellTaskConfigRequestTypedDict,
         AddTasksWriteAttributesTaskConfigRequestTypedDict,
         AddTasksVRealizeOrchestratorTaskConfigRequestTypedDict,
+        AddTasksShellTaskConfigRequestTypedDict,
         AddTasksJavaTaskConfigRequestTypedDict,
+        AddTasksPowerShellTaskConfigRequestTypedDict,
         AddTasksPuppetTaskConfigRequestTypedDict,
         AddTasksLibraryTemplateTaskConfigRequestTypedDict,
         AddTasksLibraryScriptTaskConfigRequestTypedDict,
@@ -1789,12 +1807,12 @@ AddTasksTaskOptionsRequestUnion = TypeAliasType(
         AddTasksNestedWorkflowTaskConfigRequest,
         AddTasksConditionalWorkflowTaskConfigRequest,
         AddTasksGroovyTaskConfigRequest,
-        AddTasksShellTaskConfigRequest,
         AddTasksRestartTaskConfigRequest,
-        AddTasksPowerShellTaskConfigRequest,
         AddTasksWriteAttributesTaskConfigRequest,
         AddTasksVRealizeOrchestratorTaskConfigRequest,
+        AddTasksShellTaskConfigRequest,
         AddTasksJavaTaskConfigRequest,
+        AddTasksPowerShellTaskConfigRequest,
         AddTasksPuppetTaskConfigRequest,
         AddTasksLibraryTemplateTaskConfigRequest,
         AddTasksLibraryScriptTaskConfigRequest,
@@ -2351,6 +2369,8 @@ class AddTasksShellTaskConfigResponseTypedDict(TypedDict):
     host: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
     local_script_git_id: NotRequired[Nullable[str]]
+    shell_sudo: NotRequired[Nullable[str]]
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
 
 
 class AddTasksShellTaskConfigResponse(BaseModel):
@@ -2376,6 +2396,11 @@ class AddTasksShellTaskConfigResponse(BaseModel):
         OptionalNullable[str], pydantic.Field(alias="localScriptGitId")
     ] = UNSET
 
+    shell_sudo: Annotated[OptionalNullable[str], pydantic.Field(alias="shell.sudo")] = (
+        UNSET
+    )
+    r"""Run the script with sudo. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -2388,6 +2413,7 @@ class AddTasksShellTaskConfigResponse(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         nullable_fields = set(
@@ -2400,6 +2426,7 @@ class AddTasksShellTaskConfigResponse(BaseModel):
                 "host",
                 "sshKey",
                 "localScriptGitId",
+                "shell.sudo",
             ]
         )
         serialized = handler(self)
@@ -2714,6 +2741,8 @@ class AddTasksPowerShellTaskConfigResponseTypedDict(TypedDict):
     password: NotRequired[Nullable[str]]
     password_hash: NotRequired[Nullable[str]]
     ssh_key: NotRequired[Nullable[str]]
+    winrm_elevated: NotRequired[Nullable[str]]
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
 
 
 class AddTasksPowerShellTaskConfigResponse(BaseModel):
@@ -2739,6 +2768,11 @@ class AddTasksPowerShellTaskConfigResponse(BaseModel):
 
     ssh_key: Annotated[OptionalNullable[str], pydantic.Field(alias="sshKey")] = UNSET
 
+    winrm_elevated: Annotated[
+        OptionalNullable[str], pydantic.Field(alias="winrm.elevated")
+    ] = UNSET
+    r"""Run the script in an elevated shell. The API stores the flag as the string 'on' when set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -2751,6 +2785,7 @@ class AddTasksPowerShellTaskConfigResponse(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         nullable_fields = set(
@@ -2763,6 +2798,7 @@ class AddTasksPowerShellTaskConfigResponse(BaseModel):
                 "password",
                 "passwordHash",
                 "sshKey",
+                "winrm.elevated",
             ]
         )
         serialized = handler(self)
@@ -3867,12 +3903,12 @@ AddTasksTaskOptionsResponseUnionTypedDict = TypeAliasType(
         AddTasksNestedWorkflowTaskConfigResponseTypedDict,
         AddTasksConditionalWorkflowTaskConfigResponseTypedDict,
         AddTasksGroovyTaskConfigResponseTypedDict,
-        AddTasksShellTaskConfigResponseTypedDict,
         AddTasksRestartTaskConfigResponseTypedDict,
-        AddTasksPowerShellTaskConfigResponseTypedDict,
         AddTasksWriteAttributesTaskConfigResponseTypedDict,
         AddTasksVRealizeOrchestratorTaskConfigResponseTypedDict,
+        AddTasksShellTaskConfigResponseTypedDict,
         AddTasksJavaTaskConfigResponseTypedDict,
+        AddTasksPowerShellTaskConfigResponseTypedDict,
         AddTasksPuppetTaskConfigResponseTypedDict,
         AddTasksLibraryTemplateTaskConfigResponseTypedDict,
         AddTasksLibraryScriptTaskConfigResponseTypedDict,
@@ -3893,12 +3929,12 @@ AddTasksTaskOptionsResponseUnion = TypeAliasType(
         AddTasksNestedWorkflowTaskConfigResponse,
         AddTasksConditionalWorkflowTaskConfigResponse,
         AddTasksGroovyTaskConfigResponse,
-        AddTasksShellTaskConfigResponse,
         AddTasksRestartTaskConfigResponse,
-        AddTasksPowerShellTaskConfigResponse,
         AddTasksWriteAttributesTaskConfigResponse,
         AddTasksVRealizeOrchestratorTaskConfigResponse,
+        AddTasksShellTaskConfigResponse,
         AddTasksJavaTaskConfigResponse,
+        AddTasksPowerShellTaskConfigResponse,
         AddTasksPuppetTaskConfigResponse,
         AddTasksLibraryTemplateTaskConfigResponse,
         AddTasksLibraryScriptTaskConfigResponse,

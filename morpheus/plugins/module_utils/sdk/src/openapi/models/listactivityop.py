@@ -34,7 +34,7 @@ class ListActivityRequestTypedDict(TypedDict):
     r"""Filter by name"""
     user_id: NotRequired[int]
     r"""Filter by User ID"""
-    tenant_id: NotRequired[float]
+    tenant_id: NotRequired[int]
     r"""Filter by Tenant ID. Only available to the master account."""
     timeframe: NotRequired[str]
     r"""Filter by a timeframe (ex - today, yesterday, week, month, 3months)"""
@@ -89,7 +89,7 @@ class ListActivityRequest(BaseModel):
     r"""Filter by User ID"""
 
     tenant_id: Annotated[
-        Optional[float],
+        Optional[int],
         pydantic.Field(alias="tenantId"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
