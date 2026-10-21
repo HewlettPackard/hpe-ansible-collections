@@ -16,7 +16,7 @@ plugins/module_utils/sdk/          Speakeasy-generated Python client for the Mor
 plugins/module_utils/schemas/      GENERATED *_gen.py: ARGUMENT_SPEC, rules, RETURN_DOC, dataclass models
 plugins/doc_fragments/             hand-written connection options (morpheus.py) and GENERATED *_gen.py option docs
 scripts/integration-config.sh      renders the appliance settings into integration_config.yml
-tests/unit/                        unit tests (mocked SDK)
+tests/unit/                        limited unit tests: schema consistency + API-quirk pinning (see Testing)
 tests/integration/                 integration tests (live appliance only)
 ```
 
@@ -139,13 +139,28 @@ appliance's behaviour is what the module has to match.
   configured through `tests/integration/integration_config.yml`. There is no
   fake or mock service; a passing integration run means the appliance
   accepted what the module sent.
-- **Unit tests mock the SDK.** The module runs unchanged; `openapi.SDK` is
-  replaced by a mock whose methods return canned SDK response models or raise
-  the SDK's exceptions, and the tests assert the calls the module made
-  (`tests/unit/conftest.py`, `tests/unit/payloads.py`).
-- **Fakes are canned payloads only**, used inside unit tests. The one SDK
-  behaviour a module relies on (how nullable request fields are serialised)
-  is pinned by a direct model test, not by a service.
+- **Unit tests are limited.** They cover what integration cannot: consistency
+  with the generated schema, and API quirks the module deliberately codes
+  around. They do not re-prove module behaviour against a simulated appliance.
+  - **Required:** the module's `RETURN` equals the generated `RETURN_DOC`;
+    classification-completeness tests when the module keeps classification
+    tables (every generated argument classified exactly once, so a
+    regenerated schema with a new attribute fails until a human decides how
+    the module manages it); wire-mapping consistency tests where the module
+    routes arguments.
+  - **Allowed:** one pinning test per API quirk the module codes around
+    (for the user's OS usernames an explicit `null` is answered with HTTP
+    500, so `""` is what clears them), and direct SDK
+    serialisation-contract tests (marshal a request model, assert the wire
+    JSON) for the SDK behaviour a module relies on.
+  - **Prohibited:** mocked-SDK simulation of normal module behaviour -- CRUD
+    happy paths, generic idempotency, generic check/diff mode, auth
+    plumbing. A mocked-SDK pass only proves the module against its own model
+    of the appliance; that coverage belongs to the integration target.
+- **Mocks and fakes are the mechanism, not the licence.** The shared
+  `create_autospec` fixtures (`tests/unit/conftest.py`) and canned payload
+  builders (`tests/unit/payloads.py`) exist to write the pinning tests above,
+  not to simulate the appliance.
 
 ### Running the tests
 
@@ -216,10 +231,14 @@ in `MORPHEUS_TEST_CAPABILITIES`. Unlike the provider the default grants `all`
 `MORPHEUS_TEST_CAPABILITIES=vmware` (etc.) on shared hardware to exclude the
 `all` tests.
 
-**Unit tests** (`tests/unit/`) wire the responses the mocked SDK methods
-return and assert the calls the module makes, so they exercise argument
-handling, request payloads, idempotency, check/diff mode and error handling
-without an appliance:
+**Unit tests** (`tests/unit/`) are limited to the policy above;
+`tests/unit/plugins/modules/test_cloud.py` is the reference implementation --
+consistency checks pinning the hand-written module against its generated
+schema (`RETURN` vs `RETURN_DOC`, classification completeness, wire mapping)
+plus pinning tests for the API quirks the module codes around. A pinning test
+wires the mocked SDK's responses and asserts the one call that encodes the
+quirk -- here, that `""` (not `null`, which the API answers with HTTP 500) is
+what clears the OS usernames:
 
 ```python
 def test_clears_os_usernames_with_empty_strings(sdk, run_module):
@@ -230,6 +249,9 @@ def test_clears_os_usernames_with_empty_strings(sdk, run_module):
 
     sdk.users.update_user.assert_called_once_with(id=100, user={"linux_username": "", "windows_username": ""})
 ```
+
+`test_user.py` predates this policy and keeps its broader mocked-SDK
+coverage; do not copy its breadth into new modules.
 
 **Integration tests** (`tests/integration/targets/<module>/`) are harvested
 from the Terraform provider's acceptance tests for the matching resource
