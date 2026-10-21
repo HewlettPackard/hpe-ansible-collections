@@ -9,8 +9,9 @@
 - name: Sweep hpe.morpheus integration-test leftovers
   hosts: localhost
   gather_facts: false
-  # The connection arguments collected by setup_morpheus (token or
-  # username/password/tenant subdomain) apply to every hpe.morpheus module.
+  # The connection arguments collected by setup_morpheus -- api_url, api_token
+  # or api_username/api_password/api_tenant_subdomain, and validate_certs --
+  # apply to every hpe.morpheus module through the collection's action group.
   module_defaults:
     group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
   roles:
@@ -67,11 +68,6 @@
 
     - name: Remove the leftover clouds
       hpe.morpheus.cloud:
-        api_url: "{{ morpheus_api_url }}"
-        api_token: "{{ morpheus_api_token | default('', true) or omit }}"
-        api_username: "{{ morpheus_api_username | default('', true) or omit }}"
-        api_password: "{{ morpheus_api_password | default('', true) or omit }}"
-        validate_certs: "{{ morpheus_validate_certs }}"
         id: "{{ item }}"
         state: absent
         force: true
