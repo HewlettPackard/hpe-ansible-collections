@@ -58,6 +58,8 @@
 - name: Run the selected phases of the user module tests
   module_defaults:
     hpe.morpheus.user: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
   block:
     # Phases run in canonical order whatever order they were requested in;
     # every phase after create depends only on the user it creates

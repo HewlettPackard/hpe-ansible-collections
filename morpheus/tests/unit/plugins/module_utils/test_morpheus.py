@@ -4,50 +4,262 @@
 
 """The error path shared by every module (module_utils/morpheus.py).
 
-request_json() raises ``SDKError("HTTP <code>", response)`` for a 4XX/5XX;
-these tests pin that this shape carries the appliance's ``msg``/``errors``
-through describe_sdk_error(), and that is_api_error() stays narrow enough
-that a plain ValueError (a programming error) propagates.
+describe_sdk_error() turns what the SDK raises -- its per-operation errors,
+the plain SDKError request_json() raises, a response its models rejected, an
+httpx transport failure -- into the one-line description api_call() reports
+(``<reason> (HTTP <status> from <METHOD> <path>)`` or ``<Exception>: <text>
+(<METHOD> <url>); <hint>``) and the failing request. These tests pin that
+shape, the hints, the redaction of the request, and that is_api_error() stays
+narrow enough that a plain ValueError (a programming error) propagates.
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import Any, Optional
 
 import httpx
 import pydantic
 import pytest
 from openapi import errors as sdk_errors
 
-from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, describe_sdk_error
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import (
+    PROTOCOL_HINT,
+    PROXY_HINT,
+    REACHABILITY_HINT,
+    REDACTED,
+    TLS_HINT,
+    MorpheusApiError,
+    MorpheusModule,
+    describe_sdk_error,
+)
+
+URL = "https://morpheus.test/api/zones/1"
 
 
-def request_json_error(status: int, body: str) -> sdk_errors.SDKError:
-    """An SDKError built exactly the way request_json() builds one."""
-    response = httpx.Response(status, text=body, headers={"content-type": "application/json"})
-
-    return sdk_errors.SDKError("HTTP %d" % status, response)
+def response(status: int, body: str, method: str = "GET", url: str = URL, request_body: Optional[bytes] = None) -> httpx.Response:
+    """A response to a request, as httpx hands them to the SDK."""
+    return httpx.Response(status, text=body, headers={"content-type": "application/json"}, request=httpx.Request(method, url, content=request_body))
 
 
-def test_a_morpheus_error_body_yields_msg_and_errors():
-    err = request_json_error(400, json.dumps({"success": False, "msg": "Enter your password", "errors": {"password": "Enter your password"}}))
+def request_json_error(status: int, body: str, **request: Any) -> sdk_errors.SDKError:
+    """An SDKError built exactly the way request_json() builds one for a 4XX/5XX."""
+    http_res = response(status, body, **request)
 
-    details = describe_sdk_error(err)
-
-    assert details.message == "Enter your password"
-    assert details.status_code == 400
-    assert details.errors == {"password": "Enter your password"}
+    return sdk_errors.SDKError(http_res.reason_phrase or "HTTP %d" % status, http_res)
 
 
-def test_a_non_json_error_body_falls_back_to_the_status_message():
-    err = request_json_error(502, "<html>Bad Gateway</html>")
+def transport_error(err: httpx.HTTPError, method: str = "GET", url: str = URL) -> httpx.HTTPError:
+    """A transport failure with the request httpx attaches to it."""
+    err.request = httpx.Request(method, url)
 
-    details = describe_sdk_error(err)
+    return err
 
-    assert details.message == "HTTP 502"
-    assert details.status_code == 502
-    assert details.errors is None
+
+class TestHttpFailures:
+    def test_a_morpheus_error_body_yields_msg_and_errors(self):
+        body = {"success": False, "msg": "Enter your password", "errors": {"password": "Enter your password"}}
+        err = request_json_error(400, json.dumps(body), method="POST", url="https://morpheus.test/api/zones")
+
+        details = describe_sdk_error(err)
+
+        assert details.message == "Enter your password"
+        assert details.status_code == 400
+        assert details.errors == {"password": "Enter your password"}
+        assert details.method == "POST"
+        assert details.url == "https://morpheus.test/api/zones"
+        assert str(details) == "Enter your password (HTTP 400 from POST /api/zones)"
+
+    def test_a_generated_operation_error(self):
+        """The per-operation errors carry the parsed envelope as ``data``."""
+        http_res = response(404, '{"success":false,"msg":"Cloud not found"}')
+        err = sdk_errors.GetCloudsClientError(sdk_errors.GetCloudsClientErrorData.model_validate({"success": False, "msg": "Cloud not found"}), http_res)
+
+        details = describe_sdk_error(err)
+
+        assert str(details) == "Cloud not found (HTTP 404 from GET /api/zones/1)"
+        assert details.body == '{"success":false,"msg":"Cloud not found"}'
+
+    def test_a_generated_operation_errors_survive_the_typed_model(self):
+        """The generated ``errors`` models declare no keys (the spec leaves the object free-form); the body is the source."""
+        body = {"success": False, "msg": "Validation failed", "errors": {"username": "must be unique"}}
+        err = sdk_errors.UpdateUserClientError(sdk_errors.UpdateUserClientErrorData.model_validate(body), response(400, json.dumps(body)))
+
+        assert err.data.errors is not None and err.data.errors.model_dump() == {}  # what the typed model keeps
+        assert describe_sdk_error(err).errors == {"username": "must be unique"}
+
+    def test_the_oauth_error_envelope(self):
+        """A bad login answers {"error", "error_description"}, which no generated model reads."""
+        http_res = response(400, '{"error":"invalid_grant","error_description":"Bad credentials"}', method="POST", url="https://morpheus.test/oauth/token")
+        err = sdk_errors.GetAccessTokenClientError(sdk_errors.GetAccessTokenClientErrorData.model_validate({}), http_res)
+
+        assert str(describe_sdk_error(err)) == "Bad credentials (invalid_grant) (HTTP 400 from POST /oauth/token)"
+
+    def test_a_non_json_error_body_falls_back_to_the_reason_phrase(self):
+        """The body is kept apart in ``body``; the message never embeds an HTML page."""
+        err = request_json_error(502, "<html>Bad Gateway</html>")
+
+        details = describe_sdk_error(err)
+
+        assert details.message == "Bad Gateway"
+        assert str(details) == "Bad Gateway (HTTP 502 from GET /api/zones/1)"
+        assert details.body == "<html>Bad Gateway</html>"
+        assert details.errors is None
+
+    def test_the_sdk_default_error_is_not_quoted(self):
+        """SDKDefaultError's own message repeats status, content type and body."""
+        err = sdk_errors.SDKDefaultError("Unexpected response received", response(503, "<html>Service Unavailable</html>"))
+
+        assert str(describe_sdk_error(err)) == "Service Unavailable (HTTP 503 from GET /api/zones/1)"
+
+    def test_an_unknown_status_without_a_reason_phrase(self):
+        assert describe_sdk_error(request_json_error(599, "")).message == "HTTP 599"
+
+    def test_a_response_the_sdk_models_rejected(self):
+        """ResponseValidationError's message names the model and field; it is kept."""
+        cause = ValueError("zone: Input should be an object")
+        err = sdk_errors.ResponseValidationError("Response validation failed", response(200, '{"zone": "not an object"}'), cause)
+
+        details = describe_sdk_error(err)
+
+        assert details.status_code == 200
+        assert str(details) == "Response validation failed: zone: Input should be an object (HTTP 200 from GET /api/zones/1)"
+
+    def test_a_response_without_a_request(self):
+        """Responses built by hand (the unit fixtures) carry no request; the description does without."""
+        err = sdk_errors.SDKError("Unauthorized", httpx.Response(401, text='{"msg":"Unauthorized"}'))
+
+        details = describe_sdk_error(err)
+
+        assert details.method is None and details.url is None
+        assert str(details) == "Unauthorized (HTTP 401)"
+
+    def test_the_request_body_is_reported_and_redacted(self):
+        sent = json.dumps({"user": {"username": "jdoe", "password": "Secret123!"}}).encode()
+        err = request_json_error(400, '{"msg":"Validation failed"}', method="POST", url="https://morpheus.test/api/users", request_body=sent)
+
+        details = describe_sdk_error(err)
+
+        assert details.request_body == '{"user": {"username": "jdoe", "password": "%s"}}' % REDACTED
+        assert "Secret123!" not in (details.request_body or "")
+        assert describe_sdk_error(err, show_secrets=True).request_body == sent.decode()
+
+    def test_the_response_body_is_redacted_but_errors_are_not(self):
+        body = json.dumps({"success": False, "msg": "Validation failed", "errors": {"password": "Enter your password"}})
+        err = request_json_error(400, body)
+
+        details = describe_sdk_error(err)
+
+        assert details.errors == {"password": "Enter your password"}
+        assert details.body == json.dumps({"success": False, "msg": "Validation failed", "errors": {"password": REDACTED}})
+
+    def test_show_secrets_follows_the_environment(self, monkeypatch):
+        err = request_json_error(401, "{}", request_body=b"password=hunter2")
+
+        monkeypatch.delenv("MORPHEUS_API_HTTPTRACE_SHOW_SECRETS", raising=False)
+        assert describe_sdk_error(err).request_body == "password=" + REDACTED
+
+        monkeypatch.setenv("MORPHEUS_API_HTTPTRACE_SHOW_SECRETS", "1")
+        assert describe_sdk_error(err).request_body == "password=hunter2"
+
+    def test_pretty_print_indents_the_bodies(self, monkeypatch):
+        err = request_json_error(400, '{"success":false,"msg":"Validation failed"}', request_body=b'{"user":{"username":"jdoe","password":"pw"}}')
+
+        details = describe_sdk_error(err, pretty=True)
+
+        assert details.request_body == '{\n  "user": {\n    "username": "jdoe",\n    "password": "%s"\n  }\n}' % REDACTED
+        assert details.body == '{\n  "success": false,\n  "msg": "Validation failed"\n}'
+        assert details.message == "Validation failed"
+
+        # The default follows MORPHEUS_API_HTTPTRACE_PRETTY_PRINT, by presence.
+        monkeypatch.delenv("MORPHEUS_API_HTTPTRACE_PRETTY_PRINT", raising=False)
+        assert describe_sdk_error(err).body == '{"success":false,"msg":"Validation failed"}'
+        monkeypatch.setenv("MORPHEUS_API_HTTPTRACE_PRETTY_PRINT", "")
+        assert describe_sdk_error(err).body == '{\n  "success": false,\n  "msg": "Validation failed"\n}'
+
+
+class TestTransportFailures:
+    def test_a_timeout_with_no_text(self):
+        """httpx raises some timeouts with an empty message; the type, request and hint carry the description."""
+        details = describe_sdk_error(transport_error(httpx.ReadTimeout("")), timeout=30)
+
+        assert details.status_code is None
+        assert details.exception == "ReadTimeout"
+        assert str(details) == "ReadTimeout (GET %s); no response within the 30 second timeout; raise timeout if the appliance is slow" % URL
+
+    def test_a_timeout_without_a_known_timeout(self):
+        assert str(describe_sdk_error(transport_error(httpx.ReadTimeout("timed out")))) == (
+            "ReadTimeout: timed out (GET %s); no response within the timeout; raise timeout if the appliance is slow" % URL
+        )
+
+    def test_a_refused_connection(self):
+        err = transport_error(httpx.ConnectError("[Errno 61] Connection refused"), method="POST", url="https://morpheus.test/oauth/token")
+
+        assert str(describe_sdk_error(err)) == "ConnectError: [Errno 61] Connection refused (POST https://morpheus.test/oauth/token); " + REACHABILITY_HINT
+
+    def test_an_untrusted_certificate(self):
+        text = "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)"
+        err = transport_error(httpx.ConnectError(text))
+
+        details = describe_sdk_error(err)
+
+        assert details.hint == TLS_HINT
+        assert str(details).startswith("ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED]")
+        assert str(details).endswith(TLS_HINT)
+
+    @pytest.mark.parametrize(
+        ("err", "hint"),
+        [
+            (httpx.ConnectTimeout("timed out"), REACHABILITY_HINT),
+            (httpx.UnsupportedProtocol("Request URL is missing an 'http://' or 'https://' protocol."), REACHABILITY_HINT),
+            (httpx.WriteTimeout(""), "no response within the 5 second timeout; raise timeout if the appliance is slow"),
+            (httpx.PoolTimeout(""), "no response within the 5 second timeout; raise timeout if the appliance is slow"),
+            (httpx.ProxyError("407 Proxy Authentication Required"), PROXY_HINT),
+            (httpx.RemoteProtocolError("Server disconnected without sending a response."), PROTOCOL_HINT),
+            (httpx.ReadError(""), None),
+        ],
+    )
+    def test_hints_by_exception_type(self, err, hint):
+        assert describe_sdk_error(transport_error(err), timeout=5).hint == hint
+
+    def test_a_failure_without_a_request(self):
+        """An httpx error raised before a request existed has none attached."""
+        details = describe_sdk_error(httpx.ConnectError("boom"))
+
+        assert details.method is None
+        assert str(details) == "ConnectError: boom; " + REACHABILITY_HINT
+
+    def test_an_invalid_url(self):
+        details = describe_sdk_error(httpx.InvalidURL("Invalid non-printable ASCII character in URL"))
+
+        assert str(details) == "InvalidURL: Invalid non-printable ASCII character in URL; " + REACHABILITY_HINT
+
+    def test_no_response(self):
+        assert str(describe_sdk_error(sdk_errors.NoResponseError())) == "NoResponseError: No response received"
+
+    def test_the_request_body_is_redacted(self):
+        err = httpx.ReadTimeout("")
+        err.request = httpx.Request("POST", "https://morpheus.test/oauth/token", content=b"grant_type=password&username=admin&password=hunter2")
+
+        details = describe_sdk_error(err)
+
+        assert details.request_body == "grant_type=password&username=admin&password=" + REDACTED
+
+    def test_any_other_exception_is_described_by_its_text(self):
+        details = describe_sdk_error(ValueError("a programming error"))
+
+        assert str(details) == "a programming error"
+        assert details.status_code is None and details.exception is None
+
+
+def test_morpheus_api_error_str_composition():
+    assert str(MorpheusApiError("Unauthorized", status_code=401)) == "Unauthorized (HTTP 401)"
+    with_request = MorpheusApiError("Unauthorized", status_code=401, method="GET", url="https://m.test/api/users?max=1")
+    assert str(with_request) == "Unauthorized (HTTP 401 from GET /api/users)"
+    assert str(MorpheusApiError("", exception="ReadTimeout", method="GET", url="https://m.test/")) == "ReadTimeout (GET https://m.test/)"
+    assert str(MorpheusApiError("boom", exception="ConnectError", hint="check x")) == "ConnectError: boom; check x"
+    assert str(MorpheusApiError("plain")) == "plain"
+    assert MorpheusApiError("x", method="GET", url="https://m.test").path == "/"
 
 
 @pytest.mark.parametrize(
@@ -55,13 +267,15 @@ def test_a_non_json_error_body_falls_back_to_the_status_message():
     [
         (request_json_error(400, "{}"), True),
         (httpx.ConnectError("boom"), True),
+        (httpx.InvalidURL("bad"), True),
+        (sdk_errors.NoResponseError(), True),
         (json.JSONDecodeError("bad", "doc", 0), True),
         (ValueError("a programming error"), False),
         (KeyError("nor this"), False),
     ],
 )
 def test_is_api_error(err, expected):
-    assert MorpheusModule.is_api_error(cast(Any, None), err) is expected
+    assert MorpheusModule.is_api_error(err) is expected
 
 
 def test_is_api_error_accepts_pydantic_validation():
@@ -69,6 +283,6 @@ def test_is_api_error_accepts_pydantic_validation():
         n: int
 
     with pytest.raises(pydantic.ValidationError) as caught:
-        Model(n=cast(Any, "not a number"))
+        Model(n="not a number")  # type: ignore[arg-type]
 
-    assert MorpheusModule.is_api_error(cast(Any, None), caught.value) is True
+    assert MorpheusModule.is_api_error(caught.value) is True

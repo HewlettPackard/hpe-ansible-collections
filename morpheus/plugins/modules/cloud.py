@@ -1292,6 +1292,15 @@ class CloudManager:
         Morpheus silently stores "private" for other tenants. Fails open when
         the caller's tenancy cannot be determined; the result is checked
         again after the change.
+
+        Every API failure fails open, deliberately, including one that will
+        fail the change itself a moment later (an appliance that stopped
+        answering): the check is advisory, and the change is the operation
+        that reports the failure, through api_call(), with the request that
+        failed. It cannot be the first request to fail -- find() has reached
+        the appliance by the time this runs -- so an unusable api_url, for
+        one, never gets this far. Only a non-API exception, a programming
+        error, propagates.
         """
         if self.desired.visibility != "public":
             return
@@ -1302,7 +1311,10 @@ class CloudManager:
             if not self.module.is_api_error(err):
                 raise
 
-            self.module.warn("%s: could not determine whether the tenant is the master tenant (%s); visibility will be checked after the change" % (what, err))
+            self.module.warn(
+                "%s: could not determine whether the tenant is the master tenant (%s); visibility will be checked after the change"
+                % (what, self.module.describe_api_error(err))
+            )
             return
 
         if not unset_to_none(whoami.is_master_account):

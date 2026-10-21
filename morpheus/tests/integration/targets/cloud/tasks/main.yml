@@ -74,6 +74,8 @@
 - name: Run the selected phases of the cloud module tests
   module_defaults:
     hpe.morpheus.cloud: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
   block:
     # Phases run in canonical order whatever order they were requested in;
     # create always runs, because every later phase depends on the cloud it

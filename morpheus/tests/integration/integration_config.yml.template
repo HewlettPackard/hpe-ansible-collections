@@ -18,3 +18,6 @@ morpheus_validate_certs: true
 morpheus_test_capabilities: [all]
 # Optional: the storage bucket the image tests upload to (default "Local Storage").
 # morpheus_test_image_storage_bucket: Local Storage
+# Environment for the module tasks; `make integration` fills in the API
+# tracing switches from the shell, e.g. {MORPHEUS_API_HTTPTRACE: '1'}.
+morpheus_test_environment: {}

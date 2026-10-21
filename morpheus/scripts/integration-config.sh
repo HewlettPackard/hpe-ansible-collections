@@ -22,6 +22,9 @@
 #   MORPHEUS_TEST_PREFIX           name prefix of the objects the tests create (default: ansible-test)
 #   MORPHEUS_TEST_IMAGE_STORAGE_BUCKET  TF_VAR_testacc_morpheus_image_storage_bucket
 #                                  storage bucket the image tests upload to (default: Local Storage)
+#   MORPHEUS_API_HTTPTRACE         passed through to the modules as exported: API request/response
+#   MORPHEUS_API_HTTPTRACE_SHOW_SECRETS   tracing (on whenever set, as the provider), its redaction
+#   MORPHEUS_API_HTTPTRACE_PRETTY_PRINT   switch, and indented JSON bodies (on whenever set)
 #
 # A token takes precedence: when one is set, the username, password and
 # tenant subdomain are left out of the configuration (the module treats a
@@ -101,6 +104,21 @@ test_knobs() {
   if [[ -n $image_bucket ]]; then
     echo "morpheus_test_image_storage_bucket: $(yaml "$image_bucket")"
   fi
+  test_environment
+}
+
+# Environment the targets set on their module tasks (ansible-test passes only
+# a fixed set of variables through): the API tracing switches, exactly as
+# exported. MORPHEUS_API_HTTPTRACE and the pretty-print flag turn on by their
+# presence, even empty, so they are passed through whenever set at all.
+test_environment() {
+  local entries=""
+  for name in MORPHEUS_API_HTTPTRACE MORPHEUS_API_HTTPTRACE_SHOW_SECRETS MORPHEUS_API_HTTPTRACE_PRETTY_PRINT; do
+    if [[ -n ${!name+set} ]]; then
+      entries+="$( [[ -n $entries ]] && printf ', ' )$name: $(yaml "${!name}")"
+    fi
+  done
+  echo "morpheus_test_environment: {$entries}"
 }
 
 configured=1

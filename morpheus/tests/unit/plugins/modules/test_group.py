@@ -200,13 +200,13 @@ def test_zone_rejection_without_a_message_is_reported_from_its_errors(sdk, run_m
     the raw body (the shared describe_sdk_error() fallback)."""
     existing_group(sdk)
     sdk.groups.update_groups_zones.side_effect = payloads.api_error(
-        "update_groups_zones", 400, None, errors={"group.zones": "Unable to add these zones: [99]"}
+        "update_groups_zones", 400, None, errors={"group.zones": "Unable to add these zones: [99]"}, method="PUT", path="/api/groups/200/update-zones"
     )
 
     result = run_module(group_module.main, {**BASE_ARGS, "cloud_ids": [99]})
 
     assert result["failed"] is True
-    assert result["msg"] == "updating the clouds of group 200: group.zones: Unable to add these zones: [99]"
+    assert result["msg"] == "updating the clouds of group 200: group.zones: Unable to add these zones: [99] (HTTP 400 from PUT /api/groups/200/update-zones)"
     assert result["errors"] == {"group.zones": "Unable to add these zones: [99]"}
 
 

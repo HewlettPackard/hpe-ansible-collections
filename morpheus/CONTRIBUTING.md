@@ -241,6 +241,7 @@ accepted, so one exported environment serves both projects.
 | Sub-tenant login | `MORPHEUS_API_TENANT_SUBDOMAIN` | -- |
 | TLS verification | `MORPHEUS_API_VALIDATE_CERTS=false` | `TF_VAR_testacc_morpheus_insecure=true` |
 | Capabilities | `MORPHEUS_TEST_CAPABILITIES` (default `all`) | `TF_ACC_CAPABILITIES` |
+| API tracing | `MORPHEUS_API_HTTPTRACE` (on whenever set), `MORPHEUS_API_HTTPTRACE_SHOW_SECRETS`, `MORPHEUS_API_HTTPTRACE_PRETTY_PRINT` | the same variables |
 
 A token takes precedence: when one is set the username, password and
 tenant subdomain are not written into the configuration.
@@ -250,9 +251,43 @@ export MORPHEUS_API_URL=https://morpheus.example.com MORPHEUS_API_TOKEN=...
 make test                                   # sanity + units + integration
 make integration TARGETS=user               # one target
 make integration PHASES=create KEEP=1       # only the create phase, leave the users on the appliance
+MORPHEUS_API_HTTPTRACE=1 make integration ANSIBLE_TEST_ARGS=-v   # trace every API exchange (see below)
+MORPHEUS_API_HTTPTRACE=1 MORPHEUS_API_HTTPTRACE_PRETTY_PRINT=1 make integration ANSIBLE_TEST_ARGS=-v   # ... readable: indented bodies, yaml results
 make sweep                                  # delete ansible-test-* leftovers (the provider's `make sweep`)
-make lint                                   # pyright over the collection's Python (pyrightconfig.json)
+make pyright                                # static type checking of the collection's Python (pyrightconfig.json)
 ```
+
+**Tracing the API calls a test makes.** `MORPHEUS_API_HTTPTRACE` (the
+provider's switch; see "Tracing API calls" in the README) is passed through
+to the module tasks exactly as exported -- `ansible-test` drops it, so
+`scripts/integration-config.sh` writes it, with
+`MORPHEUS_API_HTTPTRACE_SHOW_SECRETS` and `MORPHEUS_API_HTTPTRACE_PRETTY_PRINT`,
+into `morpheus_test_environment` in `integration_config.yml` and each target
+sets that as the `environment:` of its module tasks. The exchanges come back
+as `api_trace` in every result: shown whenever a task fails, and for every
+task with `ANSIBLE_TEST_ARGS=-v` (`ansible-test` forwards its verbosity to
+`ansible-playbook`).
+
+The dumps are multi-line strings, which only the **yaml result format**
+prints as blocks (the default json format prints each result on one escaped
+line); see "Tracing API calls" in the README for the three steps. The same
+variables drive `make integration`, but `ansible-test` drops
+`ANSIBLE_CALLBACK_RESULT_FORMAT` along with the rest of the `ANSIBLE_*`
+environment, so `scripts/ansible-cfg.py` keeps the `ansible.cfg` ansible-test
+reads from the build copy (`tests/integration/integration.cfg`; a committed
+one would be copied and only gain the setting) in step with the environment:
+the exported `ANSIBLE_CALLBACK_RESULT_FORMAT` when there is one, otherwise
+`yaml` when `MORPHEUS_API_HTTPTRACE_PRETTY_PRINT` is set, otherwise Ansible's
+json -- in which case a setting written for an earlier run is removed again,
+so nothing carries over in the build copy (`make layout` clears the file
+before every run as well). Tracing on its own leaves the rendering alone, as
+it does for `ansible-playbook`. `make sweep` runs `ansible-playbook`
+directly, so the exported variables reach it as they are.
+The unit tests pin the recorder against the real SDK, its redaction and the
+pretty-print form (`tests/unit/plugins/module_utils/test_httptrace.py`), the
+script's handling of the result format (`tests/unit/scripts/test_ansible_cfg.py`), and
+the failure description -- reason, failing request, hints -- in
+`tests/unit/plugins/module_utils/test_morpheus.py`.
 
 **Inspecting what a test creates.** Each target is split into phases (for
 `user`: `create`, `check_mode`, `update`, `errors`, `absent`, see its

@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Any, Dict
 from unittest import mock
 
+import httpx
 from openapi import models as sdk_models
 from openapi.utils import marshal_json
 
@@ -14,6 +15,7 @@ from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus as mo
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import user_gen
 from ansible_collections.hpe.morpheus.plugins.modules import user as user_module
 from ansible_collections.hpe.morpheus.tests.unit import payloads
+from ansible_collections.hpe.morpheus.tests.unit.conftest import AUTH_ARGS
 
 BASE_ARGS = {
     "username": "jdoe",
@@ -233,25 +235,28 @@ class TestUpdate:
 
     def test_failed_put_is_reported(self, sdk, run_module):
         existing_user(sdk)
-        sdk.users.update_user.side_effect = payloads.api_error("update_user", 500, "Internal Server Error")
+        sdk.users.update_user.side_effect = payloads.api_error("update_user", 500, "Internal Server Error", method="PUT", path="/api/users/100")
 
         result = run_module(user_module.main, {**BASE_ARGS, "email": "new@example.com"})
 
         assert result["failed"] is True
         assert result["status_code"] == 500
-        assert result["msg"] == "updating user 'jdoe': Internal Server Error"
+        assert result["msg"] == "updating user 'jdoe': Internal Server Error (HTTP 500 from PUT /api/users/100)"
+        assert result["api_request"] == {"method": "PUT", "url": "https://morpheus.test/api/users/100"}
         # No second read to second-guess the API's answer.
         sdk.users.get_user.assert_called_once()
 
     def test_rejected_put_is_reported(self, sdk, run_module):
         existing_user(sdk)
-        sdk.users.update_user.side_effect = payloads.api_error("update_user", 400, "Validation failed", errors={"username": "must be unique"})
+        sdk.users.update_user.side_effect = payloads.api_error(
+            "update_user", 400, "Validation failed", errors={"username": "must be unique"}, method="PUT", path="/api/users/100"
+        )
 
         result = run_module(user_module.main, {"id": 100, "username": "taken"})
 
         assert result["failed"] is True
         assert result["status_code"] == 400
-        assert result["msg"] == "updating user 'jdoe': Validation failed"
+        assert result["msg"] == "updating user 'jdoe': Validation failed (HTTP 400 from PUT /api/users/100)"
         # The SDK's error models have no fields for the per-parameter errors;
         # they are recovered from the raw body.
         assert result["errors"] == {"username": "must be unique"}
@@ -261,13 +266,20 @@ class TestUpdate:
         # message is built from them rather than echoing the raw body.
         existing_user(sdk)
         sdk.users.update_user.side_effect = payloads.api_error(
-            "update_user", 400, None, errors={"email": "is not a valid email address", "username": "must be unique"}
+            "update_user",
+            400,
+            None,
+            errors={"email": "is not a valid email address", "username": "must be unique"},
+            method="PUT",
+            path="/api/users/100",
         )
 
         result = run_module(user_module.main, {"id": 100, "username": "taken"})
 
         assert result["failed"] is True
-        assert result["msg"] == "updating user 'jdoe': email: is not a valid email address; username: must be unique"
+        assert result["msg"] == (
+            "updating user 'jdoe': email: is not a valid email address; username: must be unique (HTTP 400 from PUT /api/users/100)"
+        )
         assert result["errors"] == {"email": "is not a valid email address", "username": "must be unique"}
 
     def test_failure_without_errors_omits_them(self, sdk, run_module):
@@ -393,12 +405,12 @@ class TestRoles:
 
     def test_role_lookup_failure_is_reported(self, sdk, run_module):
         existing_user(sdk, roles=[{"id": 57}])
-        sdk.roles.get_role.side_effect = payloads.api_error("get_role", 403, "Forbidden")
+        sdk.roles.get_role.side_effect = payloads.api_error("get_role", 403, "Forbidden", path="/api/roles/57")
 
         result = run_module(user_module.main, {"id": 100, "role_ids": [5]})
 
         assert result["failed"] is True
-        assert result["msg"] == "reading role 57: Forbidden"
+        assert result["msg"] == "reading role 57: Forbidden (HTTP 403 from GET /api/roles/57)"
         sdk.users.update_user.assert_not_called()
 
     def test_unknown_held_role_is_not_a_copy(self, sdk, run_module):
@@ -659,11 +671,183 @@ class TestAuth:
         build.assert_called_once_with(False, 30)
 
     def test_unauthorized_is_reported(self, sdk, openapi_sdk, run_module):
-        sdk.users.list_users.side_effect = payloads.api_error("list_users", 401, "Unauthorized")
+        sdk.users.list_users.side_effect = payloads.api_error("list_users", 401, "Unauthorized", path="/api/users")
 
         result = run_module(user_module.main, {"username": "jdoe", "state": "absent"}, auth={"api_url": "https://morpheus.test", "api_token": "bad"})
 
         assert result["failed"] is True
         assert result["status_code"] == 401
-        assert result["msg"] == "looking up user 'jdoe': Unauthorized"
+        assert result["msg"] == "looking up user 'jdoe': Unauthorized (HTTP 401 from GET /api/users)"
+        assert result["api_request"] == {"method": "GET", "url": "https://morpheus.test/api/users"}
+        assert result["body"] == '{"success":false,"msg":"Unauthorized"}'
         assert openapi_sdk.call_args.kwargs["bearer_auth"] == "bad"
+
+    def test_a_transport_failure_is_explained(self, sdk, run_module):
+        """httpx raises a read timeout with no text; the failure names the type, the request, the timeout and what to do."""
+        sdk.users.list_users.side_effect = payloads.transport_error(httpx.ReadTimeout(""), path="/api/users")
+
+        result = run_module(user_module.main, {"username": "jdoe", "state": "absent"}, auth={**AUTH_ARGS, "timeout": 5})
+
+        assert result["failed"] is True
+        assert "status_code" not in result and "body" not in result
+        assert result["msg"] == (
+            "looking up user 'jdoe': ReadTimeout (GET https://morpheus.test/api/users); "
+            "no response within the 5 second timeout; raise timeout if the appliance is slow"
+        )
+        assert result["api_request"] == {"method": "GET", "url": "https://morpheus.test/api/users"}
+
+    def test_a_refused_connection_during_login(self, sdk, run_module):
+        sdk.authentication.get_access_token.side_effect = payloads.transport_error(
+            httpx.ConnectError("[Errno 61] Connection refused"), method="POST", path="/oauth/token"
+        )
+
+        result = run_module(
+            user_module.main,
+            {"username": "jdoe", "state": "absent"},
+            auth={"api_url": "https://morpheus.test", "api_username": "admin", "api_password": "pw"},
+        )
+
+        assert result["failed"] is True
+        assert result["msg"] == (
+            "authenticating to https://morpheus.test as admin: ConnectError: [Errno 61] Connection refused "
+            "(POST https://morpheus.test/oauth/token); check api_url and that the appliance is reachable from this host"
+        )
+        sdk.users.list_users.assert_not_called()
+
+    def test_the_failing_request_body_is_reported_redacted(self, sdk, run_module):
+        sdk.users.list_users.return_value = payloads.list_users()
+        sdk.users.add_user.side_effect = payloads.api_error(
+            "add_user",
+            400,
+            "Validation failed",
+            errors={"email": "is not a valid email"},
+            method="POST",
+            path="/api/users",
+            request_body=b'{"user":{"username":"jdoe","email":"nope","password":"Secret123!"}}',
+        )
+
+        result = run_module(user_module.main, {**BASE_ARGS, "email": "nope"})
+
+        assert result["failed"] is True
+        assert result["msg"] == "creating user 'jdoe': Validation failed (HTTP 400 from POST /api/users)"
+        assert result["errors"] == {"email": "is not a valid email"}
+        assert result["api_request"] == {
+            "method": "POST",
+            "url": "https://morpheus.test/api/users",
+            "body": '{"user":{"username":"jdoe","email":"nope","password":"[REDACTED]"}}',
+        }
+
+
+class TestHttpTrace:
+    """MORPHEUS_API_HTTPTRACE: the SDK gets the trace recorder as its debug logger and the result carries api_trace."""
+
+    def test_off_by_default(self, sdk, openapi_sdk, run_module, monkeypatch):
+        monkeypatch.delenv(morpheus_utils.HTTPTRACE_ENV, raising=False)
+        sdk.users.list_users.return_value = payloads.list_users()
+
+        result = run_module(user_module.main, {"username": "jdoe", "state": "absent"})
+
+        assert "api_trace" not in result
+        assert "debug_logger" not in openapi_sdk.call_args.kwargs
+
+    def test_recorder_is_the_sdk_debug_logger(self, sdk, openapi_sdk, run_module, monkeypatch):
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_ENV, "1")
+        sdk.authentication.get_access_token.return_value = payloads.access_token()
+        sdk.users.list_users.return_value = payloads.list_users()
+
+        result = run_module(
+            user_module.main,
+            {"username": "jdoe", "state": "absent"},
+            auth={"api_url": "https://morpheus.test", "api_username": "admin", "api_password": "pw"},
+        )
+
+        # Both the anonymous (token request) and the authenticated SDK report
+        # to the same recorder, which is what the result carries.
+        anonymous, authenticated = openapi_sdk.call_args_list
+        recorder = anonymous.kwargs["debug_logger"]
+        assert isinstance(recorder, morpheus_utils.HttpTraceRecorder)
+        assert authenticated.kwargs["debug_logger"] is recorder
+        assert recorder.show_secrets is False
+        assert result["api_trace"] == []
+
+    def test_entries_are_returned_on_success_and_on_failure(self, sdk, openapi_sdk, run_module, monkeypatch):
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_ENV, "")  # presence is enough
+
+        def traced_lookup(**kwargs: Any) -> Any:
+            # What the SDK does on a call: describe the exchange to its debug logger.
+            openapi_sdk.call_args.kwargs["debug_logger"].debug("Request:\nMethod: %s\nURL: %s", "GET", "https://morpheus.test/api/users")
+            return payloads.list_users()
+
+        sdk.users.list_users.side_effect = traced_lookup
+        result = run_module(user_module.main, {"username": "jdoe", "state": "absent"})
+
+        assert result["changed"] is False
+        assert result["api_trace"] == ["Request:\nMethod: GET\nURL: https://morpheus.test/api/users"]
+
+        def traced_failure(**kwargs: Any) -> Any:
+            openapi_sdk.call_args.kwargs["debug_logger"].debug("Response:\nStatus Code: %s", 401)
+            raise payloads.api_error("list_users", 401, "Unauthorized", path="/api/users")
+
+        sdk.users.list_users.side_effect = traced_failure
+        result = run_module(user_module.main, {"username": "jdoe", "state": "absent"})
+
+        assert result["failed"] is True
+        assert result["msg"] == "looking up user 'jdoe': Unauthorized (HTTP 401 from GET /api/users)"
+        assert result["api_trace"] == ["Response:\nStatus Code: 401"]
+
+    def test_show_secrets_warns(self, sdk, openapi_sdk, run_module, monkeypatch):
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_ENV, "1")
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_SHOW_SECRETS_ENV, "true")
+
+        def traced_lookup(**kwargs: Any) -> Any:
+            openapi_sdk.call_args.kwargs["debug_logger"].debug("Request:\nMethod: GET")
+            return payloads.list_users()
+
+        sdk.users.list_users.side_effect = traced_lookup
+
+        with mock.patch.object(morpheus_utils.MorpheusModule, "warn") as warn:
+            result = run_module(user_module.main, {"username": "jdoe", "state": "absent"})
+
+        assert openapi_sdk.call_args.kwargs["debug_logger"].show_secrets is True
+        assert result["api_trace"] == ["Request:\nMethod: GET"]
+        warn.assert_called_once()
+        assert "MORPHEUS_API_HTTPTRACE_SHOW_SECRETS is set" in warn.call_args.args[0]
+
+    def test_argument_errors_carry_an_empty_trace(self, sdk, run_module, monkeypatch):
+        """AnsibleModule fails the module itself on a bad argument set; the trace is attached there too."""
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_ENV, "1")
+
+        result = run_module(
+            user_module.main,
+            {"username": "jdoe", "state": "absent"},
+            auth={"api_url": "https://morpheus.test", "api_token": "t", "api_username": "u", "api_password": "p"},
+        )
+
+        assert result["failed"] is True
+        assert "mutually exclusive" in result["msg"]
+        assert result["api_trace"] == []
+
+    def test_pretty_print_reaches_the_recorder(self, sdk, openapi_sdk, run_module, monkeypatch):
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_ENV, "1")
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_PRETTY_ENV, "")
+        sdk.users.list_users.return_value = payloads.list_users()
+
+        run_module(user_module.main, {"username": "jdoe", "state": "absent"})
+
+        recorder = openapi_sdk.call_args.kwargs["debug_logger"]
+        assert recorder.pretty is True
+
+    def test_pretty_print_indents_the_failing_request(self, sdk, run_module, monkeypatch):
+        """The flag applies to a failure's api_request and body even with tracing off."""
+        monkeypatch.delenv(morpheus_utils.HTTPTRACE_ENV, raising=False)
+        monkeypatch.setenv(morpheus_utils.HTTPTRACE_PRETTY_ENV, "1")
+        sdk.users.list_users.return_value = payloads.list_users()
+        sdk.users.add_user.side_effect = payloads.api_error(
+            "add_user", 400, "Validation failed", method="POST", path="/api/users", request_body=b'{"user":{"username":"jdoe","password":"Secret123!"}}'
+        )
+
+        result = run_module(user_module.main, BASE_ARGS)
+
+        assert "api_trace" not in result
+        assert result["api_request"]["body"] == '{\n  "user": {\n    "username": "jdoe",\n    "password": "[REDACTED]"\n  }\n}'
+        assert result["body"] == '{\n  "success": false,\n  "msg": "Validation failed"\n}'

@@ -25,7 +25,14 @@
 #   make integration          ansible-test integration (TARGETS=user ...)
 #                             PHASES=create,update runs only those phases of a target;
 #                             KEEP=1 leaves the created objects on the appliance for
-#                             manual inspection (then `make sweep` to remove them)
+#                             manual inspection (then `make sweep` to remove them).
+#                             With MORPHEUS_API_HTTPTRACE exported every API exchange is
+#                             traced into the results (shown on failure or with
+#                             ANSIBLE_TEST_ARGS=-v); MORPHEUS_API_HTTPTRACE_PRETTY_PRINT
+#                             indents the bodies and prints the results in yaml, as
+#                             ANSIBLE_CALLBACK_RESULT_FORMAT=yaml does. ansible-test
+#                             drops the environment, so all of these are bridged (see
+#                             `integration` below)
 #   make test                 all of the above
 #   make pyright              static type checking (pyright) of the collection's code
 #   make sweep                delete ansible-test-* objects left on the appliance
@@ -129,11 +136,18 @@ sanity: deps layout
 units: deps layout
 	cd $(COLLECTION_DIR) && $(ANSIBLE_TEST) units --requirements --python $(PYTHON_VERSION) $(ANSIBLE_TEST_ARGS)
 
-# Renders the environment (or copies a hand-written integration_config.yml)
-# into the build copy, then runs the targets against the appliance.
+# Renders the environment into the build copy -- the appliance details and
+# the MORPHEUS_* switches into integration_config.yml (or a hand-written one
+# is copied), the result format into the ansible.cfg ansible-test reads there
+# (tests/integration/integration.cfg) -- then runs the targets against the
+# appliance. Both scripts read the environment themselves; see their headers.
+# Nothing carries over between runs: `layout` (rsync --delete) removes a
+# generated integration.cfg, or restores a committed one, and ansible-cfg.py
+# removes a setting it wrote earlier itself when nothing asks for one.
 integration: deps layout
 	@MORPHEUS_TEST_PHASES="$(PHASES)" MORPHEUS_TEST_KEEP="$(KEEP)" MORPHEUS_TEST_PREFIX="$(MORPHEUS_TEST_PREFIX)" \
 		scripts/integration-config.sh $(COLLECTION_DIR)/$(CONFIG) $(CONFIG)
+	@$(VENV_PYTHON) scripts/ansible-cfg.py $(COLLECTION_DIR)/tests/integration/integration.cfg
 	cd $(COLLECTION_DIR) && $(ANSIBLE_TEST) integration --requirements --local --python $(PYTHON_VERSION) \
 		$(ANSIBLE_TEST_ARGS) $(TARGETS)
 

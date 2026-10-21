@@ -205,6 +205,94 @@ Set them once for a play with the collection's action group:
           - 3
 ```
 
+### When a module fails
+
+An API failure is reported as `<what the module was doing>: <reason> (HTTP
+<status> from <METHOD> <path>)`, the reason being the appliance's own
+message when it gives one and the HTTP status text otherwise. A failure
+before any response arrived names the exception, the request and what to
+check:
+
+```text
+creating user 'jdoe': Validation failed (HTTP 400 from POST /api/users)
+authenticating to https://morpheus.example.com as admin: Bad credentials (invalid_grant) (HTTP 400 from POST /oauth/token)
+looking up cloud 'lab': ConnectError: [Errno 61] Connection refused (GET https://morpheus.example.com/api/zones?name=lab&max=100); check api_url and that the appliance is reachable from this host
+looking up cloud 'lab': ReadTimeout (GET https://morpheus.example.com/api/zones?name=lab&max=100); no response within the 30 second timeout; raise timeout if the appliance is slow
+```
+
+The result carries the details: `status_code`, the appliance's validation
+`errors` and response `body` when there was a response, and the failing
+request as `api_request` (`method`, `url` and, when it had one, `body`).
+Credentials in the request body and URL -- the password sent to
+`/oauth/token`, a user's password, a cloud's secrets -- are replaced with
+`[REDACTED]`; set `MORPHEUS_API_HTTPTRACE_SHOW_SECRETS` to a true value to
+see them in clear when debugging an authentication problem (the module warns
+that the output must not be published), and `MORPHEUS_API_HTTPTRACE_PRETTY_PRINT`
+to have the JSON bodies indented. For the whole conversation that led to
+the failure, turn on tracing.
+
+### Tracing API calls
+
+As with the Terraform provider, setting `MORPHEUS_API_HTTPTRACE` (to any
+value -- its presence is the switch, so `MORPHEUS_API_HTTPTRACE=false` turns
+tracing **on**) records every API request and response a module makes:
+method, URL, headers, body and status, plus any transport failure. The
+recording is returned in the module result as `api_trace`, a list of request
+and response dumps, because nothing a module writes to its own stdout or
+stderr reaches the play output. Ansible shows a failed task's result in full,
+so a failure always comes with the exchanges that led to it; with `-v` every
+task's result is shown.
+
+The variable has to reach the process the module runs in -- the controller,
+with `connection: local` -- so export it in the shell, or set it from the
+play:
+
+```yaml
+- hosts: localhost
+  connection: local
+  environment:
+    MORPHEUS_API_HTTPTRACE: "1"
+```
+
+How readable the traces are is then a matter of how Ansible renders the
+result -- a display setting, not the module's -- in three steps:
+
+- **Tracing alone** leaves the rendering as it is. Each dump is a multi-line
+  string, and Ansible's default `json` result format prints a task result on
+  one line, with every newline as `\n` and every quote as `\"`: complete,
+  and what a registered variable, `ANSIBLE_LOG_PATH` or a `jq` pipeline
+  wants, but not for reading.
+- **`ANSIBLE_CALLBACK_RESULT_FORMAT=yaml`** (Ansible's own setting; or
+  `callback_result_format = yaml` under `[defaults]` in `ansible.cfg`) prints
+  multi-line strings as blocks: method, URL and headers on their own lines,
+  the body as the appliance sent it -- one compact line of JSON.
+- **`MORPHEUS_API_HTTPTRACE_PRETTY_PRINT`** (again by presence, to any
+  value) indents the JSON bodies as `jq` does, two spaces per level with the
+  keys in order, and lists the headers one per line. It also indents the
+  request and response bodies of a failure (`api_request`, `body`, see
+  above), so it is useful on its own, without tracing. It needs the yaml
+  result format as much as the traces do -- in the json format the
+  indentation only adds `\n`s to the blob -- so set both:
+
+```bash
+MORPHEUS_API_HTTPTRACE=1 MORPHEUS_API_HTTPTRACE_PRETTY_PRINT=1 \
+  ANSIBLE_CALLBACK_RESULT_FORMAT=yaml ansible-playbook -v site.yml
+```
+
+(`make integration` switches to the yaml format by itself when pretty
+printing is on, since `ansible-test` drops the environment; see
+CONTRIBUTING.md.)
+
+Credentials are redacted: `Authorization` and cookie headers, the password
+sent to `/oauth/token`, the token it returns, and any password, secret or
+key material in a JSON body are replaced with `[REDACTED]`. Ansible's own
+`no_log` masking of the arguments a task was given (`api_token`,
+`api_password`, resource passwords) applies on top. To see the traces in
+clear when debugging an authentication problem, also set
+`MORPHEUS_API_HTTPTRACE_SHOW_SECRETS` to a true value (`1`, `true`, `yes`;
+unlike the main switch an empty or false value keeps redaction on); the
+module then warns that the output must not be published.
+
 **Inspecting what a test creates.** Each target is split into phases (for
 `user`, `cloud`, `image` and `group`: `create`, `check_mode`, `update`, `errors`, `absent`, see
 their `defaults/main.yml`). `PHASES=` runs a subset in canonical order and `KEEP=1`

@@ -88,6 +88,9 @@ def api_error(
     errors: Optional[Dict[str, str]] = None,
     body: Optional[Dict[str, Any]] = None,
     raw_body: Optional[Dict[str, Any]] = None,
+    method: str = "GET",
+    path: str = "/",
+    request_body: Optional[bytes] = None,
 ) -> sdk_errors.SDKError:
     """The exception the SDK raises when ``operation`` answers ``status_code``.
 
@@ -97,19 +100,31 @@ def api_error(
     JSON body; by default the standard ``{"success": false, "msg": ...,
     "errors": ...}`` one. ``raw_body`` is what the HTTP response carries when
     it differs from what the SDK's error model could parse out of it.
+    ``method``, ``path`` and ``request_body`` describe the request the
+    response answers, which the module names in its failure
+    (``(HTTP 401 from GET /api/users)``, ``api_request``).
     """
     if body is None:
         body = {"success": False, "msg": msg}
         if errors is not None:
             body["errors"] = errors
 
-    response = httpx.Response(status_code, json=body if raw_body is None else raw_body, request=httpx.Request("GET", BASE_URL))
+    response = httpx.Response(
+        status_code, json=body if raw_body is None else raw_body, request=httpx.Request(method, BASE_URL + path, content=request_body)
+    )
     prefix = "".join(part.capitalize() for part in operation.split("_"))
     kind = "ServerError" if status_code >= 500 else "ClientError"
     error_class = getattr(sdk_errors, prefix + kind)
     data_class = getattr(sdk_errors, prefix + kind + "Data")
 
     return error_class(data_class.model_validate(body), response)
+
+
+def transport_error(err: httpx.HTTPError, method: str = "GET", path: str = "/") -> httpx.HTTPError:
+    """A transport failure as httpx raises it from inside the SDK: with the request attached."""
+    err.request = httpx.Request(method, BASE_URL + path)
+
+    return err
 
 
 def get_role(role_id: int, parent_role_id: Optional[int] = None, **overrides: Any) -> models.GetRoleResponse:
