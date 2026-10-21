@@ -15,7 +15,6 @@ import copy
 import json
 import traceback
 from contextlib import contextmanager
-from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Dict, Generator, Optional, cast
 
 from ansible.module_utils.basic import AnsibleModule, env_fallback, missing_required_lib
@@ -143,47 +142,65 @@ def unset_to_none(value: Any) -> Any:
     return None if isinstance(value, UnsetType) else value
 
 
-def error_data_from_body(body: Any) -> Optional[SimpleNamespace]:
-    """The ``msg``/``errors`` of a Morpheus error body that no generated model parsed.
+def raw_error_fields(body: Any) -> Dict[str, Any]:
+    """The JSON object of an error response body, or {} when it is not one.
 
-    Errors raised by request_json() carry only the raw body; shaping it like
-    the generated operation errors' ``data`` lets describe_sdk_error() treat
-    both the same way.
+    describe_sdk_error() reads the appliance's ``msg``/``errors`` from here
+    whenever the generated models do not carry them:
+
+    - errors raised by request_json() have no ``data`` at all, only the raw
+      body;
+    - the API reports validation failures as ``errors``, an object with a key
+      per invalid parameter, which the specification leaves open; the
+      generated error models therefore have no fields for it and drop every
+      key (they do keep ``msg``).
     """
-    if not isinstance(body, str) or not body.strip():
-        return None
+    if isinstance(body, (bytes, bytearray)):
+        body = body.decode("utf-8", errors="replace")
+
+    if not isinstance(body, str):
+        return {}
 
     try:
-        payload = json.loads(body)
+        parsed = json.loads(body)
     except ValueError:
-        return None
+        return {}
 
-    if not isinstance(payload, dict):
-        return None
-
-    return SimpleNamespace(msg=payload.get("msg"), errors=payload.get("errors"))
+    return parsed if isinstance(parsed, dict) else {}
 
 
 def describe_sdk_error(err: Exception) -> MorpheusApiError:
     """Turn any SDK exception into a MorpheusApiError with status, message and validation errors."""
     if HAS_SDK and isinstance(err, sdk_errors.SDKError):
         message = err.message
+        msg: Any = None
         errors: Any = None
         data = getattr(err, "data", None)
 
-        if data is None:
-            data = error_data_from_body(err.body)
-
         if data is not None:
             msg = unset_to_none(getattr(data, "msg", None))
-            if msg:
-                message = str(msg)
-
             errors = unset_to_none(getattr(data, "errors", None))
             if errors is not None and hasattr(errors, "model_dump"):
                 errors = errors.model_dump(mode="json", exclude_unset=True)
 
-        return MorpheusApiError(message, status_code=err.status_code, body=err.body, errors=errors)
+        # Whatever the models did not carry (request_json() errors have no
+        # data at all) comes from the raw body.
+        raw = raw_error_fields(err.body)
+
+        if not msg and isinstance(raw.get("msg"), str):
+            msg = raw["msg"]
+
+        if not errors and isinstance(raw.get("errors"), dict):
+            errors = raw["errors"]
+
+        if msg:
+            message = str(msg)
+        elif isinstance(errors, dict) and errors:
+            # Validation errors without a message: say what they are rather
+            # than echoing the raw body.
+            message = "; ".join("%s: %s" % (key, value) for key, value in sorted(errors.items()))
+
+        return MorpheusApiError(message, status_code=err.status_code, body=err.body, errors=errors or None)
 
     return MorpheusApiError(str(err))
 

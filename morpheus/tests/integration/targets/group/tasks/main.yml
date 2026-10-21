@@ -1,0 +1,89 @@
+---
+# Integration tests for hpe.morpheus.group, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_group
+# (terraform-provider-hpe/morpheus/framework/resources/group/resource_test.go
+# and clearable_test.go):
+#
+#   TestAccMorpheusGroupResourceExampleOk            -> create.yml (every attribute, read back by id and by name)
+#   TestAccMorpheusGroupResourceRequiredAttrsOk      -> create.yml (name only)
+#   TestAccMorpheusGroupResourceUpdateOk             -> check_mode.yml (plan-detects-change steps),
+#                                                       update.yml (apply all changeable fields)
+#   TestAccMorpheusGroupRemovedAttributesAreCleared  -> update.yml (clear code, location, labels and clouds)
+#   sweeper (TestAccMorpheus* prefix)                -> the always: block below
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+# The cloud steps need a cloud the connection can see (setup_morpheus
+# discovers one; the acceptance tests hardcode cloud id 1) and are skipped
+# otherwise.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         Every other phase works on the group that create
+#                         makes, so create is always required; the others
+#                         are independent of each other.
+#   morpheus_test_keep    true leaves the created groups on the appliance for
+#                         manual inspection (skips the cleanup below); note the
+#                         absent phase deletes them itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    group_name: "{{ morpheus_test_prefix }}-group-{{ morpheus_test_run_id }}"
+    group_name_renamed: "{{ morpheus_test_prefix }}-group-{{ morpheus_test_run_id }}-renamed"
+    group_name_minimal: "{{ morpheus_test_prefix }}-min-{{ morpheus_test_run_id }}"
+    group_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    group_name_ghost: "{{ morpheus_test_prefix }}-ghost-{{ morpheus_test_run_id }}"
+    group_code: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}"
+
+- name: Record a cloud when the appliance has one
+  ansible.builtin.set_fact:
+    cloud_a: "{{ morpheus_test_cloud_ids[0] | int }}"
+  when: morpheus_test_cloud_ids | length >= 1
+
+- name: Check that the create phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'create' in morpheus_test_phases"
+    fail_msg: "every other phase works on the group the create phase makes; include create in PHASES"
+
+- name: Run the selected phases of the group module tests
+  module_defaults:
+    hpe.morpheus.group: "{{ morpheus_auth }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # every phase after create depends only on the group it creates
+    # (group_id, group_current_name, created, minimal).
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ group_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ group_name }} (id {{ created.group.id | default('not created') }})"
+          - "{{ group_name_renamed }} (same group after update.yml, if it ran)"
+          - "{{ group_name_minimal }} (id {{ minimal.group.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any group left behind by this run
+      hpe.morpheus.group:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ group_name }}"
+        - "{{ group_name_renamed }}"
+        - "{{ group_name_minimal }}"
+        - "{{ group_name_missing }}"
+        - "{{ group_name_ghost }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

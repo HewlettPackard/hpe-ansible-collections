@@ -23,11 +23,11 @@ tests/integration/                 integration tests (live appliance only)
 Files named `*_gen.py` are generated from the Morpheus OpenAPI specification
 through the `terraform-provider-ai` codegen pipeline
 (`tfplugingen-framework generate ansible`) and are overwritten on every run --
-do not hand-edit them. The `sdk/` tree is generated separately by Speakeasy.
-Everything else is hand-written.
+do not hand-edit them. The `sdk/` tree is generated separately by Speakeasy
+(see "Regenerating the SDK"). Everything else is hand-written.
 
 The schemas are generated for the resources that have a module -- currently
-`user`, `cloud` and `image` -- and are added one at a time, as each module is
+`user`, `cloud`, `image` and `group` -- and are added one at a time, as each module is
 written: `--name <new> --resources` without `--prune` generates the new
 schema alongside the existing ones (see "Regenerating the schemas").
 
@@ -36,9 +36,10 @@ schema alongside the existing ones (see "Regenerating the schemas").
 From a `terraform-provider-ai` workspace checkout (see its `tools/README.md`,
 section "Generating the Ansible collection schemas"). The generator reads the
 Terraform provider's `specs/` (the provider checkout the workspace points at),
-so regenerate from the provider branch whose schema you want. `COLLECTION`
-must point at **this directory** (the collection root), not the repository
-root:
+so regenerate from the provider branch whose schema you want: the committed
+schemas come from the provider's default branch, the reference for the
+collection's modules. `COLLECTION` must point at **this directory** (the
+collection root), not the repository root:
 
 ```bash
 task generate-ansible                                                        # repo checked out as a sibling: ../hpe-ansible-collections/morpheus
@@ -48,20 +49,80 @@ task generate-ansible COLLECTION=/path/to/hpe-ansible-collections/morpheus    # 
 task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name image --resources"
 
 # only the schemas named, removing every other generated one (pass the full list):
-task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image --resources --prune"
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image,group --resources --prune"
 ```
 
 After regenerating, paste the schema's `RETURN_DOC` into the module's
 `RETURN` block (a unit test checks they are identical) and review the
 header notes of the generated file: they list every attribute the generator
 renamed, dropped or decided about (write-only values, `no_log`, attributes
-that are never read back).
+that are never read back). An optional attribute the provider does not mark
+computed is returned only when the data source of the same name declares it
+-- that is what the API returns (a group's `code`); otherwise it is accepted
+but not returned, like the user's `require_password_change`.
+
+## Regenerating the SDK
+
+`plugins/module_utils/sdk/` is Speakeasy output -- every file carries
+`DO NOT EDIT`, and `.speakeasy/gen.lock` records the checksum of the
+specification it was generated from. It is regenerated from a
+`terraform-provider-ai` workspace checkout, which bundles the Morpheus
+OpenAPI specification, runs the generator and delivers the result here:
+
+```bash
+task update-sdk-python                                                 # spec from morpheus-openapi tf-dev; collection checked out as a sibling: ../hpe-ansible-collections
+task update-sdk-python ANSIBLE=/path/to/hpe-ansible-collections        # any other checkout (absolute path)
+task update-spec-local GITREF=<branch> && task generate-sdk-python && task sdk-to-ansible ANSIBLE=...   # spec from a branch of the sibling morpheus-openapi checkout
+```
+
+The delivery leaves out the SDK's `docs/` tree and other non-runtime files,
+so `gen.lock` lists files that are not in this repository; that is expected.
+
+Never fix a generated model by hand: the next regeneration overwrites the
+edit, and the module that relied on it silently sends a different request.
+Fix the specification (`morpheus-openapi`, branch `tf-dev`) and regenerate.
+Until such a fix is merged, a regeneration from `tf-dev` reverts the SDK to
+the unfixed shape -- regenerate with the pending fixes applied in the
+meantime (the entries below).
+
+### Pending specification fixes
+
+Fixes the committed SDK was generated with that have not yet merged into
+`morpheus-openapi` `tf-dev`. Until they have, regenerate from a local branch
+of the sibling `morpheus-openapi` checkout that applies every entry on top
+of `tf-dev` (`git cherry-pick` each commit, then
+`task update-spec-local GITREF=<that branch>`); remove an entry once its
+pull request has merged. The committed SDK is `tf-dev` at `ae50afe5` plus:
+
+- `image-module` (commit `14879f44`, "Fix types in the virtualImage
+  response schema"; https://github.com/HewlettPackard/morpheus-openapi/pull/397):
+  response types the image module's strict response validation requires.
+- `ansible-group` (commit `e28879c8`, "Type the cloud ids in the group
+  update-zones request";
+  https://github.com/HewlettPackard/morpheus-openapi/pull/399):
+  the zone items of `PUT /api/groups/{id}/update-zones` carry a required
+  integer `id`, as the tenant-scoped twin endpoint already declares. Pinned
+  by `test_group.py::TestSDKContract::test_cloud_ids_survive_serialisation`.
+
+After regenerating, run `make units`. The modules depend on the exact wire
+shape of a few request models, and each module's `TestSDKContract` pins the
+ones it relies on: for the user's and the group's nullable strings a `None`
+is omitted and `""` is sent; for the group's `update-zones` request the zone
+items carry their `id` (a zone typed as a bare object in the specification
+serialises as `{}`, a request that detaches every cloud). A failure there
+means the specification the SDK was generated from lacks a fix the module
+depends on, not that the test is stale.
 
 ## Writing a module
 
-`plugins/modules/user.py` is the reference implementation. Generate the new
-resource's schema first (e.g. `ANSIBLE_GEN_ARGS="--name os_type --resources"`
-to add `os_type` alongside the existing schemas); a module then combines three
+`plugins/modules/user.py` is the reference implementation of a flat
+resource; `plugins/modules/group.py` of one whose lists are the complete set
+the object holds and whose clouds go through a second endpoint;
+`plugins/modules/cloud.py` of one with nested configuration blocks,
+write-only secrets and a request body the generated SDK models cannot carry.
+Generate the new resource's schema first (e.g.
+`ANSIBLE_GEN_ARGS="--name os_type --resources"` to add `os_type` alongside
+the existing schemas); a module then combines three
 generated/shared pieces:
 
 - `module_utils/schemas/<name>_gen.py` -- `ARGUMENT_SPEC`, relationship rules,
@@ -112,8 +173,12 @@ Conventions the user module establishes:
   attribute. Check how the API takes the clear: for the user's Linux and
   Windows usernames an explicit `null` is answered with HTTP 500 and `""` is
   what clears them.
-- Lists of references (`role_ids`) are the set the object must hold: missing
-  entries are added, entries the API added on its own are left in place.
+- Lists of references the API may extend on its own (`role_ids`) are the set
+  the object must hold: missing entries are added, entries the API added on
+  its own are left in place. Lists the object owns outright (a group's
+  `labels` and `cloud_ids`) are the complete set, as in the Terraform
+  provider: compared as sorted sets, sent whole, and an empty list clears
+  them.
 - Passwords (`*_password`, generated from the provider's write-only `*_wo`
   attributes) are sent on create, and on update only with
   `update_password: always`. Everything in `WRITE_ONLY_FIELDS` is removed

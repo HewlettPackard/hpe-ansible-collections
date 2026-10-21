@@ -1,0 +1,149 @@
+---
+# TestAccMorpheusGroupResourceUpdateOk, "checks apply of changes to all
+# changeable fields" followed by "checks plan has no effect", then
+# TestAccMorpheusGroupRemovedAttributesAreCleared.
+
+- name: Change every changeable attribute in one update
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+    name: "{{ group_name_renamed }}"
+    code: "{{ group_code }}-changed"
+    location: here-changed
+    labels:
+      - Label3
+      - Label1
+      - Label2
+  register: updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.group.id == group_id | int
+      - updated.group.name == group_name_renamed
+      - updated.group.code == group_code ~ '-changed'
+      - updated.group.location == 'here-changed'
+      - updated.group.labels == ['Label1', 'Label2', 'Label3']
+      - updated.diff.before.name == group_name
+      - updated.diff.after.name == group_name_renamed
+
+- name: Verify the clouds were left alone
+  ansible.builtin.assert:
+    that:
+      - updated.group.cloud_ids == created.group.cloud_ids
+
+- name: Apply the same desired state again
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+    name: "{{ group_name_renamed }}"
+    code: "{{ group_code }}-changed"
+    location: here-changed
+    labels:
+      - Label1
+      - Label2
+      - Label3
+  register: updated_again
+
+- name: Verify the second apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+      - updated_again.group == updated.group
+
+- name: Find the renamed group by its new name
+  hpe.morpheus.group:
+    name: "{{ group_name_renamed }}"
+  register: renamed
+
+- name: Verify the rename took effect
+  ansible.builtin.assert:
+    that:
+      - renamed is not changed
+      - renamed.group.id == group_id | int
+
+- name: Remember the new name for the phases that follow
+  ansible.builtin.set_fact:
+    group_current_name: "{{ group_name_renamed }}"
+
+- name: Confirm the old name no longer resolves
+  hpe.morpheus.group:
+    name: "{{ group_name }}"
+    state: absent
+  check_mode: true
+  register: old_name
+
+- name: Verify the old name is gone
+  ansible.builtin.assert:
+    that:
+      - old_name is not changed
+      - old_name.group is none
+
+# TestAccMorpheusGroupRemovedAttributesAreCleared: every optional attribute
+# removed from the configuration is cleared on the appliance. The module's
+# equivalent of removing it is the empty value.
+
+- name: Clear the code, location, labels and clouds
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+    code: ""
+    location: ""
+    labels: []
+    cloud_ids: []
+  register: cleared
+
+- name: Verify everything was cleared
+  ansible.builtin.assert:
+    that:
+      - cleared is changed
+      - cleared.group.name == group_name_renamed
+      - cleared.group.code is none
+      - cleared.group.location is none
+      - cleared.group.labels == []
+      - cleared.group.cloud_ids == []
+      - cleared.diff.before.code == group_code ~ '-changed'
+      - cleared.diff.after.code is none
+
+- name: Clear them again
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+    code: ""
+    location: ""
+    labels: []
+    cloud_ids: []
+  register: cleared_again
+
+- name: Verify clearing is idempotent
+  ansible.builtin.assert:
+    that:
+      - cleared_again is not changed
+
+- name: Attach the cloud again
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+    cloud_ids:
+      - "{{ cloud_a }}"
+  register: reattached
+  when: cloud_a is defined
+
+- name: Verify the cloud is back and nothing else moved
+  ansible.builtin.assert:
+    that:
+      - reattached is changed
+      - reattached.group.cloud_ids == [cloud_a | int]
+      - reattached.group.code is none
+      - reattached.group.location is none
+      - reattached.group.labels == []
+  when: cloud_a is defined
+
+- name: Read the group back after the updates
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+  register: after_update
+
+- name: Verify the read-back reports the updated group
+  ansible.builtin.assert:
+    that:
+      - after_update is not changed
+      - after_update.group.name == group_name_renamed
+      - after_update.group.code is none
+      - after_update.group.labels == []

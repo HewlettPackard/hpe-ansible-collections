@@ -1,7 +1,7 @@
 lockVersion: 2.0.0
-id: 3726e180-bf1d-4a79-a0e2-21780b5efb4c
+id: bf073ffc-b73e-45ee-875c-19703f4d66b0
 management:
-  docChecksum: 8d026016b1962b3c2877d13526d3e601
+  docChecksum: 18de87f9849ae8cb62cc6aa160e45b48
   docVersion: 9.1.0
   speakeasyVersion: internal
   generationVersion: internal
@@ -26924,7 +26924,7 @@ trackedFiles:
   docs/models/updategroupszonesresponse.md:
     last_write_checksum: sha1:d172c048e8950bc1a3d0c494d0f9c12c665f83f2
   docs/models/updategroupszoneszone.md:
-    last_write_checksum: sha1:aaf0dad7d84b485e1ba8b7a66aa968f3aad39349
+    last_write_checksum: sha1:6b04268ca47e48c4a159d1a5245fcaeef0ddcd7c
   docs/models/updateguidancesettingserrors.md:
     last_write_checksum: sha1:374f93b3b16023ca5c440ae1c08974077c6fc0a5
   docs/models/updateguidancesettingsguidancesettings.md:
@@ -31436,7 +31436,7 @@ trackedFiles:
   docs/sdks/environments/README.md:
     last_write_checksum: sha1:7c78959fa770f91763ce6e7a9839641ad17eba8a
   docs/sdks/groups/README.md:
-    last_write_checksum: sha1:a5e42b8b3cbb368ded931852fa14bfd07dedfe6d
+    last_write_checksum: sha1:1e4a259142eb27f9970833641599c55262929cd1
   docs/sdks/guidancesdk/README.md:
     last_write_checksum: sha1:9c8b5c327582fb0bba8f7b2decaf68448b5fc157
   docs/sdks/guidancesettingssdk/README.md:
@@ -35728,7 +35728,7 @@ trackedFiles:
   src/openapi/models/updategroupsop.py:
     last_write_checksum: sha1:5ed37cd4f86382c2ba677f6b08f76b55ed9972a1
   src/openapi/models/updategroupszonesop.py:
-    last_write_checksum: sha1:16440fc42f5585123e85f7992d1d0403ffad6e83
+    last_write_checksum: sha1:4e5c221e2edf7ac31dc0deb8381a9bc3cb9bf228
   src/openapi/models/updateguidancesettingsop.py:
     last_write_checksum: sha1:b769994a340afae0cd12bf7cf9e9c43b55e07a51
   src/openapi/models/updatehostcloudop.py:
@@ -79163,7 +79163,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         "200":
           application/json: {}
@@ -79176,7 +79176,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Bad Request – Your request failed. Check your request parameters and try again."}
@@ -79185,7 +79185,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Unauthorized – Your API key is invalid. Check your Authorization header."}
@@ -79194,7 +79194,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Forbidden – Your API key does not have the required role or permissions."}
@@ -79203,7 +79203,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Specified Resource Not Found"}
@@ -79212,7 +79212,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Method Not Allowed - You tried to access a resource with an invalid method."}
@@ -79221,7 +79221,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Not Acceptable - You requested a format that isn’t json."}
@@ -79230,7 +79230,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Gone - The entity requested has been removed from our servers."}
@@ -79239,7 +79239,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         4XX:
           application/json: {"success": true, "msg": "Too Many Requests - You're asking too much of the server. Slow down!"}
@@ -79248,7 +79248,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         5XX:
           application/json: {"msg": "Internal Server Error - We had a problem with our server. Try again later."}
@@ -79257,7 +79257,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"group": {"zones": [{}, {}]}}
+        application/json: {"group": {"zones": [{"id": 1}, {"id": 5}]}}
       responses:
         5XX:
           application/json: {"msg": "Service Unavailable - We're temporarily offline for maintenance. Please try again later."}

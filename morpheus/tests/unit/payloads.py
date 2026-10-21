@@ -87,6 +87,7 @@ def api_error(
     msg: Optional[str] = None,
     errors: Optional[Dict[str, str]] = None,
     body: Optional[Dict[str, Any]] = None,
+    raw_body: Optional[Dict[str, Any]] = None,
 ) -> sdk_errors.SDKError:
     """The exception the SDK raises when ``operation`` answers ``status_code``.
 
@@ -94,14 +95,15 @@ def api_error(
     the SDK raises a per-operation ``...ClientError`` (4xx) or
     ``...ServerError`` (5xx) carrying the parsed error body. ``body`` is that
     JSON body; by default the standard ``{"success": false, "msg": ...,
-    "errors": ...}`` one.
+    "errors": ...}`` one. ``raw_body`` is what the HTTP response carries when
+    it differs from what the SDK's error model could parse out of it.
     """
     if body is None:
         body = {"success": False, "msg": msg}
         if errors is not None:
             body["errors"] = errors
 
-    response = httpx.Response(status_code, json=body, request=httpx.Request("GET", BASE_URL))
+    response = httpx.Response(status_code, json=body if raw_body is None else raw_body, request=httpx.Request("GET", BASE_URL))
     prefix = "".join(part.capitalize() for part in operation.split("_"))
     kind = "ServerError" if status_code >= 500 else "ClientError"
     error_class = getattr(sdk_errors, prefix + kind)
@@ -174,3 +176,65 @@ def list_virtual_images(*images: Dict[str, Any]) -> models.ListVirtualImagesResp
     return models.ListVirtualImagesResponse.model_validate(
         {"virtualImages": list(images), "meta": {"size": len(images), "total": len(images), "offset": 0, "max": 100}}
     )
+
+
+# A group as GET /api/groups/{id} returns it; overrides use the same camelCase keys.
+GROUP: Dict[str, Any] = {
+    "id": 200,
+    "uuid": "0f7c7a0e-5d0e-4d1e-9f0a-2b1c3d4e5f60",
+    "name": "Production",
+    "code": None,
+    "labels": [],
+    "location": None,
+    "accountId": 1,
+    "account": {"id": 1, "name": "Master Tenant"},
+    "active": True,
+    "config": {},
+    "dateCreated": "2026-01-01T00:00:00Z",
+    "lastUpdated": "2026-01-01T00:00:00Z",
+    "zones": [],
+    "stats": {"instanceCounts": {"all": 0}, "serverCounts": {"all": 0}},
+    "serverCount": 0,
+}
+
+
+def group(**overrides: Any) -> Dict[str, Any]:
+    """A group object as the API returns it, with ``overrides`` applied.
+
+    ``zones`` is given as the API gives it (``[{"id": 1, "name": "..."}]``);
+    the API sorts them by name and the labels alphabetically, which the
+    canned payload does not do for you.
+    """
+    return {**GROUP, **overrides}
+
+
+def get_group(**overrides: Any) -> models.GetGroupsResponse:
+    """The response of GET /api/groups/{id}."""
+    return models.GetGroupsResponse.model_validate({"group": group(**overrides)})
+
+
+def list_groups(*groups: Dict[str, Any]) -> models.ListGroupsResponse:
+    """The response of GET /api/groups listing ``groups`` (built with ``group()``)."""
+    return models.ListGroupsResponse.model_validate(
+        {"groups": list(groups), "meta": {"size": len(groups), "total": len(groups), "offset": 0, "max": 100}}
+    )
+
+
+def add_group(**overrides: Any) -> models.AddGroupsResponse:
+    """The response of POST /api/groups."""
+    return models.AddGroupsResponse.model_validate({"success": True, "group": group(**overrides)})
+
+
+def update_group(**overrides: Any) -> models.UpdateGroupsResponse:
+    """The response of PUT /api/groups/{id}."""
+    return models.UpdateGroupsResponse.model_validate({"success": True, "group": group(**overrides)})
+
+
+def update_group_zones() -> models.UpdateGroupsZonesResponse:
+    """The response of PUT /api/groups/{id}/update-zones."""
+    return models.UpdateGroupsZonesResponse.model_validate({"success": True})
+
+
+def remove_group() -> models.RemoveGroupsResponse:
+    """The response of DELETE /api/groups/{id}."""
+    return models.RemoveGroupsResponse.model_validate({"success": True})

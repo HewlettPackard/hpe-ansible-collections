@@ -2,7 +2,7 @@
 # Shared setup for the hpe.morpheus integration targets: validate the
 # connection settings, obtain a token for raw API lookups, and discover the
 # appliance objects the tests need (the Terraform acceptance tests hardcode
-# role ids 1/3 and key pair ids 100/101, and read the tenant from
+# role ids 1/3, key pair ids 100/101 and cloud id 1, and read the tenant from
 # hpe_morpheus_whoami; these are discovered instead). A target discovers its
 # own fixtures beyond these (the cloud target its group).
 
@@ -91,6 +91,15 @@
   register: morpheus_key_pairs
   failed_when: false
 
+- name: Discover clouds (optional; used for the group tests' cloud_ids)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_clouds
+  failed_when: false
+
 - name: Record the discovered ids
   ansible.builtin.set_fact:
     # Prefer user roles (roleType "user"); older appliances may not report a roleType.
@@ -99,6 +108,14 @@
           or morpheus_roles.json.roles) | map(attribute='id') | list }}
     morpheus_test_key_pair_ids: >-
       {{ ((morpheus_key_pairs.json | default({})).keyPairs | default([])) | map(attribute='id') | list }}
+    # Oldest first, and never another run's test cloud: a concurrent `cloud`
+    # target deletes its clouds while this run holds one, which detaches it
+    # from the group under test (the listing is sorted by name, so a
+    # "<prefix>-..." cloud would otherwise come first).
+    morpheus_test_cloud_ids: >-
+      {{ ((morpheus_clouds.json | default({})).zones | default([]))
+         | rejectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+         | sort(attribute='id') | map(attribute='id') | list }}
 
 - name: Note when the key pair steps will be skipped
   ansible.builtin.debug:
@@ -107,6 +124,13 @@
       GET /api/key-pairs answered {{ morpheus_key_pairs.status | default('nothing') }}):
       the linux_key_pair_id steps are skipped.
   when: morpheus_test_key_pair_ids | length < 2
+
+- name: Note when the cloud steps will be skipped
+  ansible.builtin.debug:
+    msg: >-
+      No cloud is visible (GET /api/zones answered {{ morpheus_clouds.status | default('nothing') }}):
+      the cloud_ids steps of the group tests are skipped.
+  when: morpheus_test_cloud_ids | length == 0
 
 - name: Check that enough roles exist for the tests
   ansible.builtin.assert:

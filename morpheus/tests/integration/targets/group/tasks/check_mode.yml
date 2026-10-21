@@ -1,0 +1,81 @@
+---
+# TestAccMorpheusGroupResourceUpdateOk, the "checks plan detects <field>
+# change" steps: each single-field change must be predicted in check mode
+# without touching the appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { name: "{{ group_name_renamed }}" }                  # name change
+      - { code: "{{ group_code }}-changed" }                  # code change
+      - { code: "" }                                          # code set to null
+      - { location: there }                                   # location change
+      - { location: "" }                                      # location set to null
+      - { labels: [aLabel1, aLabel2, "env:blah"] }            # change to labels
+      - { labels: [] }                                        # labels cleared
+
+- name: Add the cloud change when the appliance has a cloud
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'cloud_ids': []}] }}"   # cloud_ids change
+  when: cloud_a is defined
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [group_name]
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='id') | unique | list == [group_id | int]
+
+- name: Verify the predicted clears read as null and empty
+  ansible.builtin.assert:
+    that:
+      - (predicted.results | selectattr('item.code', 'defined') | selectattr('item.code', 'equalto', '') | first).group.code is none
+      - (predicted.results | selectattr('item.location', 'defined') | selectattr('item.location', 'equalto', '') | first).group.location is none
+      - (predicted.results | selectattr('item.labels', 'defined') | selectattr('item.labels', 'equalto', []) | first).group.labels == []
+
+- name: Verify the predicted cloud detach reads as empty
+  ansible.builtin.assert:
+    that:
+      - (predicted.results | selectattr('item.cloud_ids', 'defined') | first).group.cloud_ids == []
+      - (predicted.results | selectattr('item.cloud_ids', 'defined') | first).diff.before.cloud_ids == [cloud_a | int]
+  when: cloud_a is defined
+
+# "checks plan has no effect": the current state offered again is not a change.
+
+- name: Offer the current state again
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+    name: "{{ group_name }}"
+    code: "{{ group_code }}"
+    location: here
+    labels:
+      - aLabel1
+      - aLabel2
+    cloud_ids: "{{ [cloud_a] if cloud_a is defined else omit }}"
+  check_mode: true
+  register: unchanged
+
+- name: Verify the current state is not a change
+  ansible.builtin.assert:
+    that:
+      - unchanged is not changed
+
+- name: Read the group back after the check-mode runs
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.group == created.group

@@ -8,5 +8,7 @@ requires_ansible: ">=2.21.0"
 # once: module_defaults: {group/hpe.morpheus.morpheus: {api_url: ..., ...}}.
 action_groups:
   morpheus:
+    - cloud
+    - group
     - image
     - user

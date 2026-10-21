@@ -1,0 +1,49 @@
+---
+# Refusals: a create needs its selector and a name, an id that does not
+# exist is never turned into a create.
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to manage a group without a selector
+  hpe.morpheus.group:
+    code: "{{ group_code }}-missing"
+  register: no_selector
+  failed_when: "no_selector.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try to create a group with a blank name
+  hpe.morpheus.group:
+    name: "   "
+  register: blank_name
+  failed_when: "blank_name.msg | default('') is not search('name must not be empty')"
+
+- name: Try to manage a group by an id that does not exist
+  hpe.morpheus.group:
+    id: 2147483647
+    name: "{{ group_name_ghost }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('not found; omit id to create a new group')"
+
+- name: Verify no ghost group was created
+  hpe.morpheus.group:
+    name: "{{ group_name_ghost }}"
+    state: absent
+  register: ghost_cleanup
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - ghost_cleanup is not changed
+      - ghost_cleanup.group is none
+
+- name: Verify the group under test was not touched
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+  register: untouched
+
+- name: Verify the group is unchanged after the refusals
+  ansible.builtin.assert:
+    that:
+      - untouched is not changed
+      - untouched.group.id == group_id | int
+      - untouched.group.name == group_current_name

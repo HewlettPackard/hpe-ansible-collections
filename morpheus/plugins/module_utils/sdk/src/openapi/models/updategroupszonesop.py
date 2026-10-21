@@ -11,11 +11,11 @@ from typing_extensions import Annotated, NotRequired, TypedDict
 
 
 class UpdateGroupsZonesZoneTypedDict(TypedDict):
-    pass
+    id: int
 
 
 class UpdateGroupsZonesZone(BaseModel):
-    pass
+    id: int
 
 
 class UpdateGroupsZonesGroupTypedDict(TypedDict):

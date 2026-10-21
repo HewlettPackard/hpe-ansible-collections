@@ -1,5 +1,5 @@
 ---
-# Remove objects left on the appliance by failed integration runs: the
+# Remove objects (users, clouds, virtual images, groups) left on the appliance by failed integration runs: the
 # equivalent of the Terraform provider's `make sweep`. Everything the tests
 # create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
 #
@@ -116,3 +116,38 @@
         fail_msg: >-
           More test virtual images than one page ({{ (sweep_images.json.meta | default({})).total | default(0) }} total,
           {{ sweep_images.json.virtualImages | length }} listed); this page is swept, run the sweep again
+
+    # Groups: the phrase filter matches the name or the location, hence the
+    # name check. A group that still holds instances or clusters cannot be
+    # deleted; the tests never create those.
+    - name: List groups carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_groups
+
+    - name: Select the groups to remove
+      ansible.builtin.set_fact:
+        sweep_group_ids: >-
+          {{ sweep_groups.json.groups | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_group_ids | length }} group(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_group_ids }}"
+
+    - name: Remove the leftover groups
+      hpe.morpheus.group:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_group_ids }}"
+
+    - name: Check that the group listing was complete
+      ansible.builtin.assert:
+        that:
+          - (sweep_groups.json.meta.total | default(0) | int) <= (sweep_groups.json.groups | length)
+        fail_msg: >-
+          {{ sweep_groups.json.meta.total | default(0) }} groups match the prefix but only
+          {{ sweep_groups.json.groups | length }} were listed and swept; run `make sweep` again.

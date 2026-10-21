@@ -5,6 +5,8 @@ controller through the Morpheus REST API.
 
 | Module | Purpose |
 |---|---|
+| `hpe.morpheus.cloud` | Create, update or delete a Morpheus cloud |
+| `hpe.morpheus.group` | Create, update or delete a Morpheus group, including the clouds it holds |
 | `hpe.morpheus.image` | Create, update or delete a Morpheus virtual image |
 | `hpe.morpheus.user` | Create, update or delete a Morpheus user |
 
@@ -32,7 +34,7 @@ return values.
 
 ## Regenerating the schemas
 
-The `user`, `cloud` and `image` schemas are generated; the remaining
+The `user`, `cloud`, `image` and `group` schemas are generated; the remaining
 resources and data sources are added one at a time as their modules are
 written (`--name <new> --resources`, without `--prune`, generates the new
 schema alongside the existing ones). The generated
@@ -54,13 +56,15 @@ task generate-ansible COLLECTION=/path/to/hpe-ansible-collection/morpheus    # a
 task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name image --resources"
 
 # only the schemas named, removing every other generated one (pass the full list):
-task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image --resources --prune"
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image,group --resources --prune"
 ```
 
 ## Writing a module
 
 `plugins/modules/user.py` is the reference implementation of a flat
-resource; `plugins/modules/cloud.py` of one with nested configuration blocks,
+resource; `plugins/modules/group.py` of one whose lists are the complete set
+the object holds and whose clouds go through a second endpoint;
+`plugins/modules/cloud.py` of one with nested configuration blocks,
 write-only secrets and a request body the generated SDK models cannot carry.
 Generate the new resource's schema first (e.g.
 `ANSIBLE_GEN_ARGS="--name os_type --resources"` to add `os_type` alongside
@@ -184,6 +188,13 @@ Set them once for a play with the collection's action group:
       api_url: https://morpheus.example.com
       api_token: "{{ morpheus_token }}"
   tasks:
+    - name: Ensure a group exists with a cloud attached
+      hpe.morpheus.group:
+        name: Production
+        code: prod
+        cloud_ids:
+          - 1
+
     - name: Ensure an operator user exists
       hpe.morpheus.user:
         username: jdoe
@@ -195,7 +206,7 @@ Set them once for a play with the collection's action group:
 ```
 
 **Inspecting what a test creates.** Each target is split into phases (for
-`user`, `cloud` and `image`: `create`, `check_mode`, `update`, `errors`, `absent`, see
+`user`, `cloud`, `image` and `group`: `create`, `check_mode`, `update`, `errors`, `absent`, see
 their `defaults/main.yml`). `PHASES=` runs a subset in canonical order and `KEEP=1`
 skips the end-of-run cleanup and prints the names and ids left behind, so you
 can look at them in the Morpheus UI or API; `make sweep` removes them
@@ -260,7 +271,7 @@ from the Terraform provider's acceptance tests for the matching resource
 (`terraform-provider-hpe/morpheus/framework/resources/<name>/`, e.g.
 `cloud_test.go` for the cloud).
 `setup_morpheus` validates the connection and discovers the roles, key
-pairs, groups and tenant the tests need instead of hardcoding ids. The
+pairs, groups, clouds and tenant the tests need instead of hardcoding ids. The
 `cloud` target only creates HVM (standard) clouds, which need no external
 credentials. Every run uses unique
 `ansible-test-*` names and removes what it created in an `always:` block;

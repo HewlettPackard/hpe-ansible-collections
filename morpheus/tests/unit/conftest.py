@@ -6,8 +6,8 @@
 module's main().
 
 The SDK is mocked at its Python surface -- ``openapi.SDK`` and the per-API
-objects it exposes (``sdk.users``, ``sdk.roles``, ``sdk.library``,
-``sdk.authentication``) --
+objects it exposes (``sdk.users``, ``sdk.roles``, ``sdk.groups``,
+``sdk.library``, ``sdk.authentication``) --
 with ``create_autospec``, so a call to a method the SDK does not have, or with
 keywords it does not accept, fails the test. Each test wires the responses the
 mocked methods return (``payloads.py``) and asserts the calls the module made.
@@ -29,6 +29,7 @@ import pytest
 from ansible.module_utils import basic
 from ansible.module_utils.testing import patch_module_args
 from openapi.authentication import Authentication
+from openapi.groups import Groups
 from openapi.library import Library
 from openapi.roles import Roles
 from openapi.users import Users
@@ -67,6 +68,7 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     client = mock.MagicMock(name="SDK")
     client.users = mock.create_autospec(Users, instance=True)
     client.roles = mock.create_autospec(Roles, instance=True)
+    client.groups = mock.create_autospec(Groups, instance=True)
     client.library = mock.create_autospec(Library, instance=True)
     client.authentication = mock.create_autospec(Authentication, instance=True)
 

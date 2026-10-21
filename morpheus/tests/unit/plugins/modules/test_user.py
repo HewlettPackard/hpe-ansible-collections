@@ -252,6 +252,51 @@ class TestUpdate:
         assert result["failed"] is True
         assert result["status_code"] == 400
         assert result["msg"] == "updating user 'jdoe': Validation failed"
+        # The SDK's error models have no fields for the per-parameter errors;
+        # they are recovered from the raw body.
+        assert result["errors"] == {"username": "must be unique"}
+
+    def test_rejected_put_without_a_message_reports_the_errors(self, sdk, run_module):
+        # Some endpoints answer validation failures with errors only: the
+        # message is built from them rather than echoing the raw body.
+        existing_user(sdk)
+        sdk.users.update_user.side_effect = payloads.api_error(
+            "update_user", 400, None, errors={"email": "is not a valid email address", "username": "must be unique"}
+        )
+
+        result = run_module(user_module.main, {"id": 100, "username": "taken"})
+
+        assert result["failed"] is True
+        assert result["msg"] == "updating user 'jdoe': email: is not a valid email address; username: must be unique"
+        assert result["errors"] == {"email": "is not a valid email address", "username": "must be unique"}
+
+    def test_failure_without_errors_omits_them(self, sdk, run_module):
+        existing_user(sdk)
+        sdk.users.update_user.side_effect = payloads.api_error("update_user", 500, "Internal Server Error")
+
+        result = run_module(user_module.main, {"id": 100, "username": "taken"})
+
+        assert result["failed"] is True
+        assert "errors" not in result
+        assert "body" in result
+
+    def test_failure_with_an_unexpected_errors_shape_is_still_reported(self, sdk, run_module):
+        # errors is documented as an object; the SDK's error model cannot
+        # even parse anything else, so it only ever reaches the module through
+        # the raw body, where it is left alone rather than tripping the error
+        # handling itself.
+        existing_user(sdk)
+        sdk.users.update_user.side_effect = payloads.api_error(
+            "update_user", 400, body={"success": False}, raw_body={"success": False, "errors": ["username must be unique"]}
+        )
+
+        result = run_module(user_module.main, {"id": 100, "username": "taken"})
+
+        assert result["failed"] is True
+        assert result["status_code"] == 400
+        assert result["msg"].startswith("updating user 'jdoe': ")
+        assert "username must be unique" in result["body"]
+        assert "errors" not in result
 
     def test_clears_os_usernames_with_empty_strings(self, sdk, run_module):
         # The API answers an explicit null for these two with HTTP 500; "" clears them.
