@@ -11,4 +11,5 @@ action_groups:
     - cloud
     - group
     - image
+    - role
     - user

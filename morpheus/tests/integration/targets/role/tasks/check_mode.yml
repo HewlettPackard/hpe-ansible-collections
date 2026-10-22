@@ -1,0 +1,93 @@
+---
+# TestAccMorpheusRoleResourceUserUpdateAllAttrsOk, the plan steps: each
+# single-field change must be predicted in check mode without touching the
+# appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { description: "" }                                   # description cleared
+      - { description: changed }                              # description change
+      - { landing_url: "" }                                   # landing_url cleared
+      - { landing_url: "https://changed.example.com" }
+      - { default_persona_code: serviceCatalog }              # another persona
+      - { default_persona_code: "" }                          # default persona cleared
+      - { name: "{{ test_role_name_renamed }}" }                   # rename
+      - { permissions: { default_group_access: read } }       # a default access level
+      - { permissions: { default_task_access: none } }
+      - { permissions: { feature_permissions: [{ code: integrations-ansible, access: none }] } }
+      - { permissions: { feature_permissions: [{ code: terminal-access, access: "no" }] } }  # the alias of none
+      - { permissions: { persona_permissions: [{ code: standard, access: none }] } }
+
+- name: Add the multitenant changes as the master tenant
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'multitenant': false}, {'multitenant_locked': false}] }}"
+  when: test_role_multitenant | bool
+
+- name: Add the group permission changes when the appliance has two groups
+  ansible.builtin.set_fact:
+    single_field_changes: >-
+      {{ single_field_changes + [
+           {'permissions': {'group_permissions': [{'id': group_a, 'access': 'full'}]}},
+           {'permissions': {'group_permissions': [{'id': group_a, 'access': 'default'}]}},
+           {'permissions': {'group_permissions': [{'id': group_b, 'access': 'read'}]}},
+         ] }}
+  when: group_a is defined
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [test_role_name]
+
+- name: Verify the predictions of the permission list changes
+  ansible.builtin.assert:
+    that:
+      # Returning the group to the default access level drops it from the list ...
+      - (predicted.results | selectattr('item.permissions.group_permissions', 'defined') | list)[1].role.permissions.group_permissions == []
+      # ... and a new entry is predicted without the name the API will report.
+      - (predicted.results | selectattr('item.permissions.group_permissions', 'defined') | list)[2].role.permissions.group_permissions
+        | selectattr('id', 'equalto', group_b | int) | map(attribute='name') | list == [none]
+  when: group_a is defined
+
+# A permission the role already has at the level asked for is not a change,
+# nor is an entry the role does not list asked for at the default level.
+
+- name: Ask for the access levels the role already has
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      default_group_access: full
+      feature_permissions:
+        - code: integrations-ansible
+          access: full
+        - code: terminal-access
+          access: "yes"
+      group_permissions: "{{ [{'id': group_a, 'access': 'read'}, {'id': group_b, 'access': 'default'}] if group_a is defined else omit }}"
+  check_mode: true
+  register: in_sync
+
+- name: Verify nothing was predicted
+  ansible.builtin.assert:
+    that:
+      - in_sync is not changed
+
+- name: Read the role back after the check-mode runs
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.role == created.role

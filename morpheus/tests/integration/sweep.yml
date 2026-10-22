@@ -1,5 +1,5 @@
 ---
-# Remove objects (users, clouds, virtual images, groups) left on the appliance by failed integration runs: the
+# Remove objects (users, clouds, virtual images, groups, roles) left on the appliance by failed integration runs: the
 # equivalent of the Terraform provider's `make sweep`. Everything the tests
 # create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
 #
@@ -147,3 +147,36 @@
         fail_msg: >-
           {{ sweep_groups.json.meta.total | default(0) }} groups match the prefix but only
           {{ sweep_groups.json.groups | length }} were listed and swept; run `make sweep` again.
+
+    # Roles after users: a role still assigned to a user cannot be deleted.
+    - name: List roles carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/roles?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_roles
+
+    - name: Select the roles to remove
+      ansible.builtin.set_fact:
+        sweep_role_ids: >-
+          {{ sweep_roles.json.roles | selectattr('authority', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_role_ids | length }} role(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_role_ids }}"
+
+    - name: Remove the leftover roles
+      hpe.morpheus.role:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_role_ids }}"
+
+    - name: Check that the role listing was complete
+      ansible.builtin.assert:
+        that:
+          - (sweep_roles.json.meta | default({})).total | default(0) | int <= sweep_roles.json.roles | length
+        fail_msg: >-
+          More test roles than one page ({{ (sweep_roles.json.meta | default({})).total | default(0) }} total,
+          {{ sweep_roles.json.roles | length }} listed); this page is swept, run the sweep again

@@ -8,6 +8,7 @@ controller through the Morpheus REST API.
 | `hpe.morpheus.cloud` | Create, update or delete a Morpheus cloud |
 | `hpe.morpheus.group` | Create, update or delete a Morpheus group, including the clouds it holds |
 | `hpe.morpheus.image` | Create, update or delete a Morpheus virtual image |
+| `hpe.morpheus.role` | Create, update or delete a Morpheus role and its permissions |
 | `hpe.morpheus.user` | Create, update or delete a Morpheus user |
 
 ## Requirements
@@ -34,7 +35,7 @@ return values.
 
 ## Regenerating the schemas
 
-The `user`, `cloud`, `image` and `group` schemas are generated; the remaining
+The `user`, `cloud`, `image`, `group` and `role` schemas are generated; the remaining
 resources and data sources are added one at a time as their modules are
 written (`--name <new> --resources`, without `--prune`, generates the new
 schema alongside the existing ones). The generated
@@ -56,7 +57,7 @@ task generate-ansible COLLECTION=/path/to/hpe-ansible-collection/morpheus    # a
 task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name image --resources"
 
 # only the schemas named, removing every other generated one (pass the full list):
-task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image,group --resources --prune"
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image,group,role --resources --prune"
 ```
 
 ## Writing a module
@@ -65,7 +66,9 @@ task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image,g
 resource; `plugins/modules/group.py` of one whose lists are the complete set
 the object holds and whose clouds go through a second endpoint;
 `plugins/modules/cloud.py` of one with nested configuration blocks,
-write-only secrets and a request body the generated SDK models cannot carry.
+write-only secrets and a request body the generated SDK models cannot carry;
+`plugins/modules/role.py` of one with lists of per-entry settings that are
+merged into what the appliance holds rather than replacing it.
 Generate the new resource's schema first (e.g.
 `ANSIBLE_GEN_ARGS="--name os_type --resources"` to add `os_type` alongside
 the existing ones); a module then combines three
@@ -117,7 +120,10 @@ Conventions the user module establishes:
   (`module.apply_create_defaults(desired)`); an argument_spec default would be
   filled in for omitted arguments and turn every partial update into a change.
 - Omitted arguments leave the attribute alone; an empty string (or `0` for
-  integer references) clears a nullable attribute.
+  integer references) clears a nullable attribute. Clearability is declared
+  in the module (`CLEARABLE_STRINGS`), not derived from the generated schema;
+  a choice-typed attribute that clears (`role.default_persona_code`) has its
+  generated choices extended with `""` in the module.
 - Passwords (`*_password`, generated from the provider's write-only `*_wo`
   attributes) are sent on create, and on update only with
   `update_password: always`.
@@ -146,6 +152,40 @@ The cloud module adds the conventions for nested configuration:
   typed config union serialises an unrecognised map as `{}`, its create
   model drops `costingMode`/`guidanceMode`, and its update model requires
   fields the API does not and emits spec defaults into a partial PUT.
+
+The role module adds the conventions for lists of per-entry settings
+(`permissions.*_permissions`, each entry an `id` or `code` with an `access`
+level):
+
+- A list names only the entries it manages: entries it does not name keep
+  their access level, an entry is returned to the role's default level with
+  `access: default`, and only the entries whose level differs are sent. The
+  module never resets what it was not told about (the API's
+  `resetAllAccess` is not used). Morpheus reports only the entries whose
+  access is not the default, so a `default` entry disappears from the
+  result; the check-mode prediction drops it the same way.
+- Feature permissions are the exception: the API reports every one with its
+  level (and no `default` exists), so the result lists them all. A code the
+  GET does not list (a plugin's, or one the licence hides) cannot be compared
+  and is sent for the appliance to validate -- which is also why the bodies
+  go through `module.request_json()`: the SDK's request models close the
+  `featurePermissions[].code` enum to the codes the specification lists.
+- Access-level spellings the appliance rewrites (`terminal-access` `yes`/`no`
+  are stored as `full`/`none`) are normalised before comparing, so a task may
+  use either and converge.
+- Attributes a role type does not carry (`cloud_permissions` on a user role,
+  `group_permissions` or `multitenant` on a tenant role) are refused before
+  any call, as the provider's `ValidateConfig` does; the master-tenant-only
+  `multitenant`/`multitenant_locked` are guarded with `whoami` and checked
+  after the change (MORPH-17516), as the cloud module guards `visibility`.
+- A tenant role's `cloud_permissions` govern public clouds only: Morpheus
+  consults the per-cloud role permissions only for the public clouds the
+  master tenant shares (a tenant always sees its own clouds, and only the
+  master tenant can make a cloud public), yet the API accepts an entry for a
+  private cloud the caller owns, stores a permission nothing reads and never
+  reports it. The module looks up each cloud it is about to write (none when
+  the role is in sync) and refuses a private one; an entry the API accepted
+  but does not report back fails after the change.
 
 ## Dependencies
 
@@ -294,7 +334,7 @@ unlike the main switch an empty or false value keeps redaction on); the
 module then warns that the output must not be published.
 
 **Inspecting what a test creates.** Each target is split into phases (for
-`user`, `cloud`, `image` and `group`: `create`, `check_mode`, `update`, `errors`, `absent`, see
+`user`, `cloud`, `image`, `group` and `role`: `create`, `check_mode`, `update`, `errors`, `absent`, see
 their `defaults/main.yml`). `PHASES=` runs a subset in canonical order and `KEEP=1`
 skips the end-of-run cleanup and prints the names and ids left behind, so you
 can look at them in the Morpheus UI or API; `make sweep` removes them
@@ -303,13 +343,16 @@ phases that stop before it. Both knobs travel through `integration_config.yml`
 (`morpheus_test_phases`, `morpheus_test_keep`) like the connection settings.
 
 **What the appliance needs.** Nothing beyond the credentials: each target
-creates or discovers its own fixtures. The `user` target creates two roles
-per run (`ansible-test-role-<run>-a`/`-b`, as the provider's tests do since
-MORPH-16460) and removes them after its users, so the test account needs
-`admin-roles` as well as `admin-users`; `make sweep` removes leftover roles
-too. The `cloud` target assigns its clouds to the first group it finds and
-creates them unassigned when there is none; the `user` target exercises
-`linux_key_pair_id` only when the appliance has at least two SSH key pairs.
+creates or discovers its own fixtures. The `user` target assigns the two
+roles `setup_morpheus` discovers; the `role` target creates its own roles
+per run and removes them, so the test account needs `admin-roles` as well as
+`admin-users`, and `make sweep` removes leftover roles too (after the users,
+which may still hold them). The `cloud` target assigns its clouds to the
+first group it finds and creates them unassigned when there is none; the
+`user` target exercises `linux_key_pair_id` only when the appliance has at
+least two SSH key pairs; the `role` target permissions the groups, public
+cloud, instance type and report type it finds and skips those steps when
+one is missing.
 
 The Makefile manages its own toolchain in `.venv/`
 (ansible-core 2.21, the vendored SDK, the test requirements; created on first
@@ -351,8 +394,14 @@ by design: the vSphere/Azure/AWS typed-block wire mappings, the secret-send
 contract (`update_secrets`), the visibility-guard fail-open paths and
 pre-9.0.2 `backup_provider_ids` handling are exercised only against a live
 appliance with the matching credentials and tenancy. (The `force=false`
-delete refusal is asserted live by the absent phase.) The user module's unit tests mock the SDK's Python surface and
-assert the calls the module makes; see the testing policy in CONTRIBUTING.md.
+delete refusal is asserted live by the absent phase.) The role module's
+tests follow the same policy, plus pure tests of the merge logic that decides
+which permission entries are sent (its POST/PUT bodies go through
+`request_json()`, which the wire-shape tests stand in with a recording
+stub); the sub-tenant paths (`multitenant` refused, private clouds refused)
+are pinned there because the integration target runs as the master tenant.
+The user module's unit tests predate the policy and mock the SDK's Python
+surface more broadly; see the testing policy in CONTRIBUTING.md.
 
 **Integration tests** (`tests/integration/targets/<module>/`) are harvested
 from the Terraform provider's acceptance tests for the matching resource

@@ -1,0 +1,251 @@
+---
+# TestAccMorpheusRoleResourceAllAttrsOk / AllPermissionsUserRoleOk /
+# PermissionsDefaultAccessPermissionsOk: create a user role with every
+# attribute and every kind of permission the appliance offers, and verify
+# each one.
+
+- name: Create a user role with every attribute
+  hpe.morpheus.role:
+    name: "{{ test_role_name }}"
+    description: test
+    default_persona_code: standard
+    landing_url: https://test.com
+    multitenant: "{{ test_role_multitenant }}"
+    multitenant_locked: "{{ test_role_multitenant }}"
+    role_type: user
+    permissions:
+      default_group_access: full
+      default_instance_type_access: full
+      default_blueprint_access: full
+      default_catalog_item_type_access: full
+      default_persona_access: full
+      default_vdi_pool_access: full
+      default_report_type_access: full
+      default_task_access: full
+      default_workflow_access: full
+      feature_permissions:
+        - code: integrations-ansible
+          access: full
+        - code: activity
+          access: read
+        - code: terminal-access
+          access: "yes"
+      persona_permissions:
+        - code: standard
+          access: full
+      group_permissions: "{{ [{'id': group_a, 'access': 'read'}] if group_a is defined else omit }}"
+      instance_type_permissions: "{{ [{'id': instance_type_a, 'access': 'full'}] if instance_type_a is defined else omit }}"
+      report_type_permissions: "{{ [{'code': report_type_a, 'access': 'full'}] if report_type_a is defined else omit }}"
+  register: created
+
+- name: Verify the created role
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.role.id is number
+      - created.role.name == test_role_name
+      - created.role.description == 'test'
+      - created.role.default_persona_code == 'standard'
+      - created.role.landing_url == 'https://test.com'
+      - created.role.multitenant == test_role_multitenant | bool
+      - created.role.multitenant_locked == test_role_multitenant | bool
+      - created.role.role_type == 'user'
+      - created.role.tenant_copies is sequence
+      - created.role.permissions.default_group_access == 'full'
+      - created.role.permissions.default_instance_type_access == 'full'
+      - created.role.permissions.default_blueprint_access == 'full'
+      - created.role.permissions.default_catalog_item_type_access == 'full'
+      - created.role.permissions.default_persona_access == 'full'
+      - created.role.permissions.default_vdi_pool_access == 'full'
+      - created.role.permissions.default_report_type_access == 'full'
+      - created.role.permissions.default_task_access == 'full'
+      - created.role.permissions.default_workflow_access == 'full'
+      # Every feature permission is reported, with the access levels asked for ...
+      - created.role.permissions.feature_permissions | length > 3
+      - created.role.permissions.feature_permissions | selectattr('code', 'equalto', 'integrations-ansible') | map(attribute='access') | first == 'full'
+      - created.role.permissions.feature_permissions | selectattr('code', 'equalto', 'activity') | map(attribute='access') | first == 'read'
+      # ... and terminal-access "yes" as the appliance stores it.
+      - created.role.permissions.feature_permissions | selectattr('code', 'equalto', 'terminal-access') | map(attribute='access') | first == 'full'
+      - created.role.permissions.persona_permissions | map(attribute='code') | list == ['standard']
+      - created.role.permissions.persona_permissions | map(attribute='access') | list == ['full']
+      - created.role.permissions.cloud_permissions == []
+      - created.diff.before is none
+      - created.diff.after.name == test_role_name
+
+- name: Verify the group permission
+  ansible.builtin.assert:
+    that:
+      - created.role.permissions.group_permissions | map(attribute='id') | list == [group_a | int]
+      - created.role.permissions.group_permissions | map(attribute='access') | list == ['read']
+      - created.role.permissions.group_permissions[0].name is string
+  when: group_a is defined
+
+- name: Verify the instance type permission
+  ansible.builtin.assert:
+    that:
+      - created.role.permissions.instance_type_permissions | map(attribute='id') | list == [instance_type_a | int]
+      - created.role.permissions.instance_type_permissions | map(attribute='access') | list == ['full']
+  when: instance_type_a is defined
+
+- name: Verify the report type permission
+  ansible.builtin.assert:
+    that:
+      - created.role.permissions.report_type_permissions | map(attribute='code') | list == [report_type_a]
+      - created.role.permissions.report_type_permissions | map(attribute='access') | list == ['full']
+  when: report_type_a is defined
+
+- name: Remember the role id and its current name (update.yml renames it)
+  ansible.builtin.set_fact:
+    test_role_id: "{{ created.role.id }}"
+    test_role_current_name: "{{ test_role_name }}"
+
+- name: Create the same role again
+  hpe.morpheus.role:
+    name: "{{ test_role_name }}"
+    description: test
+    default_persona_code: standard
+    landing_url: https://test.com
+    multitenant: "{{ test_role_multitenant }}"
+    multitenant_locked: "{{ test_role_multitenant }}"
+    role_type: user
+    permissions:
+      default_group_access: full
+      default_instance_type_access: full
+      default_blueprint_access: full
+      default_catalog_item_type_access: full
+      default_persona_access: full
+      default_vdi_pool_access: full
+      default_report_type_access: full
+      default_task_access: full
+      default_workflow_access: full
+      feature_permissions:
+        - code: integrations-ansible
+          access: full
+        - code: activity
+          access: read
+        - code: terminal-access
+          access: "yes"
+      persona_permissions:
+        - code: standard
+          access: full
+      group_permissions: "{{ [{'id': group_a, 'access': 'read'}] if group_a is defined else omit }}"
+      instance_type_permissions: "{{ [{'id': instance_type_a, 'access': 'full'}] if instance_type_a is defined else omit }}"
+      report_type_permissions: "{{ [{'code': report_type_a, 'access': 'full'}] if report_type_a is defined else omit }}"
+  register: created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.role.id == test_role_id | int
+      - created_again.role == created.role
+
+# The module's equivalent of terraform import: a bare id, or the name,
+# reads the object back unchanged.
+
+- name: Read the role back by id only
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+  register: by_id
+
+- name: Read the role back by name only
+  hpe.morpheus.role:
+    name: "{{ test_role_name }}"
+  register: by_name
+
+- name: Verify the read-backs match the created role
+  ansible.builtin.assert:
+    that:
+      - by_id is not changed
+      - by_id.role == created.role
+      - by_name is not changed
+      - by_name.role.id == test_role_id | int
+
+# TestAccMorpheusRoleResourceUserRequiredAttrsOk: only the name, API
+# defaults for the rest (CREATE_DEFAULTS: role_type user, multitenant false).
+
+- name: Create a role with only the required attributes
+  hpe.morpheus.role:
+    name: "{{ test_role_name_minimal }}"
+  register: minimal
+
+- name: Verify the minimal role and the API defaults
+  ansible.builtin.assert:
+    that:
+      - minimal is changed
+      - minimal.role.name == test_role_name_minimal
+      - minimal.role.role_type == 'user'
+      - minimal.role.multitenant == false
+      - minimal.role.multitenant_locked == false
+      - minimal.role.description is none
+      - minimal.role.landing_url is none
+      - minimal.role.default_persona_code is none
+      - minimal.role.permissions.default_group_access == 'none'
+      - minimal.role.permissions.group_permissions == []
+      - minimal.role.permissions.feature_permissions | selectattr('code', 'equalto', 'integrations-ansible') | map(attribute='access') | first == 'none'
+
+- name: Create the minimal role again
+  hpe.morpheus.role:
+    name: "{{ test_role_name_minimal }}"
+  register: minimal_again
+
+- name: Verify the minimal role is stable
+  ansible.builtin.assert:
+    that:
+      - minimal_again is not changed
+
+# TestAccMorpheusRoleResourceTenantRequiredAttrsOk / TenantAllPermissionsOk:
+# a tenant ("account") role, with a cloud permission when the appliance has
+# a public cloud. The API reports cloud permissions for public clouds only.
+
+- name: Create a tenant role
+  hpe.morpheus.role:
+    name: "{{ test_role_name_tenant }}"
+    role_type: tenant
+    description: tenant role
+    permissions:
+      default_cloud_access: none
+      default_instance_type_access: full
+      cloud_permissions: "{{ [{'id': cloud_a, 'access': 'read'}] if cloud_a is defined else omit }}"
+      feature_permissions:
+        - code: integrations-ansible
+          access: full
+  register: tenant_role
+
+- name: Verify the tenant role
+  ansible.builtin.assert:
+    that:
+      - tenant_role is changed
+      - tenant_role.role.role_type == 'tenant'
+      - tenant_role.role.multitenant == false
+      - tenant_role.role.permissions.default_cloud_access == 'none'
+      - tenant_role.role.permissions.default_instance_type_access == 'full'
+      - tenant_role.role.permissions.group_permissions == []
+      - tenant_role.role.permissions.feature_permissions | selectattr('code', 'equalto', 'integrations-ansible') | map(attribute='access') | first == 'full'
+
+- name: Verify the cloud permission
+  ansible.builtin.assert:
+    that:
+      - tenant_role.role.permissions.cloud_permissions | map(attribute='id') | list == [cloud_a | int]
+      - tenant_role.role.permissions.cloud_permissions | map(attribute='access') | list == ['read']
+  when: cloud_a is defined
+
+- name: Create the tenant role again
+  hpe.morpheus.role:
+    name: "{{ test_role_name_tenant }}"
+    role_type: tenant
+    description: tenant role
+    permissions:
+      default_cloud_access: none
+      default_instance_type_access: full
+      cloud_permissions: "{{ [{'id': cloud_a, 'access': 'read'}] if cloud_a is defined else omit }}"
+      feature_permissions:
+        - code: integrations-ansible
+          access: full
+  register: tenant_role_again
+
+- name: Verify the tenant role is stable
+  ansible.builtin.assert:
+    that:
+      - tenant_role_again is not changed
+      - tenant_role_again.role == tenant_role.role

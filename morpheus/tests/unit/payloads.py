@@ -141,6 +141,100 @@ def get_role(role_id: int, parent_role_id: Optional[int] = None, **overrides: An
     return models.GetRoleResponse.model_validate({"role": role})
 
 
+# A role as GET /api/roles/{id} returns it: the role object plus the
+# permission lists beside it. The appliance reports every feature permission
+# and only the resource entries whose access is not "default".
+ROLE: Dict[str, Any] = {
+    "id": 300,
+    "authority": "operators",
+    "name": "operators",
+    "description": None,
+    "landingUrl": None,
+    "scope": "Account",
+    "roleType": "user",
+    "multitenant": False,
+    "multitenantLocked": False,
+    "parentRoleId": None,
+    "diverged": False,
+    "ownerId": 1,
+    "defaultPersona": None,
+    "dateCreated": "2026-01-01T00:00:00Z",
+    "lastUpdated": "2026-01-01T00:00:00Z",
+}
+
+ROLE_PERMISSIONS: Dict[str, Any] = {
+    "featurePermissions": [
+        {"id": 11, "code": "activity", "name": "Activity", "access": "none", "subCategory": "operations"},
+        {"id": 12, "code": "apps", "name": "Apps", "access": "full", "subCategory": "provisioning"},
+        {"id": 13, "code": "terminal-access", "name": "Remote Console Auto Login", "access": "none", "subCategory": "provisioning"},
+    ],
+    "globalSiteAccess": "none",
+    "sites": [],
+    "globalZoneAccess": "none",
+    "zones": [],
+    "globalInstanceTypeAccess": "none",
+    "instanceTypePermissions": [],
+    "globalAppTemplateAccess": "none",
+    "appTemplatePermissions": [],
+    "globalCatalogItemTypeAccess": "none",
+    "catalogItemTypePermissions": [],
+    "globalPersonaAccess": "none",
+    "personaPermissions": [],
+    "globalVdiPoolAccess": "none",
+    "vdiPoolPermissions": [],
+    "globalReportTypeAccess": "none",
+    "reportTypePermissions": [],
+    "globalTaskAccess": "none",
+    "taskPermissions": [],
+    "globalTaskSetAccess": "none",
+    "taskSetPermissions": [],
+}
+
+
+def role(**overrides: Any) -> Dict[str, Any]:
+    """A role object as the API returns it, with ``overrides`` applied."""
+    return {**ROLE, **overrides}
+
+
+def get_role_full(role_overrides: Optional[Dict[str, Any]] = None, **permission_overrides: Any) -> models.GetRoleResponse:
+    """The response of GET /api/roles/{id} with its permission lists.
+
+    ``role_overrides`` change the role object, ``permission_overrides`` the
+    top-level permission keys (``sites``, ``globalSiteAccess``, ...).
+    """
+    body: Dict[str, Any] = {"role": role(**(role_overrides or {})), **ROLE_PERMISSIONS}
+    body.update(permission_overrides)
+
+    return models.GetRoleResponse.model_validate(body)
+
+
+def list_roles(*roles: Dict[str, Any]) -> models.ListRolesResponse:
+    """The response of GET /api/roles listing ``roles`` (built with ``role()``)."""
+    return models.ListRolesResponse.model_validate(
+        {"roles": list(roles), "meta": {"size": len(roles), "total": len(roles), "offset": 0, "max": 100}}
+    )
+
+
+def delete_role() -> models.DeleteRoleResponse:
+    """The response of DELETE /api/roles/{id}."""
+    return models.DeleteRoleResponse.model_validate({"success": True, "roleName": "operators"})
+
+
+def get_cloud(cloud_id: int, visibility: str = "public", **overrides: Any) -> models.GetCloudsResponse:
+    """The response of GET /api/zones/{id}, as far as the modules read it."""
+    zone: Dict[str, Any] = {"id": cloud_id, "name": "cloud-%d" % cloud_id, "visibility": visibility, "accountId": 1, "owner": {"id": 1, "name": "Master"}}
+    zone.update(overrides)
+
+    return models.GetCloudsResponse.model_validate({"zone": zone})
+
+
+def whoami(is_master_account: bool = True) -> models.WhoamiResponse:
+    """The response of GET /api/whoami, as far as the modules read it."""
+    return models.WhoamiResponse.model_validate(
+        {"user": {"id": 1, "accountId": 1, "username": "admin"}, "isMasterAccount": is_master_account}
+    )
+
+
 # A virtual image as GET /api/virtual-images/{id} returns it (sizes in bytes);
 # overrides use the same camelCase keys.
 VIRTUAL_IMAGE: Dict[str, Any] = {

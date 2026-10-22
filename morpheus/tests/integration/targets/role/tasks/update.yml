@@ -1,0 +1,270 @@
+---
+# TestAccMorpheusRoleResourceUserUpdateAllAttrsOk, the apply steps: change
+# every changeable attribute in one update, then apply the same desired
+# state again. TestAccMorpheusRoleRemovedAttributesAreCleared: description
+# and landing_url cleared with empty strings.
+
+- name: Change every changeable attribute in one update
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    name: "{{ test_role_name_renamed }}"
+    description: Updated role description
+    landing_url: https://updated.example.com
+    default_persona_code: serviceCatalog
+    multitenant: false
+    multitenant_locked: false
+    permissions:
+      default_group_access: none
+      default_instance_type_access: none
+      default_blueprint_access: none
+      default_catalog_item_type_access: none
+      default_persona_access: none
+      default_vdi_pool_access: none
+      default_report_type_access: none
+      default_task_access: none
+      default_workflow_access: none
+      feature_permissions:
+        - code: integrations-ansible
+          access: none
+        - code: activity
+          access: none
+        - code: terminal-access
+          access: "no"
+      persona_permissions:
+        - code: standard
+          access: none
+      group_permissions: "{{ [{'id': group_a, 'access': 'full'}, {'id': group_b, 'access': 'read'}] if group_a is defined else omit }}"
+      instance_type_permissions: "{{ [{'id': instance_type_a, 'access': 'none'}] if instance_type_a is defined else omit }}"
+      report_type_permissions: "{{ [{'code': report_type_a, 'access': 'none'}] if report_type_a is defined else omit }}"
+  register: updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.role.id == test_role_id | int
+      - updated.role.name == test_role_name_renamed
+      - updated.role.description == 'Updated role description'
+      - updated.role.landing_url == 'https://updated.example.com'
+      - updated.role.default_persona_code == 'serviceCatalog'
+      - updated.role.multitenant == false
+      - updated.role.multitenant_locked == false
+      - updated.role.permissions.default_group_access == 'none'
+      - updated.role.permissions.default_instance_type_access == 'none'
+      - updated.role.permissions.default_workflow_access == 'none'
+      - updated.role.permissions.feature_permissions | selectattr('code', 'equalto', 'integrations-ansible') | map(attribute='access') | first == 'none'
+      - updated.role.permissions.feature_permissions | selectattr('code', 'equalto', 'activity') | map(attribute='access') | first == 'none'
+      - updated.role.permissions.feature_permissions | selectattr('code', 'equalto', 'terminal-access') | map(attribute='access') | first == 'none'
+      - updated.role.permissions.persona_permissions | map(attribute='access') | list == ['none']
+      - updated.diff.before.name == test_role_name
+      - updated.diff.after.name == test_role_name_renamed
+
+- name: Verify the group permissions
+  ansible.builtin.assert:
+    that:
+      - updated.role.permissions.group_permissions | map(attribute='id') | sort == [group_a | int, group_b | int] | sort
+      - updated.role.permissions.group_permissions | selectattr('id', 'equalto', group_a | int) | map(attribute='access') | first == 'full'
+      - updated.role.permissions.group_permissions | selectattr('id', 'equalto', group_b | int) | map(attribute='access') | first == 'read'
+  when: group_a is defined
+
+- name: Apply the same desired state again
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    name: "{{ test_role_name_renamed }}"
+    description: Updated role description
+    landing_url: https://updated.example.com
+    default_persona_code: serviceCatalog
+    multitenant: false
+    multitenant_locked: false
+    permissions:
+      default_group_access: none
+      default_instance_type_access: none
+      default_blueprint_access: none
+      default_catalog_item_type_access: none
+      default_persona_access: none
+      default_vdi_pool_access: none
+      default_report_type_access: none
+      default_task_access: none
+      default_workflow_access: none
+      feature_permissions:
+        - code: integrations-ansible
+          access: none
+        - code: activity
+          access: none
+        - code: terminal-access
+          access: "no"
+      persona_permissions:
+        - code: standard
+          access: none
+      group_permissions: "{{ [{'id': group_a, 'access': 'full'}, {'id': group_b, 'access': 'read'}] if group_a is defined else omit }}"
+      instance_type_permissions: "{{ [{'id': instance_type_a, 'access': 'none'}] if instance_type_a is defined else omit }}"
+      report_type_permissions: "{{ [{'code': report_type_a, 'access': 'none'}] if report_type_a is defined else omit }}"
+  register: updated_again
+
+- name: Verify the second apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+      - updated_again.role == updated.role
+
+- name: Find the renamed role by its new name
+  hpe.morpheus.role:
+    name: "{{ test_role_name_renamed }}"
+  register: renamed_lookup
+
+- name: Verify the rename took effect
+  ansible.builtin.assert:
+    that:
+      - renamed_lookup is not changed
+      - renamed_lookup.role.id == test_role_id | int
+
+- name: Remember the new name for the phases that follow
+  ansible.builtin.set_fact:
+    test_role_current_name: "{{ test_role_name_renamed }}"
+
+- name: Confirm the old name no longer resolves
+  hpe.morpheus.role:
+    name: "{{ test_role_name }}"
+    state: absent
+  # Predict only: should the rename have silently failed, a real run would
+  # delete the test role.
+  check_mode: true
+  register: old_name
+
+- name: Verify the old name is gone
+  ansible.builtin.assert:
+    that:
+      - old_name is not changed
+      - old_name.role is none
+
+# A permission list names only the entries it manages: the other entries
+# keep their access level, and "default" returns an entry to the role's
+# default access level, after which the API no longer reports it.
+
+- name: Return one group to the default access level
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      group_permissions:
+        - id: "{{ group_a }}"
+          access: default
+  register: group_defaulted
+  when: group_a is defined
+
+- name: Verify the other group was left in place
+  ansible.builtin.assert:
+    that:
+      - group_defaulted is changed
+      - group_defaulted.role.permissions.group_permissions | map(attribute='id') | list == [group_b | int]
+      - group_defaulted.role.permissions.group_permissions | map(attribute='access') | list == ['read']
+      - group_defaulted.diff.before.permissions.group_permissions | map(attribute='id') | sort == [group_a | int, group_b | int] | sort
+  when: group_a is defined
+
+- name: Return it to the default access level again
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      group_permissions:
+        - id: "{{ group_a }}"
+          access: default
+  register: group_defaulted_again
+  when: group_a is defined
+
+- name: Verify returning to the default is idempotent
+  ansible.builtin.assert:
+    that:
+      - group_defaulted_again is not changed
+  when: group_a is defined
+
+- name: Change one feature permission only
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      feature_permissions:
+        - code: integrations-ansible
+          access: full
+  register: one_feature
+
+- name: Verify the other feature permissions were left in place
+  ansible.builtin.assert:
+    that:
+      - one_feature is changed
+      - one_feature.role.permissions.feature_permissions | selectattr('code', 'equalto', 'integrations-ansible') | map(attribute='access') | first == 'full'
+      - one_feature.role.permissions.feature_permissions | selectattr('code', 'equalto', 'activity') | map(attribute='access') | first == 'none'
+      - one_feature.role.permissions.persona_permissions | map(attribute='access') | list == ['none']
+
+# TestAccMorpheusRoleRemovedAttributesAreCleared (MORPH-17990), plus the
+# default persona, which the provider clears the same way.
+
+- name: Clear the description, landing URL and default persona
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    description: ""
+    landing_url: ""
+    default_persona_code: ""
+  register: cleared
+
+- name: Verify all three were cleared
+  ansible.builtin.assert:
+    that:
+      - cleared is changed
+      - cleared.role.description is none
+      - cleared.role.landing_url is none
+      - cleared.role.default_persona_code is none
+      - cleared.diff.before.description == 'Updated role description'
+      - cleared.diff.before.default_persona_code == 'serviceCatalog'
+      - cleared.diff.after.description is none
+      - cleared.diff.after.default_persona_code is none
+
+- name: Clear them again
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    description: ""
+    landing_url: ""
+    default_persona_code: ""
+  register: cleared_again
+
+- name: Verify clearing is idempotent
+  ansible.builtin.assert:
+    that:
+      - cleared_again is not changed
+
+# TestAccMorpheusRoleResourceTenantUpdateAllAttrsOk: the tenant role's
+# cloud permission changes, and the default cloud access level.
+
+- name: Update the tenant role
+  hpe.morpheus.role:
+    id: "{{ tenant_role.role.id }}"
+    description: tenant role updated
+    permissions:
+      default_cloud_access: read
+      cloud_permissions: "{{ [{'id': cloud_a, 'access': 'full'}] if cloud_a is defined else omit }}"
+  register: tenant_updated
+
+- name: Verify the tenant role update
+  ansible.builtin.assert:
+    that:
+      - tenant_updated is changed
+      - tenant_updated.role.description == 'tenant role updated'
+      - tenant_updated.role.permissions.default_cloud_access == 'read'
+
+- name: Verify the cloud permission change
+  ansible.builtin.assert:
+    that:
+      - tenant_updated.role.permissions.cloud_permissions | map(attribute='id') | list == [cloud_a | int]
+      - tenant_updated.role.permissions.cloud_permissions | map(attribute='access') | list == ['full']
+  when: cloud_a is defined
+
+- name: Update the tenant role again
+  hpe.morpheus.role:
+    id: "{{ tenant_role.role.id }}"
+    description: tenant role updated
+    permissions:
+      default_cloud_access: read
+      cloud_permissions: "{{ [{'id': cloud_a, 'access': 'full'}] if cloud_a is defined else omit }}"
+  register: tenant_updated_again
+
+- name: Verify the tenant role is stable
+  ansible.builtin.assert:
+    that:
+      - tenant_updated_again is not changed

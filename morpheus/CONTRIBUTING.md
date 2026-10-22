@@ -27,7 +27,7 @@ do not hand-edit them. The `sdk/` tree is generated separately by Speakeasy
 (see "Regenerating the SDK"). Everything else is hand-written.
 
 The schemas are generated for the resources that have a module -- currently
-`user`, `cloud`, `image` and `group` -- and are added one at a time, as each module is
+`user`, `cloud`, `image`, `group` and `role` -- and are added one at a time, as each module is
 written: `--name <new> --resources` without `--prune` generates the new
 schema alongside the existing ones (see "Regenerating the schemas").
 
@@ -49,7 +49,7 @@ task generate-ansible COLLECTION=/path/to/hpe-ansible-collections/morpheus    # 
 task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name image --resources"
 
 # only the schemas named, removing every other generated one (pass the full list):
-task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image,group --resources --prune"
+task generate-ansible COLLECTION=... ANSIBLE_GEN_ARGS="--name user,cloud,image,group,role --resources --prune"
 ```
 
 After regenerating, paste the schema's `RETURN_DOC` into the module's
@@ -173,6 +173,17 @@ Conventions the user module establishes:
   attribute. Check how the API takes the clear: for the user's Linux and
   Windows usernames an explicit `null` is answered with HTTP 500 and `""` is
   what clears them.
+- Which attributes clear, and how, is Morpheus behaviour. It is declared in
+  the module after the schema is generated (`CLEARABLE_STRINGS` and a
+  `NOT_CLEARABLE` reason for every other updatable attribute, held against
+  the schema by a unit test -- the provider's `clearable.go`), never derived
+  by the generator: the Terraform spec has no notion of clearing (Terraform
+  clears by removing the attribute), and an `optional` attribute with
+  choices is not clearable just for having them. Ansible validates `choices`
+  before the module runs, so a clearable choice-typed attribute
+  (`role.default_persona_code`) is overridden in `main()` with the generated
+  spec plus `""`, re-documented in the module's `options` (a module option
+  replaces the fragment's), and a unit test pins the override to the schema.
 - Lists of references the API may extend on its own (`role_ids`) are the set
   the object must hold: missing entries are added, entries the API added on
   its own are left in place. Lists the object owns outright (a group's
@@ -360,3 +371,13 @@ from the Terraform provider's acceptance tests for the matching resource
 the tests need instead of hardcoding ids. Every run uses unique
 `ansible-test-*` names and removes what it created in an `always:` block;
 `make sweep` cleans up after an aborted run.
+
+A target runs as an Ansible role, so its facts must not collide with
+Ansible's reserved variables, which win over `set_fact` silently:
+`role_name`, `role_path`, `role_uuid`, `role_names`, `ansible_role_name`
+and the other [magic variables](https://docs.ansible.com/ansible/latest/reference_appendices/special_variables.html).
+The `role` target once set `role_name` and every step then ran against a
+role literally named `role` -- and passed, because the checks compared
+against the same variable. Name a target's facts `<module>_…` when that
+cannot collide (`user_name`, `cloud_name`) and `test_<module>_…` when it can
+(`test_role_name`).
