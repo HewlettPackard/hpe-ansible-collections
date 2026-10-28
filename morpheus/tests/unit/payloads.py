@@ -4,12 +4,15 @@
 
 """Canned Morpheus API payloads for the unit tests.
 
-The unit tests mock the SDK client (see ``conftest.py``): each test wires the
-responses the mocked methods return and asserts the calls the module makes.
-The helpers here build those responses as the SDK's own response models, from
-the JSON the appliance would have sent (camelCase keys, as the API returns
-them), and the exceptions the SDK raises for error responses. They hold no
-state and implement no behaviour.
+The unit tests mock the SDK client (see ``conftest.py``) to write the pinning
+tests the testing policy allows (CONTRIBUTING.md): a test wires the responses
+the mocked methods return and asserts the one call that encodes the API quirk
+it pins. The helpers here build those responses as the SDK's own response
+models, from the JSON the appliance would have sent (camelCase keys, as the
+API returns them), and the exceptions the SDK raises for error responses.
+They hold no state and implement no behaviour. Each resource has the canned
+object (``user()``, ``role()``, ...) and the builders for the responses the
+pins read; add a builder when a pin needs it, not ahead of one.
 """
 
 from __future__ import annotations
@@ -64,23 +67,6 @@ def add_user(**overrides: Any) -> models.AddUserResponse:
     return models.AddUserResponse.model_validate({"success": True, "user": user(**overrides)})
 
 
-def update_user(**overrides: Any) -> models.UpdateUserResponse:
-    """The response of PUT /api/users/{id}."""
-    return models.UpdateUserResponse.model_validate({"success": True, "user": user(**overrides)})
-
-
-def delete_user() -> models.DeleteUserResponse:
-    """The response of DELETE /api/users/{id}."""
-    return models.DeleteUserResponse.model_validate({"success": True})
-
-
-def access_token(token: str = TOKEN) -> models.GetAccessTokenResponse:
-    """The response of POST /oauth/token."""
-    return models.GetAccessTokenResponse.model_validate(
-        {"access_token": token, "token_type": "bearer", "expires_in": 3600, "scope": "write"}
-    )
-
-
 def api_error(
     operation: str,
     status_code: int,
@@ -118,13 +104,6 @@ def api_error(
     data_class = getattr(sdk_errors, prefix + kind + "Data")
 
     return error_class(data_class.model_validate(body), response)
-
-
-def transport_error(err: httpx.HTTPError, method: str = "GET", path: str = "/") -> httpx.HTTPError:
-    """A transport failure as httpx raises it from inside the SDK: with the request attached."""
-    err.request = httpx.Request(method, BASE_URL + path)
-
-    return err
 
 
 def get_role(role_id: int, parent_role_id: Optional[int] = None, **overrides: Any) -> models.GetRoleResponse:
@@ -275,11 +254,6 @@ def virtual_image(**overrides: Any) -> Dict[str, Any]:
     return {**VIRTUAL_IMAGE, **overrides}
 
 
-def get_virtual_image(**overrides: Any) -> models.GetVirtualImageResponse:
-    """The response of GET /api/virtual-images/{id}."""
-    return models.GetVirtualImageResponse.model_validate({"virtualImage": virtual_image(**overrides)})
-
-
 def list_virtual_images(*images: Dict[str, Any]) -> models.ListVirtualImagesResponse:
     """The response of GET /api/virtual-images listing ``images`` (built with ``virtual_image()``)."""
     return models.ListVirtualImagesResponse.model_validate(
@@ -329,11 +303,6 @@ def list_groups(*groups: Dict[str, Any]) -> models.ListGroupsResponse:
     )
 
 
-def add_group(**overrides: Any) -> models.AddGroupsResponse:
-    """The response of POST /api/groups."""
-    return models.AddGroupsResponse.model_validate({"success": True, "group": group(**overrides)})
-
-
 def update_group(**overrides: Any) -> models.UpdateGroupsResponse:
     """The response of PUT /api/groups/{id}."""
     return models.UpdateGroupsResponse.model_validate({"success": True, "group": group(**overrides)})
@@ -342,8 +311,3 @@ def update_group(**overrides: Any) -> models.UpdateGroupsResponse:
 def update_group_zones() -> models.UpdateGroupsZonesResponse:
     """The response of PUT /api/groups/{id}/update-zones."""
     return models.UpdateGroupsZonesResponse.model_validate({"success": True})
-
-
-def remove_group() -> models.RemoveGroupsResponse:
-    """The response of DELETE /api/groups/{id}."""
-    return models.RemoveGroupsResponse.model_validate({"success": True})

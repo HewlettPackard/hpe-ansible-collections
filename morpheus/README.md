@@ -383,25 +383,27 @@ in `MORPHEUS_TEST_CAPABILITIES`. Unlike the provider the default grants `all`
 `MORPHEUS_TEST_CAPABILITIES=vmware` (etc.) on shared hardware to exclude the
 `all` tests.
 
-**Unit tests** (`tests/unit/`) come in two shapes. The cloud module's are
-consistency checks only: they pin the hand-written module (its RETURN block
-and its wire-mapping/classification tables) against the generated schema, so
-a regenerated schema with a new attribute fails until the module classifies
-it. Its behaviour is deliberately not unit-tested against a simulated
-Morpheus - that only proves the module against its own model of the
-appliance - and is covered by the integration target instead. Accepted gaps,
-by design: the vSphere/Azure/AWS typed-block wire mappings, the secret-send
-contract (`update_secrets`), the visibility-guard fail-open paths and
-pre-9.0.2 `backup_provider_ids` handling are exercised only against a live
-appliance with the matching credentials and tenancy. (The `force=false`
-delete refusal is asserted live by the absent phase.) The role module's
-tests follow the same policy, plus pure tests of the merge logic that decides
-which permission entries are sent (its POST/PUT bodies go through
-`request_json()`, which the wire-shape tests stand in with a recording
-stub); the sub-tenant paths (`multitenant` refused, private clouds refused)
-are pinned there because the integration target runs as the master tenant.
-The user module's unit tests predate the policy and mock the SDK's Python
-surface more broadly; see the testing policy in CONTRIBUTING.md.
+**Unit tests** (`tests/unit/`) are limited to consistency checks and
+API-quirk pinning; see the testing policy in CONTRIBUTING.md. The cloud
+module's are consistency checks only: they pin the hand-written module (its
+RETURN block and its wire-mapping/classification tables) against the
+generated schema, so a regenerated schema with a new attribute fails until
+the module classifies it. Its behaviour is deliberately not unit-tested
+against a simulated Morpheus - that only proves the module against its own
+model of the appliance - and is covered by the integration target instead.
+Accepted gaps, by design: the vSphere/Azure/AWS typed-block wire mappings,
+the secret-send contract (`update_secrets`), the visibility-guard fail-open
+paths and pre-9.0.2 `backup_provider_ids` handling are exercised only against
+a live appliance with the matching credentials and tenancy. (The
+`force=false` delete refusal is asserted live by the absent phase.) The
+other modules add one pinning test per API quirk they code around - the
+user's OS usernames clear with `""` because the API answers `null` with HTTP
+500, a group PUT always carries the name because the API requires it - and
+the role module adds pure tests of the merge logic that decides which
+permission entries are sent (its POST/PUT bodies go through `request_json()`,
+which the pins that read a body stand in with a recording stub); the
+sub-tenant paths (`multitenant` refused, private clouds refused) are pinned
+there because the integration target runs as the master tenant.
 
 **Integration tests** (`tests/integration/targets/<module>/`) are harvested
 from the Terraform provider's acceptance tests for the matching resource

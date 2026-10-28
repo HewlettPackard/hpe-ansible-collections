@@ -88,6 +88,35 @@ class TestHttpFailures:
         assert err.data.errors is not None and err.data.errors.model_dump() == {}  # what the typed model keeps
         assert describe_sdk_error(err).errors == {"username": "must be unique"}
 
+    def test_validation_errors_without_a_message_describe_themselves(self):
+        """Some endpoints answer a validation failure with ``errors`` only (the
+        group update-zones endpoint, for an unknown cloud): the message is
+        built from them, sorted by key, rather than falling back to the
+        status text."""
+        body = {"success": False, "errors": {"username": "must be unique", "email": "is not a valid email address"}}
+        err = request_json_error(400, json.dumps(body), method="PUT", url="https://morpheus.test/api/users/100")
+
+        details = describe_sdk_error(err)
+
+        assert details.message == "email: is not a valid email address; username: must be unique"
+        assert details.errors == {"email": "is not a valid email address", "username": "must be unique"}
+        assert str(details) == "email: is not a valid email address; username: must be unique (HTTP 400 from PUT /api/users/100)"
+
+    def test_errors_in_an_undocumented_shape_are_left_in_the_body(self):
+        """``errors`` is documented as an object, and the generated error model
+        cannot even parse anything else, so a list only ever arrives through
+        the raw body -- where it is left alone (no ``errors`` reported, the
+        status text as the message) rather than tripping the error handling
+        itself."""
+        raw = '{"success":false,"errors":["username must be unique"]}'
+        err = sdk_errors.UpdateUserClientError(sdk_errors.UpdateUserClientErrorData.model_validate({"success": False}), response(400, raw))
+
+        details = describe_sdk_error(err)
+
+        assert details.errors is None
+        assert details.message == "Bad Request"
+        assert details.body == raw
+
     def test_the_oauth_error_envelope(self):
         """A bad login answers {"error", "error_description"}, which no generated model reads."""
         http_res = response(400, '{"error":"invalid_grant","error_description":"Bad credentials"}', method="POST", url="https://morpheus.test/oauth/token")

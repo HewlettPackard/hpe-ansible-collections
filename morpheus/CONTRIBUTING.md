@@ -361,9 +361,6 @@ def test_clears_os_usernames_with_empty_strings(sdk, run_module):
     sdk.users.update_user.assert_called_once_with(id=100, user={"linux_username": "", "windows_username": ""})
 ```
 
-`test_user.py` predates this policy and keeps its broader mocked-SDK
-coverage; do not copy its breadth into new modules.
-
 **Integration tests** (`tests/integration/targets/<module>/`) are harvested
 from the Terraform provider's acceptance tests for the matching resource
 (`terraform-provider-hpe/morpheus/framework/resources/<name>/resource_test.go`).

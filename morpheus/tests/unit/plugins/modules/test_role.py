@@ -12,13 +12,13 @@ the appliance. It is covered by the integration target
 See the testing policy in CONTRIBUTING.md.
 
 What is here: the module against its generated schema, the merge logic that
-decides which permission entries are sent (pure functions), the wire shape of
-the requests it builds, one pin per API quirk the module codes around, and
-the serialisation contract of the SDK request models it bypasses.
+decides which permission entries are sent (pure functions), one pin per API
+quirk the module codes around, and the serialisation contract of the SDK
+request models it bypasses.
 
 The module sends its POST and PUT bodies through ``module.request_json()``
 rather than the SDK's typed operations (see TestSDKContract for why), so the
-tests that look at a request body stand that method in with
+pins that look at a request body stand that method in with
 ``RequestJsonStub``: it records the requests and answers them with canned
 JSON, the transport-level equivalent of the mocked ``sdk.roles`` methods.
 
@@ -51,9 +51,6 @@ from ansible_collections.hpe.morpheus.tests.unit import payloads
 PERMISSION_OPTIONS: Dict[str, Any] = role_gen.ARGUMENT_SPEC["permissions"]["options"]
 
 BY_NAME = {"name": "operators"}
-
-GROUP_9 = {"id": 9, "name": "group-9", "access": "full"}
-GROUP_10 = {"id": 10, "name": "group-10", "access": "read"}
 
 GROUPS = next(p for p in role_module.PERMISSION_LISTS if p.name == "group_permissions")
 FEATURES = next(p for p in role_module.PERMISSION_LISTS if p.features)
@@ -118,11 +115,6 @@ def no_role(sdk: mock.MagicMock, request_json: RequestJsonStub, role_overrides: 
     sdk.roles.list_roles.return_value = payloads.list_roles()
     request_json.responses = [{"success": True, "role": {"id": 300}}]
     sdk.roles.get_role.return_value = payloads.get_role_full(role_overrides, **permission_overrides)
-
-
-def feature(code: str, access: str) -> Dict[str, Any]:
-    """A feature permission entry as the GET reports it."""
-    return {"id": 10 + len(code), "code": code, "name": code.title(), "access": access, "subCategory": "operations"}
 
 
 def entries(plist: role_module.PermissionList, *items: Dict[str, Any]) -> List[Any]:
@@ -295,52 +287,19 @@ class TestListChanges:
 
         assert predicted == [{"id": 1, "code": "apps", "access": "none", "name": "Apps", "sub_category": "provisioning"}]
 
-
-# -- wire shape ---------------------------------------------------------------
-
-
-def test_create_sends_the_role_as_the_api_takes_it(sdk, run_module, request_json):
-    """The POST body: the name as authority, the persona as its code, the
-    multitenant flags (a user role), and only the permission keys given."""
-    no_role(sdk, request_json, {"defaultPersona": {"id": 1, "code": "standard", "name": "Standard"}}, globalSiteAccess="read", sites=[GROUP_9])
-
-    result = run_module(
-        role_module.main,
-        {
-            **BY_NAME,
-            "description": "Day-to-day operations",
-            "default_persona_code": "standard",
-            "permissions": {
-                "default_group_access": "read",
-                "group_permissions": [{"id": 9, "access": "full"}],
-                "feature_permissions": [{"code": "apps", "access": "full"}],
-            },
-        },
-    )
-
-    assert result["changed"] is True
-    assert request_json.calls == [
-        (
-            "POST",
-            "/api/roles",
-            {
-                "role": {
-                    "authority": "operators",
-                    "roleType": "user",
-                    "description": "Day-to-day operations",
-                    "defaultPersona": "standard",
-                    "multitenant": False,
-                    "multitenantLocked": False,
-                    "globalSiteAccess": "read",
-                    "featurePermissions": [{"code": "apps", "access": "full"}],
-                    "sites": [{"id": 9, "access": "full"}],
-                }
-            },
+    def test_the_update_body_never_resets_what_the_task_did_not_name(self):
+        """Without resetPermissions/resetAllAccess the appliance leaves every
+        access level the body does not name alone, which is the module's
+        contract: the PUT carries only the changes and the merged entries."""
+        body = role_module.RoleManager.update_payload(
+            {"landing_url": "https://example.test"}, {"default_group_access": "read"}, {"group_permissions": [(9, "default")]}
         )
-    ]
-    # The read-back, not the POST's echo, is what is reported.
-    sdk.roles.get_role.assert_called_once_with(id=300)
-    assert result["role"]["permissions"]["group_permissions"] == [{"id": 9, "name": "group-9", "access": "full"}]
+
+        assert body == {"role": {"landingUrl": "https://example.test", "globalSiteAccess": "read", "sites": [{"id": 9, "access": "default"}]}}
+        assert {"resetAllAccess", "resetPermissions"}.isdisjoint(body["role"])
+
+
+# -- API quirks ---------------------------------------------------------------
 
 
 def test_tenant_role_is_an_account_role_on_the_wire(sdk, run_module, request_json):
@@ -363,51 +322,6 @@ def test_tenant_role_is_an_account_role_on_the_wire(sdk, run_module, request_jso
     assert request_json.bodies == [
         {"role": {"authority": "operators", "roleType": "account", "globalZoneAccess": "read", "zones": [{"id": 1, "access": "full"}]}}
     ]
-
-
-def test_update_sends_only_what_changes(sdk, run_module, request_json):
-    """The PUT body: the changed attributes and, per permission list, only the
-    entries whose level differs -- a "default" entry included, an unlisted or
-    unchanged one absent. Nothing resets what the task did not name."""
-    existing_role(sdk, {"description": "ops"}, sites=[GROUP_9, GROUP_10], featurePermissions=[feature("apps", "full"), feature("activity", "none")])
-    updated_role(
-        sdk,
-        {"description": "ops"},
-        sites=[{**GROUP_10, "access": "full"}, {"id": 11, "name": "group-11", "access": "read"}],
-        featurePermissions=[feature("apps", "read")],
-    )
-
-    result = run_module(
-        role_module.main,
-        {
-            **BY_NAME,
-            "description": "ops",
-            "landing_url": "https://example.test",
-            "permissions": {
-                "group_permissions": [{"id": 9, "access": "default"}, {"id": 10, "access": "full"}, {"id": 11, "access": "read"}],
-                "feature_permissions": [{"code": "apps", "access": "read"}, {"code": "activity", "access": "none"}],
-            },
-        },
-    )
-
-    assert result["changed"] is True
-    assert request_json.calls == [
-        (
-            "PUT",
-            "/api/roles/300",
-            {
-                "role": {
-                    "landingUrl": "https://example.test",
-                    "featurePermissions": [{"code": "apps", "access": "read"}],
-                    "sites": [{"id": 9, "access": "default"}, {"id": 10, "access": "full"}, {"id": 11, "access": "read"}],
-                }
-            },
-        )
-    ]
-    assert "resetAllAccess" not in request_json.bodies[0]["role"] and "resetPermissions" not in request_json.bodies[0]["role"]
-
-
-# -- API quirks ---------------------------------------------------------------
 
 
 def test_clears_go_out_as_null_through_the_argument_spec(sdk, run_module, request_json):

@@ -5,14 +5,18 @@
 """Shared fixtures: a mocked Morpheus SDK client and a runner that drives a
 module's main().
 
+These exist to write the pinning tests the testing policy allows
+(CONTRIBUTING.md): a test wires the responses the mocked methods return
+(``payloads.py``) and asserts the one call that encodes the API quirk it pins.
+They are the mechanism, not a licence to simulate the appliance -- a module's
+ordinary behaviour is proven by its integration target, against a live one.
+
 The SDK is mocked at its Python surface -- ``openapi.SDK`` and the per-API
 objects it exposes (``sdk.users``, ``sdk.roles``, ``sdk.groups``, ``sdk.clouds``,
 ``sdk.library``, ``sdk.authentication``) --
 with ``create_autospec``, so a call to a method the SDK does not have, or with
-keywords it does not accept, fails the test. Each test wires the responses the
-mocked methods return (``payloads.py``) and asserts the calls the module made.
-Nothing here talks HTTP; only the integration tests talk to a Morpheus
-appliance.
+keywords it does not accept, fails the test. Nothing here talks HTTP; only
+the integration tests talk to a Morpheus appliance.
 
 Run from the collection root with the collection importable as
 ``ansible_collections.hpe.morpheus`` (``ansible-test units`` does this; for
@@ -63,8 +67,9 @@ def _fail_json(*args: Any, **kwargs: Any) -> None:
 def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     """The patched ``openapi.SDK`` constructor; every call returns the one mocked client.
 
-    Tests that care how the SDK was constructed (server URL, bearer token, the
-    HTTP clients handed to it) inspect ``openapi_sdk.call_args_list``.
+    The ``sdk`` fixture below is what a pin uses; this one is the constructor
+    behind it, for a test that needs to see how the SDK was built
+    (``openapi_sdk.call_args_list``).
     """
     client = mock.MagicMock(name="SDK")
     client.users = mock.create_autospec(Users, instance=True)
@@ -77,8 +82,8 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     constructor = mock.MagicMock(name="openapi.SDK", return_value=client)
     monkeypatch.setattr(morpheus_utils.openapi, "SDK", constructor)
 
-    # No HTTP client is ever used; the sentinels let a test assert that both
-    # the anonymous and the authenticated SDK receive the same pair.
+    # No HTTP client is ever built: the SDK is handed sentinels in place of
+    # the httpx clients, which is the guarantee that nothing here talks HTTP.
     def build_http_clients(validate_certs: bool, timeout: int) -> Any:
         return mock.sentinel.client, mock.sentinel.async_client
 

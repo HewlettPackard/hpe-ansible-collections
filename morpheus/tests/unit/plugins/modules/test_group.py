@@ -11,7 +11,7 @@ by the integration target (tests/integration/targets/group/), which runs only
 against a live appliance. See the testing policy in CONTRIBUTING.md.
 
 What is here: the module against its generated schema, the wire shape of the
-three requests it builds, one pin per API quirk the module codes around, and
+PUTs the API constrains, one pin per API quirk the module codes around, and
 the serialisation contracts of the SDK request models it relies on (the
 provider's TestSDKContract style).
 
@@ -45,18 +45,6 @@ def existing_group(sdk: mock.MagicMock, **fields: Any) -> None:
 def updated_group(sdk: mock.MagicMock, **fields: Any) -> None:
     """Make the read-back after the update return Production with ``fields`` overridden; call after existing_group()."""
     sdk.groups.get_groups.side_effect = [sdk.groups.get_groups.return_value, payloads.get_group(**fields)]
-
-
-def no_group(sdk: mock.MagicMock, **fields: Any) -> None:
-    """Make the name lookup find nothing and the create answer with Production (``fields`` overridden)."""
-    sdk.groups.list_groups.return_value = payloads.list_groups()
-    sdk.groups.add_groups.return_value = payloads.add_group(**fields)
-    sdk.groups.get_groups.return_value = payloads.get_group(**fields)
-
-
-def post_body(sdk: mock.MagicMock) -> Dict[str, Any]:
-    """The group payload the module handed to add_groups."""
-    return sdk.groups.add_groups.call_args.kwargs["request"]["group"]
 
 
 def put_body(sdk: mock.MagicMock) -> Dict[str, Any]:
@@ -122,25 +110,6 @@ def test_desired_and_current_state_are_normalised_alike():
 # -- the wire shape of the requests ------------------------------------------
 
 
-def test_create_sends_only_the_attributes_given(sdk, run_module):
-    """A new group has nothing to clear: "" and [] are not sent, and the
-    clouds are a second call that is skipped when there are none."""
-    no_group(sdk)
-
-    run_module(group_module.main, {**BASE_ARGS, "code": "", "location": "", "cloud_ids": []})
-
-    assert post_body(sdk) == {"name": "Production"}
-    sdk.groups.update_groups_zones.assert_not_called()
-
-    no_group(sdk, code="prod", location="Dublin", labels=["a", "b"], zones=ZONES)
-    sdk.groups.update_groups_zones.return_value = payloads.update_group_zones()
-
-    run_module(group_module.main, {**BASE_ARGS, "code": "prod", "location": "Dublin", "labels": ["b", "a"], "cloud_ids": [5, 1]})
-
-    assert post_body(sdk) == {"name": "Production", "code": "prod", "location": "Dublin", "labels": ["a", "b"]}
-    sdk.groups.update_groups_zones.assert_called_once_with(id=200, group={"zones": [{"id": 1}, {"id": 5}]})
-
-
 def test_update_sends_the_name_and_only_what_changes(sdk, run_module):
     """The API requires the name in every PUT and binds just the keys
     present, so unchanged attributes are left out; a nullable string is
@@ -192,22 +161,6 @@ def test_name_lookup_is_case_insensitive_as_the_api_matches(sdk, run_module):
     assert result["changed"] is True
     sdk.groups.list_groups.assert_called_once_with(name="PRODUCTION", max=100)
     sdk.groups.remove_groups.assert_called_once_with(id=200)
-
-
-def test_zone_rejection_without_a_message_is_reported_from_its_errors(sdk, run_module):
-    """update-zones answers an unknown cloud with validation errors and no
-    msg; the failure message is built from the errors rather than echoing
-    the raw body (the shared describe_sdk_error() fallback)."""
-    existing_group(sdk)
-    sdk.groups.update_groups_zones.side_effect = payloads.api_error(
-        "update_groups_zones", 400, None, errors={"group.zones": "Unable to add these zones: [99]"}, method="PUT", path="/api/groups/200/update-zones"
-    )
-
-    result = run_module(group_module.main, {**BASE_ARGS, "cloud_ids": [99]})
-
-    assert result["failed"] is True
-    assert result["msg"] == "updating the clouds of group 200: group.zones: Unable to add these zones: [99] (HTTP 400 from PUT /api/groups/200/update-zones)"
-    assert result["errors"] == {"group.zones": "Unable to add these zones: [99]"}
 
 
 class TestSDKContract:
