@@ -311,3 +311,117 @@ def update_group(**overrides: Any) -> models.UpdateGroupsResponse:
 def update_group_zones() -> models.UpdateGroupsZonesResponse:
     """The response of PUT /api/groups/{id}/update-zones."""
     return models.UpdateGroupsZonesResponse.model_validate({"success": True})
+
+
+# -- licence ------------------------------------------------------------------
+#
+# The licence module reads /api/license as JSON (see LicenseManager.report), so
+# the builders here are plain dicts shaped like the appliance's report, not SDK
+# response models. The installed licence is modelled on the zodiac appliance's:
+# a capacity-tier, perpetual licence with nearly every limit unlimited (null).
+# The key it was issued for is unknown; a key the tests can hold is
+# LICENSE_KEY, whose key id and digest the module derives the same way the
+# appliance does.
+
+LICENSE_KEY = (
+    "cf0a11ceb95177704166936436e03b4bf1144e237a35dd2de14c612b396032c7ff21b1c0f17059b19e0309110c8d0ea6"
+    "af88acbb544e9e401e873fd44f70db25ca1a3608bce2047f6c236f74cdb5ca9113e7f4195ffdbca1747ce2c2"
+)
+LICENSE_KEY_ID = "cf0a11ce"
+LICENSE_KEY_HASH = "0320d343693a649d598096c47e8e8e1e29982c6afeb9096bd2f5aaac6ef06d42"
+
+LICENSE: Dict[str, Any] = {
+    "id": 2,
+    "keyId": LICENSE_KEY_ID,
+    "hash": LICENSE_KEY_HASH,
+    "licenseVersion": 3,
+    "productTier": "capacity",
+    "startDate": "2026-10-22T08:33:49Z",
+    "endDate": None,
+    "maxInstances": None,
+    "maxMemory": None,
+    "maxStorage": None,
+    "limitType": "standard",
+    "maxManagedServers": 100000,
+    "maxDiscoveredServers": None,
+    "maxHosts": 100000,
+    "maxMvm": 100000,
+    "maxMvmSockets": 100000,
+    "maxSockets": None,
+    "maxIac": None,
+    "maxXaas": 100000,
+    "maxExecutions": None,
+    "maxDistributedWorkers": 100000,
+    "maxDiscoveredObjects": None,
+    "hardLimit": True,
+    "multiTenant": True,
+    "whiteLabel": True,
+    "reportStatus": False,
+    "supportLevel": None,
+    "accountName": "Hewlett Packard Enterprise",
+    "config": None,
+    "amazonProductCodes": None,
+    "features": {"dashboard": True, "instances": True, "tenants": True},
+    "zoneTypes": None,
+    "zoneTypesExcluded": None,
+    "taskTypes": None,
+    "taskTypesExcluded": None,
+    "lastUpdated": "2026-10-22T08:33:49Z",
+    "dateCreated": "2026-10-22T08:33:49Z",
+    "recalculationDate": None,
+}
+
+# Appliance-wide usage as zodiac reports it: the socket counts are fractional.
+LICENSE_USAGE: Dict[str, Any] = {
+    "memory": 96869504896,
+    "storage": 466725355520,
+    "workloads": 29,
+    "managedServers": 3,
+    "discoveredServers": 4,
+    "hosts": 2,
+    "mvm": 1,
+    "mvmSockets": 1,
+    "mvmVirtualMachines": 3,
+    "sockets": 10.6,
+    "hypervisorSocketCount": 10,
+    "publicVirtualMachineCount": 9,
+    "publicVirtualMachineSocketCount": 0.6,
+    "privateVirtualMachineCount": 0,
+    "privateVirtualMachineSocketCount": 0,
+    "iac": 0,
+    "xaas": 0,
+    "executions": 0,
+    "distributedWorkers": 0,
+    "discoveredObjects": 0,
+}
+
+
+def license_entry(**overrides: Any) -> Dict[str, Any]:
+    """An installed licence as the report lists it, with ``overrides`` applied."""
+    return {**LICENSE, **overrides}
+
+
+def license_report(*installed: Dict[str, Any]) -> Dict[str, Any]:
+    """GET /api/license (and POST /api/license/test) listing ``installed`` (built with ``license_entry()``).
+
+    With nothing installed the appliance reports ``license: null`` and leaves
+    ``licenseLimits`` and ``limitReached`` out; with one licence the merged
+    ``license`` object is that licence.
+    """
+    report: Dict[str, Any] = {"license": None, "installedLicenses": list(installed), "currentUsage": dict(LICENSE_USAGE)}
+
+    if installed:
+        report["license"] = dict(installed[0])
+        report["licenseLimits"] = [
+            {
+                "code": "maxManagedServers",
+                "max": installed[0].get("maxManagedServers"),
+                "used": 3,
+                "percentUsed": 0.00003,
+                "warning": False,
+                "limitReached": False,
+            }
+        ]
+        report["limitReached"] = False
+
+    return report

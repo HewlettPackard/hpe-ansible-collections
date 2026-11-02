@@ -22,6 +22,9 @@
 #   MORPHEUS_TEST_PREFIX           name prefix of the objects the tests create (default: ansible-test)
 #   MORPHEUS_TEST_IMAGE_STORAGE_BUCKET  TF_VAR_testacc_morpheus_image_storage_bucket
 #                                  storage bucket the image tests upload to (default: Local Storage)
+#   MORPHEUS_TEST_LICENSE_KEY      TF_VAR_testacc_morpheus_license_key
+#                                  the appliance's licence key, for the license target (which is
+#                                  skipped without it; a secret, written only into the 0600 config)
 #   MORPHEUS_API_HTTPTRACE         passed through to the modules as exported: API request/response
 #   MORPHEUS_API_HTTPTRACE_SHOW_SECRETS   tracing (on whenever set, as the provider), its redaction
 #   MORPHEUS_API_HTTPTRACE_PRETTY_PRINT   switch, and indented JSON bodies (on whenever set)
@@ -53,6 +56,7 @@ capabilities=${MORPHEUS_TEST_CAPABILITIES:-${TF_ACC_CAPABILITIES:-all}}
 phases=${MORPHEUS_TEST_PHASES:-}
 prefix=${MORPHEUS_TEST_PREFIX:-}
 image_bucket=${MORPHEUS_TEST_IMAGE_STORAGE_BUCKET:-${TF_VAR_testacc_morpheus_image_storage_bucket:-}}
+license_key=${MORPHEUS_TEST_LICENSE_KEY:-${TF_VAR_testacc_morpheus_license_key:-}}
 keep=false
 case "${MORPHEUS_TEST_KEEP:-}" in
   1|true|TRUE|True|yes|YES|Yes) keep=true ;;
@@ -103,6 +107,9 @@ test_knobs() {
   fi
   if [[ -n $image_bucket ]]; then
     echo "morpheus_test_image_storage_bucket: $(yaml "$image_bucket")"
+  fi
+  if [[ -n $license_key ]]; then
+    echo "morpheus_test_license_key: $(yaml "$license_key")"
   fi
   test_environment
 }

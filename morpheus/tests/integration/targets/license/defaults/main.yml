@@ -1,0 +1,20 @@
+---
+# Phases of the license target in the order they must run; morpheus_test_phases
+# (setup_morpheus defaults, overridable from integration_config.yml) selects
+# a subset. There is no update phase: a key cannot be changed in place, and
+# the provider's test notes that replacing the key with a second valid one is
+# untestable with the single key a test appliance has.
+license_test_all_phases:
+  - create
+  - check_mode
+  - errors
+  - absent
+
+# The licence key of the appliance under test (the provider's
+# TF_VAR_testacc_morpheus_license_key). `make integration` writes it into
+# integration_config.yml from MORPHEUS_TEST_LICENSE_KEY or
+# TF_VAR_testacc_morpheus_license_key; the env lookups serve plays run by
+# hand. Empty skips the target, as the provider's test skips.
+morpheus_test_license_key: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_LICENSE_KEY')
+     | default(lookup('ansible.builtin.env', 'TF_VAR_testacc_morpheus_license_key'), true) }}

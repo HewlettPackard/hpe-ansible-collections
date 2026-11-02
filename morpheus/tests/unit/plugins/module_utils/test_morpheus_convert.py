@@ -6,9 +6,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
-from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import is_secret_key, to_bool, to_onoff
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import is_secret_key, to_bool, to_onoff, to_rfc3339
 
 
 @pytest.mark.parametrize(
@@ -40,3 +42,17 @@ def test_onoff_round_trips(value):
 )
 def test_is_secret_key(key, expected):
     assert is_secret_key(key) is expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (None, None),
+        (datetime(2027, 10, 7, tzinfo=timezone.utc), "2027-10-07T00:00:00Z"),
+        # Another zone is rendered in UTC; a naive timestamp is taken as UTC.
+        (datetime(2027, 10, 7, 2, 30, tzinfo=timezone(timedelta(hours=2))), "2027-10-07T00:30:00Z"),
+        (datetime(2027, 10, 7, 0, 0, 5, 123456), "2027-10-07T00:00:05Z"),
+    ],
+)
+def test_to_rfc3339(value, expected):
+    assert to_rfc3339(value) == expected

@@ -120,6 +120,15 @@ class TestRedact:
         assert redact(body) == body
         assert redact("<html>Bad Gateway</html>") == "<html>Bad Gateway</html>"
 
+    def test_licence_key_posted_under_license(self):
+        # The install body: the bare key "license" carries the licence key.
+        assert redact('{"license": "cf0a11ceb951777041"}') == '{"license": "%s"}' % REDACTED
+        assert redact('{"license":"cf0a11ce","installAction":"replace"}') == '{"license":"%s","installAction":"replace"}' % REDACTED
+        # Exact, not a fragment: a provisioning licence's type stays readable,
+        # and in the report "license" is an object, which is left alone.
+        body = '{"license": {"keyId": "cf0a11ce", "licenseType": "windows"}, "licenseType": "windows"}'
+        assert redact(body) == body
+
     def test_query_string_token(self):
         assert redact("https://m.test/api/zones?access_token=abc&max=1") == "https://m.test/api/zones?access_token=%s&max=1" % REDACTED
 

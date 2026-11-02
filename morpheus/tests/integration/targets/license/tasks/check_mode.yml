@@ -1,0 +1,64 @@
+---
+# Step 4 (uninstalled out of band: the plan is a create) as a check-mode
+# prediction first, then the real re-install; and the destroy predicted in
+# check mode. The appliance is read directly after each prediction to show
+# it was not touched.
+
+- name: Uninstall the licence out of band
+  ansible.builtin.include_tasks: uninstall_out_of_band.yml
+
+- name: Predict the install in check mode
+  hpe.morpheus.license:
+    key: "{{ morpheus_test_license_key }}"
+    state: present
+  check_mode: true
+  diff: true
+  register: predicted_install
+
+- name: Read the installed licences after the prediction
+  ansible.builtin.include_tasks: installed.yml
+
+- name: Verify the install was predicted and not performed
+  ansible.builtin.assert:
+    that:
+      - predicted_install is changed
+      - predicted_install.license.id == license_key_id
+      # The prediction comes from the appliance's own decoder (POST
+      # /api/license/test), so the details are those of the licence.
+      - predicted_install.license.product_tier is string and predicted_install.license.product_tier | length > 0
+      - "'key' not in predicted_install.license"
+      - predicted_install.diff.before is none
+      - predicted_install.diff.after == predicted_install.license
+      - license_key_id not in license_installed_key_ids
+
+- name: Re-install the licence (the create that follows the out-of-band uninstall)
+  hpe.morpheus.license:
+    key: "{{ morpheus_test_license_key }}"
+    state: present
+  register: reinstalled
+
+- name: Verify the re-install matches the prediction
+  ansible.builtin.assert:
+    that:
+      - reinstalled is changed
+      - reinstalled.license == predicted_install.license
+
+- name: Predict the uninstall in check mode
+  hpe.morpheus.license:
+    id: "{{ license_key_id }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: predicted_uninstall
+
+- name: Read the installed licences after the prediction
+  ansible.builtin.include_tasks: installed.yml
+
+- name: Verify the uninstall was predicted and not performed
+  ansible.builtin.assert:
+    that:
+      - predicted_uninstall is changed
+      - predicted_uninstall.license == reinstalled.license
+      - predicted_uninstall.diff.before == reinstalled.license
+      - predicted_uninstall.diff.after is none
+      - license_key_id in license_installed_key_ids

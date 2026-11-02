@@ -149,12 +149,16 @@ SECRET_FORM_RE = re.compile(r"\b(password|client_secret|access_token|refresh_tok
 # them in its own responses). Matched as key-name fragments so that
 # linuxPassword, passwordConfirmation, clientSecret and costingSecretKey are
 # covered; "token" on its own is not a fragment, so token_type stays
-# readable. Only string values are redacted, escaped quotes included; so is a
+# readable. The licence key is posted under the bare key "license"
+# ({"license": "<key>"} to POST /api/license), so that exact name is covered
+# too -- exact, not as a fragment, so a provisioning licence's licenseType
+# stays readable (in responses "license" is an object, which is left alone).
+# Only string values are redacted, escaped quotes included; so is a
 # validation message keyed by the field it concerns ({"errors": {"password":
 # "Enter your password"}}), which the module still reports in full under
 # ``errors``.
 SECRET_JSON_RE = re.compile(
-    r'"([^"]*(?:password|passwd|pwd|secret|access_?token|refresh_?token|api_?key|private_?key|ssh_?key)[^"]*)"(\s*:\s*)"(?:\\.|[^"\\])*"',
+    r'"(license|[^"]*(?:password|passwd|pwd|secret|access_?token|refresh_?token|api_?key|private_?key|ssh_?key)[^"]*)"(\s*:\s*)"(?:\\.|[^"\\])*"',
     re.IGNORECASE,
 )
 

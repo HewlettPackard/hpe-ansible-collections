@@ -1,0 +1,25 @@
+---
+# The provider's test uninstalls the licence through the API between steps
+# (uninstallOutOfBand) so the next apply has something to install. Only ever
+# by key id: without one the API deactivates every installed licence.
+
+- name: Read the installed licences before the out-of-band uninstall
+  ansible.builtin.include_tasks: installed.yml
+
+- name: Uninstall licence {{ license_key_id }} out of band
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/license?keyId={{ license_key_id | urlencode }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  when: license_key_id in license_installed_key_ids
+
+- name: Read the installed licences after the out-of-band uninstall
+  ansible.builtin.include_tasks: installed.yml
+
+- name: Verify the licence is not installed
+  ansible.builtin.assert:
+    that:
+      - license_key_id not in license_installed_key_ids
+    quiet: true

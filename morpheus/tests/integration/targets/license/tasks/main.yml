@@ -1,0 +1,179 @@
+---
+# Integration tests for hpe.morpheus.license, harvested from the Terraform
+# provider's acceptance test for hpe_morpheus_license
+# (terraform-provider-hpe/morpheus/framework/resources/license/resource_test.go,
+# TestAccMorpheusLicenseInstalledKeyOk):
+#
+#   step 1 Create: the key is POSTed              -> create.yml: uninstall out of band, then
+#                                                    state=present installs it; id is the key id,
+#                                                    product_tier/account_name/start_date are read
+#                                                    back, key is never returned
+#   step 2 No drift                                -> create.yml: a re-run changes nothing
+#   step 3 Whitespace variant trims to the same    -> create.yml: "  key\n" changes nothing
+#   step 4 Uninstalled out of band -> re-created   -> check_mode.yml: predicted first (check mode,
+#                                                    appliance untouched), then re-installed
+#   step 6 A bogus key: posted, refused with       -> errors.yml: fails with the appliance's "Error
+#          "Error decoding license", state intact    decoding license"; the real key still plans empty
+#   step 7 Forget, then import by key id           -> create.yml: state=present with id only reads the
+#                                                    installed licence back (changed=false)
+#   destroy (uninstalls this key only)             -> absent.yml: state=absent by id, idempotent
+#
+# The provider cannot exercise replacing the key with a second valid one (one
+# key per test appliance); neither can this target.
+#
+# THIS TARGET TAKES THE APPLIANCE'S LICENCE OUT AND PUTS IT BACK. While it is
+# out every licensed feature is disabled for every user of the appliance, so:
+#   - it only ever handles the licence whose key it is given, and refuses to
+#     run unless that licence is the only one installed (or none is): it never
+#     replaces or unstacks an appliance's licences with the test key;
+#   - before anything is touched the whole key is proven, not just its key id:
+#     it must hash to the installed licence's hash and the appliance's decoder
+#     must accept it, so a mistyped key cannot uninstall a licence it could
+#     not put back;
+#   - the always: block restores the state found at the start (installed or
+#     not), whatever phase failed; morpheus_test_keep is deliberately ignored;
+#   - it is opt-in (capability "license", see vars/main.yml) and must run on
+#     its own, never alongside other targets.
+# If a run is killed outright (the always: block did not run), re-install the
+# key: hpe.morpheus.license with key=<the key> state=present.
+#
+# Needs a live appliance and its licence key (morpheus_test_license_key,
+# from MORPHEUS_TEST_LICENSE_KEY / TF_VAR_testacc_morpheus_license_key through
+# `make integration`); see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=...`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, errors, absent
+#                         (create always runs, as in the other targets; the
+#                         phases are otherwise independent, each one leaving
+#                         the licence installed)
+
+- name: Skip this target when no licence key is configured
+  block:
+    - name: Report the missing key
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: morpheus_test_license_key is not set (MORPHEUS_TEST_LICENSE_KEY /
+          TF_VAR_testacc_morpheus_license_key); the licence tests need the appliance's key.
+    - name: End the target
+      ansible.builtin.meta: end_host
+  when: morpheus_test_license_key | trim | length == 0
+
+- name: Check that the key can be a licence key
+  ansible.builtin.assert:
+    that:
+      - morpheus_test_license_key | trim | length >= 8
+    fail_msg: "morpheus_test_license_key must hold a licence key (at least 8 characters)"
+    quiet: true
+
+# The key id is the first eight characters of the trimmed key, which is how
+# the appliance identifies an installed licence. It is the only part of the
+# key the tasks below mention outside a module argument.
+- name: Derive the key id
+  ansible.builtin.set_fact:
+    license_key_id: "{{ (morpheus_test_license_key | trim)[:8] }}"
+    license_bogus_key: NOTAREALKEY-0123456789
+
+- name: Read the licences installed before the run
+  ansible.builtin.include_tasks: installed.yml
+
+# A licence the appliance reports without a key id cannot be told apart from
+# the test key's, so the rails below could not tell what a run would replace.
+- name: Refuse to run when the appliance does not identify its licences
+  ansible.builtin.assert:
+    that:
+      - license_installed_entries | length == license_installed_key_ids | length
+    fail_msg: >-
+      The appliance reports {{ license_installed_entries | length }} installed licence(s) but a key id for
+      {{ license_installed_key_ids | length }}: the licence tests cannot tell what a run would replace, so they
+      do not run against this appliance.
+
+- name: Record the state to restore
+  ansible.builtin.set_fact:
+    license_initially_installed: "{{ license_key_id in license_installed_key_ids }}"
+
+- name: Refuse to touch a licence the key does not belong to
+  ansible.builtin.assert:
+    that:
+      - license_installed_key_ids == [license_key_id] or license_installed_key_ids | length == 0
+    fail_msg: >-
+      The appliance runs on licence(s) {{ license_installed_key_ids }}, not on {{ license_key_id }} alone:
+      the test key would replace or unstack them, and this target only juggles the one licence the
+      appliance already runs on. Give the key of the installed licence.
+
+# The key id cannot tell a mistyped key from the installed one: a key wrong
+# after its first eight characters would pass the rails above, the create
+# phase would uninstall the real licence, the install of the wrong key would
+# be refused, and the restore would post the same wrong key -- leaving the
+# appliance unlicensed with no way back. So, before anything is touched, the
+# whole key is proven: it must hash to the installed licence's hash (the
+# appliance's own SHA-256 of the key, as the module matches it), and the
+# appliance's decoder must accept it (POST /api/license/test changes
+# nothing), so that the re-install at the end cannot be refused.
+- name: Prove the key is the installed licence's key
+  ansible.builtin.assert:
+    that:
+      - license_installed_hash | length > 0
+      - (morpheus_test_license_key | trim | hash('sha256')) == (license_installed_hash | lower)
+    fail_msg: >-
+      The key's SHA-256 does not match the hash the appliance reports for the installed licence
+      {{ license_key_id }} (or the appliance reports no hash): a key mistyped after its first eight
+      characters would uninstall the real licence and fail to re-install it. Nothing was touched.
+    quiet: true
+  vars:
+    license_installed_hash: >-
+      {{ license_installed_entries | selectattr('keyId', 'equalto', license_key_id) | selectattr('hash', 'defined')
+         | map(attribute='hash') | first | default('', true) }}
+  when: license_initially_installed | bool
+
+- name: Check that the appliance's decoder accepts the key (POST /api/license/test changes nothing)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/license/test"
+    method: POST
+    body_format: json
+    body:
+      license: "{{ morpheus_test_license_key }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: [200, 400]
+  register: license_decode
+  # The request carries the key.
+  no_log: true
+
+- name: Refuse to run when the appliance would not accept the key
+  ansible.builtin.assert:
+    that:
+      - license_decode.status == 200
+    fail_msg: >-
+      The appliance refuses the key ({{ (license_decode.json | default({})).msg | default('HTTP ' ~ license_decode.status) }}):
+      it could not be re-installed after the tests, so nothing was touched.
+    quiet: true
+
+- name: Run the selected phases of the license module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, as in the other targets.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ license_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Restore the licence to the state found before the run
+      hpe.morpheus.license:
+        key: "{{ morpheus_test_license_key }}"
+        state: "{{ 'present' if license_initially_installed | bool else 'absent' }}"
+      register: license_restored
+
+    - name: Report the restored state
+      ansible.builtin.debug:
+        msg: >-
+          Licence {{ license_key_id }} is {{ 'installed' if license_initially_installed | bool else 'not installed' }}
+          again{{ ' (restored)' if license_restored is changed else ' (was already)' }}.

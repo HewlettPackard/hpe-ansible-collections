@@ -11,11 +11,32 @@ must not import either.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 # The appliance's own words for a boolean stored in a configuration map.
 ON = "on"
 OFF = "off"
+
+# How the appliance writes a timestamp: RFC 3339 in UTC, whole seconds, "Z".
+RFC3339 = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def to_rfc3339(value: Optional[datetime]) -> Optional[str]:
+    """A timestamp as the appliance writes it (``2026-10-07T00:00:00Z``), or None.
+
+    The SDK parses the API's timestamps into datetimes; a module returns them
+    as the strings the API sent (the Terraform provider renders the same form
+    with time.RFC3339), not as datetime objects for Ansible to serialise. A
+    naive datetime is taken to be UTC, which is how the appliance reports.
+    """
+    if value is None:
+        return None
+
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc)
+
+    return value.strftime(RFC3339)
 
 
 def to_bool(value: Any) -> Optional[bool]:
