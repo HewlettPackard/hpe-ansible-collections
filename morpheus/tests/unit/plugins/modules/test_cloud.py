@@ -8,7 +8,7 @@ The module's behaviour (request payloads, idempotency, check/diff mode, error
 handling) is deliberately not unit-tested against a simulated Morpheus: that
 only proves the module against its own model of the appliance. It is covered
 by the integration target (tests/integration/targets/cloud/), which runs only
-against a live appliance. See the testing policy in CONTRIBUTING.md.
+against a live appliance.
 """
 
 from __future__ import annotations

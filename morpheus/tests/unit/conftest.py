@@ -5,11 +5,11 @@
 """Shared fixtures: a mocked Morpheus SDK client and a runner that drives a
 module's main().
 
-These exist to write the pinning tests the testing policy allows
-(CONTRIBUTING.md): a test wires the responses the mocked methods return
-(``payloads.py``) and asserts the one call that encodes the API quirk it pins.
-They are the mechanism, not a licence to simulate the appliance -- a module's
-ordinary behaviour is proven by its integration target, against a live one.
+These exist to write pinning tests: a test wires the responses the mocked
+methods return (``payloads.py``) and asserts the one call that encodes the
+API quirk it pins. They are the mechanism, not a licence to simulate the
+appliance -- a module's ordinary behaviour is proven by its integration
+target, against a live one.
 
 The SDK is mocked at its Python surface -- ``openapi.SDK`` and the per-API
 objects it exposes (``sdk.users``, ``sdk.roles``, ``sdk.groups``, ``sdk.clouds``,

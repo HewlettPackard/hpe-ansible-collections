@@ -4,12 +4,12 @@
 
 """Canned Morpheus API payloads for the unit tests.
 
-The unit tests mock the SDK client (see ``conftest.py``) to write the pinning
-tests the testing policy allows (CONTRIBUTING.md): a test wires the responses
-the mocked methods return and asserts the one call that encodes the API quirk
-it pins. The helpers here build those responses as the SDK's own response
-models, from the JSON the appliance would have sent (camelCase keys, as the
-API returns them), and the exceptions the SDK raises for error responses.
+The unit tests mock the SDK client (see ``conftest.py``) to write pinning
+tests: a test wires the responses the mocked methods return and asserts the
+one call that encodes the API quirk it pins. The helpers here build those
+responses as the SDK's own response models, from the JSON the appliance would
+have sent (camelCase keys, as the API returns them), and the exceptions the
+SDK raises for error responses.
 They hold no state and implement no behaviour. Each resource has the canned
 object (``user()``, ``role()``, ...) and the builders for the responses the
 pins read; add a builder when a pin needs it, not ahead of one.

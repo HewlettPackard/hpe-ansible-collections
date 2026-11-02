@@ -60,8 +60,8 @@ notes:
     RV(ignore:body) when there was a response, and the failing request as RV(ignore:api_request)
     (C(method), C(url) and C(body), credentials redacted)."
   - Set the E(MORPHEUS_API_HTTPTRACE) environment variable where the module runs
-    (to any value, as for the Terraform provider) to record every API request and
-    response the module makes. They are returned as RV(ignore:api_trace), a list of
+    (to any value) to record every API request and response the module makes. They
+    are returned as RV(ignore:api_trace), a list of
     request and response dumps, shown with C(-v) and whenever the module fails; the
     dumps are multi-line, so use the yaml result format
     (E(ANSIBLE_CALLBACK_RESULT_FORMAT=yaml)) to read them as blocks.

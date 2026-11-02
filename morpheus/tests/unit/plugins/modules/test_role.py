@@ -9,7 +9,6 @@ conflicts it refuses, error handling) is deliberately not unit-tested against
 a simulated Morpheus: that only proves the module against its own model of
 the appliance. It is covered by the integration target
 (tests/integration/targets/role/), which runs only against a live appliance.
-See the testing policy in CONTRIBUTING.md.
 
 What is here: the module against its generated schema, the merge logic that
 decides which permission entries are sent (pure functions), one pin per API

@@ -8,7 +8,7 @@ The module's behaviour (lookups, idempotency, check/diff mode, error
 handling) is deliberately not unit-tested against a simulated Morpheus: that
 only proves the module against its own model of the appliance. It is covered
 by the integration target (tests/integration/targets/group/), which runs only
-against a live appliance. See the testing policy in CONTRIBUTING.md.
+against a live appliance.
 
 What is here: the module against its generated schema, the wire shape of the
 PUTs the API constrains, one pin per API quirk the module codes around, and

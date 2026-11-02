@@ -9,7 +9,6 @@ handling, error handling, authentication) is deliberately not unit-tested
 against a simulated Morpheus: that only proves the module against its own
 model of the appliance. It is covered by the integration target
 (tests/integration/targets/user/), which runs only against a live appliance.
-See the testing policy in CONTRIBUTING.md.
 
 What is here: the module against its generated schema, one pin per API quirk
 the module codes around, and the serialisation contract of the SDK request
