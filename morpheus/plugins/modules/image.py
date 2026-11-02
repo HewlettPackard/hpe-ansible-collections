@@ -288,6 +288,11 @@ image:
         - UEFI enabled?
       returned: success
       type: bool
+    url:
+      description:
+        - Image File URL, a virtual image file will be created by fetching the specified URL
+      returned: success
+      type: str
     user_data:
       description:
         - Cloud-Init User Data, a bash script

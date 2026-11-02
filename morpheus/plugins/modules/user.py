@@ -165,6 +165,20 @@ user:
         - Receive Notifications?
       returned: success
       type: bool
+    require_password_change:
+      description:
+        - >-
+          Require the user to choose a new password at their next sign-in to the Morpheus UI. While
+          true, the password is marked as expired whenever the provider sets or re-sets it: on
+          create, when the attribute is turned on for an existing user (their current password
+          expires), and whenever password_wo changes. The next UI sign-in then redirects the user to
+          the change-password page (signing in to the API with the password is not affected). The
+          user's own change clears the flag, which the read-only password_expired reflects; this
+          attribute is not read back, so it never fights with the user's change. False, or leaving
+          it out, sends nothing: an expiry already set stays until the user changes the password
+          (clear it in the UI if it is no longer wanted).
+      returned: success
+      type: bool
     role_ids:
       description:
         - No description available.
@@ -227,9 +241,8 @@ CLEARABLE_STRINGS = ["first_name", "last_name", "linux_username", "windows_usern
 # back as null, so the comparison still converges (MORPH-18061).
 CLEARED_AS_EMPTY_STRING = ["linux_username", "windows_username"]
 
-# Credentials re-sent with update_password=always. A subset of the schema's
-# WRITE_ONLY_FIELDS, which also lists arguments that are not credentials but
-# are never returned either (require_password_change).
+# Credentials re-sent with update_password=always: the schema's
+# WRITE_ONLY_FIELDS.
 PASSWORD_FIELDS = ["password", "linux_password", "windows_password"]
 
 
