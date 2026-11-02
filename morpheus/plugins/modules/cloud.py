@@ -91,8 +91,6 @@ notes:
     changing anything when another tenant asks for it.
   - RV(cloud.write_only_revision) is set only on the run that sent a write-only
     secret (a create, or an update with O(update_secrets=always)); it is not stored.
-  - O(config_aws.backup_provider) is deprecated and never sent; Morpheus 9.x assigns
-    backup providers at the cloud level through O(backup_provider_ids).
 '''
 
 EXAMPLES = r'''
@@ -176,7 +174,7 @@ RETURN = r'''
 cloud:
   description:
     - The cloud object.
-  returned: success
+  returned: success; null when state=absent and the object did not exist
   type: dict
   contains:
     agent_install_mode:
@@ -200,9 +198,10 @@ cloud:
       type: bool
     backup_provider_ids:
       description:
-        - IDs of the backup provider integrations assigned to this cloud. Morpheus
-        - defaults to the internal backup provider when none is supplied, so this
-        - "attribute is server-defaulted: leave it unset to accept the default."
+        - >-
+          IDs of the backup provider integrations assigned to this cloud. Morpheus defaults to the
+          internal backup provider when none is supplied, so this attribute is server-defaulted:
+          leave it unset to accept the default.
       returned: success
       type: list
       elements: int
@@ -235,18 +234,6 @@ cloud:
         api_proxy:
           description:
             - The API proxy to use for API calls to the cloud.
-          returned: success
-          type: str
-        backup_provider:
-          description:
-            - >-
-              DEPRECATED: config_aws.backup_provider has no effect on Morpheus 9.x: backup providers
-              are assigned at the cloud level. Use backup_provider_ids instead. The value is
-              retained in Terraform state only and is no longer sent to the appliance.
-            - Deprecated. The per-cloud AWS backup mode (stored as config.backupMode)
-            - has no effect on Morpheus 9.x, which assigns backup providers at the
-            - cloud level. Use backup_provider_ids instead. The value is retained in
-            - Terraform state only and is no longer sent to the appliance.
           returned: success
           type: str
         bypass_proxy:
@@ -666,8 +653,8 @@ cloud:
       description:
         - >-
           The time, in seconds since the Unix epoch, at which a write-only value
-          (config_vmware.password or config_azure.client_secret) was last
-        - sent to Morpheus. Changes whenever one of those values changes; not configurable.
+          (config_vmware.password or config_azure.client_secret) was last sent to Morpheus. Changes
+          whenever one of those values changes; not configurable.
       returned: success
       type: int
 '''
@@ -865,8 +852,6 @@ VARIANTS: Dict[str, Variant] = {
     # The configuration keys are the ones the appliance's own AWS cloud form
     # submits and its Amazon services read (costingAccessKey,
     # costingSecretKey, useHostCredentials, stsAssumeRole, userDataLinux).
-    # backup_provider is deprecated and deliberately absent: it is read back
-    # (Morpheus stores it as config.backupMode) but never sent.
     "config_aws": Variant(
         "config_aws",
         "amazon",
@@ -906,11 +891,6 @@ VARIANTS: Dict[str, Variant] = {
         ),
     ),
 }
-
-# Deprecated: read back for information (Morpheus stores it as
-# config.backupMode) but never sent; backup providers are assigned at the
-# cloud level through backup_provider_ids.
-AWS_BACKUP_PROVIDER_KEY = "backupMode"
 
 # The typed block for each cloud type the module knows.
 VARIANT_BY_TYPE = {variant.type_code: variant for variant in VARIANTS.values()}
@@ -1061,8 +1041,6 @@ def cloud_from_api(api_cloud: sdk_models.GetCloudsZone, want_group_id: Optional[
 
     if variant is not None:
         block = {field.name: read_field(cfg, field) for field in variant.fields}
-        if variant.name == "config_aws":
-            block["backup_provider"] = blank_to_none(cfg.get(AWS_BACKUP_PROVIDER_KEY))
         setattr(cloud, variant.name, variant.model.from_dict(block))
 
     if include_raw or variant is None:
@@ -1167,11 +1145,6 @@ class CloudManager:
         for key, value in self.raw_config.items():
             if is_secret_key(key) and isinstance(value, str) and value:
                 module.no_log_values.add(value)
-
-        if self.variant is not None and self.variant.name == "config_aws" and is_set(self.raw_block().get("backup_provider")):
-            module.warn(
-                "config_aws.backup_provider is deprecated and ignored: Morpheus 9.x assigns backup providers at the cloud level; use backup_provider_ids"
-            )
 
     @property
     def clouds(self) -> Clouds:

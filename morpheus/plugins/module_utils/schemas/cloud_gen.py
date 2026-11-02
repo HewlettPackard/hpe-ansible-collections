@@ -7,6 +7,10 @@
 # Notes:
 #   - config_aws.access_key: no_log set because the name looks like a credential (sensitive: false
 #     in the config overrides)
+#   - config_aws.backup_provider: dropped; deprecated in the spec (--include-deprecated keeps it):
+#     config_aws.backup_provider has no effect on Morpheus 9.x: backup providers are assigned at the
+#     cloud level. Use backup_provider_ids instead. The value is retained in Terraform state only
+#     and is no longer sent to the appliance.
 #   - config_aws.costing_key: no_log explicitly false; the name matches ansible-test's secret
 #     heuristic but does not look like a credential (sensitive: true in the config overrides)
 #   - config_aws.costing_secret: no_log set because the name looks like a credential (sensitive:
@@ -49,7 +53,6 @@ ARGUMENT_SPEC: Dict[str, Any] = {
         "options": {
             "access_key": {"type": "str", "no_log": True},
             "api_proxy": {"type": "str"},
-            "backup_provider": {"type": "str"},
             "bypass_proxy": {"type": "bool"},
             "change_management_config": {"type": "str"},
             "cmdb_config": {"type": "str"},
@@ -224,7 +227,7 @@ RETURN_DOC = r'''
 cloud:
   description:
     - The cloud object.
-  returned: success
+  returned: success; null when state=absent and the object did not exist
   type: dict
   contains:
     agent_install_mode:
@@ -248,9 +251,10 @@ cloud:
       type: bool
     backup_provider_ids:
       description:
-        - IDs of the backup provider integrations assigned to this cloud. Morpheus
-        - defaults to the internal backup provider when none is supplied, so this
-        - "attribute is server-defaulted: leave it unset to accept the default."
+        - >-
+          IDs of the backup provider integrations assigned to this cloud. Morpheus defaults to the
+          internal backup provider when none is supplied, so this attribute is server-defaulted:
+          leave it unset to accept the default.
       returned: success
       type: list
       elements: int
@@ -283,18 +287,6 @@ cloud:
         api_proxy:
           description:
             - The API proxy to use for API calls to the cloud.
-          returned: success
-          type: str
-        backup_provider:
-          description:
-            - >-
-              DEPRECATED: config_aws.backup_provider has no effect on Morpheus 9.x: backup providers
-              are assigned at the cloud level. Use backup_provider_ids instead. The value is
-              retained in Terraform state only and is no longer sent to the appliance.
-            - Deprecated. The per-cloud AWS backup mode (stored as config.backupMode)
-            - has no effect on Morpheus 9.x, which assigns backup providers at the
-            - cloud level. Use backup_provider_ids instead. The value is retained in
-            - Terraform state only and is no longer sent to the appliance.
           returned: success
           type: str
         bypass_proxy:
@@ -714,8 +706,8 @@ cloud:
       description:
         - >-
           The time, in seconds since the Unix epoch, at which a write-only value
-          (config_vmware.password or config_azure.client_secret) was last
-        - sent to Morpheus. Changes whenever one of those values changes; not configurable.
+          (config_vmware.password or config_azure.client_secret) was last sent to Morpheus. Changes
+          whenever one of those values changes; not configurable.
       returned: success
       type: int
 '''
@@ -742,6 +734,11 @@ def module_kwargs(*others: Dict[str, Any]) -> Dict[str, Any]:
         "required_if": [list(rule) for rule in REQUIRED_IF],
         "mutually_exclusive": [list(group) for group in MUTUALLY_EXCLUSIVE],
         "required_one_of": [list(group) for group in REQUIRED_ONE_OF],
+        # No Terraform validator maps to required_together (AlsoRequires is
+        # directional and becomes required_by), so a generated schema never
+        # fills it; the empty list is the merge target for hand-written rules
+        # composed in below, such as the connection arguments' username and
+        # password pair.
         "required_together": [],
         "required_by": {key: list(value) for key, value in REQUIRED_BY.items()},
     }
@@ -926,7 +923,6 @@ class CloudModel:
 class CloudConfigAwsModel:
     access_key: Optional[str] = None
     api_proxy: Optional[str] = None
-    backup_provider: Optional[str] = None
     bypass_proxy: Optional[bool] = None
     change_management_config: Optional[str] = None
     cmdb_config: Optional[str] = None
@@ -965,7 +961,6 @@ class CloudConfigAwsModel:
         return cls(
             access_key=data.get("access_key"),
             api_proxy=data.get("api_proxy"),
-            backup_provider=data.get("backup_provider"),
             bypass_proxy=data.get("bypass_proxy"),
             change_management_config=data.get("change_management_config"),
             cmdb_config=data.get("cmdb_config"),
@@ -1004,8 +999,6 @@ class CloudConfigAwsModel:
             out["access_key"] = _to_plain(self.access_key, omit_none)
         if self.api_proxy is not None or not omit_none:
             out["api_proxy"] = _to_plain(self.api_proxy, omit_none)
-        if self.backup_provider is not None or not omit_none:
-            out["backup_provider"] = _to_plain(self.backup_provider, omit_none)
         if self.bypass_proxy is not None or not omit_none:
             out["bypass_proxy"] = _to_plain(self.bypass_proxy, omit_none)
         if self.change_management_config is not None or not omit_none:

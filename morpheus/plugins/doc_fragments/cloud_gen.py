@@ -42,9 +42,10 @@ options:
     type: bool
   backup_provider_ids:
     description:
-      - IDs of the backup provider integrations assigned to this cloud. Morpheus
-      - defaults to the internal backup provider when none is supplied, so this
-      - "attribute is server-defaulted: leave it unset to accept the default."
+      - >-
+        IDs of the backup provider integrations assigned to this cloud. Morpheus defaults to the
+        internal backup provider when none is supplied, so this attribute is server-defaulted: leave
+        it unset to accept the default.
     type: list
     elements: int
   cloud_type_code:
@@ -71,17 +72,6 @@ options:
       api_proxy:
         description:
           - The API proxy to use for API calls to the cloud.
-        type: str
-      backup_provider:
-        description:
-          - >-
-            DEPRECATED: config_aws.backup_provider has no effect on Morpheus 9.x: backup providers
-            are assigned at the cloud level. Use backup_provider_ids instead. The value is retained
-            in Terraform state only and is no longer sent to the appliance.
-          - Deprecated. The per-cloud AWS backup mode (stored as config.backupMode)
-          - has no effect on Morpheus 9.x, which assigns backup providers at the
-          - cloud level. Use backup_provider_ids instead. The value is retained in
-          - Terraform state only and is no longer sent to the appliance.
         type: str
       bypass_proxy:
         description:

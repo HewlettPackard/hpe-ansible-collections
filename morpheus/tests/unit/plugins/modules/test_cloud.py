@@ -22,9 +22,9 @@ def test_return_doc_matches_generated_schema():
 
 
 def test_every_typed_block_option_is_mapped():
-    """The wire mapping covers every sub-option the generated schema declares (bar the deprecated one)."""
+    """The wire mapping covers every sub-option the generated schema declares."""
     for name, variant in cloud_module.VARIANTS.items():
-        options = set(cloud_gen.ARGUMENT_SPEC[name]["options"]) - {"backup_provider"}
+        options = set(cloud_gen.ARGUMENT_SPEC[name]["options"])
         assert {f.name for f in variant.fields} == options, name
 
 
