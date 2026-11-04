@@ -12,5 +12,6 @@ action_groups:
     - group
     - image
     - license
+    - plugin
     - role
     - user

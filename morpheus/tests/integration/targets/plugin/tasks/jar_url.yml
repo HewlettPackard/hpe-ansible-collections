@@ -1,0 +1,79 @@
+---
+# TestAccMorpheusPluginResourceJarUrlOk: install a plugin by URL, verified
+# against its SHA-256, then remove it. The provider's test pulls the Morpheus
+# Exchange's Vault plugin, which takes over, and then removes, an appliance's
+# own Vault install. This phase pulls the inert skeleton plugin instead: the
+# same 0.1.0 jar as files/, from the provider's public repository pinned to a
+# commit. It runs after absent, so this is a fresh install, as in the
+# provider's test, and it is skipped when the URL cannot be fetched, as the
+# provider's test is when the Exchange cannot be reached.
+
+- name: Check that the skeleton jar can be fetched by URL
+  ansible.builtin.uri:
+    url: "{{ plugin_jar_url_010 }}"
+    status_code: [200]
+  register: plugin_url_check
+  failed_when: false
+
+- name: Report why the phase is skipped
+  ansible.builtin.debug:
+    msg: >-
+      Skipping jar_url: {{ plugin_jar_url_010 }} answered {{ plugin_url_check.status | default('nothing') }}
+      {{ plugin_url_check.msg | default('') }}
+  when: plugin_url_check.status | default(0) != 200
+
+- name: Install the skeleton plugin by URL, and remove it
+  when: plugin_url_check.status | default(0) == 200
+  block:
+    # Normally absent has removed it already; when only create ran, this
+    # makes the install by URL a fresh one all the same.
+    - name: Remove the skeleton plugin create installed
+      hpe.morpheus.plugin:
+        id: "{{ plugin_id }}"
+        state: absent
+      when: plugin_id is defined
+
+    - name: Install the skeleton plugin 0.1.0 by URL
+      hpe.morpheus.plugin:
+        jar_url: "{{ plugin_jar_url_010 }}"
+        jar_sha256: "{{ plugin_sha_010 }}"
+      register: plugin_by_url
+
+    - name: Record the id of the plugin installed by URL
+      ansible.builtin.set_fact:
+        plugin_url_id: "{{ plugin_by_url.plugin.id }}"
+
+    - name: Install it by URL again
+      hpe.morpheus.plugin:
+        jar_url: "{{ plugin_jar_url_010 }}"
+        jar_sha256: "{{ plugin_sha_010 }}"
+      register: plugin_by_url_again
+
+    - name: Verify the install by URL
+      ansible.builtin.assert:
+        that:
+          - plugin_by_url is changed
+          - plugin_by_url.plugin.code == plugin_code
+          - plugin_by_url.plugin.version == '0.1.0'
+          - plugin_by_url.plugin.status == 'loaded'
+          - plugin_by_url.plugin.jar_sha256 == plugin_sha_010
+          - plugin_by_url.plugin.jar_url == plugin_jar_url_010
+          - plugin_by_url.plugin.jar_path is none
+          - plugin_by_url_again is not changed
+          - plugin_by_url_again.plugin.id == plugin_url_id | int
+
+  always:
+    - name: Report the plugin kept (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg: "Kept: plugin {{ plugin_code }} (id {{ plugin_url_id }}); remove it with `make sweep` or state=absent"
+      when:
+        - morpheus_test_keep | bool
+        - plugin_url_id is defined
+
+    - name: Remove the plugin installed by URL
+      hpe.morpheus.plugin:
+        id: "{{ plugin_url_id }}"
+        state: absent
+      when:
+        - not morpheus_test_keep | bool
+        - plugin_url_id is defined

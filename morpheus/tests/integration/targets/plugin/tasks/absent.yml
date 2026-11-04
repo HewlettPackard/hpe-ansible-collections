@@ -1,0 +1,43 @@
+---
+# The provider's destroy (and sweeper): removing the plugin waits until the
+# appliance no longer returns it; a second removal changes nothing.
+
+- name: Predict the removal in check mode
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+    state: absent
+  check_mode: true
+  register: plugin_remove_predicted
+
+- name: Remove the plugin by id
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+    state: absent
+  diff: true
+  register: plugin_removed
+
+- name: Read the plugin through the API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/plugins/{{ plugin_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: [200, 404]
+  register: plugin_gone
+
+- name: Remove it again
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+    state: absent
+  register: plugin_removed_again
+
+- name: Verify the removal
+  ansible.builtin.assert:
+    that:
+      - plugin_remove_predicted is changed
+      - plugin_removed is changed
+      - plugin_removed.plugin.id == plugin_id | int
+      - plugin_removed.diff.after is none
+      - plugin_gone.status == 404
+      - plugin_removed_again is not changed
+      - plugin_removed_again.plugin is none

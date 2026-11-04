@@ -1,0 +1,123 @@
+---
+# Integration tests for hpe.morpheus.plugin, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_plugin
+# (terraform-provider-hpe/morpheus/framework/resources/plugin/plugin_test.go):
+#
+#   TestAccMorpheusPluginResourceJarPathOk
+#     step 1 install 0.1.0 from jar_path         -> create.yml: code, version, status loaded,
+#                                                   enabled, name, id, jar_sha256; re-run unchanged
+#     step 2 upgrade to 0.2.0, enabled = false    -> check_mode.yml (predicted, appliance untouched)
+#                                                   and update.yml (applied; re-run unchanged, which
+#                                                   restores enabled after the upload re-enabled it)
+#     step 3 import (ImportStateVerify)           -> create.yml: read by id alone, changed=false,
+#                                                   jar fields null
+#   TestAccMorpheusPluginResourceJarSha256MismatchErr
+#                                                 -> errors.yml: "checksum mismatch", nothing uploaded;
+#                                                   plus the plan-time checks of jar_url (ModifyPlan /
+#                                                   validateJarURL) and the ExactlyOneOf of the jar
+#                                                   sources, each failing before any API call
+#   TestAccMorpheusPluginResourceJarUrlOk         -> jar_url.yml: the skeleton plugin 0.1.0 by URL
+#                                                   (the provider's public repository, pinned),
+#                                                   verified against its SHA-256, after absent so
+#                                                   it is a fresh install; re-run unchanged; removed.
+#                                                   The provider's test pulls the Exchange's Vault
+#                                                   plugin, which would take over an appliance's own.
+#                                                   Skipped when the URL is unreachable, as the
+#                                                   provider skips when the Exchange is
+#   sweeper hpe_morpheus_plugin                    -> absent.yml (delete by id, then idempotent) and
+#   (plugin/sweep/sweep.go, testPluginCodes)          the always: block below; tests/integration/sweep.yml
+#                                                   removes the skeleton plugin's code
+#
+# Not harvested: the provider's plan_modifier_internal_test.go (Terraform plan
+# semantics of jar_sha256) has no Ansible analogue; its jar_internal_test.go
+# is ported to the unit tests.
+#
+# Plugins are appliance-wide: the target needs the capability "plugins" (see
+# vars/main.yml) and must not run alongside the provider's plugin tests.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent, jar_url
+#                         (create always runs; jar_url runs when every other
+#                         phase is selected, or when it is named)
+#   morpheus_test_keep    true leaves the installed plugins on the appliance for
+#                         manual inspection (skips the cleanup below and
+#                         jar_url's) and reports them; note the absent phase
+#                         removes the skeleton plugin itself, so combine keep
+#                         with phases that stop before it, e.g.
+#                         PHASES=create,update. `make sweep` removes what is
+#                         left.
+
+- name: Locate the skeleton plugin jars
+  ansible.builtin.set_fact:
+    plugin_jar_010: "{{ role_path }}/files/{{ plugin_code }}-0.1.0.jar"
+    plugin_jar_020: "{{ role_path }}/files/{{ plugin_code }}-0.2.0.jar"
+
+- name: Hash the skeleton plugin jars
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    checksum_algorithm: sha256
+  loop:
+    - "{{ plugin_jar_010 }}"
+    - "{{ plugin_jar_020 }}"
+  register: plugin_jar_stats
+
+- name: Record the jar checksums
+  ansible.builtin.set_fact:
+    plugin_sha_010: "{{ plugin_jar_stats.results[0].stat.checksum }}"
+    plugin_sha_020: "{{ plugin_jar_stats.results[1].stat.checksum }}"
+
+- name: Look for a skeleton plugin already installed
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/plugins?code={{ plugin_code | urlencode }}&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: plugin_preexisting
+
+- name: Refuse to run over another run's skeleton plugin
+  ansible.builtin.assert:
+    that:
+      - plugin_preexisting.json.plugins | default([]) | selectattr('code', 'equalto', plugin_code) | list | length == 0
+    fail_msg: >-
+      The skeleton plugin {{ plugin_code }} is already installed: another run (this target or the provider's
+      plugin acceptance tests) is using it or left it behind. Remove it with `make sweep` once nothing uses it.
+
+- name: Run the selected phases of the plugin module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, because the later phases (but jar_url) depend on
+    # the plugin it installs. setup_morpheus's default lists only the standard
+    # phases, so jar_url joins when every one of them is selected (the default
+    # full run, as the provider runs JarUrlOk with the rest) or when named.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: >-
+        {{ plugin_test_all_phases
+           | select('in', morpheus_test_phases + ['create']
+                    + (['jar_url'] if plugin_test_all_phases | difference(['jar_url']) | difference(morpheus_test_phases) | length == 0 else []))
+           | list }}
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "plugin {{ plugin_code }} (id {{ plugin_id | default('not installed') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove the skeleton plugin left behind by this run
+      hpe.morpheus.plugin:
+        id: "{{ plugin_id }}"
+        state: absent
+      failed_when: false
+      when:
+        - not morpheus_test_keep | bool
+        - plugin_id is defined

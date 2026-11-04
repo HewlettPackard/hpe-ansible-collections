@@ -1,0 +1,24 @@
+---
+# Phases of the plugin target in the order they must run; morpheus_test_phases
+# (setup_morpheus defaults, overridable from integration_config.yml) selects
+# a subset. jar_url runs last, after absent, so that its install by URL is a
+# fresh one. setup_morpheus's default lists only the standard phases, so
+# jar_url joins when every one of them is selected (the default full run) or
+# when it is named.
+plugin_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent
+  - jar_url
+
+# The provider's skeleton plugin (testdata/skeleton-plugin, copied to files/).
+# Its code is kept so the provider's sweeper and this collection's agree.
+plugin_code: hpe-terraform-skeleton-plugin
+plugin_display_name: HPE Terraform Skeleton
+
+# TestAccMorpheusPluginResourceJarUrlOk: the same skeleton 0.1.0 jar as files/,
+# from the provider's public repository, pinned to the commit that added it.
+plugin_jar_url_base: https://raw.githubusercontent.com/HPE/terraform-provider-hpe/c5f921ded52cbd23a03cde6df50043b6ffaa177c
+plugin_jar_url_010: "{{ plugin_jar_url_base }}/morpheus/framework/resources/plugin/testdata/skeleton-plugin/{{ plugin_code }}-0.1.0.jar"

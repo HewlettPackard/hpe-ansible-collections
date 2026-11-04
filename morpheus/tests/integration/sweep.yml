@@ -1,5 +1,5 @@
 ---
-# Remove objects (users, clouds, virtual images, groups, roles) left on the appliance by failed integration runs: the
+# Remove objects (users, clouds, virtual images, groups, roles, test plugins) left on the appliance by failed integration runs: the
 # equivalent of the Terraform provider's `make sweep`. Everything the tests
 # create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
 #
@@ -180,3 +180,35 @@
         fail_msg: >-
           More test roles than one page ({{ (sweep_roles.json.meta | default({})).total | default(0) }} total,
           {{ sweep_roles.json.roles | length }} listed); this page is swept, run the sweep again
+
+    # Plugins carry no name prefix: as the provider's sweeper
+    # (plugin/sweep/sweep.go, testPluginCodes), remove the plugin code the
+    # plugin target installs -- the inert skeleton plugin -- never a
+    # prepackaged plugin. The provider's sweeper also removes the Exchange's
+    # Vault plugin, which its own JarUrlOk test installs; this collection's
+    # tests never install it, so a Vault plugin here is the appliance's own.
+    - name: List the plugins
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/plugins?max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        status_code: [200, 403, 404]
+      register: sweep_plugins
+
+    - name: Select the plugins to remove
+      ansible.builtin.set_fact:
+        sweep_plugin_ids: >-
+          {{ ((sweep_plugins.json | default({})).plugins | default([]))
+             | selectattr('code', 'equalto', 'hpe-terraform-skeleton-plugin')
+             | rejectattr('isPrepackaged', 'true') | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_plugin_ids | length }} test plugin(s): {{ sweep_plugin_ids }}"
+
+    - name: Remove the leftover plugins
+      hpe.morpheus.plugin:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_plugin_ids }}"

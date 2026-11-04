@@ -13,7 +13,7 @@ target, against a live one.
 
 The SDK is mocked at its Python surface -- ``openapi.SDK`` and the per-API
 objects it exposes (``sdk.users``, ``sdk.roles``, ``sdk.groups``, ``sdk.clouds``,
-``sdk.library``, ``sdk.license``, ``sdk.authentication``) --
+``sdk.library``, ``sdk.license``, ``sdk.plugins``, ``sdk.authentication``) --
 with ``create_autospec``, so a call to a method the SDK does not have, or with
 keywords it does not accept, fails the test. Nothing here talks HTTP; only
 the integration tests talk to a Morpheus appliance.
@@ -37,6 +37,7 @@ from openapi.clouds import Clouds
 from openapi.groups import Groups
 from openapi.library import Library
 from openapi.license_sdk import LicenseSDK
+from openapi.plugins import Plugins
 from openapi.roles import Roles
 from openapi.users import Users
 
@@ -79,6 +80,7 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     client.clouds = mock.create_autospec(Clouds, instance=True)
     client.library = mock.create_autospec(Library, instance=True)
     client.license = mock.create_autospec(LicenseSDK, instance=True)
+    client.plugins = mock.create_autospec(Plugins, instance=True)
     client.authentication = mock.create_autospec(Authentication, instance=True)
 
     constructor = mock.MagicMock(name="openapi.SDK", return_value=client)

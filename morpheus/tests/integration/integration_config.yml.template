@@ -22,6 +22,9 @@ morpheus_test_capabilities: [all]
 # it). The target takes the licence out and puts it back, so it needs the
 # capability "license" as well: morpheus_test_capabilities: [all, license].
 # morpheus_test_license_key: ""
+# Optional: the plugin target installs plugins appliance-wide, so it needs the
+# capability "plugins": morpheus_test_capabilities: [all, plugins]. Never run it
+# alongside the provider's plugin acceptance tests (same skeleton plugin code).
 # Environment for the module tasks; `make integration` fills in the API
 # tracing switches from the shell, e.g. {MORPHEUS_API_HTTPTRACE: '1'}.
 morpheus_test_environment: {}
