@@ -21,6 +21,23 @@ morpheus_validate_certs: true
 morpheus_test_capabilities: [all]
 # Optional: the storage bucket the image tests upload to (default "Local Storage").
 # morpheus_test_image_storage_bucket: Local Storage
+# Optional: the HVM fixture the instance tests provision against, by name (the
+# provider's TF_VAR_testacc_morpheus_hvm_*; `make integration` fills these in
+# from MORPHEUS_TEST_HVM_* or those). Unset, the instance target skips.
+# morpheus_test_hvm_cloud_name: My HVM Cloud
+# morpheus_test_hvm_cluster_name: my-hvm-cluster
+# morpheus_test_hvm_network_name: my-vm-network
+# morpheus_test_hvm_datastore_name: local            # optional: unset, datastore_auto_selection
+# morpheus_test_hvm_layout_name: Single HVM
+# morpheus_test_hvm_layout_version: "1.0"           # quote it: unquoted, YAML reads 22.10 as the number 22.1
+# morpheus_test_hvm_plan_name: 1 CPU, 1GB Memory
+# morpheus_test_hvm_resize_plan_name: 1 CPU, 2GB Memory   # optional: the plan_id change
+# morpheus_test_hvm_image_name: my-cloud-image     # optional: image_id/user_data steps
+# morpheus_test_hvm_affinity_group_name: my-affinity-group   # optional: the affinity group steps
+# morpheus_test_hvm_growing_image_name: ""                # optional: the actual_size growth steps
+# morpheus_test_hvm_other_cluster_name: my-other-cluster        # optional: the "Invalid network" step
+# morpheus_test_hvm_poolless_network_name: ""             # optional: the selectable-networks step
+# morpheus_test_hvm_no_agent: false
 # Optional: the appliance's licence key, for the license target (skipped without
 # it). The target takes the licence out and puts it back, so it needs the
 # capability "license" as well: morpheus_test_capabilities: [all, license].

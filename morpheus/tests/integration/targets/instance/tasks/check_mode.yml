@@ -1,0 +1,137 @@
+---
+# The provider's "plan detects change" steps, as single-field changes
+# predicted in check mode with diff, each on the example instance: the
+# update tests' fields (UpdateName, UpdateInstanceContext, UpdateTags,
+# RemovedAttributesAreCleared, the evars tests), the resizes
+# (ResizeKeepsInterfaceAndVolumeIdentity, PlanIdChangeResizes,
+# VolumeAddLeavesVolumeIdentityUnknown) and an added interface. Afterwards
+# the appliance must be untouched.
+
+- name: Read the instance before the predictions
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: before_check_mode
+
+- name: Describe the volumes and interfaces as they are, plus one more
+  ansible.builtin.set_fact:
+    instance_volumes_plus_one: >-
+      {%- set out = [] -%}{%- for v in before_check_mode.instance.volumes -%}{%- set _ = out.append({'name': v.name, 'size': v.actual_size}) -%}{%- endfor -%}
+      {{ out + [{'name': 'extra', 'size': 10, 'storage_type_id': 1} | combine(instance_placement)] }}
+    instance_nics_plus_one: >-
+      {%- set out = [] -%}{%- for n in before_check_mode.instance.network_interfaces -%}{%- set _ = out.append({'network_id': n.network_id}) -%}{%- endfor -%}
+      {{ out + [{'network_id': instance_network_id | int}] }}
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { name: "{{ instance_name_renamed }}" }                                  # UpdateName
+      - { description: changed }                                                # description change
+      - { description: "" }                                                     # description cleared
+      - { instance_context: production }                                        # UpdateInstanceContext
+      - { labels: [] }                                                          # labels cleared
+      - { labels: [aLabel1, aLabel2, aLabel3] }                                 # labels change
+      - { tags: [{ name: managed_by, value: ansible }, { name: acctest, value: "true" }] }   # UpdateTags
+      - { evars: [] }                                                           # EvarsRemove
+      - { evars: [{ name: APP_ENV, value: development }] }                      # EvarsModifyAndAdd
+      - { volumes: "{{ instance_volumes_plus_one }}" }                          # VolumeAdd...
+      - { network_interfaces: "{{ instance_nics_plus_one }}" }                  # an added interface
+
+- name: Add the plan change when the resize plan was found
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'plan_id': instance_resize_plan_id | int}] }}"    # PlanIdChangeResizes
+  when: instance_resize_plan_id | string | length > 0
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [instance_name]
+
+- name: Verify the predicted values
+  ansible.builtin.assert:
+    that:
+      - predicted.results[0].instance.name == instance_name_renamed
+      - predicted.results[0].diff.after.name == instance_name_renamed
+      - predicted.results[2].instance.description is none
+      - predicted.results[3].instance.instance_context == 'production'
+      - predicted.results[4].instance.labels == []
+      - predicted.results[6].instance.tags | length == 2
+      - predicted.results[7].instance.evars == []
+      - predicted.results[9].instance.volumes | length == before_check_mode.instance.volumes | length + 1
+      - predicted.results[10].instance.network_interfaces | length == before_check_mode.instance.network_interfaces | length + 1
+
+- name: Verify the predicted plan change
+  ansible.builtin.assert:
+    that:
+      - predicted.results[-1].instance.plan_id == instance_resize_plan_id | int
+  when: instance_resize_plan_id | string | length > 0
+
+# ResizeKeepsInterfaceAndVolumeIdentity, out of the loop: on a plan without
+# customMaxMemory Morpheus keeps the plan's memory, and the module refuses
+# the custom value before any write -- in check mode too.
+- name: Predict the memory resize in check mode
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    service_plan_options:
+      max_memory: 2048
+  check_mode: true
+  diff: true
+  register: predicted_memory
+  failed_when: >-
+    (predicted_memory.failed | default(false))
+    if instance_plan_custom_memory | bool else
+    (not (predicted_memory.failed | default(false))
+     or predicted_memory.msg | default('') is not search('does not allow a custom max_memory'))
+
+- name: Verify the predicted memory resize
+  ansible.builtin.assert:
+    that:
+      - predicted_memory is changed
+      - predicted_memory.instance.service_plan_options.max_memory == 2048
+      - predicted_memory.diff.before.name == instance_name
+  when: instance_plan_custom_memory | bool
+
+- name: Verify the custom memory was refused in check mode
+  ansible.builtin.assert:
+    that:
+      - predicted_memory is not changed
+      - predicted_memory.msg is search('does not allow a custom max_memory')
+  when: not instance_plan_custom_memory | bool
+
+- name: Read the instance back after the check-mode runs
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: after_check_mode
+
+# The volumes are compared by id, name and size, as the interfaces are by
+# id, not as whole dicts: Morpheus fills in a volume's storage_profile (the
+# cluster's default, where the task gave none) with its HVM sync a few
+# minutes after the provision, so a whole-dict comparison fails whenever that
+# sync lands between the two reads. A write leaked from check mode would add
+# or resize a volume, which the three lists catch.
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.instance.name == before_check_mode.instance.name
+      - after_check_mode.instance.description == before_check_mode.instance.description
+      - after_check_mode.instance.instance_context == before_check_mode.instance.instance_context
+      - after_check_mode.instance.labels == before_check_mode.instance.labels
+      - after_check_mode.instance.tags == before_check_mode.instance.tags
+      - after_check_mode.instance.evars == before_check_mode.instance.evars
+      - after_check_mode.instance.plan_id == before_check_mode.instance.plan_id
+      - after_check_mode.instance.service_plan_options == before_check_mode.instance.service_plan_options
+      - after_check_mode.instance.volumes | map(attribute='id') | list == before_check_mode.instance.volumes | map(attribute='id') | list
+      - after_check_mode.instance.volumes | map(attribute='name') | list == before_check_mode.instance.volumes | map(attribute='name') | list
+      - after_check_mode.instance.volumes | map(attribute='size') | list == before_check_mode.instance.volumes | map(attribute='size') | list
+      - after_check_mode.instance.network_interfaces | map(attribute='id') | list
+        == before_check_mode.instance.network_interfaces | map(attribute='id') | list

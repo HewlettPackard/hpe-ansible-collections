@@ -1,0 +1,95 @@
+---
+# Deletion (Terraform's destroy step) with check mode and idempotency, then
+# the other instances the create phase made. The module waits until each
+# instance (and its servers) are gone.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.instance:
+    name: "{{ instance_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.instance.id == instance_id | int
+      - delete_predicted.diff.after is none
+
+- name: Confirm the instance still exists
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - still_there is not changed
+      - still_there.instance.id == instance_id | int
+
+- name: Delete the instance by name
+  hpe.morpheus.instance:
+    name: "{{ instance_current_name }}"
+    state: absent
+    wait_timeout: "{{ instance_delete_timeout }}"
+  register: deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.instance.id == instance_id | int
+      - deleted.diff.before.name == instance_current_name
+      - deleted.diff.after is none
+
+- name: Delete the instance again by name
+  hpe.morpheus.instance:
+    name: "{{ instance_current_name }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the instance again by id
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: absent
+  register: deleted_by_id
+
+- name: Verify deleting a missing instance is not a change
+  ansible.builtin.assert:
+    that:
+      - deleted_again is not changed
+      - deleted_again.instance is none
+      - deleted_by_id is not changed
+      - deleted_by_id.instance is none
+
+- name: Try to read the deleted instance by id
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('instance ' ~ instance_id ~ ' does not exist')"
+
+- name: Confirm the deleted instance's servers are gone
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/servers/{{ item }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: [200, 404]
+  loop: "{{ deleted.instance.compute_servers | default([], true) }}"
+  register: servers_after_delete
+  failed_when: servers_after_delete.status != 404
+
+- name: Delete the other instances by id
+  hpe.morpheus.instance:
+    id: "{{ item }}"
+    state: absent
+    wait_timeout: "{{ instance_delete_timeout }}"
+  loop: "{{ [secondary.instance.id | default(none), affinity.instance.id | default(none), growing.instance.id | default(none)] | select | list }}"
+  register: others_deleted
+
+- name: Verify the other instances were deleted
+  ansible.builtin.assert:
+    that:
+      - others_deleted.results | map(attribute='changed') | list == [true] * (others_deleted.results | length)

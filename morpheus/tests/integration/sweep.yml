@@ -1,7 +1,11 @@
 ---
-# Remove objects (users, clouds, virtual images, groups, roles, test plugins) left on the appliance by failed integration runs: the
+# Remove objects (users, clouds, virtual images, instances, user groups, groups, roles, test plugins) left on the appliance by failed integration runs: the
 # equivalent of the Terraform provider's `make sweep`. Everything the tests
 # create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
+# Each removal carries on past a failure, and each listing returns one page
+# (a longer backlog is swept a page per run); whatever could not be removed,
+# and any kind with more left than one page listed, is reported at the end
+# and fails the sweep.
 #
 #   make sweep                                   # appliance from the environment
 #   make sweep MORPHEUS_TEST_PREFIX=ansible-test
@@ -17,6 +21,15 @@
   roles:
     - setup_morpheus
   tasks:
+    # Every step below deletes objects whose names start "<prefix>-"; an empty
+    # prefix (a hand-written integration_config.yml can set one) would widen
+    # each of them, so refuse to sweep without one.
+    - name: Check that the test prefix is set
+      ansible.builtin.assert:
+        that:
+          - morpheus_test_prefix | default('', true) | string | trim | length > 0
+        fail_msg: morpheus_test_prefix is empty; set it (default ansible-test) before sweeping
+
     - name: List users carrying the test prefix
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/users?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
@@ -40,13 +53,8 @@
         id: "{{ item }}"
         state: absent
       loop: "{{ sweep_user_ids }}"
-
-    # After the removals, so each run makes progress on an oversized backlog.
-    - name: Check that the user listing was complete
-      ansible.builtin.assert:
-        that:
-          - (sweep_users.json.meta | default({})).total | default(0) | int <= sweep_users.json.users | length
-        fail_msg: "More test users than one page; this page is swept, run the sweep again"
+      register: sweep_user_removal
+      ignore_errors: true  # reported at the end
 
     - name: List clouds carrying the test prefix
       ansible.builtin.uri:
@@ -72,14 +80,8 @@
         state: absent
         force: true
       loop: "{{ sweep_cloud_ids }}"
-
-    - name: Check that the cloud listing was complete
-      ansible.builtin.assert:
-        that:
-          - (sweep_clouds.json.meta | default({})).total | default(0) | int <= sweep_clouds.json.zones | length
-        fail_msg: >-
-          More test clouds than one page ({{ (sweep_clouds.json.meta | default({})).total | default(0) }} total,
-          {{ sweep_clouds.json.zones | length }} listed); this page is swept, run the sweep again
+      register: sweep_cloud_removal
+      ignore_errors: true  # reported at the end
 
     - name: List virtual images carrying the test prefix
       ansible.builtin.uri:
@@ -104,18 +106,91 @@
         id: "{{ item }}"
         state: absent
       loop: "{{ sweep_image_ids }}"
+      register: sweep_image_removal
+      ignore_errors: true  # reported at the end
 
-    - name: Check that the virtual image listing was complete
-      ansible.builtin.assert:
-        that:
-          - (sweep_images.json.meta | default({})).total | default(0) | int <= sweep_images.json.virtualImages | length
-        fail_msg: >-
-          More test virtual images than one page ({{ (sweep_images.json.meta | default({})).total | default(0) }} total,
-          {{ sweep_images.json.virtualImages | length }} listed); this page is swept, run the sweep again
+    # Instances before groups: a group that still holds instances cannot be
+    # deleted. The module waits for each instance (and its servers) to go.
+    - name: List instances carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/instances?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_instances
+
+    - name: Select the instances to remove
+      ansible.builtin.set_fact:
+        sweep_instance_ids: >-
+          {{ sweep_instances.json.instances | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_instance_ids | length }} instance(s) matching '{{ morpheus_test_prefix }}-*':
+          {{ sweep_instances.json.instances | default([]) | selectattr('id', 'in', sweep_instance_ids)
+             | map(attribute='name') | zip(sweep_instances.json.instances | default([]) | selectattr('id', 'in', sweep_instance_ids)
+             | map(attribute='id')) | map('join', ' #') | list }}
+
+    - name: Remove the leftover instances
+      hpe.morpheus.instance:
+        id: "{{ item }}"
+        state: absent
+        wait_timeout: 1200
+      loop: "{{ sweep_instance_ids }}"
+      register: sweep_instance_removal
+      ignore_errors: true  # reported at the end
+
+    # User groups (the instance target's user_group); no module manages them,
+    # and they control access, so only what that target creates is matched:
+    # the name "<prefix>-instug-..." AND the description it sets
+    # ("user group for <prefix>-inst-..."), never the whole prefix.
+    - name: List user groups carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/user-groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_user_groups
+
+    - name: Select the user groups to remove
+      ansible.builtin.set_fact:
+        sweep_user_group_ids: >-
+          {{ sweep_user_groups.json.userGroups | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-instug-')
+             | selectattr('description', 'string')
+             | selectattr('description', 'match', '^user group for ' ~ (morpheus_test_prefix | regex_escape) ~ '-inst-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_user_group_ids | length }} user group(s) matching '{{ morpheus_test_prefix }}-instug-*':
+          {{ sweep_user_groups.json.userGroups | default([]) | selectattr('id', 'in', sweep_user_group_ids)
+             | map(attribute='name') | zip(sweep_user_groups.json.userGroups | default([]) | selectattr('id', 'in', sweep_user_group_ids)
+             | map(attribute='id')) | map('join', ' #') | list }}
+
+    - name: Remove the leftover user groups
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/user-groups/{{ item }}"
+        method: DELETE
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # Already gone (removed concurrently) is what a sweep wants.
+        status_code: [200, 404]
+      loop: "{{ sweep_user_group_ids }}"
+      register: sweep_user_group_removal
+      # Morpheus can answer a refusal with 200 and success: false (the modules'
+      # refusal()); that must count as left behind, not as removed.
+      failed_when: >-
+        sweep_user_group_removal.status | default(-1) not in [200, 404]
+        or (sweep_user_group_removal.status | default(-1) == 200 and not (sweep_user_group_removal.json.success | default(true)))
+      ignore_errors: true  # reported at the end
 
     # Groups: the phrase filter matches the name or the location, hence the
     # name check. A group that still holds instances or clusters cannot be
-    # deleted; the tests never create those.
+    # deleted; the instances were swept above, and the tests create no clusters.
     - name: List groups carrying the test prefix
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
@@ -139,14 +214,8 @@
         id: "{{ item }}"
         state: absent
       loop: "{{ sweep_group_ids }}"
-
-    - name: Check that the group listing was complete
-      ansible.builtin.assert:
-        that:
-          - (sweep_groups.json.meta.total | default(0) | int) <= (sweep_groups.json.groups | length)
-        fail_msg: >-
-          {{ sweep_groups.json.meta.total | default(0) }} groups match the prefix but only
-          {{ sweep_groups.json.groups | length }} were listed and swept; run `make sweep` again.
+      register: sweep_group_removal
+      ignore_errors: true  # reported at the end
 
     # Roles after users: a role still assigned to a user cannot be deleted.
     - name: List roles carrying the test prefix
@@ -172,14 +241,62 @@
         id: "{{ item }}"
         state: absent
       loop: "{{ sweep_role_ids }}"
+      register: sweep_role_removal
+      ignore_errors: true  # reported at the end
 
-    - name: Check that the role listing was complete
+    # Every removal above carries on past a failure: a module can refuse on
+    # purpose (an instance whose server also runs another instance is never
+    # force-deleted), and a group still holding that instance cannot be
+    # deleted either, so stopping at the first failure would leave the rest
+    # of the appliance unswept. Each listing also returns a single page, so a
+    # longer backlog is swept a page per run. Both are checked here, once every
+    # kind has been swept, and either fails the sweep.
+    - name: Check that nothing was left behind
       ansible.builtin.assert:
         that:
-          - (sweep_roles.json.meta | default({})).total | default(0) | int <= sweep_roles.json.roles | length
+          - sweep_failed | length == 0
+          - sweep_unswept | length == 0
         fail_msg: >-
-          More test roles than one page ({{ (sweep_roles.json.meta | default({})).total | default(0) }} total,
-          {{ sweep_roles.json.roles | length }} listed); this page is swept, run the sweep again
+          The sweep is incomplete; fix the cause and run it again.
+          Could not remove (ids by kind; see the failed tasks above): {{ sweep_failed }}.
+          More matching objects than the one page listed, so not swept this run (count by kind): {{ sweep_unswept }}.
+      vars:
+        sweep_failed: "{{ sweep_left_behind | dict2items | selectattr('value') | items2dict }}"
+        sweep_unswept: "{{ sweep_unlisted | dict2items | selectattr('value', 'gt', 0) | items2dict }}"
+        # Objects matching the phrase that the one page did not list, by kind.
+        sweep_unlisted:
+          users: "{{ ((sweep_users.json.meta | default({})).total | default(0) | int) - (sweep_users.json.users | default([]) | length) }}"
+          clouds: "{{ ((sweep_clouds.json.meta | default({})).total | default(0) | int) - (sweep_clouds.json.zones | default([]) | length) }}"
+          virtual_images: >-
+            {{ ((sweep_images.json.meta | default({})).total | default(0) | int) - (sweep_images.json.virtualImages | default([]) | length) }}
+          instances: >-
+            {{ ((sweep_instances.json.meta | default({})).total | default(0) | int) - (sweep_instances.json.instances | default([]) | length) }}
+          user_groups: >-
+            {{ ((sweep_user_groups.json.meta | default({})).total | default(0) | int) - (sweep_user_groups.json.userGroups | default([]) | length) }}
+          groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
+          roles: "{{ ((sweep_roles.json.meta | default({})).total | default(0) | int) - (sweep_roles.json.roles | default([]) | length) }}"
+        sweep_left_behind:
+          users: >-
+            {{ sweep_user_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          clouds: >-
+            {{ sweep_cloud_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          virtual_images: >-
+            {{ sweep_image_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          instances: >-
+            {{ sweep_instance_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          user_groups: >-
+            {{ sweep_user_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          groups: >-
+            {{ sweep_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          roles: >-
+            {{ sweep_role_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
 
     # Plugins carry no name prefix: as the provider's sweeper
     # (plugin/sweep/sweep.go, testPluginCodes), remove the plugin code the

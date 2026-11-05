@@ -1,0 +1,80 @@
+---
+# TestAccMorpheusInstanceResourceAffinityGroupHVM: an instance placed with
+# config_hvm.affinity_group_id; its compute server must be among the
+# affinity group's servers (read after the instance exists -- the
+# authoritative membership check; the instance echoes the attribute back
+# whether placement happened or not). And
+# TestAccMorpheusInstanceResourceAffinityGroupImport: the read back by id
+# carries affinity_group_id. The RequiresReplace test is a refusal in
+# errors.yml.
+
+- name: Describe the instance in the affinity group
+  ansible.builtin.set_fact:
+    instance_affinity_args:
+      name: "{{ instance_name_affinity }}"
+      cloud_id: "{{ instance_cloud_id | int }}"
+      group_id: "{{ instance_group_id | int }}"
+      instance_type_id: "{{ instance_type_id | int }}"
+      layout_id: "{{ instance_layout_id | int }}"
+      plan_id: "{{ instance_plan_id | int }}"
+      instance_context: dev
+      network_interfaces:
+        - network_id: "{{ instance_network_id | int }}"
+      volumes:
+        - root_volume: true
+          name: root
+          size: 10
+          storage_type_id: 1
+          datastore_auto_selection: auto
+      tags:
+        - name: managed_by
+          value: ansible
+      config_hvm: >-
+        {{ {'resource_pool_id': instance_pool, 'no_agent': morpheus_test_hvm_no_agent | bool, 'create_user': false,
+            'affinity_group_id': instance_affinity_group_id | int}
+           | combine({'image_id': instance_image_id | int} if instance_image_id | string | length > 0 else {}) }}
+      wait_timeout: "{{ instance_wait_timeout | int }}"
+
+- name: Create the instance in the affinity group
+  hpe.morpheus.instance:
+  args: "{{ instance_affinity_args }}"
+  register: affinity
+
+- name: Read the affinity group after the instance exists
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ instance_cluster_id }}/affinity-groups/{{ instance_affinity_group_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: affinity_group_read
+
+- name: Verify the instance's server is a member of the affinity group
+  ansible.builtin.assert:
+    that:
+      - affinity is changed
+      - affinity.instance.config_hvm.affinity_group_id == instance_affinity_group_id | int
+      - affinity.instance.compute_servers | default([], true) | length > 0
+      - >-
+        affinity.instance.compute_servers
+        | intersect(affinity_group_read.json.affinityGroup.servers | default([]) | map(attribute='id') | list)
+        | length > 0
+    fail_msg: >-
+      None of the instance's compute_servers {{ affinity.instance.compute_servers }} appear in the affinity group's
+      servers {{ affinity_group_read.json.affinityGroup.servers | default([]) | map(attribute='id') | list }}
+
+- name: Read the instance back by id (the import step)
+  hpe.morpheus.instance:
+    id: "{{ affinity.instance.id }}"
+  register: affinity_read
+
+- name: Re-run the instance in the affinity group unchanged
+  hpe.morpheus.instance:
+  args: "{{ instance_affinity_args }}"
+  register: affinity_again
+
+- name: Verify the read-back carries the affinity group
+  ansible.builtin.assert:
+    that:
+      - affinity_read is not changed
+      - affinity_read.instance.config_hvm.affinity_group_id == instance_affinity_group_id | int
+      - affinity_again is not changed

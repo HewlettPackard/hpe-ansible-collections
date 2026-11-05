@@ -207,11 +207,14 @@ def get_cloud(cloud_id: int, visibility: str = "public", **overrides: Any) -> mo
     return models.GetCloudsResponse.model_validate({"zone": zone})
 
 
-def whoami(is_master_account: bool = True) -> models.WhoamiResponse:
-    """The response of GET /api/whoami, as far as the modules read it."""
-    return models.WhoamiResponse.model_validate(
-        {"user": {"id": 1, "accountId": 1, "username": "admin"}, "isMasterAccount": is_master_account}
-    )
+def whoami(is_master_account: bool = True, build_version: Optional[str] = None) -> models.WhoamiResponse:
+    """The response of GET /api/whoami, as far as the modules read it; ``build_version`` fills ``appliance.buildVersion``."""
+    body: Dict[str, Any] = {"user": {"id": 1, "accountId": 1, "username": "admin"}, "isMasterAccount": is_master_account}
+
+    if build_version is not None:
+        body["appliance"] = {"buildVersion": build_version}
+
+    return models.WhoamiResponse.model_validate(body)
 
 
 # A virtual image as GET /api/virtual-images/{id} returns it (sizes in bytes);
@@ -311,6 +314,92 @@ def update_group(**overrides: Any) -> models.UpdateGroupsResponse:
 def update_group_zones() -> models.UpdateGroupsZonesResponse:
     """The response of PUT /api/groups/{id}/update-zones."""
     return models.UpdateGroupsZonesResponse.model_validate({"success": True})
+
+
+# An HVM instance as GET /api/instances/{id} returns it (the "instance"
+# object; the module reads it as raw JSON through request_json()). Trimmed
+# to the keys the read-back uses; two containers (a scaled instance) so the
+# primary-container choice is visible.
+GB = 1 << 30
+
+
+def instance(**overrides: Any) -> Dict[str, Any]:
+    """An HVM instance object as the API returns it, with ``overrides`` applied (top-level keys)."""
+    base: Dict[str, Any] = {
+        "id": 500,
+        "name": "web-01",
+        "description": "a web server",
+        "instanceContext": "dev",
+        "hostName": "web-01",
+        "status": "running",
+        "cloud": {"id": 3},
+        "group": {"id": 1},
+        "instanceType": {"id": 42, "code": "ubuntu"},
+        "layout": {"id": 120, "provisionTypeCode": "kvm"},
+        "cluster": {"id": 9, "type": {"code": "mvm-cluster"}},
+        "plan": {"id": 210},
+        "labels": ["web", "a"],
+        "tags": [{"name": "Owner", "value": "platform"}],
+        "maxMemory": 4096 << 20,
+        "maxCores": 2,
+        "coresPerSocket": 1,
+        "connectionInfo": [{"ip": "10.0.0.5", "port": 22}, {"ip": None}],
+        "config": {
+            "resourcePoolId": "pool-7",
+            "noAgent": "on",
+            "layoutSize": 1,
+            "networkDomain": {"id": 11},
+            "userGroup": {"id": 12},
+            "affinityGroupId": 4,
+            "template": {"value": "77"},
+            "userData": "#cloud-config\n",
+        },
+        "interfaces": [
+            {"network": {"id": 15}, "ipMode": "dhcp", "networkInterfaceTypeId": 0},
+            {"network": {"id": 16}, "ipMode": None, "networkInterfaceTypeId": 5},
+        ],
+        "containerDetails": [
+            {"id": 902, "ip": "10.0.0.9", "server": {"id": 802, "uuid": "uuid-b", "volumes": [], "interfaces": []}},
+            {
+                "id": 901,
+                "ip": "10.0.0.5",
+                "server": {
+                    "id": 801,
+                    "uuid": "uuid-a",
+                    "volumes": [
+                        {
+                            "id": 2,
+                            "name": "data",
+                            "rootVolume": False,
+                            "maxStorage": 10 * GB,
+                            "typeId": 1,
+                            "datastoreId": 30,
+                            "controllerMountPoint": "55:0:1:1",
+                        },
+                        {
+                            "id": 1,
+                            "name": "root",
+                            "rootVolume": True,
+                            "maxStorage": 21 * GB,
+                            "typeId": 1,
+                            "datastoreId": 30,
+                            "storageProfile": "kvm-cache-none",
+                        },
+                        {"id": 3, "name": "CD Drive", "maxStorage": 0},
+                        {"id": 4, "name": "lun", "rootVolume": False, "storageServer": {"id": 1}, "maxStorage": GB},
+                    ],
+                    "interfaces": [
+                        {"id": 61, "name": "eth0", "ipAddress": None, "network": {"id": 15}, "primaryInterface": True},
+                        {"id": 62, "name": "eth0", "ipAddress": "10.0.0.5"},
+                        {"id": 63, "name": "eth1", "network": {"id": 16}, "networkPool": {"id": 8}, "ipMode": "static", "ipAddress": "10.1.0.5"},
+                    ],
+                },
+            },
+        ],
+    }
+    base.update(overrides)
+
+    return base
 
 
 # The appliance settings as GET /api/appliance-settings returns them. The

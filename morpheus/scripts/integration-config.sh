@@ -25,6 +25,14 @@
 #   MORPHEUS_TEST_LICENSE_KEY      TF_VAR_testacc_morpheus_license_key
 #                                  the appliance's licence key, for the license target (which is
 #                                  skipped without it; a secret, written only into the 0600 config)
+#   MORPHEUS_TEST_HVM_<NAME>       TF_VAR_testacc_morpheus_hvm_<name>
+#                                  the HVM fixture the instance tests provision against, by name
+#                                  (testhelpers/hvm_fixture.go in the provider): CLOUD_NAME,
+#                                  CLUSTER_NAME, NETWORK_NAME, DATASTORE_NAME, LAYOUT_NAME,
+#                                  LAYOUT_VERSION, PLAN_NAME, IMAGE_NAME, AFFINITY_GROUP_NAME,
+#                                  GROWING_IMAGE_NAME, NO_AGENT, OTHER_CLUSTER_NAME,
+#                                  POOLLESS_NETWORK_NAME; plus RESIZE_PLAN_NAME (collection only,
+#                                  default "1 CPU, 2GB Memory", the plan the provider hardcodes)
 #   MORPHEUS_API_HTTPTRACE         passed through to the modules as exported: API request/response
 #   MORPHEUS_API_HTTPTRACE_SHOW_SECRETS   tracing (on whenever set, as the provider), its redaction
 #   MORPHEUS_API_HTTPTRACE_PRETTY_PRINT   switch, and indented JSON bodies (on whenever set)
@@ -111,7 +119,26 @@ test_knobs() {
   if [[ -n $license_key ]]; then
     echo "morpheus_test_license_key: $(yaml "$license_key")"
   fi
+  hvm_fixture
   test_environment
+}
+
+# The HVM fixture of the instance target, as morpheus_test_hvm_<name>; only
+# the variables that are set, so the target's defaults (unset: skip) apply
+# to the rest.
+hvm_fixture() {
+  local name upper collection terraform value
+  for name in cloud_name cluster_name network_name datastore_name layout_name layout_version \
+      plan_name image_name affinity_group_name growing_image_name no_agent other_cluster_name \
+      poolless_network_name resize_plan_name; do
+    upper=$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')
+    collection=MORPHEUS_TEST_HVM_$upper
+    terraform=TF_VAR_testacc_morpheus_hvm_$name
+    value=${!collection:-${!terraform:-}}
+    if [[ -n $value ]]; then
+      echo "morpheus_test_hvm_$name: $(yaml "$value")"
+    fi
+  done
 }
 
 # Environment the targets set on their module tasks (ansible-test passes only

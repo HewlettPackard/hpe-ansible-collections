@@ -1,0 +1,191 @@
+---
+# Resolve the HVM fixture's names to ids against the API, as the provider's
+# data sources do (example.tf.tmpl): cloud, cluster (and its resource pool),
+# the network and datastore within the cluster, the layout by name and
+# version (and so the instance type), the kvm service plan, the image.
+
+- name: Look up the cloud
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cloud
+    lookup_path: "/api/zones?name={{ morpheus_test_hvm_cloud_name | urlencode }}&max=100"
+    lookup_key: zones
+    lookup_name: "{{ morpheus_test_hvm_cloud_name }}"
+    lookup_fact: instance_cloud
+
+- name: Look up the cluster
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cluster
+    lookup_path: "/api/clusters?name={{ morpheus_test_hvm_cluster_name | urlencode }}&max=100"
+    lookup_key: clusters
+    lookup_name: "{{ morpheus_test_hvm_cluster_name }}"
+    lookup_fact: instance_cluster
+
+# hpe_morpheus_cluster: permissions.resource_pool.id, the pool Morpheus made
+# for the cluster; the instance's config_hvm.resource_pool_id is pool-<id>.
+- name: Read the cluster's resource pool
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ instance_cluster.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: instance_cluster_detail
+
+- name: Look up the network within the cluster
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: network
+    lookup_path: "/api/networks?clusterId={{ instance_cluster.id }}&name={{ morpheus_test_hvm_network_name | urlencode }}&max=100"
+    lookup_key: networks
+    lookup_name: "{{ morpheus_test_hvm_network_name }}"
+    lookup_fact: instance_network
+
+- name: Look up the layout by name and version
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: layout
+    # The API does not filter by version (the provider's data source lists 5000).
+    lookup_path: "/api/library/layouts?name={{ morpheus_test_hvm_layout_name | urlencode }}&max=5000"
+    lookup_key: instanceTypeLayouts
+    lookup_name: "{{ morpheus_test_hvm_layout_name }}"
+    lookup_version: "{{ morpheus_test_hvm_layout_version }}"
+    lookup_fact: instance_layout
+
+- name: List the kvm provision types
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/provision-types?code=kvm&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: instance_kvm_types
+
+- name: Record the kvm provision type
+  ansible.builtin.set_fact:
+    instance_kvm_type_ids: "{{ instance_kvm_types.json.provisionTypes | default([]) | selectattr('code', 'equalto', 'kvm') | map(attribute='id') | list }}"
+
+- name: Check that exactly one kvm provision type exists
+  ansible.builtin.assert:
+    that:
+      - instance_kvm_type_ids | length == 1
+    fail_msg: "Expected one provision type with code kvm; found {{ instance_kvm_type_ids }}"
+
+- name: Look up the service plan
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: kvm service plan
+    lookup_path: >-
+      /api/service-plans?name={{ morpheus_test_hvm_plan_name | urlencode }}&provisionTypeId={{ instance_kvm_type_ids | first }}&max=100
+    lookup_key: servicePlans
+    lookup_name: "{{ morpheus_test_hvm_plan_name }}"
+    lookup_fact: instance_plan
+
+- name: Look up the plan the plan_id change resizes to
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: kvm service plan
+    lookup_path: >-
+      /api/service-plans?name={{ morpheus_test_hvm_resize_plan_name | urlencode }}&provisionTypeId={{ instance_kvm_type_ids | first }}&max=100
+    lookup_key: servicePlans
+    lookup_name: "{{ morpheus_test_hvm_resize_plan_name }}"
+    lookup_fact: instance_resize_plan
+  when: morpheus_test_hvm_resize_plan_name | length > 0
+
+- name: Look up the datastore within the cluster
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: datastore
+    lookup_path: "/api/clusters/{{ instance_cluster.id }}/datastores?name={{ morpheus_test_hvm_datastore_name | urlencode }}&max=100"
+    lookup_key: datastores
+    lookup_name: "{{ morpheus_test_hvm_datastore_name }}"
+    lookup_fact: instance_datastore
+  when: morpheus_test_hvm_datastore_name | length > 0
+
+# filterType=All: without it the API lists only user-uploaded images, so a
+# built-in one (for example "Morpheus Ubuntu 24.04 20260203") is never found.
+- name: Look up the image
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: virtual image
+    lookup_path: "/api/virtual-images?name={{ morpheus_test_hvm_image_name | urlencode }}&filterType=All&max=100"
+    lookup_key: virtualImages
+    lookup_name: "{{ morpheus_test_hvm_image_name }}"
+    lookup_fact: instance_image
+  when: morpheus_test_hvm_image_name | length > 0
+
+- name: Look up the growing image
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: virtual image
+    lookup_path: "/api/virtual-images?name={{ morpheus_test_hvm_growing_image_name | urlencode }}&filterType=All&max=100"
+    lookup_key: virtualImages
+    lookup_name: "{{ morpheus_test_hvm_growing_image_name }}"
+    lookup_fact: instance_growing_image
+  when:
+    - instance_has_hvm | bool
+    - morpheus_test_hvm_growing_image_name | length > 0
+
+- name: Look up the affinity group within the cluster
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cluster affinity group
+    lookup_path: "/api/clusters/{{ instance_cluster.id }}/affinity-groups?max=1000"
+    lookup_key: affinityGroups
+    lookup_name: "{{ morpheus_test_hvm_affinity_group_name }}"
+    lookup_fact: instance_affinity_group
+  when:
+    - instance_has_affinity | bool
+    - morpheus_test_hvm_affinity_group_name | length > 0
+
+- name: Look up the second cluster
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cluster
+    lookup_path: "/api/clusters?name={{ morpheus_test_hvm_other_cluster_name | urlencode }}&max=100"
+    lookup_key: clusters
+    lookup_name: "{{ morpheus_test_hvm_other_cluster_name }}"
+    lookup_fact: instance_other_cluster
+  when: morpheus_test_hvm_other_cluster_name | length > 0
+
+- name: Read the second cluster's resource pool
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ instance_other_cluster.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: instance_other_cluster_detail
+  when: morpheus_test_hvm_other_cluster_name | length > 0
+
+- name: Look up the network that belongs to no resource pool, within the cloud
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: network
+    lookup_path: "/api/networks?zoneId={{ instance_cloud.id }}&name={{ morpheus_test_hvm_poolless_network_name | urlencode }}&max=100"
+    lookup_key: networks
+    lookup_name: "{{ morpheus_test_hvm_poolless_network_name }}"
+    lookup_fact: instance_poolless_network
+  when: morpheus_test_hvm_poolless_network_name | length > 0
+
+- name: Record the fixture ids
+  ansible.builtin.set_fact:
+    instance_cloud_id: "{{ instance_cloud.id | int }}"
+    instance_cluster_id: "{{ instance_cluster.id | int }}"
+    instance_pool: "pool-{{ instance_cluster_detail.json.cluster.permissions.resourcePool.id }}"
+    instance_network_id: "{{ instance_network.id | int }}"
+    instance_layout_id: "{{ instance_layout.id | int }}"
+    instance_type_id: "{{ instance_layout.instanceType.id | int }}"
+    instance_plan_id: "{{ instance_plan.id | int }}"
+    # Morpheus applies servicePlanOptions.maxMemory only on a plan with
+    # customMaxMemory (InstanceService.resizeInstance); seeded plans have it
+    # false, and the module refuses a custom value there.
+    instance_plan_custom_memory: "{{ instance_plan.customMaxMemory | default(false) | bool }}"
+    instance_plan_memory_mb: "{{ (instance_plan.maxMemory | int) // 1048576 }}"
+    instance_resize_plan_id: "{{ (instance_resize_plan.id | int) if instance_resize_plan is defined else '' }}"
+    instance_datastore_id: "{{ (instance_datastore.id | int) if instance_datastore is defined else '' }}"
+    instance_image_id: "{{ (instance_image.id | int) if instance_image is defined else '' }}"
+    instance_growing_image_id: "{{ (instance_growing_image.id | int) if instance_growing_image is defined else '' }}"
+    instance_affinity_group_id: "{{ (instance_affinity_group.id | int) if instance_affinity_group is defined else '' }}"
+    instance_other_pool: >-
+      {{ ('pool-' ~ instance_other_cluster_detail.json.cluster.permissions.resourcePool.id)
+         if morpheus_test_hvm_other_cluster_name | length > 0 else '' }}
+    instance_poolless_network_id: "{{ (instance_poolless_network.id | int) if instance_poolless_network is defined else '' }}"

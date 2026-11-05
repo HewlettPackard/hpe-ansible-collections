@@ -1,0 +1,12 @@
+---
+# As the provider's instance tests: capabilities.All for the HVM example and
+# its updates. The steps the provider gates on capabilities.HVM (image_id,
+# user_data, the volume actual_size growth) and on HVM + AffinityGroup are
+# gated the same way inside the target, on "hvm" and "affinity_group" in
+# morpheus_test_capabilities (MORPHEUS_TEST_CAPABILITIES / TF_ACC_CAPABILITIES).
+#
+# Every instance is a real virtual machine on the HVM cluster the fixture
+# names (see defaults/main.yml): a full run provisions two to four VMs and
+# takes tens of minutes.
+morpheus_test_required_capabilities:
+  - all

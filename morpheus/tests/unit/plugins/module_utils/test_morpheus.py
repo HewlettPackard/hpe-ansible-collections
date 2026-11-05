@@ -16,12 +16,15 @@ narrow enough that a plain ValueError (a programming error) propagates.
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
+import openapi
 import pydantic
 import pytest
 from openapi import errors as sdk_errors
+from openapi.basesdk import BaseSDK
+from openapi.utils import template_url
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import (
     PROTOCOL_HINT,
@@ -315,3 +318,114 @@ def test_is_api_error_accepts_pydantic_validation():
         Model(n="not a number")  # type: ignore[arg-type]
 
     assert MorpheusModule.is_api_error(caught.value) is True
+
+
+# -- request_json(), driven by the real SDK over a mock transport -------------
+
+
+def request_json_module(seen: List[httpx.Request]) -> MorpheusModule:
+    """A MorpheusModule whose SDK is real but answers from a MockTransport recording each request.
+
+    request_json() only reaches the module through ``sdk``, so the module is
+    built without AnsibleModule's argument parsing.
+    """
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"instances": []})
+
+    transport = httpx.MockTransport(respond)
+    module = object.__new__(MorpheusModule)
+    module._sdk = openapi.SDK(  # pylint: disable=protected-access
+        server_url="https://morpheus.test",
+        bearer_auth="t",
+        client=httpx.Client(transport=transport),
+        async_client=httpx.AsyncClient(transport=transport),
+        timeout_ms=30000,
+    )
+
+    return module
+
+
+def test_request_json_query_reaches_the_wire():
+    """The SDK passes params={} to httpx 0.28, which replaces a query written into the path:
+    request_json() must carry ``query`` through url_override instead."""
+    seen: List[httpx.Request] = []
+    module = request_json_module(seen)
+
+    module.request_json("GET", "/api/instances", query={"name": "web_01", "max": 100, "offset": 0, "labels": ["a", "b"]})
+
+    assert seen[0].url.path == "/api/instances"
+    assert seen[0].url.params.get("name") == "web_01"
+    assert seen[0].url.params.get("max") == "100"
+    assert seen[0].url.params.get_list("labels") == ["a", "b"]
+    assert seen[0].headers["authorization"] == "Bearer t"
+
+
+@pytest.mark.parametrize("options", [{"server_url": "https://morpheus.test/"}, {"server_url": "https://morpheus.test"}, {}], ids=["slash", "bare", "default"])
+def test_request_json_base_url_is_the_one_the_generated_operations_use(options):
+    """request_json() builds the server URL from the SDK's public configuration
+    (get_server_details() + template_url); it must equal what the private
+    BaseSDK._get_url(None, None) of the generated operations gives, with an
+    explicit server_url (as the module always passes) and with the SDK's
+    templated default server."""
+    # Mocked clients, as everywhere else here: an SDK left to build its own
+    # httpx clients sets up TLS, which can abort a forked test worker on macOS.
+    transport = httpx.MockTransport(lambda request: httpx.Response(200))
+    sdk = openapi.SDK(client=httpx.Client(transport=transport), async_client=httpx.AsyncClient(transport=transport), **options)
+    server_url, variables = sdk.sdk_configuration.get_server_details()
+    generated = BaseSDK(sdk.sdk_configuration, parent_ref=sdk)._get_url(None, None)  # pylint: disable=protected-access
+
+    assert template_url(server_url, variables) == generated
+
+
+class Failed(Exception):
+    """fail_json() called: the module would have exited with these arguments."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(kwargs.get("msg"))
+        self.kwargs = kwargs
+
+
+def api_call_failure(explain: Any = None) -> Dict[str, Any]:
+    """The arguments api_call() hands fail_json() for one API failure, with ``explain`` if given."""
+    module = object.__new__(MorpheusModule)
+    module.params = {}
+
+    def fail_json(**kwargs: Any) -> None:
+        raise Failed(**kwargs)
+
+    module.fail_json = fail_json  # type: ignore[method-assign]
+    body = '{"success":false,"errors":{"networkInterfaces":"Invalid network"}}'
+    err = request_json_error(400, body, method="POST", url="https://morpheus.test/api/instances")
+
+    with pytest.raises(Failed) as failed:
+        with module.api_call("creating instance", explain=explain):
+            raise err
+
+    return failed.value.kwargs
+
+
+def test_api_call_explain_appends_a_hint_and_never_replaces_the_error():
+    """The shared api_call() hook the instance module's "Invalid network" explanation uses."""
+    plain = api_call_failure()["msg"]
+    assert plain.startswith("creating instance: ")
+
+    seen: List[Exception] = []
+
+    def explain(err: Exception) -> str:
+        seen.append(err)
+        return "Network 7 belongs to another resource pool."
+
+    assert api_call_failure(explain)["msg"] == plain + "\n\nNetwork 7 belongs to another resource pool."
+    assert seen and seen[0].__class__.__name__ == "SDKError"  # it receives the API error itself
+
+    # Nothing to add, or an explanation that itself fails: the API's error stands alone.
+    assert api_call_failure(lambda err: "")["msg"] == plain
+
+    def broken(err: Exception) -> str:
+        raise RuntimeError("lookup failed")
+
+    failure = api_call_failure(broken)
+    assert failure["msg"] == plain
+    assert failure["status_code"] == 400

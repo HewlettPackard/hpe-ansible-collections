@@ -1,0 +1,221 @@
+---
+# TestAccMorpheusInstanceResourceExampleOk (example.tf.tmpl) with the create
+# halves of UserGroupStorageProfile, EvarsOptionsOnCreate and
+# PortsRequireReplace folded into the one example instance: provision, assert
+# the returned object as the provider's checks assert on state, re-run
+# unchanged, read back by id (the import steps).
+
+- name: Describe the example instance
+  ansible.builtin.set_fact:
+    # The datastore when the fixture names one, else automatic selection.
+    instance_placement: >-
+      {{ {'datastore_id': instance_datastore_id | int} if instance_datastore_id | string | length > 0
+         else {'datastore_auto_selection': 'auto'} }}
+    instance_config_hvm: >-
+      {{ {'resource_pool_id': instance_pool, 'nested_virtualization': 'off',
+          'no_agent': morpheus_test_hvm_no_agent | bool, 'create_user': false}
+         | combine({'image_id': instance_image_id | int} if instance_image_id | string | length > 0 else {}) }}
+
+- name: Describe the example instance's arguments
+  ansible.builtin.set_fact:
+    instance_create_args:
+      name: "{{ instance_name }}"
+      cloud_id: "{{ instance_cloud_id | int }}"
+      group_id: "{{ instance_group_id | int }}"
+      instance_type_id: "{{ instance_type_id | int }}"
+      layout_id: "{{ instance_layout_id | int }}"
+      plan_id: "{{ instance_plan_id | int }}"
+      instance_context: dev
+      # Cleared again in update.yml (RemovedAttributesAreCleared).
+      description: to be cleared
+      labels: [ansible, acctest]
+      user_group: "{{ instance_user_group_id | int }}"
+      network_interfaces:
+        - network_id: "{{ instance_network_id | int }}"
+      # storage_type_id 1 is the seeded "standard" disk type, the same on
+      # every appliance. kvm-cache-none is a standard KVM storage profile.
+      volumes:
+        - "{{ {'root_volume': true, 'name': 'root', 'size': 10, 'storage_type_id': 1, 'storage_profile': 'kvm-cache-none'} | combine(instance_placement) }}"
+        - "{{ {'root_volume': false, 'name': 'data', 'size': 10, 'storage_type_id': 1} | combine(instance_placement) }}"
+      tags:
+        - name: managed_by
+          value: ansible
+      evars:
+        - name: SECRET
+          value: s3cr3t
+          masked: true
+        - name: LOCAL_ONLY
+          value: v
+          export: false
+        - name: PLAIN
+          value: p
+      ports:
+        - name: http
+          port: 8080
+      config_hvm: "{{ instance_config_hvm }}"
+      wait_timeout: "{{ instance_wait_timeout | int }}"
+
+- name: Predict the creation in check mode
+  hpe.morpheus.instance:
+  args: "{{ instance_create_args }}"
+  check_mode: true
+  diff: true
+  register: create_predicted
+
+- name: Verify the creation was predicted
+  ansible.builtin.assert:
+    that:
+      - create_predicted is changed
+      - create_predicted.diff.before is none
+      - create_predicted.instance.name == instance_name
+      - create_predicted.instance.layout_id == instance_layout_id | int
+
+- name: Confirm check mode created nothing
+  hpe.morpheus.instance:
+    name: "{{ instance_name }}"
+    state: absent
+  register: create_predicted_absent
+
+- name: Verify nothing was created in check mode
+  ansible.builtin.assert:
+    that:
+      - create_predicted_absent is not changed
+
+- name: Create the example instance
+  hpe.morpheus.instance:
+  args: "{{ instance_create_args }}"
+  register: created
+
+- name: Record the example instance
+  ansible.builtin.set_fact:
+    instance_id: "{{ created.instance.id | int }}"
+    instance_current_name: "{{ instance_name }}"
+
+- name: Verify the created instance
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.diff.before is none
+      - created.instance.name == instance_name
+      # The layout's instance type and the layout itself (the provider's
+      # TestCheckResourceAttrPair against the layout data source).
+      - created.instance.instance_type_id == instance_type_id | int
+      - created.instance.layout_id == instance_layout_id | int
+      - created.instance.cloud_id == instance_cloud_id | int
+      - created.instance.group_id == instance_group_id | int
+      - created.instance.plan_id == instance_plan_id | int
+      - created.instance.config_hvm.resource_pool_id is match('pool-')
+      - created.instance.config_hvm.resource_pool_id == instance_pool
+      - created.instance.status in ['running', 'stopped']
+      - created.instance.instance_context == 'dev'
+      - created.instance.description == 'to be cleared'
+      - created.instance.labels | sort == ['acctest', 'ansible']
+      - created.instance.tags | length == 1
+      - created.instance.compute_servers | length >= 1
+      - created.instance.network_interfaces | length == 1
+      - created.instance.network_interfaces[0].network_id == instance_network_id | int
+      - created.instance.network_interfaces[0].id is not none
+      # UserGroupStorageProfile
+      - created.instance.user_group == instance_user_group_id | int
+      - created.instance.volumes | length == 2
+      - created.instance.volumes[0].root_volume
+      - created.instance.volumes[0].storage_profile == 'kvm-cache-none'
+      # VolumeActualSize's common case: the data volume is what was asked. Morpheus
+      # may grow the root to fit the image, so the root is at least what was asked.
+      - created.instance.volumes[0].actual_size >= 10
+      - created.instance.volumes[1].actual_size == 10
+      - created.instance.volumes | map(attribute='id') | select('none') | list | length == 0
+      # Ports are applied at create and returned as given (never read back).
+      - created.instance.ports | length == 1
+      - created.instance.ports[0].port == 8080
+
+- name: Verify the image the instance was provisioned from
+  ansible.builtin.assert:
+    that:
+      - created.instance.config_hvm.image_id == instance_image_id | int
+  when: instance_image_id | string | length > 0
+
+# EvarsOptionsOnCreate (MORPH-17657): the create request drops export and
+# masked, so the module re-applies them; they read back. A masked value is
+# hidden from the result, so only its options are asserted.
+- name: Verify the environment variables and their options
+  vars:
+    secret: "{{ created.instance.evars | selectattr('name', 'equalto', 'SECRET') | first }}"
+    local_only: "{{ created.instance.evars | selectattr('name', 'equalto', 'LOCAL_ONLY') | first }}"
+    plain: "{{ created.instance.evars | selectattr('name', 'equalto', 'PLAIN') | first }}"
+  ansible.builtin.assert:
+    that:
+      - created.instance.evars | length == 3
+      - secret.masked
+      - local_only.value == 'v'
+      - not local_only.export
+      - plain.value == 'p'
+      - plain.export
+      - not plain.masked
+
+- name: Re-run the creation unchanged
+  hpe.morpheus.instance:
+  args: "{{ instance_create_args }}"
+  register: recreated
+
+- name: Re-run the creation unchanged in check mode with diff
+  hpe.morpheus.instance:
+  args: "{{ instance_create_args }}"
+  check_mode: true
+  diff: true
+  register: recreated_check
+
+- name: Verify the re-runs were not changes
+  ansible.builtin.assert:
+    that:
+      - recreated is not changed
+      - recreated.instance.id == instance_id | int
+      - recreated_check is not changed
+      - recreated_check.instance.id == instance_id | int
+
+# The ImportOk analogue: read by id alone.
+- name: Read the instance back by id
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: read_back
+
+- name: Verify the read-back matches the created instance
+  ansible.builtin.assert:
+    that:
+      - read_back is not changed
+      - read_back.instance.name == instance_name
+      - read_back.instance.layout_id == created.instance.layout_id
+      - read_back.instance.instance_type_id == created.instance.instance_type_id
+      - read_back.instance.config_hvm == created.instance.config_hvm
+      - read_back.instance.user_group == created.instance.user_group
+      # By id, name and size: the HVM sync fills in storage_profile after the
+      # provision (see check_mode.yml), possibly between the create and this read.
+      - read_back.instance.volumes | map(attribute='id') | list == created.instance.volumes | map(attribute='id') | list
+      - read_back.instance.volumes | map(attribute='name') | list == created.instance.volumes | map(attribute='name') | list
+      - read_back.instance.volumes | map(attribute='size') | list == created.instance.volumes | map(attribute='size') | list
+      - read_back.instance.tags == created.instance.tags
+
+- name: Provision the instance that waits for an IP address (and carries image_id/user_data)
+  ansible.builtin.include_tasks: create_secondary.yml
+
+- name: Provision the instance in the affinity group
+  ansible.builtin.include_tasks: create_affinity.yml
+  when: instance_affinity_group_id | string | length > 0
+
+- name: Note when the affinity group steps are skipped
+  ansible.builtin.debug:
+    msg: >-
+      Skipping the affinity group steps (AffinityGroupHVM/Import/RequiresReplace): they need the hvm and
+      affinity_group capabilities and morpheus_test_hvm_affinity_group_name.
+  when: instance_affinity_group_id | string | length == 0
+
+- name: Provision the instance whose volume the platform grows
+  ansible.builtin.include_tasks: create_growing.yml
+  when: instance_growing_image_id | string | length > 0
+
+- name: Note when the volume growth steps are skipped
+  ansible.builtin.debug:
+    msg: >-
+      Skipping VolumeActualSizeHVM: it needs the hvm capability and morpheus_test_hvm_growing_image_name
+      (an image whose raw size is just over its minimum disk).
+  when: instance_growing_image_id | string | length == 0

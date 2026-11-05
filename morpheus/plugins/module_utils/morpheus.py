@@ -21,8 +21,8 @@ import sys
 import traceback
 from contextlib import contextmanager
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, Dict, Generator, List, NoReturn, Optional, cast
-from urllib.parse import urlsplit
+from typing import TYPE_CHECKING, Any, Callable, Dict, Generator, List, NoReturn, Optional, cast
+from urllib.parse import urlencode, urlsplit
 
 from ansible.module_utils.basic import AnsibleModule, env_fallback, missing_required_lib
 
@@ -396,6 +396,26 @@ def transport_hint(err: Exception, timeout: Optional[int]) -> Optional[str]:
     return None
 
 
+def may_have_been_acted_on(err: Exception) -> bool:
+    """Whether the appliance may have acted on a request that failed with ``err``.
+
+    False when the failure shows the request was refused (an HTTP 4XX answer)
+    or never reached the appliance (no connection, no free connection in the
+    pool, a URL httpx cannot use, a proxy that failed the connection). True
+    for everything else -- no answer in time, a dropped connection, a 5XX from
+    the appliance or a proxy in front of it -- where only a fresh read can
+    tell what happened.
+    """
+    status = getattr(err, "status_code", None)
+
+    if isinstance(status, int):
+        return status >= 500
+
+    never_sent = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, httpx.UnsupportedProtocol, httpx.InvalidURL, httpx.ProxyError)
+
+    return not isinstance(err, never_sent)
+
+
 def build_http_clients(validate_certs: bool, timeout: int) -> "tuple[httpx.Client, httpx.AsyncClient]":
     """Create the sync and async HTTP clients the SDK is constructed with.
 
@@ -753,8 +773,12 @@ class MorpheusModule(AnsibleModule):
         return describe_sdk_error(err, timeout=self.params.get("timeout"))
 
     @contextmanager
-    def api_call(self, what: str) -> Generator[None, None, None]:
+    def api_call(self, what: str, explain: Optional[Callable[[Exception], str]] = None) -> Generator[None, None, None]:
         """Run an SDK call, failing the module with API details if it raises.
+
+        ``explain``, when given, is called with the exception of an API
+        failure; a non-empty answer is appended to the message after a blank
+        line (the instance module's "Invalid network" explanation).
 
         Only SDK and transport errors are translated into an API failure,
         reported as ``<what>: <reason> (HTTP <status> from <METHOD> <path>)``
@@ -774,6 +798,17 @@ class MorpheusModule(AnsibleModule):
             details = self.describe_api_error(err)
             result: Dict[str, Any] = {"msg": "%s: %s" % (what, details)}
 
+            # ``explain`` (a callable taking the exception) may add an
+            # explanation of a terse failure; it never replaces the message,
+            # and an explanation that fails is simply left out.
+            if explain is not None:
+                try:
+                    hint = explain(err)
+                except Exception:  # noqa: BLE001 - the API's error must still be reported
+                    hint = ""
+                if hint:
+                    result["msg"] += "\n\n" + hint
+
             if details.status_code is not None:
                 result["status_code"] = details.status_code
 
@@ -791,8 +826,22 @@ class MorpheusModule(AnsibleModule):
 
             self.fail_json(**result)
 
-    def request_json(self, method: str, path: str, body: Optional[Dict[str, Any]] = None) -> Any:
+    def request_json(
+        self,
+        method: str,
+        path: str,
+        body: Optional[Dict[str, Any]] = None,
+        query: Optional[Dict[str, Any]] = None,
+    ) -> Any:
         """Send a JSON request through the SDK's transport; return the decoded response body.
+
+        ``query`` is the query string as a mapping (a list value repeats the
+        parameter). It must not be written into ``path``: the SDK builds the
+        request with an explicit (empty) ``params``, and httpx 0.28 then
+        replaces the URL's own query with it, silently dropping ``?name=x``.
+        The query therefore goes into a full URL passed as the builder's
+        ``url_override``, the one route on which the SDK re-parses the query
+        and keeps it.
 
         For the operations whose generated request models cannot carry the
         payload. The cloud zone body is the case in point: its typed config
@@ -812,7 +861,7 @@ class MorpheusModule(AnsibleModule):
             # escape hatch, not every module's import of the SDK.
             from openapi._hooks import HookContext
             from openapi.basesdk import BaseSDK
-            from openapi.utils import SerializedRequestBody
+            from openapi.utils import SerializedRequestBody, template_url
         except ImportError:
             self.fail_json(
                 msg="the installed SDK no longer exposes the internals request_json() uses "
@@ -822,6 +871,15 @@ class MorpheusModule(AnsibleModule):
 
         config = self.sdk.sdk_configuration
         base = BaseSDK(config, parent_ref=self.sdk)
+        # The server URL exactly as BaseSDK._get_url(None, None) builds it, but
+        # from the SDK's public configuration API rather than that private method.
+        server_url, server_variables = config.get_server_details()
+        base_url = template_url(server_url, server_variables)
+
+        url_override: Optional[str] = None
+
+        if query:
+            url_override = base_url.rstrip("/") + path + "?" + urlencode(query, doseq=True)
 
         def serialized_body() -> Optional[SerializedRequestBody]:
             if body is None:
@@ -843,11 +901,12 @@ class MorpheusModule(AnsibleModule):
             security=config.security,
             timeout_ms=config.timeout_ms,
             get_serialized_body=serialized_body,
+            url_override=url_override,
         )
 
         hook_ctx = HookContext(
             config=config,
-            base_url=base._get_url(None, None),  # pylint: disable=protected-access
+            base_url=base_url,
             operation_id="%s %s" % (method, path),
             oauth2_scopes=None,
             security_source=config.security,

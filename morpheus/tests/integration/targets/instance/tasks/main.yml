@@ -1,0 +1,319 @@
+---
+# Integration tests for hpe.morpheus.instance, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_instance
+# (terraform-provider-hpe/morpheus/framework/resources/instance/*_test.go, 33
+# TestAcc functions). Only HVM can be exercised live, against the provider's
+# HVM fixture (testhelpers/hvm_fixture.go), found by name -- see
+# defaults/main.yml for the variables and what an unset one skips.
+#
+# resource_test.go
+#   TestAccMorpheusInstanceResourceExampleOk          -> create.yml: the example.tf.tmpl instance (two volumes,
+#                                                        per-run group, pool-<cluster pool>), the returned object
+#                                                        (name, layout's instance type, layout, pool, status),
+#                                                        check-mode prediction, re-run unchanged (also in check
+#                                                        mode with diff), read back by id
+#   TestAccMorpheusInstanceResourceUserGroupStorageProfile
+#                                                     -> create.yml: user_group (a per-run user group) and the root
+#                                                        volume's storage_profile kvm-cache-none, read back;
+#                                                        errors.yml: user_group cannot change
+#   TestAccMorpheusInstanceResourceUpdateName         -> update.yml: rename by id, re-run unchanged
+#   TestAccMorpheusInstanceResourceUpdateInstanceContext
+#                                                     -> update.yml: instance_context dev -> production
+#   TestAccMorpheusInstanceResourceUpdateTags         -> update.yml: tags 1 -> 5
+#   TestAccMorpheusInstanceResourceWaitForIPAddress   -> create.yml (create_secondary.yml): a second instance with
+#                                                        wait_for_ip_address and the agent; connection_info[0] is
+#                                                        a real address, not a placeholder
+#   TestAccMorpheusInstanceResourceAzureExampleOk     -> no analogue: Azure (capabilities.Azure; only HVM is
+#   TestAccMorpheusInstanceResourceAzureSubnet           exercised live, no Azure credentials)
+# clearable_test.go
+#   TestAccMorpheusInstanceRemovedAttributesAreCleared
+#                                                     -> update.yml: description "" and labels [] clear them, the
+#                                                        re-run is unchanged (Terraform's "attribute removed" is an
+#                                                        explicit clear here; an omitted option is left alone)
+# resource_evars_ports_test.go
+#   TestAccMorpheusInstanceResourceEvarsRemove        -> update.yml: evars [] removes every variable
+#   TestAccMorpheusInstanceResourceEvarsModifyAndAdd  -> update.yml: two values change and a third is added
+#   TestAccMorpheusInstanceResourcePortsRequireReplace
+#                                                     -> create.yml: ports at create (returned as given);
+#                                                        update.yml: a task without ports is unchanged. No analogue
+#                                                        for the replacement: the module neither compares ports
+#                                                        nor recreates instances (documented: ports are applied at
+#                                                        create and never compared)
+#   TestAccMorpheusInstanceResourceEvarsOptionsOnCreate
+#                                                     -> create.yml: masked / export=false / defaults-only variables
+#                                                        read back with their options (MORPH-17657)
+#   TestAccMorpheusInstanceResourceEvarsOptionsUpdate -> update.yml: masked on and export off for existing
+#                                                        variables, values unchanged, then unchanged on re-run
+#   TestAccMorpheusInstanceResourceEvarsOnlyUpdateKeepsServicePlanOptions
+#                                                     -> update.yml: an evars-only change after the max_memory
+#                                                        resize leaves service_plan_options.max_memory alone
+# resource_update_gate_test.go
+#   TestAccMorpheusInstanceResourceTimeoutsOnlyUpdateMakesNoCall
+#                                                     -> update.yml: a re-run changing only wait_timeout is not a
+#                                                        change (the module's timeout is not instance state)
+#   TestAccMorpheusInstanceResourceNameOnlyUpdateMakesOnlyUpdateCall
+#                                                     -> update.yml: the rename reports changed with the volumes,
+#                                                        interfaces and plan untouched. The in-process call
+#                                                        recorder (UpdateCallObserver) has no analogue: a live
+#                                                        play cannot observe which API calls the module made
+#   TestAccMorpheusInstanceResourcePlanIdChangeResizes
+#                                                     -> check_mode.yml (predicted) and update.yml: plan_id changes
+#                                                        to morpheus_test_hvm_resize_plan_name, read back, with the
+#                                                        volume and interface ids unchanged
+# resource_plan_stability_test.go
+#   TestAccMorpheusInstanceResourceTagUpdateDoesNotChurnPlan
+#                                                     -> update.yml: after the tag change the volume and interface
+#                                                        ids and names are the ones create returned. "(known after
+#                                                        apply)" plan churn is Terraform-only
+#   TestAccMorpheusInstanceResourceResizeKeepsInterfaceAndVolumeIdentity
+#                                                     -> check_mode.yml (predicted) and update.yml:
+#                                                        service_plan_options.max_memory 2048 resizes, the volume
+#                                                        and interface ids survive. On a plan without
+#                                                        customMaxMemory (every seeded plan) both phases assert the
+#                                                        module's refusal ("does not allow a custom max_memory")
+#                                                        and that the memory is still the plan's own: Morpheus
+#                                                        keeps the plan's memory there whatever is sent
+#                                                        (InstanceService.resizeInstance), so the resize could
+#                                                        never converge. EvarsOnlyUpdateKeepsServicePlanOptions
+#                                                        then holds the plan's own memory instead of 2048, and
+#                                                        the volume and interface ids are checked across the
+#                                                        plan_id resize (PlanIdChangeResizes) instead
+#   TestAccMorpheusInstanceResourceVolumeAddLeavesVolumeIdentityUnknown
+#                                                     -> check_mode.yml (predicted) and update.yml: a volume is
+#                                                        added (and then grown); the existing volumes keep their
+#                                                        ids. The plan-unknown half is Terraform-only
+# resource_user_data_test.go
+#   TestAccMorpheusInstanceHVMUserDataOk              -> create.yml (create_secondary.yml, hvm capability + image):
+#                                                        config_hvm.user_data sent, read back starting
+#                                                        "#cloud-config", re-run unchanged, read back by id;
+#                                                        errors.yml: a changed user_data is refused (Terraform
+#                                                        replaces; the module never recreates)
+# resource_image_id_test.go
+#   TestAccMorpheusInstanceResourceImageIDHVM         -> create.yml (create_secondary.yml, hvm capability + image):
+#                                                        config_hvm.image_id read back, also by id (the import
+#                                                        guard); errors.yml: a changed image_id is refused
+#   TestAccMorpheusInstanceResourceImageIDVMware      -> no analogue: VMware (capabilities.VMware)
+# resource_volume_actual_size_test.go
+#   TestAccMorpheusInstanceResourceVolumeActualSizeHVM
+#                                                     -> create.yml (create_growing.yml, hvm capability + growing
+#                                                        image): a 10 GB request reads back actual_size 11, and a
+#                                                        re-run asking 10 is unchanged (no shrink planned)
+#   TestAccMorpheusInstanceResourceVolumeActualSizeVMware
+#                                                     -> no analogue: VMware. Its common case (actual_size equals
+#                                                        the request) is asserted on the HVM example in create.yml
+# resource_affinity_group_test.go
+#   TestAccMorpheusInstanceResourceAffinityGroupHVM   -> create.yml (create_affinity.yml, hvm + affinity_group
+#                                                        capabilities + group): the instance's compute server is
+#                                                        among the affinity group's servers
+#   TestAccMorpheusInstanceResourceAffinityGroupImport
+#                                                     -> create.yml (create_affinity.yml): read back by id carries
+#                                                        config_hvm.affinity_group_id
+#   TestAccMorpheusInstanceResourceAffinityGroupRequiresReplace
+#                                                     -> errors.yml: a different affinity_group_id is refused, not
+#                                                        replaced; affinity_group_id with kvm_host_id is refused
+#   TestAccMorpheusInstanceResourceAffinityGroupVMware
+#                                                     -> no analogue: VMware (and hardcoded vCenter ids)
+# resource_aws_import_test.go
+#   TestAccMorpheusInstanceResourceAWSImport          -> no analogue: AWS (capabilities.AWS; no AWS cloud)
+# resource_invalid_network_test.go
+#   TestAccMorpheusInstanceInvalidNetworkExplained    -> errors.yml (morpheus_test_hvm_other_cluster_name): the
+#                                                        "Invalid network" explanation for the other cluster's pool
+#   TestAccMorpheusInstanceInvalidNetworkListsSelectable
+#                                                     -> errors.yml (morpheus_test_hvm_poolless_network_name): the
+#                                                        explanation lists the networks Morpheus would accept
+# Beyond the provider's tests, as for every target: errors.yml (create-time
+# requirements, choices, schema constraints, provision-time refusals,
+# removing the root volume) and absent.yml (check mode, delete, delete again).
+#
+# sweeper (sweep/, TestAcc* prefix)                   -> the always: block below, and the instance and
+#                                                        user-group sections of tests/integration/sweep.yml
+#
+# The "plan-only" re-apply steps of the provider's tests (ExpectNonEmptyPlan:
+# false) are the re-runs asserting changed == false. Import steps are reads by
+# id. The plan-modifier assertions (ExpectKnownValue / ExpectUnknownValue)
+# and the call recorder are Terraform/in-process mechanics with no analogue.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         (a list, or one comma-separated string when set by
+#                         hand; create always runs: every later phase works on
+#                         the instances it creates)
+#   morpheus_test_keep    true leaves the created instances, the group and the
+#                         user group on the appliance (skips the cleanup
+#                         below; the run reports what it left). The absent
+#                         phase deletes the instances itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Find the unset HVM fixture variables
+  ansible.builtin.set_fact:
+    instance_missing_fixture: >-
+      {{ {
+           'morpheus_test_hvm_cloud_name': morpheus_test_hvm_cloud_name,
+           'morpheus_test_hvm_cluster_name': morpheus_test_hvm_cluster_name,
+           'morpheus_test_hvm_network_name': morpheus_test_hvm_network_name,
+           'morpheus_test_hvm_layout_name': morpheus_test_hvm_layout_name,
+           'morpheus_test_hvm_layout_version': morpheus_test_hvm_layout_version | string,
+           'morpheus_test_hvm_plan_name': morpheus_test_hvm_plan_name,
+         } | dict2items | selectattr('value', 'equalto', '') | map(attribute='key') | list }}
+
+- name: Skip the target without the HVM fixture
+  when: instance_missing_fixture | length > 0
+  block:
+    - name: Report the missing HVM fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: the instance target provisions against the HVM fixture, and {{ instance_missing_fixture | join(', ') }}
+          {{ 'is' if instance_missing_fixture | length == 1 else 'are' }} not set
+          (MORPHEUS_TEST_HVM_* / TF_VAR_testacc_morpheus_hvm_*; see the target's defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test names and switches
+  ansible.builtin.set_fact:
+    instance_name: "{{ morpheus_test_prefix }}-inst-{{ morpheus_test_run_id }}"
+    instance_name_renamed: "{{ morpheus_test_prefix }}-inst-{{ morpheus_test_run_id }}-renamed"
+    instance_name_secondary: "{{ morpheus_test_prefix }}-instip-{{ morpheus_test_run_id }}"
+    instance_name_affinity: "{{ morpheus_test_prefix }}-instaff-{{ morpheus_test_run_id }}"
+    instance_name_growing: "{{ morpheus_test_prefix }}-instvol-{{ morpheus_test_run_id }}"
+    instance_name_refused: "{{ morpheus_test_prefix }}-instbad-{{ morpheus_test_run_id }}"
+    instance_group_name: "{{ morpheus_test_prefix }}-instgrp-{{ morpheus_test_run_id }}"
+    instance_user_group_name: "{{ morpheus_test_prefix }}-instug-{{ morpheus_test_run_id }}"
+    instance_has_hvm: "{{ 'hvm' in morpheus_test_capabilities }}"
+    instance_has_affinity: "{{ 'hvm' in morpheus_test_capabilities and 'affinity_group' in morpheus_test_capabilities }}"
+    # Set by hand in integration_config.yml, the phases may be one string ("create,update").
+    instance_test_phases: >-
+      {{ (morpheus_test_phases | split(',') | map('trim') | list) if morpheus_test_phases is string else morpheus_test_phases }}
+
+- name: Resolve the HVM fixture
+  ansible.builtin.include_tasks: fixtures.yml
+
+- name: Run the selected phases of the instance module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # MORPH-16458: a per-run group attached to the fixture cloud, not the
+    # master tenant's seeded group (which a sub-tenant cannot use).
+    - name: Create the group the instances are provisioned into
+      hpe.morpheus.group:
+        name: "{{ instance_group_name }}"
+        cloud_ids:
+          - "{{ instance_cloud_id }}"
+      register: instance_group
+
+    # The provider's user group is the sdkv2 hpe_morpheus_user_group; the
+    # collection has no module for it, so it is made through the API.
+    - name: Create the user group the example instance is provisioned with
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/user-groups"
+        method: POST
+        body_format: json
+        body:
+          userGroup:
+            name: "{{ instance_user_group_name }}"
+            description: "user group for {{ instance_name }}"
+            sudoUser: false
+            serverGroup: ""
+            users: []
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: instance_user_group
+
+    - name: Record the per-run fixtures
+      ansible.builtin.set_fact:
+        instance_group_id: "{{ instance_group.group.id | int }}"
+        instance_user_group_id: "{{ instance_user_group.json.userGroup.id | int }}"
+
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, because every later phase depends on the instances
+    # it creates.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ instance_test_all_phases | select('in', instance_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "instance {{ instance_current_name | default(instance_name) }} (id {{ instance_id | default('not created') }})"
+          - "instance {{ instance_name_secondary }} (id {{ secondary.instance.id | default('not created') }})"
+          - "instance {{ instance_name_affinity }} (id {{ affinity.instance.id | default('not created') }})"
+          - "instance {{ instance_name_growing }} (id {{ growing.instance.id | default('not created') }})"
+          - "group {{ instance_group_name }} (id {{ instance_group_id | default('not created') }})"
+          - "user group {{ instance_user_group_name }} (id {{ instance_user_group_id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any instance left behind by this run
+      hpe.morpheus.instance:
+        name: "{{ item }}"
+        state: absent
+        wait_timeout: "{{ instance_delete_timeout }}"
+      loop:
+        - "{{ instance_name }}"
+        - "{{ instance_name_renamed }}"
+        - "{{ instance_name_secondary }}"
+        - "{{ instance_name_affinity }}"
+        - "{{ instance_name_growing }}"
+        - "{{ instance_name_refused }}"
+      register: instance_cleanup
+      ignore_errors: true  # reported at the end
+      when: not morpheus_test_keep | bool
+
+    - name: Remove the per-run group (after its instances)
+      hpe.morpheus.group:
+        name: "{{ instance_group_name }}"
+        state: absent
+      register: instance_group_cleanup
+      ignore_errors: true  # reported at the end
+      when: not morpheus_test_keep | bool
+
+    - name: Remove the per-run user group
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/user-groups/{{ instance_user_group_id }}"
+        method: DELETE
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        status_code: [200, 404]
+      register: instance_user_group_cleanup
+      # Morpheus can answer a refusal with 200 and success: false (the modules'
+      # refusal()); that must count as left behind, not as removed.
+      failed_when: >-
+        instance_user_group_cleanup.status | default(-1) not in [200, 404]
+        or (instance_user_group_cleanup.status | default(-1) == 200 and not (instance_user_group_cleanup.json.success | default(true)))
+      ignore_errors: true  # reported at the end
+      when:
+        - not morpheus_test_keep | bool
+        - instance_user_group_id is defined
+
+    # Each removal above carries on past a failure -- a group still holding an
+    # instance cannot be deleted, so stopping at the first would leave more
+    # behind -- and what was left is checked here, once, as sweep.yml does. It
+    # fails the run: one that leaves virtual machines on the appliance must
+    # not pass, whatever its phases reported.
+    - name: Check that the cleanup left nothing behind
+      ansible.builtin.assert:
+        that:
+          - instance_left_behind | length == 0
+        fail_msg: >-
+          Left on the appliance by this run (see the failed tasks above; remove with `make sweep`):
+          {{ instance_left_behind | join(', ') }}.
+      vars:
+        instance_left_behind: >-
+          {{ (instance_cleanup.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+              | map(attribute='item') | map('regex_replace', '^', 'instance ') | list)
+             + (['group ' ~ instance_group_name] if instance_group_cleanup is failed else [])
+             + (['user group ' ~ instance_user_group_name] if instance_user_group_cleanup is failed else []) }}
+      when: not morpheus_test_keep | bool
