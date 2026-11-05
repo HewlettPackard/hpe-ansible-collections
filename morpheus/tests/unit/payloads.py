@@ -313,6 +313,88 @@ def update_group_zones() -> models.UpdateGroupsZonesResponse:
     return models.UpdateGroupsZonesResponse.model_validate({"success": True})
 
 
+# The appliance settings as GET /api/appliance-settings returns them. The
+# appliance stores every setting as a string and reports it that way (the
+# ports and the role ids included); a secret is masked and accompanied by its
+# HMAC digest (<name>Hash), null when none is set. Overrides use the same
+# camelCase keys.
+APPLIANCE_SETTINGS: Dict[str, Any] = {
+    "uuid": "6b1d2c3e-4f50-4a61-b728-9c0d1e2f3a4b",
+    "applianceId": "6b1d2c3e-4f50-4a61-b728-9c0d1e2f3a4b",
+    "applianceUrl": "https://morpheus.test",
+    "internalApplianceUrl": None,
+    "corsAllowed": None,
+    "registrationEnabled": False,
+    "defaultRoleId": None,
+    "defaultUserRoleId": None,
+    "dockerPrivilegedMode": False,
+    "cloudSyncIntervalSeconds": "300",
+    "clusterSyncIntervalSeconds": None,
+    "usageRetainmentPeriod": None,
+    "invoiceRetainmentPeriod": None,
+    "incidentRetainmentPeriod": None,
+    "statsRetainmentPeriod": "30",
+    "reportsRetainmentPeriod": "90",
+    "httpBlacklistHosts": None,
+    "httpApprovelistHosts": None,
+    "exchangeUrl": "https://share.morpheusdata.com",
+    "noAgent": False,
+    "agentSSLVerify": False,
+    "disableSSHPasswordAuth": False,
+    "defaultLocale": None,
+    "defaultVdiGateway": None,
+    "maxOptionListSize": "1000",
+    "passwordMinLength": "8",
+    "passwordMinUpperCase": "1",
+    "passwordMinNumbers": "1",
+    "passwordMinSymbols": "1",
+    "userBrowserSessionTimeout": "20",
+    "userBrowserSessionWarning": "15",
+    "expirePwdDays": None,
+    "disableAfterAttempts": None,
+    "disableAfterDaysInactive": None,
+    "warnUserDaysBefore": None,
+    "smtpMailFrom": "info@gomorpheus.com",
+    "smtpServer": None,
+    "smtpPort": None,
+    "smtpSSL": False,
+    "smtpTLS": False,
+    "smtpUser": None,
+    "smtpPassword": None,
+    "smtpPasswordHash": None,
+    "twilioAccountSid": None,
+    "twilioSmsFrom": None,
+    "twilioAuthToken": None,
+    "proxyHost": None,
+    "proxyPort": None,
+    "proxyUser": None,
+    "proxyPassword": None,
+    "proxyPasswordHash": None,
+    "proxyDomain": None,
+    "proxyWorkstation": None,
+    "noProxy": None,
+    "currencyProvider": None,
+    "currencyKey": None,
+    "maintenanceMode": False,
+    "enabledZoneTypes": [{"id": 1, "name": "VMware vCenter"}],
+    "dashboardsToDisplay": None,
+    "enableMurph": False,
+    "vmeAppliance": False,
+    "latestWindowsAgentVersion": "9.0.0",
+    "latestLinuxAgentVersion": "9.0.0",
+}
+
+
+def appliance_settings(**overrides: Any) -> Dict[str, Any]:
+    """The appliance settings object as the API returns it, with ``overrides`` applied."""
+    return {**APPLIANCE_SETTINGS, **overrides}
+
+
+def list_appliance_settings(**overrides: Any) -> models.ListApplianceSettingsResponse:
+    """The response of GET /api/appliance-settings."""
+    return models.ListApplianceSettingsResponse.model_validate({"applianceSettings": appliance_settings(**overrides)})
+
+
 # -- licence ------------------------------------------------------------------
 #
 # The licence module reads /api/license as JSON (see LicenseManager.report), so

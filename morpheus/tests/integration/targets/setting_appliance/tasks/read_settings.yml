@@ -1,0 +1,33 @@
+---
+# Read the appliance settings through the API, into two facts:
+#
+#   settings_secret  the applianceSettings object as the API returns it. It
+#                    carries the currency provider's key in clear and the two
+#                    password digests (HMACs with a fixed key, so as good as
+#                    unsalted hashes). Only for the tasks that must send it
+#                    back, every one of which runs with no_log.
+#   settings_read    the same object with those three replaced by '<set>' or
+#                    '' -- for every assertion and anything that may be
+#                    printed (a failed assert, a -v run).
+#
+# The module itself never returns them either (they are write-only in its
+# schema); the test harness must not leak what the module keeps.
+
+- name: Read the appliance settings through the API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/appliance-settings"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: settings_response
+  no_log: true
+
+- name: Keep the credentials out of what the tests print
+  ansible.builtin.set_fact:
+    settings_secret: "{{ settings_response.json.applianceSettings }}"
+    settings_read: >-
+      {{ settings_response.json.applianceSettings | combine({
+           'currencyKey': '<set>' if (settings_response.json.applianceSettings.currencyKey | default('', true)) | length > 0 else '',
+           'smtpPasswordHash': '<set>' if (settings_response.json.applianceSettings.smtpPasswordHash | default('', true)) | length > 0 else '',
+           'proxyPasswordHash': '<set>' if (settings_response.json.applianceSettings.proxyPasswordHash | default('', true)) | length > 0 else ''}) }}
+  no_log: true

@@ -1,0 +1,10 @@
+---
+# Phases of the setting_appliance target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset.
+setting_appliance_test_all_phases:
+  - update
+  - idempotent
+  - check_mode
+  - clear
+  - errors

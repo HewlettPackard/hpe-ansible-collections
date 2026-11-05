@@ -1,0 +1,73 @@
+---
+# Refusals: a singleton has no state argument (nothing to delete), and
+# registration cannot be enabled without both default roles -- the module's
+# own check when a role would be missing from the request, the API's when the
+# role does not exist.
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Read the settings before the refusals
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Remember them
+  ansible.builtin.set_fact:
+    settings_untouched: "{{ settings_read }}"
+
+- name: Try to delete the appliance settings
+  hpe.morpheus.setting_appliance:
+    state: absent
+  register: absent
+  # No state argument: AnsibleModule rejects it before any API call.
+  failed_when: "absent.msg | default('') is not search('Unsupported parameters.*state')"
+
+- name: Try to enable registration while dropping the default user role
+  hpe.morpheus.setting_appliance:
+    registration_enabled: true
+    default_role_id: "{{ role_pair_a.tenant | int }}"
+    default_user_role_id: 0
+  register: role_dropped
+  failed_when: "role_dropped.msg | default('') is not search('default_user_role_id cannot be cleared while tenant registration is enabled')"
+
+- name: Try to enable registration with a default tenant role that does not exist
+  hpe.morpheus.setting_appliance:
+    registration_enabled: true
+    default_role_id: 2147483647
+    default_user_role_id: "{{ role_pair_a.user | int }}"
+  register: role_missing
+  # The appliance's own validation error, carried as errors.defaultRoleId.
+  failed_when: >-
+    role_missing.msg | default('') is not search('Default Tenant Role not found')
+    or role_missing.errors.defaultRoleId is not defined
+
+- name: Try a cloud sync interval below the minimum the API accepts
+  hpe.morpheus.setting_appliance:
+    cloud_sync_interval_seconds: 10
+  register: sync_too_short
+  # The appliance's own validation (>= 300), answered as HTTP 200 with
+  # success:false, which the module reports like a 4XX: errors, status, request.
+  failed_when: >-
+    sync_too_short.msg | default('') is not search('Cloud sync interval must be >= 300')
+    or sync_too_short.errors.cloudSyncIntervalSeconds is not defined
+    or sync_too_short.api_request.body.applianceSettings.cloudSyncIntervalSeconds | default('') != '10'
+
+- name: Try a stats retention the schema does not allow
+  hpe.morpheus.setting_appliance:
+    stats_retainment_period: 45
+  register: stats_bad_choice
+  # Refused by the argument spec (choices 30, 60, 90), before any API call.
+  failed_when: "stats_bad_choice.msg | default('') is not search('value of stats_retainment_period must be one of')"
+
+- name: Read the settings after the refusals
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Verify the refusals changed nothing
+  ansible.builtin.assert:
+    that:
+      - settings_read.registrationEnabled is false
+      - settings_read.defaultRoleId | default('', true) | string == settings_untouched.defaultRoleId | default('', true) | string
+      - settings_read.defaultUserRoleId | default('', true) | string == settings_untouched.defaultUserRoleId | default('', true) | string
+      - settings_read.corsAllowed | default('', true) == settings_untouched.corsAllowed | default('', true)
+      - settings_read.exchangeUrl | default('', true) == settings_untouched.exchangeUrl | default('', true)
+      - settings_read.cloudSyncIntervalSeconds | string == settings_untouched.cloudSyncIntervalSeconds | string
+      - settings_read.statsRetainmentPeriod | string == settings_untouched.statsRetainmentPeriod | string

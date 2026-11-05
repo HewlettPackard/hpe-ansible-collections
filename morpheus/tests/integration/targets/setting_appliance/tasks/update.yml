@@ -1,0 +1,139 @@
+---
+# TestAccMorpheusSettingApplianceExampleOk (apply the example's values and
+# check every attribute), TestAccMorpheusSettingAppliance_updateEnvelope (an
+# in-place change is applied cleanly and read back: the PUT answers with a
+# success envelope only) and TestAccMorpheusSettingAppliance_roleIds (the two
+# default roles reach the appliance with registration off, on a first and on
+# a second pair).
+
+- name: Apply the example's values
+  hpe.morpheus.setting_appliance: {}
+  args: "{{ settings_desired }}"
+  diff: true
+  register: applied
+
+- name: Verify the result carries the values applied
+  ansible.builtin.assert:
+    that:
+      - applied is changed
+      - applied.setting_appliance.api_allowed_origins == settings_desired.api_allowed_origins
+      - applied.setting_appliance.docker_privileged_mode == settings_desired.docker_privileged_mode | bool
+      - applied.setting_appliance.smtp_from_address == settings_desired.smtp_from_address
+      - applied.setting_appliance.smtp_server == settings_desired.smtp_server
+      - applied.setting_appliance.smtp_port == 465
+      - applied.setting_appliance.smtp_use_ssl is true
+      - applied.setting_appliance.smtp_use_tls is true
+      - applied.setting_appliance.smtp_username == 'jsmith'
+      - not proxy_testable or applied.setting_appliance.proxy_port == 3128
+      - not proxy_testable or applied.setting_appliance.proxy_user == 'jsmith'
+      - not proxy_testable or applied.setting_appliance.proxy_domain == 'test.local'
+      - not proxy_testable or applied.setting_appliance.proxy_workstation == 'work123'
+      - not proxy_testable or applied.setting_appliance.no_proxy == '10.0.0.0/8,localhost,127.0.0.1'
+      - applied.setting_appliance.currency_provider == 'fixer'
+      - applied.setting_appliance.registration_enabled is false
+      - applied.setting_appliance.default_role_id == role_pair_a.tenant | int
+      - applied.setting_appliance.default_user_role_id == role_pair_a.user | int
+      # The settings beyond the provider's example.
+      - applied.setting_appliance.password_min_length == settings_desired.password_min_length | int
+      - applied.setting_appliance.password_min_upper_case == settings_desired.password_min_upper_case | int
+      - applied.setting_appliance.password_min_numbers == settings_desired.password_min_numbers | int
+      - applied.setting_appliance.password_min_symbols == settings_desired.password_min_symbols | int
+      - applied.setting_appliance.user_browser_session_timeout == settings_desired.user_browser_session_timeout | int
+      - applied.setting_appliance.user_browser_session_warning == settings_desired.user_browser_session_warning | int
+      - applied.setting_appliance.max_option_list_size == settings_desired.max_option_list_size | int
+      - applied.setting_appliance.cloud_sync_interval_seconds == settings_desired.cloud_sync_interval_seconds | int
+      - not http_deny_list_testable or applied.setting_appliance.http_blacklist_hosts == 'blocked.' ~ settings_host
+      - applied.setting_appliance.twilio_account_sid == 'AC' ~ morpheus_test_run_id
+      - applied.setting_appliance.twilio_sms_from == '+15555550100'
+      - "'twilio_auth_token' not in applied.setting_appliance"
+      # The settings the task left alone were left alone.
+      - applied.setting_appliance.appliance_url == (settings_before.applianceUrl | default(none, true))
+      - applied.setting_appliance.proxy_host == (settings_before.proxyHost | default(none, true))
+      # The credentials are never returned; the diff shows them changing.
+      - "'smtp_password' not in applied.setting_appliance"
+      - "'proxy_password' not in applied.setting_appliance"
+      - "'currency_provider_api_key' not in applied.setting_appliance"
+      - applied.diff.after.currency_provider_api_key == '<updated>'
+      - applied.diff.before.api_allowed_origins == (settings_before.corsAllowed | default(none, true))
+      - applied.diff.after.api_allowed_origins == settings_desired.api_allowed_origins
+
+- name: Verify the diff shows the credentials that were set
+  ansible.builtin.assert:
+    that:
+      - not smtp_password_testable or (applied.diff.before.smtp_password is none and applied.diff.after.smtp_password == '<updated>')
+      - not proxy_password_testable or (applied.diff.before.proxy_password is none and applied.diff.after.proxy_password == '<updated>')
+      - not twilio_token_testable or (applied.diff.before.twilio_auth_token is none and applied.diff.after.twilio_auth_token == '<updated>')
+
+- name: Read the settings back through the API
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Verify the appliance holds the values (it reports every setting as a string)
+  ansible.builtin.assert:
+    that:
+      - settings_read.corsAllowed == settings_desired.api_allowed_origins
+      - settings_read.smtpServer == settings_desired.smtp_server
+      - settings_read.smtpPort | string == '465'
+      - not proxy_testable or settings_read.proxyPort | string == '3128'
+      - settings_read.passwordMinLength | string == settings_desired.password_min_length | string
+      - settings_read.userBrowserSessionTimeout | string == settings_desired.user_browser_session_timeout | string
+      - settings_read.cloudSyncIntervalSeconds | string == settings_desired.cloud_sync_interval_seconds | string
+      - settings_read.twilioAccountSid == 'AC' ~ morpheus_test_run_id
+      - not twilio_token_testable or (settings_read.twilioAuthToken | default('', true)) | length > 0
+      - settings_read.defaultRoleId | string == role_pair_a.tenant | string
+      - settings_read.defaultUserRoleId | string == role_pair_a.user | string
+      - settings_read.registrationEnabled is false
+      # A password set shows as its mask (its digest, where the release reports
+      # one, read_settings.yml redacts to '<set>').
+      - not smtp_password_testable or (settings_read.smtpPassword | default('', true)) | length > 0
+      - not proxy_password_testable or (settings_read.proxyPassword | default('', true)) | length > 0
+      - settings_read.currencyKey == '<set>'
+
+- name: Verify the appliance holds the currency key that was set (values hidden)
+  ansible.builtin.assert:
+    that:
+      - settings_secret.currencyKey == settings_desired.currency_provider_api_key
+    fail_msg: "the currency provider's key read back differs from the one set"
+  no_log: true
+
+- name: Change the API's allowed origins in place
+  hpe.morpheus.setting_appliance:
+    api_allowed_origins: "https://update.{{ settings_host }}"
+  diff: true
+  register: origins_updated
+
+- name: Verify the one change was applied and read back
+  ansible.builtin.assert:
+    that:
+      - origins_updated is changed
+      - origins_updated.setting_appliance.api_allowed_origins == 'https://update.' ~ settings_host
+      - origins_updated.diff.before.api_allowed_origins == settings_desired.api_allowed_origins
+      - origins_updated.diff.after.api_allowed_origins == 'https://update.' ~ settings_host
+      # Nothing else moved.
+      - origins_updated.setting_appliance.smtp_server == settings_desired.smtp_server
+      - origins_updated.setting_appliance.default_role_id == role_pair_a.tenant | int
+
+- name: Remember the origins the phases that follow expect
+  ansible.builtin.set_fact:
+    settings_desired: "{{ settings_desired | combine({'api_allowed_origins': 'https://update.' ~ settings_host}) }}"
+
+- name: Move the default roles to a second pair, registration still off
+  hpe.morpheus.setting_appliance:
+    registration_enabled: false
+    default_role_id: "{{ role_pair_b.tenant | int }}"
+    default_user_role_id: "{{ role_pair_b.user | int }}"
+  diff: true
+  register: roles_moved
+
+- name: Verify the roles changed in place
+  ansible.builtin.assert:
+    that:
+      - roles_moved is changed
+      - roles_moved.setting_appliance.registration_enabled is false
+      - roles_moved.setting_appliance.default_role_id == role_pair_b.tenant | int
+      - roles_moved.setting_appliance.default_user_role_id == role_pair_b.user | int
+      - roles_moved.diff.before.default_user_role_id == role_pair_a.user | int
+      - roles_moved.diff.after.default_user_role_id == role_pair_b.user | int
+
+- name: Remember the roles the phases that follow expect
+  ansible.builtin.set_fact:
+    settings_desired: "{{ settings_desired | combine({'default_role_id': role_pair_b.tenant | int, 'default_user_role_id': role_pair_b.user | int}) }}"

@@ -15,6 +15,9 @@ morpheus_api_username: ""
 morpheus_api_password: ""
 morpheus_api_tenant_subdomain: ""
 morpheus_validate_certs: true
+# "all" marks the tests that need nothing beyond the appliance; add "settings"
+# for the setting_appliance target, which changes appliance-wide settings
+# (and restores them) while it runs.
 morpheus_test_capabilities: [all]
 # Optional: the storage bucket the image tests upload to (default "Local Storage").
 # morpheus_test_image_storage_bucket: Local Storage

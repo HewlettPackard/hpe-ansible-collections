@@ -1,0 +1,13 @@
+---
+# As the provider's appliance-settings tests (capabilities.Settings): the
+# target changes settings that apply to the whole appliance for as long as
+# it runs -- the SMTP server, the proxy credentials, the currency provider,
+# the default registration roles, the password policy, the browser session
+# and cloud sync intervals, the option-list size, Twilio, and the HTTP deny
+# list and the credentials when the appliance has none -- so it is not in
+# `all`; opt in with MORPHEUS_TEST_CAPABILITIES=all,settings on an appliance
+# whose settings may be disturbed. The snapshot taken at the start is
+# restored at the end whatever happens; see tasks/main.yml for what is only
+# ever predicted in check mode.
+morpheus_test_required_capabilities:
+  - settings

@@ -1,0 +1,45 @@
+---
+# The "plan after apply is empty" steps of every provider test: the desired
+# state applied again changes nothing -- the passwords included, which the
+# module compares by the digest the appliance reports rather than re-sending.
+
+- name: Apply the same desired state again
+  hpe.morpheus.setting_appliance: {}
+  args: "{{ settings_desired }}"
+  diff: true
+  register: applied_again
+
+- name: Verify the second apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - applied_again is not changed
+      - applied_again.setting_appliance.api_allowed_origins == settings_desired.api_allowed_origins
+      - applied_again.setting_appliance.smtp_port == 465
+      - applied_again.setting_appliance.default_role_id == settings_desired.default_role_id | int
+      - applied_again.setting_appliance.default_user_role_id == settings_desired.default_user_role_id | int
+      - "'diff' not in applied_again"
+
+- name: Apply the same desired state again in check mode
+  hpe.morpheus.setting_appliance: {}
+  args: "{{ settings_desired }}"
+  check_mode: true
+  register: predicted_again
+
+- name: Verify check mode predicts no change either
+  ansible.builtin.assert:
+    that:
+      - predicted_again is not changed
+      - predicted_again.setting_appliance == applied_again.setting_appliance
+
+- name: Give only the passwords, as the appliance holds them
+  hpe.morpheus.setting_appliance:
+    smtp_password: "{{ settings_desired.smtp_password | default(omit) }}"
+    proxy_password: "{{ settings_desired.proxy_password | default(omit) }}"
+  register: passwords_again
+  when: smtp_password_testable or proxy_password_testable
+
+- name: Verify a password the appliance already holds is not a change
+  ansible.builtin.assert:
+    that:
+      - passwords_again is not changed
+  when: smtp_password_testable or proxy_password_testable
