@@ -1,0 +1,88 @@
+---
+# TestAccMorpheusClusterResourceHVMUpdateOk, the plan steps: each single
+# change is predicted in check mode without touching the appliance.
+# TestAccMorpheusClusterResourceWriteOnlyOk, the plan-only step after a new
+# password: a different SSH password alone is not a change -- Morpheus cannot
+# change it once the cluster is built (the provider replaces the cluster).
+
+- name: Build the list of single changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { name: "{{ cluster_name_renamed }}" }
+      - { description: Updated description }
+      - { labels: [ansible-updated, test-updated] }
+      - { config_hvm: { cpu_arch: x86_64, cpu_model: host-passthrough, power_policy: balanced } }
+      - { config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: performance } }
+      - { config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced, dynamic_placement: true } }
+      - { cluster_type_code: mvm-cluster, config: { cpuModel: host-passthrough } }
+
+- name: Predict each single change in check mode
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [cluster_name]
+
+- name: Verify the predicted configuration changes
+  ansible.builtin.assert:
+    that:
+      - predicted.results[0].cluster.name == cluster_name_renamed
+      - predicted.results[1].cluster.description == 'Updated description'
+      - predicted.results[2].cluster.labels | sort == ['ansible-updated', 'test-updated']
+      - predicted.results[3].cluster.config_hvm.cpu_model == 'host-passthrough'
+      - predicted.results[3].diff.before.config_hvm.cpu_model == 'host-model'
+      - predicted.results[4].cluster.config_hvm.power_policy == 'performance'
+      - predicted.results[5].cluster.config_hvm.dynamic_placement == true
+      - predicted.results[6].cluster.config.cpuModel == 'host-passthrough'
+      - predicted.results[6].cluster.config_hvm.cpu_model == 'host-passthrough'
+
+# The vCPU placement, from the auto the build set: a change where Morpheus
+# reports it (from 9.0.2), and none on 9.0.1, which neither reports nor
+# updates it -- the module does not check it there.
+- name: Predict a vCPU placement change in check mode
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced, vcpu_placement_mode: unmanaged }
+  check_mode: true
+  diff: true
+  register: placement_predicted
+
+- name: Verify it is predicted where Morpheus reports the placement
+  ansible.builtin.assert:
+    that:
+      - (placement_predicted is changed) == (cluster_reports_placement | bool)
+      - placement_predicted.cluster.config_hvm.vcpu_placement_mode == ('unmanaged' if cluster_reports_placement | bool else none)
+      - placement_predicted.cluster.cpu_placement_mode == ('unmanaged' if cluster_reports_placement | bool else none)
+
+- name: Apply the example with only the SSH password changed
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_example | combine({'server': {'ssh_password': 'Changed456!'}}, recursive=true) }}"
+  register: password_only
+
+- name: Verify a different SSH password alone is not a change
+  ansible.builtin.assert:
+    that:
+      - password_only is not changed
+      - password_only.cluster == cluster_created
+      - "'ssh_password' not in password_only.cluster.server"
+      - password_only.cluster.write_only_revision is none
+
+- name: Read the cluster back after the check-mode runs
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.cluster == by_id.cluster

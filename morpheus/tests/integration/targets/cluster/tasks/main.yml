@@ -1,0 +1,170 @@
+---
+# Integration tests for hpe.morpheus.cluster, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_cluster
+# (terraform-provider-hpe/morpheus/framework/resources/cluster/*_test.go, 6
+# TestAcc functions). Each of them builds an HVM cluster on real hosts; so
+# does this target, on the hosts its fixture names (see defaults/main.yml).
+# Every attribute a provider test checks is asserted here, under the step
+# named below.
+#
+# cluster_test.go
+#   TestAccMorpheusClusterResourceHVMExampleOk      -> create.yml: the example_hvm.tf.tmpl cluster (name,
+#                                                      description, cloud, group, layout, labels, config_hvm
+#                                                      create_user / dynamic_placement / cpu_arch / cpu_model /
+#                                                      power_policy, and the HVM 2.0 network settings when the
+#                                                      layout takes them; the server's plan, SSH port, user,
+#                                                      key pair, management interface, hosts, visibility and
+#                                                      tags), and beyond it vcpu_placement_mode, set on create
+#                                                      (only then on Morpheus 9.0.1, which does not report it);
+#                                                      check-mode prediction, re-run unchanged (the plan-only
+#                                                      step), read back by id and by name;
+#                                                      absent.yml: the MORPH-18584 step -- with the cluster
+#                                                      gone, the example is predicted as a create, not an error
+#                                                      (generic.yml deletes its cluster out of band, as the
+#                                                      provider's step does)
+#   TestAccMorpheusClusterResourceGenericExampleOk  -> generic.yml: the example_generic_hvm.tf.tmpl cluster
+#                                                      through the free-form config and cluster_type_code, with
+#                                                      every attribute the provider checks, re-run unchanged
+#   TestAccMorpheusClusterResourceHVMUpdateOk       -> check_mode.yml: each change predicted, nothing changed;
+#                                                      update.yml: name, description, labels and config_hvm
+#                                                      (dynamic_placement, cpu_model, power_policy,
+#                                                      vcpu_placement_mode) in one in-place update, re-run
+#                                                      unchanged, then description and labels cleared
+#                                                      (MORPH-17990), re-run unchanged. The build already set
+#                                                      vcpu_placement_mode; its change follows on its own,
+#                                                      beside the description, where Morpheus reports and
+#                                                      updates it (from 9.0.2; not 9.0.1)
+#   TestAccMorpheusClusterResourceGenericUpdateOk   -> generic.yml: name, description, labels and the free-form
+#                                                      config (cpuModel, dynamicPlacementMode, powerPolicy,
+#                                                      vcpuPlacementMode) in one in-place update of the generic
+#                                                      cluster, re-run unchanged; update.yml: the free-form
+#                                                      config on the cluster create.yml built, re-run unchanged
+# write_only_test.go
+#   TestAccMorpheusClusterResourceWriteOnlyOk       -> create.yml: a build that sends server.ssh_password
+#                                                      reports write_only_revision (with the optional
+#                                                      morpheus_test_cluster_ssh_password: the provider's test
+#                                                      builds with a password); check_mode.yml: a different
+#                                                      password alone is not a change; update.yml: an unrelated
+#                                                      change beside it is applied in place. The provider
+#                                                      replaces the cluster for a new password; the module
+#                                                      never recreates one, and Morpheus cannot change it.
+#                                                      The ssh_password_wo_version steps have no analogue: the
+#                                                      attribute is deprecated and left out of the module
+# write_only_drift_test.go
+#   TestAccMorpheusClusterResourceWriteOnlyDriftDetected
+#                                                   -> update.yml: one host's SSH password is changed on the
+#                                                      appliance as the provider's test changes it (PUT
+#                                                      /api/servers/{id}), and applying the task again is not a
+#                                                      change. The provider's drift warning has no analogue: it
+#                                                      compares digests kept in Terraform state; the module
+#                                                      keeps none and never compares the password
+#
+# Beyond the provider's tests, as for every target: errors.yml (create-time
+# requirements, the configuration rules and choices, the HVM 2.0 network
+# settings on an older layout, provision-time refusals, an id that does not
+# exist, a wait_timeout below 1), absent.yml (check mode, a mismatched delete
+# refused, delete and wait, delete again) and update.yml's secret in the
+# free-form config (set, kept, re-sent with update_secrets=always, cleared;
+# and one nested in a value).
+#
+# sweeper (sweep/, TestAcc* prefix)                 -> the always: block below, and the cluster section of
+#                                                      tests/integration/sweep.yml
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent -- and
+#                         generic, which runs whenever absent runs unless
+#                         morpheus_test_cluster_generic is false, and whenever
+#                         it is named (create always runs: every later phase
+#                         works on the cluster it builds)
+#   morpheus_test_keep    true leaves the clusters on the appliance (skips the
+#                         cleanup below; the run reports what it left). The
+#                         absent phase deletes the first cluster itself, so
+#                         combine keep with phases that stop before it, e.g.
+#                         PHASES=create
+
+- name: Find the unset cluster fixture variables
+  ansible.builtin.set_fact:
+    cluster_missing_fixture: >-
+      {{ {
+           'morpheus_test_cluster_hosts': morpheus_test_cluster_hosts,
+           'morpheus_test_cluster_cloud_name': morpheus_test_cluster_cloud_name,
+           'morpheus_test_cluster_group_name': morpheus_test_cluster_group_name,
+           'morpheus_test_cluster_layout_name': morpheus_test_cluster_layout_name,
+           'morpheus_test_cluster_key_pair_name': morpheus_test_cluster_key_pair_name,
+           'morpheus_test_cluster_ssh_username': morpheus_test_cluster_ssh_username,
+           'morpheus_test_cluster_plan_name': morpheus_test_cluster_plan_name,
+         } | dict2items | selectattr('value', 'equalto', '') | map(attribute='key') | list }}
+
+- name: Skip the target without the cluster fixture
+  when: cluster_missing_fixture | length > 0
+  block:
+    - name: Report the missing cluster fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: the cluster target builds an HVM cluster from its fixture, and {{ cluster_missing_fixture | join(', ') }}
+          {{ 'is' if cluster_missing_fixture | length == 1 else 'are' }} not set
+          (MORPHEUS_TEST_CLUSTER_*; see the target's defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test names and the phases to run
+  ansible.builtin.set_fact:
+    cluster_name: "{{ morpheus_test_prefix }}-cluster-{{ morpheus_test_run_id }}"
+    cluster_name_renamed: "{{ morpheus_test_prefix }}-cluster-{{ morpheus_test_run_id }}-renamed"
+    cluster_name_generic: "{{ morpheus_test_prefix }}-clgen-{{ morpheus_test_run_id }}"
+    cluster_name_generic_renamed: "{{ morpheus_test_prefix }}-clgen-{{ morpheus_test_run_id }}-renamed"
+    cluster_name_refused: "{{ morpheus_test_prefix }}-clbad-{{ morpheus_test_run_id }}"
+    # Canonical order, whatever order they were requested in; create always
+    # runs, because every later phase depends on the cluster it builds.
+    cluster_phases: >-
+      {{ cluster_test_all_phases
+         | select('in', morpheus_test_phases + ['create']
+                  + (['generic'] if 'absent' in morpheus_test_phases and morpheus_test_cluster_generic | bool else []))
+         | list }}
+
+- name: Resolve the cluster fixture
+  ansible.builtin.include_tasks: fixtures.yml
+
+- name: Run the selected phases of the cluster module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cluster_phases }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "cluster {{ cluster_current_name | default(cluster_name) }} (id {{ cluster_id | default('not created') }})"
+          - "cluster {{ cluster_generic_current_name | default(cluster_name_generic) }} (id {{ generic.cluster.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    # Unlike the other targets' clean-up, a failed delete fails the run, naming
+    # the cluster: one left behind keeps the fixture's hosts, and the next
+    # build on them fails. The loop still tries every name.
+    - name: Remove any cluster left behind by this run
+      hpe.morpheus.cluster:
+        name: "{{ item }}"
+        state: absent
+        wait_timeout: "{{ cluster_wait_timeout }}"
+      loop:
+        - "{{ cluster_name }}"
+        - "{{ cluster_name_renamed }}"
+        - "{{ cluster_name_generic }}"
+        - "{{ cluster_name_generic_renamed }}"
+        - "{{ cluster_name_refused }}"
+      when: not morpheus_test_keep | bool

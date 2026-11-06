@@ -1,5 +1,5 @@
 ---
-# Remove objects (users, clouds, virtual images, instances, user groups, groups, roles, test plugins) left on the appliance by failed integration runs: the
+# Remove objects (users, clouds, virtual images, instances, user groups, clusters, groups, roles, test plugins) left on the appliance by failed integration runs: the
 # equivalent of the Terraform provider's `make sweep`. Everything the tests
 # create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
 # Each removal carries on past a failure, and each listing returns one page
@@ -188,9 +188,40 @@
         or (sweep_user_group_removal.status | default(-1) == 200 and not (sweep_user_group_removal.json.success | default(true)))
       ignore_errors: true  # reported at the end
 
+    # Clusters before groups: a group that still holds a cluster cannot be
+    # deleted. The module deletes a cluster forcibly, as the provider's
+    # sweeper does, and waits until Morpheus has removed it -- each can take
+    # many minutes.
+    - name: List clusters carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/clusters?phrase={{ morpheus_test_prefix | urlencode }}&max=200"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_clusters
+
+    - name: Select the clusters to remove
+      ansible.builtin.set_fact:
+        sweep_cluster_ids: >-
+          {{ sweep_clusters.json.clusters | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_cluster_ids | length }} cluster(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_cluster_ids }}"
+
+    - name: Remove the leftover clusters
+      hpe.morpheus.cluster:
+        id: "{{ item }}"
+        state: absent
+        wait_timeout: 3600
+      loop: "{{ sweep_cluster_ids }}"
+      register: sweep_cluster_removal
+      ignore_errors: true  # reported at the end
+
     # Groups: the phrase filter matches the name or the location, hence the
     # name check. A group that still holds instances or clusters cannot be
-    # deleted; the instances were swept above, and the tests create no clusters.
+    # deleted; both were swept above.
     - name: List groups carrying the test prefix
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
@@ -273,6 +304,8 @@
             {{ ((sweep_instances.json.meta | default({})).total | default(0) | int) - (sweep_instances.json.instances | default([]) | length) }}
           user_groups: >-
             {{ ((sweep_user_groups.json.meta | default({})).total | default(0) | int) - (sweep_user_groups.json.userGroups | default([]) | length) }}
+          clusters: >-
+            {{ ((sweep_clusters.json.meta | default({})).total | default(0) | int) - (sweep_clusters.json.clusters | default([]) | length) }}
           groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
           roles: "{{ ((sweep_roles.json.meta | default({})).total | default(0) | int) - (sweep_roles.json.roles | default([]) | length) }}"
         sweep_left_behind:
@@ -290,6 +323,9 @@
                | map(attribute='item') | list }}
           user_groups: >-
             {{ sweep_user_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          clusters: >-
+            {{ sweep_cluster_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
           groups: >-
             {{ sweep_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')

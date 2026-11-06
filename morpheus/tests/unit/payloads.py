@@ -402,6 +402,47 @@ def instance(**overrides: Any) -> Dict[str, Any]:
     return base
 
 
+# -- cluster ------------------------------------------------------------------
+#
+# The cluster module reads GET /api/clusters/{id} as JSON (see
+# ClusterManager.get), so the cluster is a plain dict shaped like the
+# appliance's, as far as the module reads it: an HVM cluster on layout 449.
+
+CLUSTER: Dict[str, Any] = {
+    "id": 5,
+    "uuid": "6b0f8c1e-2d4a-4f5b-8c7d-9e0f1a2b3c4d",
+    "name": "hvm-cluster",
+    "description": None,
+    "labels": [],
+    "status": "ok",
+    "statusMessage": None,
+    "type": {"id": 4, "name": "HVM"},
+    "zone": {"id": 1, "name": "hvm", "zoneType": {"id": 10}},
+    "site": {"id": 2, "name": "HVM"},
+    "layout": {"id": 449, "name": "HVM 1.3 Cluster", "provisionTypeCode": "mvm"},
+    "serviceUrl": None,
+    "cpuPlacementMode": "unmanaged",
+    "config": {"cpuArch": "x86_64", "cpuModel": "host-model", "powerPolicy": "balanced", "dynamicPlacementMode": "off"},
+}
+
+
+def cluster(**overrides: Any) -> Dict[str, Any]:
+    """A cluster object as the API returns it, with ``overrides`` applied."""
+    return {**CLUSTER, **overrides}
+
+
+def list_clusters(*clusters: Dict[str, Any]) -> models.ListClustersResponse:
+    """The response of GET /api/clusters listing ``clusters`` (built with ``cluster()``)."""
+    return models.ListClustersResponse.model_validate(
+        {"clusters": list(clusters), "meta": {"size": len(clusters), "total": len(clusters), "offset": 0, "max": 100}}
+    )
+
+
+def delete_cluster() -> models.DeleteClusterResponse:
+    """The response of DELETE /api/clusters/{id}."""
+    return models.DeleteClusterResponse.model_validate({"success": True})
+
+
 # The appliance settings as GET /api/appliance-settings returns them. The
 # appliance stores every setting as a string and reports it that way (the
 # ports and the role ids included); a secret is masked and accompanied by its

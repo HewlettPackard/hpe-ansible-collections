@@ -18,10 +18,11 @@ import json
 import os
 import re
 import sys
+import time
 import traceback
 from contextlib import contextmanager
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, Callable, Dict, Generator, List, NoReturn, Optional, cast
+from typing import TYPE_CHECKING, Any, Callable, Dict, Generator, List, NoReturn, Optional, Tuple, TypeVar, cast
 from urllib.parse import urlencode, urlsplit
 
 from ansible.module_utils.basic import AnsibleModule, env_fallback, missing_required_lib
@@ -55,6 +56,9 @@ else:
 
 HAS_SDK = _sdk_import_error is None
 SDK_IMPORT_ERROR = _sdk_import_error
+
+# What a poll() check reports alongside "done".
+T = TypeVar("T")
 
 # The SDK marks fields absent from a response with an Unset marker. pydantic
 # may rebuild the marker during validation, so it is recognised by type
@@ -980,6 +984,43 @@ class MorpheusModule(AnsibleModule):
         ValueError is a programming error and should propagate.
         """
         return isinstance(err, api_exceptions() + (pydantic.ValidationError, json.JSONDecodeError))
+
+    @staticmethod
+    def is_transient(err: Exception) -> bool:
+        """True for an API failure a later attempt may not meet: no answer, or a 429 or 5xx.
+
+        For the waits that poll the appliance for most of an hour, which one
+        dropped connection or a busy, restarting or proxied appliance should
+        not end. No answer is a network failure, a timeout, or the appliance
+        breaking off a response. Any other failure would only repeat: a 4xx,
+        an unparseable response, a bad URL or scheme (InvalidURL,
+        UnsupportedProtocol), a request httpx itself rejects
+        (LocalProtocolError), or a proxy refusing the tunnel (ProxyError).
+        """
+        if isinstance(err, (sdk_errors.NoResponseError, httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError)):
+            return True
+
+        return isinstance(err, sdk_errors.SDKError) and (err.status_code == 429 or err.status_code >= 500)
+
+    @staticmethod
+    def poll(deadline: float, interval: float, check: Callable[[], Tuple[bool, T]]) -> Tuple[bool, T]:
+        """Call ``check`` until it reports done or ``deadline`` passes.
+
+        For what the appliance completes in the background: an object being
+        provisioned or deleted. ``check`` returns ``(done, value)`` and is
+        called at least once, then every ``interval`` seconds, the last wait
+        cut short at ``deadline`` (a time.monotonic() instant) so that the
+        final check falls on it. The last ``(done, value)`` is returned:
+        ``done`` False means the deadline passed first. ``check`` may also end
+        the module itself (fail_json) when what it reads is a failure.
+        """
+        while True:
+            done, value = check()
+
+            if done or time.monotonic() >= deadline:
+                return done, value
+
+            time.sleep(min(interval, max(0.0, deadline - time.monotonic())))
 
     def given(self, name: str) -> Any:
         """The value of a root argument as the task supplied it, or None when it was omitted.

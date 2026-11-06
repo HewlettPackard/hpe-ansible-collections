@@ -33,6 +33,14 @@
 #                                  GROWING_IMAGE_NAME, NO_AGENT, OTHER_CLUSTER_NAME,
 #                                  POOLLESS_NETWORK_NAME; plus RESIZE_PLAN_NAME (collection only,
 #                                  default "1 CPU, 2GB Memory", the plan the provider hardcodes)
+#   MORPHEUS_TEST_CLUSTER_<NAME>   (no Terraform equivalent: the provider's cluster tests hardcode them)
+#                                  what the cluster target builds an HVM cluster from, by name: HOSTS
+#                                  (comma-separated IP addresses), CLOUD_NAME, GROUP_NAME, LAYOUT_NAME,
+#                                  KEY_PAIR_NAME, SSH_USERNAME, PLAN_NAME, MANAGEMENT_INTERFACE,
+#                                  COMPUTE_INTERFACE_NAME, OVERLAY_INTERFACE_NAME, SSH_PASSWORD (the
+#                                  hosts' own; a secret, written only into the 0600 config), and
+#                                  GENERIC=false to leave out its second build (the target's
+#                                  defaults/main.yml says which are required)
 #   MORPHEUS_API_HTTPTRACE         passed through to the modules as exported: API request/response
 #   MORPHEUS_API_HTTPTRACE_SHOW_SECRETS   tracing (on whenever set, as the provider), its redaction
 #   MORPHEUS_API_HTTPTRACE_PRETTY_PRINT   switch, and indented JSON bodies (on whenever set)
@@ -120,6 +128,7 @@ test_knobs() {
     echo "morpheus_test_license_key: $(yaml "$license_key")"
   fi
   hvm_fixture
+  cluster_fixture
   test_environment
 }
 
@@ -137,6 +146,20 @@ hvm_fixture() {
     value=${!collection:-${!terraform:-}}
     if [[ -n $value ]]; then
       echo "morpheus_test_hvm_$name: $(yaml "$value")"
+    fi
+  done
+}
+
+# The fixture of the cluster target, as morpheus_test_cluster_<name>; only
+# the variables that are set, so the target's defaults (unset: skip) apply
+# to the rest.
+cluster_fixture() {
+  local name variable
+  for name in hosts cloud_name group_name layout_name key_pair_name ssh_username plan_name \
+      management_interface compute_interface_name overlay_interface_name ssh_password generic; do
+    variable=MORPHEUS_TEST_CLUSTER_$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')
+    if [[ -n ${!variable:-} ]]; then
+      echo "morpheus_test_cluster_$name: $(yaml "${!variable}")"
     fi
   done
 }

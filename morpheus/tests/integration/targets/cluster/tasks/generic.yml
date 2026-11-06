@@ -1,0 +1,272 @@
+---
+# TestAccMorpheusClusterResourceGenericExampleOk: the example built through
+# the free-form configuration and cluster_type_code
+# (example_generic_hvm.tf.tmpl), with every attribute the provider checks,
+# applied again without effect, and beyond the example with the
+# vcpuPlacementMode the update sets, which only the create sets on Morpheus
+# 9.0.1 (update.yml tests its change where Morpheus can make it).
+# TestAccMorpheusClusterResourceGenericUpdateOk:
+# name, description, labels and the configuration changed in one in-place
+# update through the free-form config, applied again without effect. Then
+# the cluster is deleted out of band, as HVMExampleOk's MORPH-18584 step
+# deletes its own: the module waits for Morpheus to finish, and the example
+# is a cluster to create again.
+#
+# It is built on the same hosts, so the first cluster has to be gone: absent
+# removes it, and this phase removes it itself when absent did not run.
+
+- name: Free the hosts of the first cluster
+  hpe.morpheus.cluster:
+    name: "{{ item }}"
+    state: absent
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  loop:
+    - "{{ cluster_name }}"
+    - "{{ cluster_name_renamed }}"
+
+- name: Name the hosts of the generic cluster
+  ansible.builtin.set_fact:
+    cluster_generic_ssh_hosts: "{{ cluster_generic_ssh_hosts | default([]) + [{'name': cluster_name_generic ~ '-worker-' ~ (host_index + 1), 'ip': item}] }}"
+  loop: "{{ cluster_host_ips }}"
+  loop_control:
+    index_var: host_index
+
+- name: Describe the generic cluster
+  ansible.builtin.set_fact:
+    cluster_generic:
+      name: "{{ cluster_name_generic }}"
+      description: An HVM cluster created with a free-form config
+      cloud_id: "{{ cluster_cloud_id }}"
+      group_id: "{{ cluster_group_id }}"
+      layout_id: "{{ cluster_layout_id }}"
+      cluster_type_code: mvm-cluster
+      labels: [ansible, test]
+      config: >-
+        {{ {'createUser': false, 'cpuArch': 'x86_64', 'cpuModel': 'host-model', 'dynamicPlacementMode': 'off', 'powerPolicy': 'balanced',
+            'vcpuPlacementMode': 'auto'}
+           | combine({'computeInterfaceName': morpheus_test_cluster_compute_interface_name}
+                     if morpheus_test_cluster_compute_interface_name | length > 0 else {})
+           | combine({'overlayInterfaceName': morpheus_test_cluster_overlay_interface_name}
+                     if morpheus_test_cluster_overlay_interface_name | length > 0 else {}) }}
+      # Logged in to as the first build logs in: the provider's example has
+      # only the key pair, which its hosts accept; hosts it does not log in
+      # to take the fixture's password as well.
+      server:
+        service_plan_id: "{{ cluster_plan_id }}"
+        ssh_port: 22
+        ssh_username: "{{ morpheus_test_cluster_ssh_username }}"
+        ssh_password: "{{ morpheus_test_cluster_ssh_password | default(omit, true) }}"
+        ssh_key_pair_id: "{{ cluster_key_pair_id }}"
+        management_net_interface: "{{ morpheus_test_cluster_management_interface | default(omit, true) }}"
+        ssh_hosts: "{{ cluster_generic_ssh_hosts }}"
+        visibility: private
+        tags:
+          - name: source
+            value: ansible
+          - name: environment
+            value: test
+  no_log: "{{ morpheus_test_cluster_ssh_password | length > 0 }}"
+
+- name: Build a cluster through the free-form configuration
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_generic }}"
+  register: generic
+
+- name: Remember the generic cluster's current name
+  ansible.builtin.set_fact:
+    cluster_generic_current_name: "{{ cluster_name_generic }}"
+
+- name: Verify the generic cluster's hosts were built
+  ansible.builtin.include_tasks: hosts.yml
+  vars:
+    hosts_cluster_id: "{{ generic.cluster.id }}"
+
+# As in create.yml: the vCPU placement checks follow whether the GET reports
+# it (from 9.0.2; not 9.0.1).
+- name: Read the generic cluster as the API reports it
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ generic.cluster.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: generic_raw
+
+- name: Note whether Morpheus reports the vCPU placement
+  ansible.builtin.set_fact:
+    cluster_reports_placement: "{{ 'cpuPlacementMode' in generic_raw.json.cluster }}"
+
+- name: Verify the generic cluster
+  ansible.builtin.assert:
+    that:
+      - generic is changed
+      - generic.cluster.id is number
+      - generic.cluster.name == cluster_name_generic
+      - generic.cluster.description == 'An HVM cluster created with a free-form config'
+      - generic.cluster.cloud_id == cluster_cloud_id | int
+      - generic.cluster.group_id == cluster_group_id | int
+      - generic.cluster.layout_id == cluster_layout_id | int
+      - generic.cluster.cluster_type_code == 'mvm-cluster'
+      - generic.cluster.labels | sort == ['ansible', 'test']
+      - generic.cluster.server.service_plan_id == cluster_plan_id | int
+      - generic.cluster.server.ssh_port == 22
+      - generic.cluster.server.ssh_username == morpheus_test_cluster_ssh_username
+      - generic.cluster.server.ssh_key_pair_id == cluster_key_pair_id | int
+      - generic.cluster.server.ssh_hosts | length == cluster_host_ips | length
+      - generic.cluster.server.visibility == 'private'
+      - "'ssh_password' not in generic.cluster.server"
+      - (generic.cluster.write_only_revision is number) == (morpheus_test_cluster_ssh_password | length > 0)
+      # the free-form view of the configuration
+      - generic.cluster.config.cpuArch == 'x86_64'
+      - generic.cluster.config.cpuModel == 'host-model'
+      - generic.cluster.config.dynamicPlacementMode == 'off'
+      - generic.cluster.config.powerPolicy == 'balanced'
+      # and the typed view of the same configuration
+      - generic.cluster.config_hvm.cpu_model == 'host-model'
+      - generic.cluster.config_hvm.dynamic_placement == false
+      # the free-form vcpuPlacementMode is the cluster's cpuPlacementMode,
+      # which the create sets and the typed view reports where Morpheus does
+      - generic.cluster.cpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      - generic.cluster.config_hvm.vcpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      # Ansible's own warning for templated task arguments aside (argsplat-unsafe)
+      - generic.warnings | default([]) | reject('search', 'argsplat') | list == []
+
+- name: Verify the generic cluster's management interface
+  ansible.builtin.assert:
+    that:
+      - generic.cluster.server.management_net_interface == morpheus_test_cluster_management_interface
+  when: morpheus_test_cluster_management_interface | length > 0
+
+- name: Build the generic cluster again
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_generic }}"
+  register: generic_again
+
+- name: Verify the generic cluster is stable
+  ansible.builtin.assert:
+    that:
+      - generic_again is not changed
+      # a password is sent, and write_only_revision reported, by the create alone
+      - "generic_again.cluster == generic.cluster | combine({'write_only_revision': none})"
+
+# TestAccMorpheusClusterResourceGenericUpdateOk
+
+- name: Describe the update through the free-form configuration
+  ansible.builtin.set_fact:
+    cluster_generic_update:
+      id: "{{ generic.cluster.id }}"
+      name: "{{ cluster_name_generic_renamed }}"
+      description: Updated description
+      labels: [ansible-updated, test-updated]
+      cluster_type_code: mvm-cluster
+      config:
+        cpuArch: x86_64
+        cpuModel: host-passthrough
+        dynamicPlacementMode: "on"
+        powerPolicy: performance
+        vcpuPlacementMode: auto
+
+- name: Change the generic cluster through the free-form configuration
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_generic_update }}"
+  register: generic_updated
+
+- name: Remember the rename
+  ansible.builtin.set_fact:
+    cluster_generic_current_name: "{{ cluster_name_generic_renamed }}"
+
+- name: Verify the update was made in place
+  ansible.builtin.assert:
+    that:
+      - generic_updated is changed
+      - generic_updated.cluster.id == generic.cluster.id
+      - generic_updated.cluster.name == cluster_name_generic_renamed
+      - generic_updated.cluster.description == 'Updated description'
+      - generic_updated.cluster.cluster_type_code == 'mvm-cluster'
+      - generic_updated.cluster.labels | sort == ['ansible-updated', 'test-updated']
+      - generic_updated.cluster.config.cpuArch == 'x86_64'
+      - generic_updated.cluster.config.cpuModel == 'host-passthrough'
+      - generic_updated.cluster.config.dynamicPlacementMode == 'on'
+      - generic_updated.cluster.config.powerPolicy == 'performance'
+      # the free-form vcpuPlacementMode is the cluster's cpuPlacementMode:
+      # the build set it, so the update leaves it, and the typed view reports
+      # it where Morpheus does (the configuration key, which Morpheus only
+      # stores, is not checked)
+      - generic_updated.cluster.cpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      - generic_updated.cluster.config_hvm.vcpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      - generic_updated.diff.before.name == cluster_name_generic
+      - generic_updated.warnings | default([]) | reject('search', 'argsplat') | list == []
+
+- name: Change it again
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_generic_update }}"
+  register: generic_updated_again
+
+- name: Verify the second update changed nothing
+  ansible.builtin.assert:
+    that:
+      - generic_updated_again is not changed
+      - generic_updated_again.cluster == generic_updated.cluster
+
+# HVMExampleOk's MORPH-18584 step: the cluster deleted out of band, through
+# the API, as the provider deletes it (force). A run while Morpheus is still
+# removing it waits for it to go; one after that finds nothing; and the
+# example is a cluster to create again -- none of them an error.
+
+- name: Delete the generic cluster out of band
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ generic.cluster.id }}?force=on"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+
+- name: Run state=absent on the cluster deleted out of band
+  hpe.morpheus.cluster:
+    id: "{{ generic.cluster.id }}"
+    state: absent
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  register: generic_removed
+
+# Morpheus marks the cluster deprovisioning before it answers the delete
+# (ComputeClusterService.deleteServerGroup), so the run finds it being
+# removed, or already gone -- never one to delete again.
+- name: Verify the run waited for the removal without deleting it again
+  ansible.builtin.assert:
+    that:
+      - generic_removed is not changed
+      - generic_removed.cluster is none or generic_removed.cluster.id == generic.cluster.id
+
+- name: Confirm Morpheus has removed the generic cluster
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ generic.cluster.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: 404
+
+- name: Run state=absent once it is gone
+  hpe.morpheus.cluster:
+    id: "{{ generic.cluster.id }}"
+    state: absent
+  register: generic_gone
+
+- name: Predict the generic example again in check mode
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_generic }}"
+  check_mode: true
+  diff: true
+  register: generic_recreate_predicted
+
+- name: Verify a cluster deleted out of band is absent, not an error
+  ansible.builtin.assert:
+    that:
+      - generic_gone is not changed
+      - generic_gone.cluster is none
+      - generic_recreate_predicted is changed
+      - generic_recreate_predicted.cluster.id is none
+      - generic_recreate_predicted.diff.before is none

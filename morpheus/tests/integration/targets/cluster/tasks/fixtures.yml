@@ -1,0 +1,117 @@
+---
+# Resolve the fixture's names to ids against the API, as the provider's tests
+# do through data sources (hpe_morpheus_cloud, _group, _key_pair and
+# _service_plan) -- the cluster layout too, which they hardcode by id (449).
+# Then the HVM 2.0 settings the layout takes, and the hosts.
+
+- name: Look up the cloud
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cloud
+    lookup_path: "/api/zones?name={{ morpheus_test_cluster_cloud_name | urlencode }}&max=100"
+    lookup_key: zones
+    lookup_name: "{{ morpheus_test_cluster_cloud_name }}"
+    lookup_fact: cluster_cloud
+
+- name: Look up the group
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: group
+    lookup_path: "/api/groups?name={{ morpheus_test_cluster_group_name | urlencode }}&max=100"
+    lookup_key: groups
+    lookup_name: "{{ morpheus_test_cluster_group_name }}"
+    lookup_fact: cluster_group
+
+# The cluster layouts filter by phrase (a partial match), not by name.
+- name: Look up the cluster layout
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cluster layout
+    lookup_path: "/api/library/cluster-layouts?phrase={{ morpheus_test_cluster_layout_name | urlencode }}&max=1000"
+    lookup_key: layouts
+    lookup_name: "{{ morpheus_test_cluster_layout_name }}"
+    lookup_fact: cluster_layout
+
+- name: Look up the key pair
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: key pair
+    lookup_path: "/api/key-pairs?name={{ morpheus_test_cluster_key_pair_name | urlencode }}&max=100"
+    lookup_key: keyPairs
+    lookup_name: "{{ morpheus_test_cluster_key_pair_name }}"
+    lookup_fact: cluster_key_pair
+
+- name: List the service plans named {{ morpheus_test_cluster_plan_name }}
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/service-plans?name={{ morpheus_test_cluster_plan_name | urlencode }}&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cluster_plans
+
+# Stock plans share names across provision types; the provider's
+# hpe_morpheus_service_plan narrows the name to provision type "manual".
+- name: Keep the service plans of that name
+  ansible.builtin.set_fact:
+    cluster_plan_matches: >-
+      {{ (cluster_plans.json.servicePlans | default([])) | selectattr('name', 'equalto', morpheus_test_cluster_plan_name) | list }}
+
+- name: Narrow the service plans to provision type manual
+  ansible.builtin.set_fact:
+    cluster_plan_matches: >-
+      {{ cluster_plan_matches | selectattr('provisionType.code', 'defined')
+         | selectattr('provisionType.code', 'equalto', 'manual') | list }}
+  when: cluster_plan_matches | length > 1
+
+- name: Check that exactly one service plan matches
+  ansible.builtin.assert:
+    that:
+      - cluster_plan_matches | length == 1
+    fail_msg: >-
+      Expected exactly one service plan named {{ morpheus_test_cluster_plan_name | quote }} (of provision type manual);
+      found {{ cluster_plan_matches | map(attribute='id') | list }}.
+
+# The provider's gate reads the clusterVersion from the layout itself.
+- name: Read the cluster layout's version
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/cluster-layouts/{{ cluster_layout.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cluster_layout_detail
+
+- name: Record the fixture
+  ansible.builtin.set_fact:
+    cluster_cloud_id: "{{ cluster_cloud.id | int }}"
+    cluster_group_id: "{{ cluster_group.id | int }}"
+    cluster_layout_id: "{{ cluster_layout.id | int }}"
+    cluster_layout_version: "{{ cluster_layout_detail.json.layout.clusterVersion | default('', true) | string }}"
+    cluster_key_pair_id: "{{ cluster_key_pair.id | int }}"
+    cluster_plan_id: "{{ (cluster_plan_matches | first).id | int }}"
+    cluster_host_ips: "{{ morpheus_test_cluster_hosts.split(',') | map('trim') | reject('equalto', '') | list }}"
+
+# The module sends the HVM 2.0 network settings only to a layout of
+# clusterVersion 2.0 or greater, and refuses them for an older one; with no
+# readable version it sends them unchecked, so neither path can be asserted.
+- name: Record whether the layout takes the HVM 2.0 network settings
+  ansible.builtin.set_fact:
+    cluster_layout_versioned: "{{ cluster_layout_version is match('^[0-9]+([.][0-9]+)*$') }}"
+    cluster_layout_hvm2: >-
+      {{ cluster_layout_version is match('^[0-9]+([.][0-9]+)*$') and cluster_layout_version is version('2.0', '>=') }}
+
+- name: Report which HVM 2.0 steps run
+  ansible.builtin.debug:
+    msg: >-
+      Cluster layout {{ morpheus_test_cluster_layout_name | quote }} (id {{ cluster_layout_id }}) reports clusterVersion
+      {{ cluster_layout_version | default('nothing', true) | quote }}:
+      {{ 'the HVM 2.0 network settings are built and updated'
+         if cluster_layout_hvm2 | bool
+         else ('their refusal is asserted' if cluster_layout_versioned | bool else 'their steps are skipped') }}.
+
+# The provider names the hosts <cluster>-worker-<n>.
+- name: Name the hosts of the example cluster
+  ansible.builtin.set_fact:
+    cluster_ssh_hosts: "{{ cluster_ssh_hosts | default([]) + [{'name': cluster_name ~ '-worker-' ~ (host_index + 1), 'ip': item}] }}"
+  loop: "{{ cluster_host_ips }}"
+  loop_control:
+    index_var: host_index

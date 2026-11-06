@@ -10,13 +10,14 @@ httpx transport failure -- into the one-line description api_call() reports
 (``<reason> (HTTP <status> from <METHOD> <path>)`` or ``<Exception>: <text>
 (<METHOD> <url>); <hint>``) and the failing request. These tests pin that
 shape, the hints, the redaction of the request, and that is_api_error() stays
-narrow enough that a plain ValueError (a programming error) propagates.
+narrow enough that a plain ValueError (a programming error) propagates. The
+last ones pin poll(), the wait the asynchronous operations share.
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 import openapi
@@ -26,6 +27,7 @@ from openapi import errors as sdk_errors
 from openapi.basesdk import BaseSDK
 from openapi.utils import template_url
 
+from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus as morpheus_utils
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import (
     PROTOCOL_HINT,
     PROXY_HINT,
@@ -320,6 +322,35 @@ def test_is_api_error_accepts_pydantic_validation():
     assert MorpheusModule.is_api_error(caught.value) is True
 
 
+@pytest.mark.parametrize(
+    "err, transient",
+    [
+        pytest.param(request_json_error(503, "{}"), True, id="503"),
+        pytest.param(request_json_error(502, "<html>Bad Gateway</html>"), True, id="502-proxy"),
+        pytest.param(request_json_error(500, "{}"), True, id="500"),
+        pytest.param(request_json_error(429, "{}"), True, id="429"),
+        pytest.param(sdk_errors.NoResponseError(), True, id="no-response"),
+        pytest.param(transport_error(httpx.ConnectError("connection refused")), True, id="connect"),
+        pytest.param(transport_error(httpx.ReadError("connection reset")), True, id="read"),
+        pytest.param(transport_error(httpx.ReadTimeout("timed out")), True, id="timeout"),
+        pytest.param(transport_error(httpx.RemoteProtocolError("server disconnected")), True, id="remote-protocol"),
+        pytest.param(request_json_error(403, "{}"), False, id="403"),
+        pytest.param(request_json_error(404, "{}"), False, id="404"),
+        pytest.param(httpx.InvalidURL("no scheme"), False, id="bad-url"),
+        # Transport errors too, but ones a retry would only repeat.
+        pytest.param(transport_error(httpx.UnsupportedProtocol("Request URL has an unsupported protocol 'ftp://'")), False, id="bad-scheme"),
+        pytest.param(transport_error(httpx.LocalProtocolError("illegal header")), False, id="local-protocol"),
+        pytest.param(transport_error(httpx.ProxyError("407 Proxy Authentication Required")), False, id="proxy"),
+        pytest.param(ValueError("a bug"), False, id="not-an-api-error"),
+    ],
+)
+def test_is_transient(err: Exception, transient: bool):
+    """What a wait retries: no answer at all, or a 429 or 5xx (the appliance
+    busy or restarting, or a proxy in front of it). Anything else would only
+    repeat."""
+    assert MorpheusModule.is_transient(err) is transient
+
+
 # -- request_json(), driven by the real SDK over a mock transport -------------
 
 
@@ -377,6 +408,39 @@ def test_request_json_base_url_is_the_one_the_generated_operations_use(options):
     generated = BaseSDK(sdk.sdk_configuration, parent_ref=sdk)._get_url(None, None)  # pylint: disable=protected-access
 
     assert template_url(server_url, variables) == generated
+
+
+class TestPoll:
+    """poll(), the wait behind the asynchronous creates and deletes: it stops
+    as soon as the check is done, and never waits past the deadline."""
+
+    def test_stops_as_soon_as_the_check_is_done(self, monkeypatch: pytest.MonkeyPatch):
+        sleeps: List[float] = []
+        monkeypatch.setattr(morpheus_utils.time, "sleep", sleeps.append)
+        answers = iter([(False, "provisioning"), (False, "provisioning"), (True, "ok")])
+
+        assert MorpheusModule.poll(float("inf"), 5, lambda: next(answers)) == (True, "ok")
+        assert sleeps == [5, 5]
+
+    def test_the_last_wait_ends_on_the_deadline(self, monkeypatch: pytest.MonkeyPatch):
+        clock = [100.0]
+        sleeps: List[float] = []
+        checks: List[float] = []
+
+        def sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+            clock[0] += seconds
+
+        def check() -> Tuple[bool, float]:
+            checks.append(clock[0])
+            return False, clock[0]
+
+        monkeypatch.setattr(morpheus_utils.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(morpheus_utils.time, "sleep", sleep)
+
+        assert MorpheusModule.poll(112.0, 5, check) == (False, 112.0)
+        assert sleeps == [5, 5, 2]
+        assert checks == [100.0, 105.0, 110.0, 112.0]
 
 
 class Failed(Exception):

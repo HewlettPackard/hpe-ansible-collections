@@ -1,0 +1,110 @@
+---
+# Deletion (Terraform's destroy step) with check mode and idempotency. The
+# module waits until Morpheus has removed the cluster, so the name is free
+# again when it returns (MORPH-18379). Then the MORPH-18584 step of
+# TestAccMorpheusClusterResourceHVMExampleOk: with the cluster gone, the
+# example is a cluster to create, not an error.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.cluster:
+    name: "{{ cluster_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.cluster.id == cluster_id | int
+      - delete_predicted.diff.after is none
+
+- name: Confirm the cluster still exists
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  register: still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - still_there is not changed
+      - still_there.cluster.id == cluster_id | int
+
+- name: Refuse to delete when a provision-time attribute does not match
+  hpe.morpheus.cluster:
+    name: "{{ cluster_current_name }}"
+    cloud_id: "{{ (cluster_cloud_id | int) + 1 }}"
+    state: absent
+  register: mismatched_delete
+  failed_when: "mismatched_delete.msg | default('') is not search('does not match the task .* it was not deleted')"
+
+- name: Delete the cluster by name
+  hpe.morpheus.cluster:
+    name: "{{ cluster_current_name }}"
+    state: absent
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  register: deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.cluster.id == cluster_id | int
+      - deleted.diff.before.name == cluster_current_name
+      - deleted.diff.after is none
+
+- name: Confirm Morpheus has removed the cluster
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ cluster_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: 404
+
+- name: Delete the cluster again by name
+  hpe.morpheus.cluster:
+    name: "{{ cluster_current_name }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the cluster again by id
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    state: absent
+  register: deleted_by_id
+
+- name: Verify deleting a missing cluster is not a change
+  ansible.builtin.assert:
+    that:
+      - deleted_again is not changed
+      - deleted_again.cluster is none
+      - deleted_by_id is not changed
+      - deleted_by_id.cluster is none
+
+# TestAccMorpheusClusterResourceHVMExampleOk's MORPH-18584 step: once the
+# cluster is gone, the next run of the example plans its creation instead of
+# failing. The module keeps no state to refresh, so how the cluster went
+# makes no difference; generic.yml deletes its cluster out of band, as the
+# provider's step does.
+- name: Predict the example again in check mode
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_example }}"
+  check_mode: true
+  diff: true
+  register: recreate_predicted
+
+- name: Verify the example is a cluster to create again
+  ansible.builtin.assert:
+    that:
+      - recreate_predicted is changed
+      - recreate_predicted.cluster.id is none
+      - recreate_predicted.cluster.name == cluster_name
+      - recreate_predicted.diff.before is none
+
+- name: Try to read the deleted cluster by id
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found')"
