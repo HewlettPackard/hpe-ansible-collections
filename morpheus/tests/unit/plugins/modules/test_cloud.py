@@ -2,19 +2,28 @@
 # (C) Copyright 2026 Hewlett Packard Enterprise Development LP
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Consistency tests: the hand-written cloud module against its generated schema.
+"""Consistency and API-quirk tests for the hand-written cloud module.
 
 The module's behaviour (request payloads, idempotency, check/diff mode, error
 handling) is deliberately not unit-tested against a simulated Morpheus: that
 only proves the module against its own model of the appliance. It is covered
 by the integration target (tests/integration/targets/cloud/), which runs only
 against a live appliance.
+
+What is here: the module against its generated schema, and one pin per API
+quirk the module codes around.
 """
 
 from __future__ import annotations
 
+from unittest import mock
+
+import pytest
+
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import cloud_gen
 from ansible_collections.hpe.morpheus.plugins.modules import cloud as cloud_module
+from ansible_collections.hpe.morpheus.tests.unit import payloads
 
 
 def test_return_doc_matches_generated_schema():
@@ -66,3 +75,27 @@ def test_updatable_fields_route_to_one_wire_key():
     # ... and a null-clearing zone key must be a clearable zone property.
     assert set(cloud_module.NULLABLE_ZONE_KEYS) <= zone
     assert set(cloud_module.NULLABLE_ZONE_KEYS) <= set(cloud_module.CLEARABLE_STRINGS)
+
+
+# -- API quirks ---------------------------------------------------------------
+
+
+def test_a_block_key_the_api_omits_reads_as_its_documented_default(sdk, run_module, monkeypatch: pytest.MonkeyPatch):
+    """Morpheus leaves a configuration key that was never set out of the
+    response (MORPH-16192): a standard cloud created in the UI, or through the
+    API without certificateProvider, reads back without it and runs with the
+    default. Reported as the documented default, a task stating it makes no
+    request. The integration target creates such a cloud through the API
+    (create.yml, TestAccMorpheusCloudResourceImportOutOfBandFillsDefaults).
+    """
+    sdk.clouds.get_clouds.return_value = payloads.get_cloud(
+        42, visibility="private", zoneType={"code": "standard"}, config={"enableNetworkTypeSelection": "off"}
+    )
+    request_json = mock.MagicMock(name="request_json")
+    monkeypatch.setattr(MorpheusModule, "request_json", request_json)
+
+    result = run_module(cloud_module.main, {"id": 42, "config_hvm": {"certificate_provider": "internal"}})
+
+    assert result["changed"] is False, result
+    assert result["cloud"]["config_hvm"]["certificate_provider"] == "internal"
+    request_json.assert_not_called()

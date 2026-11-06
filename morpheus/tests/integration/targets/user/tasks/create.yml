@@ -165,3 +165,52 @@
       - tenant_user.user.tenant_id == created.user.tenant_id
       - tenant_user_again is not changed
       - tenant_user_again.user.id == tenant_user.user.id
+
+# TestAccMorpheusUserResourceRequirePasswordChangeOk (MORPH-18374), first
+# step: created with require_password_change, the password is marked expired.
+# The flag only redirects the next UI sign-in, so the password still signs in
+# through the API. The re-run is not a change (the provider's empty re-plan);
+# update.yml continues with this user.
+
+- name: Create a user who must change the password at the first sign-in
+  hpe.morpheus.user:
+    username: "{{ user_name_expiring }}"
+    email: "{{ user_name_expiring }}@testacc.com"
+    password: Secret123!
+    require_password_change: true
+    role_ids:
+      - "{{ role_a }}"
+  register: expiring
+
+- name: Create the user who must change the password again
+  hpe.morpheus.user:
+    username: "{{ user_name_expiring }}"
+    email: "{{ user_name_expiring }}@testacc.com"
+    password: Secret123!
+    require_password_change: true
+    role_ids:
+      - "{{ role_a }}"
+  register: expiring_again
+
+- name: Verify the password is marked expired
+  ansible.builtin.assert:
+    that:
+      - expiring is changed
+      - expiring.user.password_expired == true
+      - expiring_again is not changed
+      - expiring_again.user.password_expired == true
+
+- name: Check the expired password still signs in through the API
+  ansible.builtin.include_tasks: sign_in.yml
+  vars:
+    sign_in_username: "{{ user_name_expiring }}"
+    sign_in_expect:
+      "Secret123!": true
+  when: user_can_sign_in | bool
+
+- name: Note when the sign-in checks are skipped
+  ansible.builtin.debug:
+    msg: >-
+      Skipping the sign-in checks: the test users live in a sub-tenant whose subdomain is unknown
+      (connect with MORPHEUS_API_USERNAME, MORPHEUS_API_PASSWORD and MORPHEUS_API_TENANT_SUBDOMAIN).
+  when: not user_can_sign_in | bool

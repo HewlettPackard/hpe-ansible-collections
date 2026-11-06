@@ -1,17 +1,57 @@
 ---
 # Integration tests for hpe.morpheus.user, harvested from the Terraform
 # provider's acceptance tests for hpe_morpheus_user
-# (terraform-provider-hpe/morpheus/framework/resources/user/resource_test.go):
+# (terraform-provider-hpe/morpheus/framework/resources/user/*_test.go, 20
+# TestAcc functions):
 #
-#   TestAccMorpheusUserResourceExample / AllAttrsOk   -> create.yml
-#   TestAccMorpheusUserResourceRequiredAttrsOk/ImportOk -> create.yml (required only, read by id)
-#   TestAccMorpheusUserResourceUpdateOk                -> check_mode.yml (plan-detects-change steps),
-#                                                         update.yml (apply all changeable fields)
-#   TestAccMorpheusUserResourceUpdateTestIdOk          -> errors.yml (tenant_id is immutable)
-#   TestAccMorpheusUserResourceMissing*                -> errors.yml (create-time requirements)
+# resource_test.go
+#   TestAccMorpheusUserResourceExample                -> create.yml (every attribute; an explicit tenant_id,
+#                                                        looked up tenant-scoped)
+#   TestAccMorpheusUserResourceAllAttrsOk             -> create.yml (every attribute, re-run unchanged)
+#   TestAccMorpheusUserResourceRequiredAttrsOk        -> create.yml (required only, the API defaults)
+#   TestAccMorpheusUserResourceImportOk               -> create.yml (read back by id)
+#   TestAccMorpheusUserResourceUpdateOk               -> check_mode.yml (plan-detects-change steps),
+#                                                        update.yml (apply all changeable fields)
+#   TestAccMorpheusUserResourceUpdateTestIdOk         -> errors.yml (tenant_id is immutable)
+#   TestAccMorpheusUserResourceMissingEmail           -> errors.yml (create-time requirements)
+#   TestAccMorpheusUserResourceMissingPasswordWo      -> errors.yml (create-time requirements)
+#   TestAccMorpheusUserResourceMissingRoles           -> errors.yml (create-time requirements)
+#   TestAccMorpheusUserResourceMissingUsername        -> errors.yml (create-time requirements)
 #   TestAccMorpheusUserResourceUpdateNoTenantIdOk,
-#   ...UpdateLastNameWithoutTenantIdOk                 -> the main flow never sets tenant_id
-#   sweeper (TestAccMorpheus* prefix)                  -> the always: block below
+#   TestAccMorpheusUserResourceUpdateLastNameWithoutTenantIdOk
+#                                                     -> the main flow never sets tenant_id after create
+#   TestAccMorpheusUserResourceRemoveOsUsernamesOk    -> update.yml: linux_username and windows_username
+#                                                        cleared ("" on the wire, MORPH-18061), then unchanged
+# clearable_test.go
+#   TestAccMorpheusUserRemovedAttributesAreCleared    -> update.yml: first_name and last_name cleared by the
+#                                                        update, unchanged on re-apply (MORPH-17990)
+# require_password_change_test.go
+#   TestAccMorpheusUserResourceRequirePasswordChangeOk
+#                                                     -> create.yml: created with require_password_change, the
+#                                                        password is expired and still signs in through the
+#                                                        API; update.yml: the user's own change (the flag
+#                                                        cleared through the API) is left alone, a new password
+#                                                        with the flag is temporary again, one without it is
+#                                                        not, and an unrelated change does not expire it
+#                                                        (MORPH-18374). No analogue for turning the flag on or
+#                                                        off for an existing user without a new password: the
+#                                                        module applies it only with a password it sends (its
+#                                                        notes) and keeps no state to tell a flag just turned
+#                                                        on from one that was always on, so re-applying it
+#                                                        would undo the user's own change on the next run
+# write_only_test.go
+#   TestAccMorpheusUserResourceWriteOnlyDigestOk      -> partial analogue: update.yml signs in to show a
+#                                                        password is sent with update_password=always and not
+#                                                        otherwise; check_mode.yml predicts both. No analogue
+#                                                        for the digest and version-marker bookkeeping, which
+#                                                        is Terraform state
+#   TestAccMorpheusUserResourceWriteOnlyImportPlainOk -> no analogue: import forms that seed Terraform's
+#   TestAccMorpheusUserResourceWriteOnlyImportWithDigestOk  password digest; reading by id (create.yml) is the
+#   TestAccMorpheusUserResourceWriteOnlyImportBadDigest     module's import
+#   TestAccMorpheusUserResourceWriteOnlyUpgradeOk     -> no analogue: migrates the state a released provider
+#                                                        wrote
+#
+# sweeper (TestAccMorpheus* prefix)                   -> the always: block below
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #
@@ -37,11 +77,16 @@
     user_name_renamed: "{{ morpheus_test_prefix }}-user-{{ morpheus_test_run_id }}-renamed"
     user_name_minimal: "{{ morpheus_test_prefix }}-min-{{ morpheus_test_run_id }}"
     user_name_tenant: "{{ morpheus_test_prefix }}-tenant-{{ morpheus_test_run_id }}"
+    user_name_expiring: "{{ morpheus_test_prefix }}-expiring-{{ morpheus_test_run_id }}"
     user_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
     user_name_ghost: "{{ morpheus_test_prefix }}-ghost-{{ morpheus_test_run_id }}"
     user_email: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}@testacc.com"
     role_a: "{{ morpheus_test_role_ids[0] | int }}"
     role_b: "{{ morpheus_test_role_ids[1] | int }}"
+    # The test users live in the caller's tenant: a master-tenant user signs
+    # in by username, a sub-tenant one as subdomain\username, which needs the
+    # subdomain (sign_in.yml).
+    user_can_sign_in: "{{ morpheus_test_is_master | bool or morpheus_api_tenant_subdomain | length > 0 }}"
 
 - name: Record the key pairs when the appliance has at least two
   ansible.builtin.set_fact:
@@ -79,6 +124,7 @@
           - "{{ user_name_renamed }} (same user after update.yml, if it ran)"
           - "{{ user_name_minimal }} (id {{ minimal.user.id | default('not created') }})"
           - "{{ user_name_tenant }} (id {{ tenant_user.user.id | default('not created') }})"
+          - "{{ user_name_expiring }} (id {{ expiring.user.id | default('not created') }})"
       when: morpheus_test_keep | bool
 
     - name: Remove any user left behind by this run
@@ -90,6 +136,7 @@
         - "{{ user_name_renamed }}"
         - "{{ user_name_minimal }}"
         - "{{ user_name_tenant }}"
+        - "{{ user_name_expiring }}"
         - "{{ user_name_missing }}"
         - "{{ user_name_ghost }}"
       failed_when: false

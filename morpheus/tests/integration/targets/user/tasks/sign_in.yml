@@ -1,0 +1,45 @@
+---
+# Sign in through the API as a test user (the provider's checkPassword): the
+# proof that a password was, or was not, sent to Morpheus, which never reads
+# one back. Fails unless each password signs in, or is refused, as expected.
+# Include only when user_can_sign_in (main.yml).
+#
+#   sign_in_username  the user's username
+#   sign_in_expect    a mapping of password -> whether it must sign in
+
+- name: Sign in as {{ sign_in_username }}
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/oauth/token"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      grant_type: password
+      scope: write
+      client_id: morph-api
+      # Sub-tenant users sign in as subdomain\username, as setup_morpheus does.
+      username: >-
+        {{ (morpheus_api_tenant_subdomain ~ '\\' if morpheus_api_tenant_subdomain | length > 0 else '') ~ sign_in_username }}
+      password: "{{ item.key }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  loop: "{{ sign_in_expect | dict2items }}"
+  register: sign_in
+  # A successful sign-in answers with live OAuth tokens for the test user, and
+  # the item is the password: neither may reach the output (no_log censors the
+  # item label too), so the answers are judged below from their status alone.
+  no_log: true
+  failed_when: false
+
+# Pairs of (status, whether the password should sign in): nothing secret, so a
+# failure can show them. A refused password is an answer (400 or 401).
+- name: Check that each password signed in, or was refused, as expected
+  ansible.builtin.assert:
+    that:
+      - item.0 in [200, 400, 401]
+      - (item.0 == 200) == item.1
+    fail_msg: >-
+      Password {{ sign_in_index + 1 }} of {{ sign_in_username }} should have
+      {{ 'signed in' if item.1 else 'been refused' }}, but Morpheus answered with status {{ item.0 }}.
+  loop: "{{ sign_in.results | map(attribute='status') | zip(sign_in_expect | dict2items | map(attribute='value') | map('bool')) | list }}"
+  loop_control:
+    index_var: sign_in_index
+    label: "password {{ sign_in_index + 1 }}: status {{ item.0 }}"

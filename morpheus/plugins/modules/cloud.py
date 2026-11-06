@@ -25,7 +25,9 @@ description:
     it sets are managed; the block must match the type of the existing cloud.
     A sub-option's documented default (for example O(config_vmware.cluster))
     applies when the cloud is created; omitting the sub-option on an update
-    leaves the current value unchanged.
+    leaves the current value unchanged. A sub-option the cloud has never had
+    set (for example on a cloud created in the UI) is reported as its
+    documented default, the value Morpheus applies in its place.
   - Set a string argument to an empty string to clear it, and O(labels) to an
     empty list to remove every label. O(import_existing_vms) is a choice, so it
     is turned off with V(off) rather than cleared. A null value in the
@@ -946,6 +948,25 @@ def read_field(cfg: Dict[str, Any], field: Field) -> Any:
     return blank_to_none(value)
 
 
+def read_block_field(cfg: Dict[str, Any], variant: Variant, field: Field) -> Any:
+    """A typed-block attribute in the module's terms, the documented default when never set.
+
+    Morpheus leaves a configuration key that was never set out of the
+    response altogether: a cloud created in the UI, or through the API
+    without certificateProvider, reads back without the key and runs with the
+    default (MORPH-16192). That default is what is reported, so a task
+    stating it is not a change. A key that is present but blank was cleared
+    and reads as unset.
+    """
+    if field.key not in cfg and field.kind != "secret":
+        default = schema.ARGUMENT_SPEC[variant.name]["options"][field.name].get("default")
+
+        if default is not None:
+            return default
+
+    return read_field(cfg, field)
+
+
 def write_field(field: Field, value: Any) -> Any:
     """The wire value of a configuration-map attribute set in the playbook.
 
@@ -1040,7 +1061,7 @@ def cloud_from_api(api_cloud: sdk_models.GetCloudsZone, want_group_id: Optional[
     variant = VARIANT_BY_TYPE.get(type_code or "")
 
     if variant is not None:
-        block = {field.name: read_field(cfg, field) for field in variant.fields}
+        block = {field.name: read_block_field(cfg, variant, field) for field in variant.fields}
         setattr(cloud, variant.name, variant.model.from_dict(block))
 
     if include_raw or variant is None:

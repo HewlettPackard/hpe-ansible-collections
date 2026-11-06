@@ -67,16 +67,17 @@
   register: gone
   failed_when: "gone.msg | default('') is not search('not found')"
 
-- name: Delete the minimal and tenant users by id
+- name: Delete the minimal, tenant and expiring users by id
   hpe.morpheus.user:
     id: "{{ item }}"
     state: absent
   loop:
     - "{{ minimal.user.id }}"
     - "{{ tenant_user.user.id }}"
+    - "{{ expiring.user.id }}"
   register: others_deleted
 
 - name: Verify the other users were deleted
   ansible.builtin.assert:
     that:
-      - others_deleted.results | map(attribute='changed') | list == [true, true]
+      - others_deleted.results | map(attribute='changed') | list == [true, true, true]

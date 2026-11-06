@@ -92,7 +92,7 @@
   register: gone
   failed_when: "gone.msg | default('') is not search('not found')"
 
-- name: Delete the generic and minimal clouds by id
+- name: Delete the generic, minimal and out-of-band clouds by id
   hpe.morpheus.cloud:
     id: "{{ item }}"
     state: absent
@@ -100,9 +100,10 @@
   loop:
     - "{{ generic.cloud.id }}"
     - "{{ minimal.cloud.id }}"
+    - "{{ out_of_band.cloud.id }}"
   register: others_deleted
 
 - name: Verify the other clouds were deleted
   ansible.builtin.assert:
     that:
-      - others_deleted.results | map(attribute='changed') | list == [true, true]
+      - others_deleted.results | map(attribute='changed') | list == [true, true, true]

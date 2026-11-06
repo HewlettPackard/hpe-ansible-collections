@@ -68,11 +68,16 @@
     validate_certs: "{{ morpheus_validate_certs }}"
   register: morpheus_whoami
 
-- name: Record the tenant
+- name: Record the tenant and the appliance version
   ansible.builtin.set_fact:
     morpheus_test_tenant_id: "{{ morpheus_whoami.json.user.accountId | int }}"
     # Only the master tenant may create public clouds (MORPH-16419).
     morpheus_test_is_master: "{{ morpheus_whoami.json.isMasterAccount | default(false) | bool }}"
+    # For the steps that need a minimum Morpheus version, compared with the
+    # version test (the provider's SkipUnlessApplianceVersionAtLeast). Empty
+    # when whoami does not report it: a target that needs the version fails
+    # on that (as the provider's tests do) rather than guessing one.
+    morpheus_test_appliance_version: "{{ (morpheus_whoami.json.appliance | default({})).buildVersion | default('', true) }}"
 
 - name: Discover roles that can be assigned to users
   ansible.builtin.uri:

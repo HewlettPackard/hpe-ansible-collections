@@ -1,25 +1,58 @@
 ---
 # Integration tests for hpe.morpheus.cloud, harvested from the Terraform
 # provider's acceptance tests for hpe_morpheus_cloud
-# (terraform-provider-hpe/morpheus/framework/resources/cloud/cloud_test.go):
+# (terraform-provider-hpe/morpheus/framework/resources/cloud/*_test.go, 14
+# TestAcc functions):
 #
+# cloud_test.go
 #   TestAccMorpheusCloudResourceExampleOk               -> create.yml (the HVM example, read back by id)
 #   TestAccMorpheusCloudResourceExampleGenericOk        -> create.yml (free-form config + cloud_type_code)
 #   TestAccMorpheusCloudResourceUpdate                  -> check_mode.yml (plan-detects-change steps),
-#                                                          update.yml (apply, re-apply, clear)
+#                                                          update.yml (apply, re-apply)
 #   TestAccMorpheusCloudResourceValidationOneOf         -> errors.yml (choices)
 #   TestAccMorpheusCloudResourceValidationRequiredAttrs -> errors.yml (create-time requirements)
 #   TestAccMorpheusCloudVisibilityPublicRequiresMasterTenant_MORPH16419
 #                                                       -> errors.yml (sub-tenant callers only)
-#   sweeper (TestAccMorpheus* prefix)                   -> the always: block below
+#   TestAccMorpheusCloudResourceExampleAzureOk          -> no analogue: plan-only in the provider (no Azure
+#                                                          credentials)
+# clearable_test.go
+#   TestAccMorpheusCloudRemovedAttributesAreCleared     -> update.yml: code, labels, location, appliance_url,
+#                                                          data_center_name, external_id and keyboard_layout
+#                                                          cleared and import_existing_vms back to "off", then
+#                                                          unchanged on re-run (Terraform's "attribute removed"
+#                                                          is an explicit clear here)
+# cloud_backup_provider_test.go (the internal backup provider; skipped when
+# the appliance has none. Before Morpheus 9.0.2 the cloud API does not report
+# backup providers, and the steps check that none is reported instead)
+#   TestAccMorpheusCloudBackupProviderIds               -> create.yml: the HVM example assigned the provider,
+#                                                          read back; update.yml: an update that omits
+#                                                          backup_provider_ids leaves it alone (Terraform keeps
+#                                                          the applied value when the attribute is removed)
+#   TestAccMorpheusCloudBackupProviderIdsServerDefault  -> create.yml: the minimal cloud, created without it,
+#                                                          reads back the provider Morpheus assigns
+# cloud_import_defaults_test.go
+#   TestAccMorpheusCloudResourceImportOutOfBandFillsDefaults
+#                                                       -> create.yml: a cloud created through the API without
+#                                                          certificateProvider reads back by id with the
+#                                                          documented default, "internal" (MORPH-16192), and a
+#                                                          task stating that default is not a change
+# write_only_test.go, write_only_drift_test.go
+#   TestAccMorpheusCloudResourceWriteOnlyOk             -> no analogue: config_vmware.password needs a reachable
+#                                                          vCenter (capabilities.VMware), and its digest, version
+#                                                          marker and import forms are Terraform state mechanics
+#   TestAccMorpheusCloudResourceWriteOnlyDriftDetected  -> no analogue: a vCenter, and detecting a password
+#                                                          rotated out of band compares the appliance's hash with
+#                                                          a baseline kept in Terraform's private state; the
+#                                                          module keeps no state between runs
+#   TestAccMorpheusCloudResourceAzureWriteOnlyDriftDetected
+#                                                       -> no analogue: Azure (capabilities.Azure), as above
 #
-# TestAccMorpheusCloudResourceExampleAzureOk is plan-only in the provider
-# (no Azure credentials) and has no analogue here; the Azure, vSphere and AWS
-# typed blocks are only exercised against an appliance with the matching
-# credentials.
+# sweeper (TestAccMorpheus* prefix)                     -> the always: block below
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 # Only HVM (standard) clouds are created: they need no external credentials.
+# The Azure, vSphere and AWS typed blocks would, so they are not exercised
+# live.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):
@@ -36,12 +69,24 @@
   ansible.builtin.set_fact:
     morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
 
+# Which backup-provider read-backs apply depends on the version; the
+# provider's tests fail when they cannot determine it, and so does this.
+- name: Check that the appliance reports its version
+  ansible.builtin.assert:
+    that:
+      - morpheus_test_appliance_version | length > 0
+    fail_msg: >-
+      GET /api/whoami returned no appliance.buildVersion, so the backup provider
+      steps cannot tell whether this Morpheus reports a cloud's backup providers
+      (9.0.2 and later do).
+
 - name: Derive the test fixtures
   ansible.builtin.set_fact:
     cloud_name: "{{ morpheus_test_prefix }}-cloud-{{ morpheus_test_run_id }}"
     cloud_name_renamed: "{{ morpheus_test_prefix }}-cloud-{{ morpheus_test_run_id }}-renamed"
     cloud_name_generic: "{{ morpheus_test_prefix }}-generic-{{ morpheus_test_run_id }}"
     cloud_name_minimal: "{{ morpheus_test_prefix }}-min-{{ morpheus_test_run_id }}"
+    cloud_name_out_of_band: "{{ morpheus_test_prefix }}-oob-{{ morpheus_test_run_id }}"
     cloud_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
     cloud_name_ghost: "{{ morpheus_test_prefix }}-ghost-{{ morpheus_test_run_id }}"
     cloud_code: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}"
@@ -49,6 +94,9 @@
     cloud_tenant_id: "{{ morpheus_test_tenant_id | int }}"
     # Sub-tenants cannot create public clouds (MORPH-16419).
     cloud_visibility: "{{ 'public' if morpheus_test_is_master | bool else 'private' }}"
+    # The cloud API reports a cloud's backup providers from Morpheus 9.0.2
+    # (the provider's CloudBackupProvidersMinVersion).
+    cloud_reports_backup_providers: "{{ morpheus_test_appliance_version is version('9.0.2', '>=') }}"
 
 # The provider's tests hardcode group 1; discover one instead. Optional: with
 # no group the clouds are created unassigned.
@@ -70,6 +118,23 @@
   ansible.builtin.set_fact:
     cloud_group_id: "{{ morpheus_test_group_ids | first | int }}"
   when: morpheus_test_group_ids | length > 0
+
+# The provider's backup provider tests assign the internal one ("morpheus"),
+# found through the backupProviders option source, else the first listed.
+- name: Discover the backup providers a cloud can be assigned
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/options/backupProviders?max=200"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_backup_providers
+
+- name: Record the internal backup provider
+  vars:
+    providers: "{{ morpheus_backup_providers.json.data | default([]) }}"
+  ansible.builtin.set_fact:
+    cloud_backup_provider_id: "{{ ((providers | selectattr('name', 'equalto', 'morpheus') | list) or providers) | map(attribute='value') | first | int }}"
+  when: providers | length > 0
 
 - name: Run the selected phases of the cloud module tests
   module_defaults:
@@ -94,6 +159,7 @@
           - "{{ cloud_name }} (id {{ created.cloud.id | default('not created') }}, current name {{ cloud_current_name | default(cloud_name) }})"
           - "{{ cloud_name_generic }} (id {{ generic.cloud.id | default('not created') }})"
           - "{{ cloud_name_minimal }} (id {{ minimal.cloud.id | default('not created') }})"
+          - "{{ cloud_name_out_of_band }} (id {{ out_of_band.cloud.id | default('not created') }})"
       when: morpheus_test_keep | bool
 
     - name: Remove any cloud left behind by this run
@@ -106,6 +172,7 @@
         - "{{ cloud_name_renamed }}"
         - "{{ cloud_name_generic }}"
         - "{{ cloud_name_minimal }}"
+        - "{{ cloud_name_out_of_band }}"
         - "{{ cloud_name_missing }}"
         - "{{ cloud_name_ghost }}"
       failed_when: false

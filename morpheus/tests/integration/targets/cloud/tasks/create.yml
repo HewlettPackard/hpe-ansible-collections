@@ -3,6 +3,11 @@
 # (example.tf.tmpl) with every attribute and verify each one; then the
 # import step (read back by a bare id). TestAccMorpheusCloudResourceExampleGenericOk:
 # the same cloud through the free-form config and cloud_type_code.
+# TestAccMorpheusCloudBackupProviderIds: the example is assigned the internal
+# backup provider. TestAccMorpheusCloudBackupProviderIdsServerDefault: the
+# minimal cloud, created without one, gets Morpheus's.
+# TestAccMorpheusCloudResourceImportOutOfBandFillsDefaults: a cloud created
+# through the API, read back by id.
 
 - name: Create an HVM cloud with every attribute
   hpe.morpheus.cloud:
@@ -25,6 +30,7 @@
     security_mode: "off"
     keyboard_layout: us
     default_security_group_sync_active: true
+    backup_provider_ids: "{{ [cloud_backup_provider_id | int] if cloud_backup_provider_id is defined else omit }}"
     config_hvm:
       certificate_provider: internal
       enable_network_type_selection: false
@@ -68,6 +74,31 @@
       - created.cloud.group_id == cloud_group_id | int
   when: cloud_group_id is defined
 
+# TestAccMorpheusCloudBackupProviderIds: sent on create and read back.
+- name: Verify the backup provider was assigned
+  ansible.builtin.assert:
+    that:
+      - created.cloud.backup_provider_ids == [cloud_backup_provider_id | int]
+  when:
+    - cloud_backup_provider_id is defined
+    - cloud_reports_backup_providers | bool
+
+# Before 9.0.2 there is nothing to read: the module reports no value rather
+# than the one it sent.
+- name: Verify no backup provider is reported where the API reports none
+  ansible.builtin.assert:
+    that:
+      - created.cloud.backup_provider_ids is none
+  when: not cloud_reports_backup_providers | bool
+
+- name: Note when the backup provider read-backs are skipped
+  ansible.builtin.debug:
+    msg: >-
+      Skipping the BackupProviderIds and BackupProviderIdsServerDefault read-backs:
+      {{ 'the appliance lists no backup provider' if cloud_backup_provider_id is not defined
+         else 'Morpheus ' ~ morpheus_test_appliance_version ~ ' does not report the backup providers of a cloud (9.0.2 and later do)' }}.
+  when: cloud_backup_provider_id is not defined or not cloud_reports_backup_providers | bool
+
 - name: Remember the cloud id and its current name
   ansible.builtin.set_fact:
     cloud_id: "{{ created.cloud.id }}"
@@ -96,6 +127,7 @@
     security_mode: "off"
     keyboard_layout: us
     default_security_group_sync_active: true
+    backup_provider_ids: "{{ [cloud_backup_provider_id | int] if cloud_backup_provider_id is defined else omit }}"
     config_hvm:
       certificate_provider: internal
       enable_network_type_selection: false
@@ -258,3 +290,67 @@
   ansible.builtin.assert:
     that:
       - minimal_again is not changed
+
+# TestAccMorpheusCloudBackupProviderIdsServerDefault: created without
+# backup_provider_ids, the cloud reads back the provider Morpheus assigns.
+- name: Verify Morpheus assigned the minimal cloud its backup provider
+  ansible.builtin.assert:
+    that:
+      - minimal.cloud.backup_provider_ids == [cloud_backup_provider_id | int]
+  when:
+    - cloud_backup_provider_id is defined
+    - cloud_reports_backup_providers | bool
+
+# TestAccMorpheusCloudResourceImportOutOfBandFillsDefaults (MORPH-16192): a
+# cloud created outside the module -- through the API, as the UI would --
+# without certificateProvider. Morpheus leaves a key that was never set out
+# of the response; read back by id (the import step), the module reports the
+# documented default, and a task stating that default is not a change.
+
+- name: Create a cloud through the API without certificateProvider
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones"
+    method: POST
+    body_format: json
+    body:
+      zone: >-
+        {{ {'name': cloud_name_out_of_band, 'code': cloud_code ~ '-oob', 'zoneType': {'code': 'standard'},
+            'config': {'enableNetworkTypeSelection': 'off'}}
+           | combine({'groupId': cloud_group_id | int} if cloud_group_id is defined else {}) }}
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: out_of_band_created
+  failed_when: not (out_of_band_created.json.success | default(false))
+
+- name: Read the cloud's configuration as the API returns it
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones/{{ out_of_band_created.json.zone.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: out_of_band_api
+
+- name: Read the cloud back by id
+  hpe.morpheus.cloud:
+    id: "{{ out_of_band_created.json.zone.id }}"
+  register: out_of_band
+
+- name: Manage the cloud stating the default certificate provider
+  hpe.morpheus.cloud:
+    id: "{{ out_of_band_created.json.zone.id }}"
+    config_hvm:
+      certificate_provider: internal
+  register: out_of_band_stated
+
+- name: Verify the omitted key reads as its documented default
+  ansible.builtin.assert:
+    that:
+      # The step discriminates only while the API omits the key.
+      - "'certificateProvider' not in (out_of_band_api.json.zone.config | default({}, true))"
+      - out_of_band is not changed
+      - out_of_band.cloud.name == cloud_name_out_of_band
+      - out_of_band.cloud.config_hvm.certificate_provider == 'internal'
+      - out_of_band.cloud.config_hvm.enable_network_type_selection == false
+      - out_of_band_stated is not changed
+      - out_of_band_stated.cloud == out_of_band.cloud
