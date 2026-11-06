@@ -12,9 +12,9 @@ appliance -- a module's ordinary behaviour is proven by its integration
 target, against a live one.
 
 The SDK is mocked at its Python surface -- ``openapi.SDK`` and the per-API
-objects it exposes (``sdk.users``, ``sdk.roles``, ``sdk.groups``, ``sdk.clouds``,
-``sdk.clusters``, ``sdk.library``, ``sdk.appliance_settings``, ``sdk.license``, ``sdk.plugins``, ``sdk.authentication``) --
-with ``create_autospec``, so a call to a method the SDK does not have, or with
+objects it exposes, one ``sdk.<api>`` attribute for each API the modules
+use (the ``openapi_sdk`` fixture below is the list) -- with
+``create_autospec``, so a call to a method the SDK does not have, or with
 keywords it does not accept, fails the test. Nothing here talks HTTP; only
 the integration tests talk to a Morpheus appliance.
 

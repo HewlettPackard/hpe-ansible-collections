@@ -1,5 +1,5 @@
 ---
-# Remove objects (users, clouds, virtual images, instances, user groups, clusters, groups, roles, test plugins) left on the appliance by failed integration runs: the
+# Remove objects left on the appliance by failed integration runs: the
 # equivalent of the Terraform provider's `make sweep`. Everything the tests
 # create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
 # Each removal carries on past a failure, and each listing returns one page
