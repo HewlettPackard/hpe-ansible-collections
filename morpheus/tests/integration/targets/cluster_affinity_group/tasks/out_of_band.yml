@@ -1,0 +1,32 @@
+---
+# Write the group's membership from outside the module: the whole list
+# through the API, as the provider's joinOutOfBand does and as an instance
+# provisioned into the group would. The group's name, active flag and
+# visibility go with it as the group has them: the API leaves alone what a
+# PUT does not carry, so they change nothing, and the step does not rest on
+# that where a module's write would not.
+#
+# out_of_band_servers: the server ids the group is to hold afterwards.
+
+- name: Read the group as it is
+  ansible.builtin.uri:
+    url: "{{ affinity_group_path }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: out_of_band_before
+
+- name: Write the membership out of band
+  ansible.builtin.uri:
+    url: "{{ affinity_group_path }}"
+    method: PUT
+    body_format: json
+    body:
+      affinityGroup:
+        name: "{{ out_of_band_before.json.affinityGroup.name }}"
+        active: "{{ out_of_band_before.json.affinityGroup.active }}"
+        visibility: "{{ out_of_band_before.json.affinityGroup.visibility }}"
+        servers: "{{ out_of_band_servers }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"

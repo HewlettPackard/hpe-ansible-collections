@@ -442,6 +442,32 @@ def unset_to_none(value: Any) -> Any:
     return None if isinstance(value, UnsetType) else value
 
 
+def parse_appliance_version(text: Any) -> Optional[Tuple[int, ...]]:
+    """The numeric segments of an appliance version, or None when it has none.
+
+    An appliance reports its build as ``9.0.2.18`` (four segments on a
+    maintenance build) or ``8.0.10-rc1``; a pre-release or build suffix is
+    dropped, and the leading ``v`` some sources add. A text with fewer than
+    two numeric segments is not a version.
+    """
+    if not isinstance(text, str):
+        return None
+
+    match = re.match(r"\s*v?(\d+(?:\.\d+)+)", text)
+
+    if match is None:
+        return None
+
+    return tuple(int(part) for part in match.group(1).split("."))
+
+
+def version_at_least(version: Tuple[int, ...], minimum: Tuple[int, ...]) -> bool:
+    """Compare two parsed versions segment by segment, a missing segment counting as 0."""
+    width = max(len(version), len(minimum))
+
+    return version + (0,) * (width - len(version)) >= minimum + (0,) * (width - len(minimum))
+
+
 def error_data_from_body(body: Any) -> Optional[SimpleNamespace]:
     """The message and ``errors`` of an error body, read from the body itself.
 
@@ -965,6 +991,49 @@ class MorpheusModule(AnsibleModule):
         for group in getattr(self.schema, "CREATE_REQUIRED_ONE_OF", []):
             if not any(desired.get(name) is not None for name in group):
                 self.fail_json(msg="%s: one of the following arguments is required to create it: %s" % (what, ", ".join(group)))
+
+    def require_appliance_version(self, feature: str, minimum: str) -> None:
+        """Fail unless the appliance is at least ``minimum``, before anything is sent.
+
+        For a feature whose API exists on older appliances with different
+        semantics, where a request would otherwise fail (or succeed) with a
+        message that does not say why. ``feature`` names it in the plural, as
+        in "cluster affinity groups". The version is what GET /api/whoami
+        reports as the appliance build.
+
+        The check fails open: when the version cannot be read -- the whoami
+        endpoint blocked by a proxy, a build string the appliance leaves
+        empty -- the module carries on, since failing here would make a
+        working appliance unusable over a check that is only advisory. The
+        feature's own request then reports whatever the appliance says.
+        """
+        try:
+            whoami = self.sdk.authentication.whoami()
+        except Exception as err:  # noqa: BLE001 - an API failure fails open; anything else propagates
+            if not self.is_api_error(err):
+                raise
+
+            self.log("%s: the appliance version could not be read (%s); the version check is skipped" % (feature, self.describe_api_error(err)))
+            return
+
+        appliance = unset_to_none(getattr(whoami, "appliance", None))
+        reported = unset_to_none(getattr(appliance, "build_version", None))
+        version = parse_appliance_version(reported)
+
+        if version is None:
+            self.log("%s: the appliance reports no version (%r); the version check is skipped" % (feature, reported))
+            return
+
+        wanted = parse_appliance_version(minimum)
+
+        if wanted is None:
+            raise ValueError("require_appliance_version(): %r is not a version" % minimum)
+
+        if not version_at_least(version, wanted):
+            self.fail_json(
+                msg="%s need Morpheus %s or later; this appliance reports version %s. Nothing was changed" % (feature, minimum, reported),
+                appliance_version=reported,
+            )
 
     def sdk_status_is(self, err: Exception, status_code: int) -> bool:
         """True when an SDK exception carries the given HTTP status."""

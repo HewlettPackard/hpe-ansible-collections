@@ -1,0 +1,120 @@
+---
+# TestAccMorpheusClusterAffinityGroupResourceExampleOk: the example group
+# (example.tf.tmpl: the cluster, a name and KEEP_TOGETHER), every attribute
+# the provider checks -- active true although not given -- applied again
+# (the plan-only step), then read back by id (the import step) and by name
+# (the data source's TestAccMorpheusFindClusterAffinityGroupById / ByName).
+# Beyond the example the group holds the fixture's first server from the
+# start, where one is named: Morpheus 9.1 refuses a group with no members.
+
+- name: Describe the example group
+  ansible.builtin.set_fact:
+    affinity_group_example:
+      cluster_id: "{{ affinity_cluster_id }}"
+      name: "{{ affinity_group_name }}"
+      affinity_type: KEEP_TOGETHER
+      server_ids: "{{ affinity_server_ids[:1] if affinity_server_ids | length > 0 else omit }}"
+
+- name: Predict the creation in check mode
+  hpe.morpheus.cluster_affinity_group:
+  args: "{{ affinity_group_example }}"
+  check_mode: true
+  diff: true
+  register: create_predicted
+
+- name: Verify the creation was predicted
+  ansible.builtin.assert:
+    that:
+      - create_predicted is changed
+      - create_predicted.cluster_affinity_group.id is none
+      - create_predicted.cluster_affinity_group.name == affinity_group_name
+      - create_predicted.cluster_affinity_group.affinity_type == 'KEEP_TOGETHER'
+      - create_predicted.cluster_affinity_group.active == true
+      - create_predicted.cluster_affinity_group.visibility == 'private'
+      - create_predicted.cluster_affinity_group.servers == affinity_server_ids[:1]
+      - create_predicted.diff.before is none
+
+- name: Confirm check mode created nothing
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ affinity_group_name }}"
+    state: absent
+  check_mode: true
+  register: create_predicted_absent
+
+- name: Verify no group exists yet
+  ansible.builtin.assert:
+    that:
+      - create_predicted_absent is not changed
+      - create_predicted_absent.cluster_affinity_group is none
+
+- name: Create the example group
+  hpe.morpheus.cluster_affinity_group:
+  args: "{{ affinity_group_example }}"
+  register: created
+
+- name: Verify the created group
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.cluster_affinity_group.id is number
+      - created.cluster_affinity_group.cluster_id == affinity_cluster_id | int
+      - created.cluster_affinity_group.name == affinity_group_name
+      - created.cluster_affinity_group.affinity_type == 'KEEP_TOGETHER'
+      # the API would have created it inactive had the module not sent active
+      - created.cluster_affinity_group.active == true
+      # the spec's default
+      - created.cluster_affinity_group.visibility == 'private'
+      # assigned by Morpheus for a cluster's group
+      - created.cluster_affinity_group.pool_id is number
+      - created.cluster_affinity_group.source == 'user'
+      - created.cluster_affinity_group.servers == affinity_server_ids[:1]
+      - created.diff.before is none
+      - created.diff.after.id == created.cluster_affinity_group.id
+      # Ansible adds a warning of its own to a task whose arguments are a
+      # template (argsplat-unsafe); only the module's count.
+      - created.warnings | default([]) | reject('search', 'argsplat') | list == []
+
+- name: Remember the group id and its current name (update.yml renames it)
+  ansible.builtin.set_fact:
+    affinity_group_id: "{{ created.cluster_affinity_group.id }}"
+    affinity_group_current_name: "{{ affinity_group_name }}"
+    affinity_group_created: "{{ created.cluster_affinity_group }}"
+
+- name: Create the same group again
+  hpe.morpheus.cluster_affinity_group:
+  args: "{{ affinity_group_example }}"
+  register: created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.cluster_affinity_group == affinity_group_created
+
+# The import step of the acceptance tests: a bare id reads the group back
+# unchanged (the module's equivalent of terraform import).
+
+- name: Read the group back by id only
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+  register: by_id
+
+- name: Verify the read-back matches the created group
+  ansible.builtin.assert:
+    that:
+      - by_id is not changed
+      - by_id.cluster_affinity_group == affinity_group_created
+
+- name: Read the group back by name only
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ affinity_group_name }}"
+  register: by_name
+
+- name: Verify the name lookup finds the same group
+  ansible.builtin.assert:
+    that:
+      - by_name is not changed
+      - by_name.cluster_affinity_group == affinity_group_created

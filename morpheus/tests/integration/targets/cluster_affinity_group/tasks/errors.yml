@@ -1,0 +1,147 @@
+---
+# Refusals. TestAccMorpheusClusterAffinityGroupResourceValidationEmptyName:
+# a blank name refused before anything is sent (the API answers it with a
+# 403 that says nothing about the name, MORPH-16730).
+# TestAccMorpheusClusterAffinityGroupResourceRequiresReplace: a changed
+# affinity_type; the provider replaces the group, the module refuses it,
+# leaving the group as it is. TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs:
+# neither id nor name. Beyond the provider's tests: the create-time
+# requirements, the cluster, an id that does not exist.
+#
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to manage an affinity group without a selector
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    affinity_type: KEEP_TOGETHER
+  register: no_selector
+  failed_when: "no_selector.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try to manage an affinity group without its cluster
+  hpe.morpheus.cluster_affinity_group:
+    name: "{{ affinity_group_name_ghost }}"
+    affinity_type: KEEP_TOGETHER
+  register: no_cluster
+  failed_when: "no_cluster.msg | default('') is not search('required by .name.: cluster_id')"
+
+- name: Try to create an affinity group with a blank name
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "   "
+    affinity_type: KEEP_TOGETHER
+  register: blank_name
+  failed_when: "blank_name.msg | default('') is not search('name must not be empty')"
+
+- name: Try to create an affinity group without a type
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ affinity_group_name_ghost }}"
+  register: no_type
+  failed_when: "no_type.msg | default('') is not search('affinity_type is required to create it')"
+
+- name: Try to manage an affinity group by an id that does not exist
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: 2147483647
+    name: "{{ affinity_group_name_ghost }}"
+    affinity_type: KEEP_TOGETHER
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('not found in cluster .*; omit id to create a new affinity group')"
+
+- name: Confirm none of the refused groups were created
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ affinity_group_name_ghost }}"
+    state: absent
+  register: ghost_cleanup
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - ghost_cleanup is not changed
+      - ghost_cleanup.cluster_affinity_group is none
+
+- name: Read the group before the refused update
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+  register: pre_refusal
+
+# The provider's RequiresReplace step: KEEP_TOGETHER to KEEP_SEPARATE.
+- name: Try to change the affinity type, with a change beside it
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    affinity_type: KEEP_SEPARATE
+    active: false
+  register: retyped
+  failed_when: "retyped.msg | default('') is not search(\"affinity_type is 'KEEP_TOGETHER', not 'KEEP_SEPARATE'.*does not delete and recreate it\")"
+
+# Morpheus empties a group's whole membership rather than write a list with
+# a server it cannot load (ServerService.loadServersById), answering
+# success: the module reads every server a write carries first, and an id
+# that does not exist fails the task with nothing sent -- the group's
+# members, and the rest of the task, as they were.
+- name: Try to add a server that does not exist, with a rename beside it
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    name: "{{ affinity_group_name_ghost }}"
+    server_ids: [2147483647]
+  register: ghost_server
+  failed_when: "ghost_server.msg | default('') is not search('server\\(s\\) 2147483647 do not exist, or this user cannot see them')"
+
+# Nor does Morpheus check that a server belongs to the cluster; the module
+# refuses one that reports another host or cloud. A server of another cloud,
+# when the listing shows one, stands in for it; the refusal may come as the
+# earlier one instead, should that server not be readable by this token.
+- name: Read the cluster's cloud
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: affinity_cluster_detail
+
+- name: List the appliance's servers
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/servers?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: affinity_all_servers
+
+- name: Pick a server of another cloud
+  ansible.builtin.set_fact:
+    foreign_server_ids: >-
+      {{ affinity_all_servers.json.servers | default([]) | selectattr('zone', 'mapping')
+         | rejectattr('zone.id', 'equalto', affinity_cluster_detail.json.cluster.zone.id) | map(attribute='id') | list }}
+
+- name: Note when the foreign-server step is skipped
+  ansible.builtin.debug:
+    msg: "The listing shows no server of another cloud; the foreign-server refusal is not exercised."
+  when: foreign_server_ids | length == 0
+
+- name: Try to add a server of another cloud
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    server_ids: ["{{ foreign_server_ids[0] }}"]
+  register: foreign_server
+  failed_when: "foreign_server.msg | default('') is not search('are not on cluster ' ~ affinity_cluster_id ~ '|do not exist, or this user cannot see them')"
+  when: foreign_server_ids | length > 0
+
+- name: Read the group after the refused update
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+  register: post_refusal
+
+- name: Verify the refusals report the group and left it untouched
+  ansible.builtin.assert:
+    that:
+      - retyped.cluster_affinity_group.affinity_type == 'KEEP_TOGETHER'
+      - ghost_server.unreadable_server_ids == [2147483647]
+      - post_refusal is not changed
+      - post_refusal.cluster_affinity_group == pre_refusal.cluster_affinity_group

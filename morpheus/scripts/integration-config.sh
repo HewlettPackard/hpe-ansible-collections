@@ -41,6 +41,13 @@
 #                                  hosts' own; a secret, written only into the 0600 config), and
 #                                  GENERIC=false to leave out its second build (the target's
 #                                  defaults/main.yml says which are required)
+#   MORPHEUS_TEST_AFFINITY_CLUSTER_NAME   (the provider takes TF_VAR_testacc_morpheus_affinity_cluster_id, an id)
+#                                  the existing HVM cluster the cluster_affinity_group target puts its
+#                                  groups on, by name (unset: the target skips)
+#   MORPHEUS_TEST_AFFINITY_SERVER_NAMES   (the provider: TF_VAR_testacc_morpheus_affinity_member_server_id[_2])
+#                                  comma-separated names of compute servers on that cluster for the
+#                                  membership steps (optional before Morpheus 9.1, which refuses a group
+#                                  with no members; see the target's defaults/main.yml)
 #   MORPHEUS_API_HTTPTRACE         passed through to the modules as exported: API request/response
 #   MORPHEUS_API_HTTPTRACE_SHOW_SECRETS   tracing (on whenever set, as the provider), its redaction
 #   MORPHEUS_API_HTTPTRACE_PRETTY_PRINT   switch, and indented JSON bodies (on whenever set)
@@ -129,6 +136,7 @@ test_knobs() {
   fi
   hvm_fixture
   cluster_fixture
+  affinity_fixture
   test_environment
 }
 
@@ -160,6 +168,19 @@ cluster_fixture() {
     variable=MORPHEUS_TEST_CLUSTER_$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')
     if [[ -n ${!variable:-} ]]; then
       echo "morpheus_test_cluster_$name: $(yaml "${!variable}")"
+    fi
+  done
+}
+
+# The fixture of the cluster_affinity_group target, the same way. The
+# provider's tests take the cluster and the servers by id; names resolve on
+# any appliance, so there is no fallback to its TF_VAR_* ids.
+affinity_fixture() {
+  local name variable
+  for name in cluster_name server_names; do
+    variable=MORPHEUS_TEST_AFFINITY_$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')
+    if [[ -n ${!variable:-} ]]; then
+      echo "morpheus_test_affinity_$name: $(yaml "${!variable}")"
     fi
   done
 }

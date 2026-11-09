@@ -1,0 +1,9 @@
+---
+# As the provider's affinity group tests, which gate on the capability
+# "affinity_group" beside "hvm": the appliance must be Morpheus 8.0.10 or
+# later and the cluster an HVM one, which an appliance that advertises
+# clusters cannot be assumed to have. Add it to MORPHEUS_TEST_CAPABILITIES
+# (`MORPHEUS_TEST_CAPABILITIES=all,affinity_group`, or TF_ACC_CAPABILITIES)
+# and name the cluster in MORPHEUS_TEST_AFFINITY_CLUSTER_NAME.
+morpheus_test_required_capabilities:
+  - affinity_group

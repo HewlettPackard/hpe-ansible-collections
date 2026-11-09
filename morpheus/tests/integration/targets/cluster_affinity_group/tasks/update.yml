@@ -1,0 +1,214 @@
+---
+# TestAccMorpheusClusterAffinityGroupResourceUpdateOk: the rename applied
+# in place (the same id afterwards), applied again without effect, the group
+# found by its new name and no longer by the old. Beyond the provider's
+# test: the active flag and the visibility, changed and changed back; and
+# the membership -- server_ids as the servers the group must hold, a member
+# that joined out of band (as an instance provisioned into the group would)
+# surviving the group's updates, and a missing member added. The provider
+# guards that hazard in unit tests only (its CRITICAL BEHAVIOUR 2: a PUT
+# without the membership empties the group).
+
+- name: Rename the group by id
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    name: "{{ affinity_group_name_renamed }}"
+  register: renamed
+
+- name: Verify the rename was made in place
+  ansible.builtin.assert:
+    that:
+      - renamed is changed
+      - renamed.cluster_affinity_group.id == affinity_group_id | int
+      - renamed.cluster_affinity_group.name == affinity_group_name_renamed
+      # what the rename did not touch
+      - renamed.cluster_affinity_group.affinity_type == 'KEEP_TOGETHER'
+      - renamed.cluster_affinity_group.active == true
+      - renamed.cluster_affinity_group.visibility == 'private'
+      - renamed.cluster_affinity_group.servers == affinity_group_created.servers
+      - renamed.diff.before.name == affinity_group_name
+      - renamed.diff.after.name == affinity_group_name_renamed
+      - renamed.warnings is not defined
+
+- name: Record the rename for the later phases
+  ansible.builtin.set_fact:
+    affinity_group_current_name: "{{ affinity_group_name_renamed }}"
+
+- name: Rename it again
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    name: "{{ affinity_group_name_renamed }}"
+  register: renamed_again
+
+- name: Find the renamed group by its new name
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ affinity_group_name_renamed }}"
+  register: renamed_lookup
+
+# In check mode: were the rename not to take, a real state=absent here would
+# delete the group every later phase works on.
+- name: Confirm the old name no longer resolves
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ affinity_group_name }}"
+    state: absent
+  check_mode: true
+  register: old_name
+
+- name: Verify the rename took effect
+  ansible.builtin.assert:
+    that:
+      - renamed_again is not changed
+      - renamed_lookup is not changed
+      - renamed_lookup.cluster_affinity_group.id == affinity_group_id | int
+      - old_name is not changed
+      - old_name.cluster_affinity_group is none
+
+# The in-place attributes beyond the name.
+
+- name: Suspend the rule and make it public
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    active: false
+    visibility: public
+  register: suspended
+
+- name: Suspend it again
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    active: false
+    visibility: public
+  register: suspended_again
+
+- name: Restore the rule
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+    active: true
+    visibility: private
+  register: restored
+
+- name: Verify the active flag and the visibility change in place
+  ansible.builtin.assert:
+    that:
+      - suspended is changed
+      - suspended.cluster_affinity_group.active == false
+      - suspended.cluster_affinity_group.visibility == 'public'
+      - suspended.cluster_affinity_group.servers == affinity_group_created.servers
+      - suspended.diff.before.active == true
+      - suspended_again is not changed
+      - restored is changed
+      - restored.cluster_affinity_group.active == true
+      - restored.cluster_affinity_group.visibility == 'private'
+
+# The membership, with the fixture's servers.
+
+- name: Exercise the membership
+  when: affinity_server_ids | length > 0
+  vars:
+    affinity_group_path: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}/affinity-groups/{{ affinity_group_id }}"
+  block:
+    # The group was created holding the first server; a task that lists it,
+    # or nothing, has nothing to add.
+    - name: Require the first server, and then no server
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ affinity_group_id }}"
+        server_ids: "{{ item }}"
+      loop:
+        - "{{ affinity_server_ids[:1] }}"
+        - []
+      register: held
+
+    - name: Verify a held server is not a change
+      ansible.builtin.assert:
+        that:
+          - held.results | map(attribute='changed') | list == [false, false]
+          - held.results[0].cluster_affinity_group.servers == affinity_server_ids[:1]
+
+    # The second server joins out of band -- the whole list written back
+    # through the API, as the provider's TestAccMorpheusClusterAffinityGroupMemberCoexists
+    # joins its server, and as an instance provisioned into the group would
+    # (see out_of_band.yml).
+    - name: Join the second server out of band
+      ansible.builtin.include_tasks: out_of_band.yml
+      vars:
+        out_of_band_servers: "{{ affinity_server_ids[:2] }}"
+      when: affinity_server_ids | length > 1
+
+    - name: Change the group with the second server in it
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ affinity_group_id }}"
+        active: false
+        server_ids: "{{ affinity_server_ids[:1] }}"
+      register: coexists
+      when: affinity_server_ids | length > 1
+
+    - name: Read the membership as the API reports it
+      ansible.builtin.uri:
+        url: "{{ affinity_group_path }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: coexists_detail
+      when: affinity_server_ids | length > 1
+
+    - name: Verify the member that joined out of band survived the change
+      ansible.builtin.assert:
+        that:
+          - coexists is changed
+          - coexists.cluster_affinity_group.active == false
+          - coexists.cluster_affinity_group.servers == affinity_server_ids[:2] | sort
+          - coexists_detail.json.affinityGroup.servers | map(attribute='id') | sort == affinity_server_ids[:2] | sort
+      when: affinity_server_ids | length > 1
+
+    # A missing server is added to what the group holds: the second server
+    # removed out of band, then required beside the first.
+    - name: Remove the second server out of band
+      ansible.builtin.include_tasks: out_of_band.yml
+      vars:
+        out_of_band_servers: "{{ affinity_server_ids[:1] }}"
+      when: affinity_server_ids | length > 1
+
+    - name: Require both servers
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ affinity_group_id }}"
+        active: true
+        server_ids: "{{ affinity_server_ids[:2] | reverse | list }}"
+      register: both
+      when: affinity_server_ids | length > 1
+
+    - name: Require both servers again
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[:2] }}"
+      register: both_again
+      when: affinity_server_ids | length > 1
+
+    - name: Require the second server alone
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[1:2] }}"
+      register: second_alone
+      when: affinity_server_ids | length > 1
+
+    - name: Verify a missing server is added and the others are kept
+      ansible.builtin.assert:
+        that:
+          - both is changed
+          - both.cluster_affinity_group.servers == affinity_server_ids[:2] | sort
+          - both.diff.before.servers == affinity_server_ids[:1]
+          - both.diff.after.servers == affinity_server_ids[:2] | sort
+          - both_again is not changed
+          - second_alone is not changed
+          - second_alone.cluster_affinity_group.servers == affinity_server_ids[:2] | sort
+      when: affinity_server_ids | length > 1

@@ -26,7 +26,10 @@ on PYTHONPATH). Requires the SDK (``pip install plugins/module_utils/sdk``).
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Optional
+import re
+import tempfile
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from unittest import mock
 
 import pytest
@@ -44,7 +47,8 @@ from openapi.roles import Roles
 from openapi.users import Users
 
 from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus as morpheus_utils
-from ansible_collections.hpe.morpheus.tests.unit.payloads import BASE_URL, TOKEN
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
+from ansible_collections.hpe.morpheus.tests.unit.payloads import BASE_URL, TOKEN, http_error
 
 AUTH_ARGS = {"api_url": BASE_URL, "api_token": TOKEN}
 
@@ -65,6 +69,12 @@ def _exit_json(*args: Any, **kwargs: Any) -> None:
 def _fail_json(*args: Any, **kwargs: Any) -> None:
     kwargs["failed"] = True
     raise AnsibleFailJson(kwargs)
+
+
+@pytest.fixture(autouse=True)
+def private_temp_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The membership lock files (module_utils/affinity.py) go under pytest's own temp directory, not the system's."""
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
 
 
 @pytest.fixture
@@ -129,3 +139,80 @@ def run_module() -> Callable[..., Dict[str, Any]]:
         raise AssertionError("module neither exited nor failed")
 
     return _run
+
+
+class RequestJsonStub:
+    """Stands in for MorpheusModule.request_json(): records every request, answers from a queue.
+
+    For the modules that bypass the SDK's models with raw JSON (the cloud
+    and cluster modules for their configuration, the affinity group scopes
+    for the servers a write carries). Installed on the class, so it is
+    called without the module instance (only functions are bound as
+    methods). A queued exception is raised instead of returned. Each call
+    is recorded as (method, path, body, query).
+
+    A read of one server (GET /api/servers/{id}) is answered apart from the
+    queue, since every affinity group write makes one per server it
+    carries: a server object of that id for every id, or, when ``servers``
+    is set, for those alone and a 404 for the rest; ``server_bodies`` gives
+    an id's object in full (its host and cloud), ``server_errors`` the
+    exception an id's read raises instead. Those reads are recorded in
+    ``server_reads``, not ``calls``.
+    """
+
+    SERVER = re.compile(r"/api/servers/(\d+)")
+
+    def __init__(self) -> None:
+        self.calls: List[Tuple[str, str, Optional[Dict[str, Any]], Optional[Dict[str, Any]]]] = []
+        self.responses: List[Any] = []
+        self.servers: Optional[Set[int]] = None
+        self.server_bodies: Dict[int, Dict[str, Any]] = {}
+        self.server_errors: Dict[int, Exception] = {}
+        self.server_reads: List[int] = []
+
+    def __call__(self, method: str, path: str, body: Optional[Dict[str, Any]] = None, query: Optional[Dict[str, Any]] = None) -> Any:
+        server = self.SERVER.fullmatch(path)
+
+        if method == "GET" and server is not None:
+            server_id = int(server.group(1))
+            self.server_reads.append(server_id)
+
+            if server_id in self.server_errors:
+                raise self.server_errors[server_id]
+
+            if self.servers is not None and server_id not in self.servers:
+                raise http_error(404, path)
+
+            return {"server": self.server_bodies.get(server_id, {"id": server_id})}
+
+        self.calls.append((method, path, body, query))
+
+        if not self.responses:
+            return None
+
+        answer = self.responses.pop(0)
+
+        if isinstance(answer, Exception):
+            raise answer
+
+        return answer
+
+
+@pytest.fixture
+def request_json_stub(monkeypatch: pytest.MonkeyPatch) -> RequestJsonStub:
+    """request_json() stubbed on MorpheusModule; the affinity group tests install it for every test of theirs."""
+    stub = RequestJsonStub()
+    monkeypatch.setattr(MorpheusModule, "request_json", stub)
+
+    return stub
+
+
+@pytest.fixture
+def request_json(request_json_stub: RequestJsonStub, openapi_sdk: mock.MagicMock) -> RequestJsonStub:
+    """The stub, for a test that queues answers in ``responses`` and reads ``calls``.
+
+    Depends on the mocked SDK: a module that reads raw JSON still connects
+    the SDK client (the version check goes through it), and nothing here
+    may build a real one.
+    """
+    return request_json_stub

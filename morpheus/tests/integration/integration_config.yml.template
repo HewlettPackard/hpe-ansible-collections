@@ -59,6 +59,14 @@ morpheus_test_capabilities: [all]
 # morpheus_test_cluster_overlay_interface_name: ens193  # optional; Morpheus 9.0.x with an HVM 1.x layout needs it
 # morpheus_test_cluster_ssh_password: ""                # optional: the hosts' password, to build with one
 # morpheus_test_cluster_generic: true                   # false leaves out the second (free-form config) build
+# Optional: the existing HVM cluster the cluster_affinity_group target puts
+# its affinity groups on, by name, and compute servers on it (guest virtual
+# machines, comma-separated) for the membership steps (`make integration`
+# fills them in from MORPHEUS_TEST_AFFINITY_*). Unset, the target skips. It
+# needs the capability "affinity_group" as well, as the provider's tests do:
+# morpheus_test_capabilities: [all, affinity_group].
+# morpheus_test_affinity_cluster_name: zodiac-hvm
+# morpheus_test_affinity_server_names: web-1,web-2      # optional before Morpheus 9.1, which needs one; with two, one joins the group out of band
 # Optional: the plugin target installs plugins appliance-wide, so it needs the
 # capability "plugins": morpheus_test_capabilities: [all, plugins]. Never run it
 # alongside the provider's plugin acceptance tests (same skeleton plugin code).

@@ -188,6 +188,64 @@
         or (sweep_user_group_removal.status | default(-1) == 200 and not (sweep_user_group_removal.json.success | default(true)))
       ignore_errors: true  # reported at the end
 
+    # Affinity groups before clusters: they have no listing of their own, so
+    # every cluster's are read. (A cluster the tests built is deleted below
+    # with its groups; the fixture cluster of the cluster_affinity_group
+    # target stays, so its leftovers are what this finds.)
+    - name: List the clusters
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/clusters?max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_all_clusters
+
+    - name: List the affinity groups of each cluster
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/clusters/{{ item.id }}/affinity-groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # A cluster type without affinity groups answers 404 (or 400), and a
+        # cluster the token may not read 403. Every cluster on the appliance
+        # is read here, not only the tests' own, so one that refuses is
+        # passed over -- as the provider's sweeper passes over any whose
+        # listing fails -- and the selection below takes the 200s.
+        status_code: [200, 400, 403, 404]
+      loop: "{{ sweep_all_clusters.json.clusters | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      register: sweep_affinity_listings
+
+    - name: Select the affinity groups to remove
+      ansible.builtin.set_fact:
+        sweep_affinity_groups: >-
+          {{ sweep_affinity_groups | default([])
+             + (item.json.affinityGroups | default([])
+                | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+                | map('combine', {'cluster_id': item.item.id}) | list) }}
+      loop: "{{ sweep_affinity_listings.results }}"
+      loop_control:
+        label: "{{ item.item.name }} ({{ item.item.id }})"
+      when: item.status == 200
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_affinity_groups | default([]) | length }} affinity group(s) matching '{{ morpheus_test_prefix }}-*':
+          {{ sweep_affinity_groups | default([]) | map(attribute='id') | list }}
+
+    - name: Remove the leftover affinity groups
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ item.cluster_id }}"
+        id: "{{ item.id }}"
+        state: absent
+      loop: "{{ sweep_affinity_groups | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }} on cluster {{ item.cluster_id }})"
+      register: sweep_affinity_group_removal
+      ignore_errors: true  # reported at the end
+
     # Clusters before groups: a group that still holds a cluster cannot be
     # deleted. The module deletes a cluster forcibly, as the provider's
     # sweeper does, and waits until Morpheus has removed it -- each can take
@@ -304,6 +362,16 @@
             {{ ((sweep_instances.json.meta | default({})).total | default(0) | int) - (sweep_instances.json.instances | default([]) | length) }}
           user_groups: >-
             {{ ((sweep_user_groups.json.meta | default({})).total | default(0) | int) - (sweep_user_groups.json.userGroups | default([]) | length) }}
+          # The affinity groups are listed per cluster, every cluster on the
+          # appliance: clusters past the page were not looked at, and a
+          # cluster's test groups past its page were not swept.
+          affinity_group_clusters: >-
+            {{ ((sweep_all_clusters.json.meta | default({})).total | default(0) | int) - (sweep_all_clusters.json.clusters | default([]) | length) }}
+          affinity_groups: >-
+            {{ (sweep_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                | map(attribute='json.meta.total', default=0) | map('int') | sum)
+               - (sweep_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                  | map(attribute='json.affinityGroups', default=[]) | map('length') | sum) }}
           clusters: >-
             {{ ((sweep_clusters.json.meta | default({})).total | default(0) | int) - (sweep_clusters.json.clusters | default([]) | length) }}
           groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
@@ -324,6 +392,9 @@
           user_groups: >-
             {{ sweep_user_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
+          affinity_groups: >-
+            {{ sweep_affinity_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item.id') | list }}
           clusters: >-
             {{ sweep_cluster_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}

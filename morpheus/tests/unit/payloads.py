@@ -67,6 +67,15 @@ def add_user(**overrides: Any) -> models.AddUserResponse:
     return models.AddUserResponse.model_validate({"success": True, "user": user(**overrides)})
 
 
+def http_error(status: int, path: str, method: str = "GET") -> sdk_errors.SDKError:
+    """The SDKError request_json() raises for an HTTP failure of ``method`` ``path`` (a plain one, no operation model behind it)."""
+    response = httpx.Response(
+        status, json={"success": False, "msg": "the appliance says %d" % status}, request=httpx.Request(method, BASE_URL + path)
+    )
+
+    return sdk_errors.SDKError(response.reason_phrase, response)
+
+
 def api_error(
     operation: str,
     status_code: int,
@@ -441,6 +450,62 @@ def list_clusters(*clusters: Dict[str, Any]) -> models.ListClustersResponse:
 def delete_cluster() -> models.DeleteClusterResponse:
     """The response of DELETE /api/clusters/{id}."""
     return models.DeleteClusterResponse.model_validate({"success": True})
+
+
+# -- cluster affinity group ---------------------------------------------------
+
+# An affinity group as GET /api/clusters/{clusterId}/affinity-groups/{id}
+# returns it (a Morpheus 9.0.2 response); overrides use the same camelCase keys.
+AFFINITY_GROUP: Dict[str, Any] = {
+    "id": 6221,
+    "name": "web-tier",
+    "affinityType": "KEEP_TOGETHER",
+    "source": "user",
+    "externalId": None,
+    "refType": "ComputeServerGroup",
+    "refId": 15056,
+    "active": True,
+    "pool": {"id": 77},
+    "servers": [{"id": 572308, "name": "web-1"}, {"id": 572309, "name": "web-2"}],
+    "owner": {"id": 1},
+    "vmGroup": None,
+    "hostGroup": None,
+    "visibility": "private",
+    "tenants": [],
+    "resourcePermissions": {"all": False, "sites": []},
+}
+
+
+def affinity_group(**overrides: Any) -> Dict[str, Any]:
+    """A cluster affinity group as the API returns it, with ``overrides`` applied."""
+    return {**AFFINITY_GROUP, **overrides}
+
+
+def get_cluster_affinity_group(**overrides: Any) -> models.GetClusterAffinityGroupResponse:
+    """The response of GET /api/clusters/{clusterId}/affinity-groups/{id}."""
+    return models.GetClusterAffinityGroupResponse.model_validate({"affinityGroup": affinity_group(**overrides)})
+
+
+def list_cluster_affinity_groups(*groups: Dict[str, Any]) -> models.ListClusterAffinityGroupsResponse:
+    """The response of GET /api/clusters/{clusterId}/affinity-groups listing ``groups`` (built with ``affinity_group()``)."""
+    return models.ListClusterAffinityGroupsResponse.model_validate(
+        {"affinityGroups": list(groups), "meta": {"size": len(groups), "total": len(groups), "offset": 0, "max": 100}}
+    )
+
+
+def save_cluster_affinity_group(**overrides: Any) -> models.SaveClusterAffinityGroupResponse:
+    """The response of POST /api/clusters/{clusterId}/affinity-groups."""
+    return models.SaveClusterAffinityGroupResponse.model_validate({"success": True, "affinityGroup": affinity_group(**overrides)})
+
+
+def update_cluster_affinity_group(**overrides: Any) -> models.UpdateClusterAffinityGroupResponse:
+    """The response of PUT /api/clusters/{clusterId}/affinity-groups/{id}."""
+    return models.UpdateClusterAffinityGroupResponse.model_validate({"success": True, "affinityGroup": affinity_group(**overrides)})
+
+
+def delete_cluster_affinity_group() -> models.DeleteClusterAffinityGroupResponse:
+    """The response of DELETE /api/clusters/{clusterId}/affinity-groups/{id}."""
+    return models.DeleteClusterAffinityGroupResponse.model_validate({"success": True})
 
 
 # The appliance settings as GET /api/appliance-settings returns them. The
