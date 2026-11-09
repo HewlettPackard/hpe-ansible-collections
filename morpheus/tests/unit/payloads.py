@@ -226,6 +226,21 @@ def whoami(is_master_account: bool = True, build_version: Optional[str] = None) 
     return models.WhoamiResponse.model_validate(body)
 
 
+def get_network(network_id: int, cloud_id: int = 1, **overrides: Any) -> models.GetNetworkResponse:
+    """The response of GET /api/networks/{id}, as far as network_info reads it."""
+    network: Dict[str, Any] = {"id": network_id, "name": "network-%d" % network_id, "zone": {"id": cloud_id, "name": "cloud-%d" % cloud_id}}
+    network.update(overrides)
+
+    return models.GetNetworkResponse.model_validate({"network": network})
+
+
+def list_networks(*networks: Dict[str, Any], total: Optional[int] = None) -> models.ListNetworksResponse:
+    """The response of GET /api/networks; the appliance pages at 25 (max is not settable)."""
+    return models.ListNetworksResponse.model_validate(
+        {"networks": list(networks), "meta": {"size": len(networks), "total": len(networks) if total is None else total, "offset": 0, "max": 25}}
+    )
+
+
 # A virtual image as GET /api/virtual-images/{id} returns it (sizes in bytes);
 # overrides use the same camelCase keys.
 VIRTUAL_IMAGE: Dict[str, Any] = {

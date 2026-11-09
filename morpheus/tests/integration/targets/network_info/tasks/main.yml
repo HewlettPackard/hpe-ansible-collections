@@ -1,0 +1,64 @@
+---
+# Integration tests for hpe.morpheus.network_info, harvested from the Terraform
+# provider's acceptance tests for the hpe_morpheus_network data source
+# (terraform-provider-hpe/morpheus/framework/datasources/network/datasource_test.go):
+#
+#   TestNetworkDataSourceExample                     (:48-216)  -> create.yml (a network looked up by id and by
+#       (an acceptance test without the TestAcc prefix)             name; every attribute against a raw GET). The
+#                                                                   provider creates the network; this stack has no
+#                                                                   network module, so an existing network with a
+#                                                                   unique name is discovered instead.
+#   TestAccNetworkDataSourceCloudIDSelectsAmongTwins (:217-297) -> create.yml (name and id with the network's own
+#                                                                   cloud_id); errors.yml (the name with another
+#                                                                   cloud's id fails `not found in cloud`; the id
+#                                                                   with another cloud fails `belongs to cloud`).
+#                                                                   Twin-name step: no analogue - it needs Azure,
+#                                                                   two clouds seeing one VNet.
+#   TestAccNetworkDataSourceClusterIDScopesLookup    (:298-393) -> create.yml (by name and by id with cluster_id,
+#                                                                   on a cluster that has networks);
+#                                                                   errors.yml (cluster 2147483647: `in cluster
+#                                                                   2147483647` and `is not one of cluster
+#                                                                   2147483647's networks`). Skipped with a debug
+#                                                                   message when no cluster has networks.
+#   not found (no provider test)                                 -> errors.yml (unknown name and unknown id fail
+#                                                                   `no network found`)
+#   id/name selector validation (no provider test)               -> unit tests (refused before any API call)
+#
+# Beyond the provider's coverage: errors.yml also looks the fixture up in a
+# real cluster that has no networks (a different source branch from a missing
+# cluster), when the appliance has one.
+#
+# Divergences from the data source, deliberate: names are compared
+# case-insensitively, as the API's own name filter matches them (the data
+# source compares exactly on top of it, so a differently-cased name finds the
+# network here and nothing there); blank strings are reported as null, as the
+# other lookups report them (the data source keeps ""); the ambiguous-match
+# failure adds `candidates` naming each match's cloud. Error wording follows
+# the collection's lookup convention (`no network found ...`, `multiple
+# networks were returned ...`); the provider says `network X not found ...` /
+# `multiple networks found ...`.
+#
+# Read-only: nothing is created, so there is nothing to clean up or keep and
+# no sweep registration. No capability is declared.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    network_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the network_info module tests
+  module_defaults:
+    hpe.morpheus.network_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ network_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

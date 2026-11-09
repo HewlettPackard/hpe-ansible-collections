@@ -1,0 +1,92 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# Not found: an unknown name and an unknown id fail the lookup.
+- name: Look up a network name that does not exist
+  hpe.morpheus.network_info:
+    name: "{{ network_info_name_missing }}"
+  register: network_info_missing_name
+  failed_when: "'no network found' not in (network_info_missing_name.msg | default(''))"
+
+- name: Look up a network id that does not exist
+  hpe.morpheus.network_info:
+    id: 2147483647
+  register: network_info_missing_id
+  failed_when: "'no network found with id 2147483647' not in (network_info_missing_id.msg | default(''))"
+
+# TestAccNetworkDataSourceCloudIDSelectsAmongTwins: with another cloud the
+# name is not found there, and the id fails `belongs to cloud`.
+- name: TestAccNetworkDataSourceCloudIDSelectsAmongTwins (another cloud)
+  when: network_info_other_cloud_ids | length > 0
+  vars:
+    network_info_wrong_cloud: "{{ network_info_other_cloud_ids[0] }}"
+  block:
+    - name: Look up the network by name in another cloud
+      hpe.morpheus.network_info:
+        name: "{{ network_info_fixture_name }}"
+        cloud_id: "{{ network_info_wrong_cloud }}"
+      register: network_info_wrong_cloud_name
+      failed_when: >-
+        ('no network found with name %r in cloud %s' % (network_info_fixture_name, network_info_wrong_cloud))
+        not in (network_info_wrong_cloud_name.msg | default(''))
+
+    - name: Look up the network by id with another cloud
+      hpe.morpheus.network_info:
+        id: "{{ network_info_fixture_id }}"
+        cloud_id: "{{ network_info_wrong_cloud }}"
+      register: network_info_wrong_cloud_id
+      failed_when: >-
+        ('network %s belongs to cloud %s, not cloud %s' % (network_info_fixture_id, network_info_fixture_cloud_id, network_info_wrong_cloud))
+        not in (network_info_wrong_cloud_id.msg | default(''))
+
+- name: Report that the wrong-cloud checks are not exercised
+  ansible.builtin.debug:
+    msg: Every network is in the fixture's cloud; the wrong-cloud checks are skipped.
+  when: network_info_other_cloud_ids | length == 0
+
+# TestAccNetworkDataSourceClusterIDScopesLookup: a cluster that does not exist
+# has no networks, so neither the name nor the id is found in it.
+- name: TestAccNetworkDataSourceClusterIDScopesLookup (missing cluster)
+  when: network_info_cluster_fixture | length > 0
+  block:
+    - name: Look up the network by name in a cluster that does not exist
+      hpe.morpheus.network_info:
+        name: "{{ network_info_cluster_fixture.name }}"
+        cluster_id: 2147483647
+      register: network_info_missing_cluster_name
+      failed_when: "'in cluster 2147483647' not in (network_info_missing_cluster_name.msg | default(''))"
+
+    - name: Look up the network by id with a cluster that does not exist
+      hpe.morpheus.network_info:
+        id: "{{ network_info_cluster_fixture.id }}"
+        cluster_id: 2147483647
+      register: network_info_missing_cluster_id
+      failed_when: >-
+        "is not one of cluster 2147483647's networks" not in (network_info_missing_cluster_id.msg | default(''))
+
+# Beyond the provider's coverage: a real cluster that has no networks. The
+# service substitutes [-1] for its network ids (a different branch from a
+# missing cluster, which it also maps to [-1]), so nothing is found in it.
+- name: A cluster with no networks (discovered)
+  when: network_info_empty_cluster_id is not none
+  block:
+    - name: Look up the network by name in a cluster that has no networks
+      hpe.morpheus.network_info:
+        name: "{{ network_info_fixture_name }}"
+        cluster_id: "{{ network_info_empty_cluster_id }}"
+      register: network_info_empty_cluster_name
+      failed_when: "('in cluster %s' % network_info_empty_cluster_id) not in (network_info_empty_cluster_name.msg | default(''))"
+
+    - name: Look up the network by id with a cluster that has no networks
+      hpe.morpheus.network_info:
+        id: "{{ network_info_fixture_id }}"
+        cluster_id: "{{ network_info_empty_cluster_id }}"
+      register: network_info_empty_cluster_id_lookup
+      failed_when: >-
+        ("is not one of cluster %s's networks" % network_info_empty_cluster_id) not in (network_info_empty_cluster_id_lookup.msg | default(''))
+
+- name: Report that the empty-cluster checks are not exercised
+  ansible.builtin.debug:
+    msg: Every cluster on the appliance has networks; the empty-cluster checks are skipped.
+  when: network_info_empty_cluster_id is none

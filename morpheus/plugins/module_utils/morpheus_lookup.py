@@ -21,7 +21,7 @@ targets) may match on.
 
 from __future__ import annotations
 
-from typing import Callable, List, Optional, Tuple, TypeVar
+from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
 
@@ -42,14 +42,23 @@ def find_one(
     search: Callable[[str, int], Tuple[List[E], Optional[int]]],
     id_of: Callable[[E], Optional[int]],
     name_of: Callable[[E], Optional[str]],
+    scope: str = "",
+    label_of: Optional[Callable[[E], str]] = None,
 ) -> T:
     """Return the one object selected by ``object_id`` or ``name``; fail the module otherwise.
 
     ``get(id)`` reads the object (None when the response carries none);
     ``search(name, max)`` lists the candidates and returns them with the
     API's reported total (None when not reported); ``id_of``/``name_of``
-    read a list entry. Names are compared case-insensitively.
+    read a list entry. Names are compared case-insensitively. ``scope``
+    (for example ``"in cluster 3 (cloud 1)"``) names the filters ``search``
+    applies; it is appended to the name-lookup failure messages. ``label_of``
+    describes a list entry (for example ``"7 (cloud 1)"``); when given, the
+    ambiguous-match failure also carries the matches as ``candidates``, so
+    a playbook can tell which filter would select one.
     """
+    suffix = " " + scope if scope else ""
+
     if object_id is not None:
         return read(module, noun, object_id, get)
 
@@ -67,13 +76,15 @@ def find_one(
     matches = [entry for entry in entries if (name_of(entry) or "").casefold() == wanted]
 
     if not matches:
-        module.fail_json(msg="no %s found with name %r" % (noun, name))
+        module.fail_json(msg="no %s found with name %r%s" % (noun, name, suffix))
 
     if len(matches) > 1:
-        module.fail_json(
-            msg="multiple %s were returned for name %r; use id to select one" % (plural, name),
-            ids=[id_of(entry) for entry in matches],
-        )
+        details: Dict[str, Any] = {"ids": [id_of(entry) for entry in matches]}
+
+        if label_of is not None:
+            details["candidates"] = [label_of(entry) for entry in matches]
+
+        module.fail_json(msg="multiple %s were returned for name %r%s; use id to select one" % (plural, name, suffix), **details)
 
     match_id = id_of(matches[0])
 

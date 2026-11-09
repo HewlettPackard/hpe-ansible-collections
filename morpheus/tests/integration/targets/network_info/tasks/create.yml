@@ -1,0 +1,195 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the network
+# looked up is discovered on the appliance (this stack has no network module).
+
+- name: List the networks
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/networks"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: network_info_listed
+
+- name: Verify the list fits one page (the API pages at 25 and takes no max)
+  ansible.builtin.assert:
+    that:
+      - network_info_listed.json.meta.total <= network_info_listed.json.networks | length
+    fail_msg: More networks than one page; the fixture discovery cannot see them all.
+
+- name: Count the networks by name
+  ansible.builtin.set_fact:
+    network_info_names: "{{ network_info_listed.json.networks | map(attribute='name') | list }}"
+
+- name: Pick a network whose name is unique and that has a cloud
+  ansible.builtin.set_fact:
+    network_info_candidates: >-
+      {{ network_info_listed.json.networks
+         | selectattr('name', 'in', network_info_unique_names)
+         | selectattr('zone', 'defined')
+         | rejectattr('zone', 'none')
+         | list }}
+  vars:
+    # Plain Jinja (no collection dependency): the names listed exactly once.
+    network_info_unique_names: >-
+      {%- set ns = namespace(unique=[]) -%}
+      {%- for n in network_info_names | unique(case_sensitive=True) -%}
+      {%- if network_info_names | select('equalto', n) | list | length == 1 -%}
+      {%- set ns.unique = ns.unique + [n] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.unique }}
+
+- name: Fail when no network qualifies as the fixture
+  ansible.builtin.fail:
+    msg: No network on the appliance has a unique name; the target needs one to look up.
+  when: network_info_candidates | length == 0
+
+- name: Record the fixture, and a cloud it does not belong to (if any)
+  ansible.builtin.set_fact:
+    network_info_fixture_id: "{{ network_info_candidates[0].id | int }}"
+    network_info_fixture_name: "{{ network_info_candidates[0].name }}"
+    network_info_fixture_cloud_id: "{{ network_info_candidates[0].zone.id | int }}"
+    network_info_other_cloud_ids: >-
+      {{ network_info_listed.json.networks | map(attribute='zone') | reject('none') | map(attribute='id')
+         | reject('equalto', network_info_candidates[0].zone.id) | unique | list }}
+
+- name: Read the fixture with a raw GET
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/networks/{{ network_info_fixture_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: network_info_raw
+
+# TestNetworkDataSourceExample: the network is found by id and by name, and
+# every attribute is reported as the API reports it.
+- name: TestNetworkDataSourceExample
+  vars:
+    raw: "{{ network_info_raw.json.network }}"
+  block:
+    - name: Look up the network by id
+      hpe.morpheus.network_info:
+        id: "{{ network_info_fixture_id }}"
+      register: network_info_by_id
+
+    - name: Verify every attribute of the network found by id
+      ansible.builtin.assert:
+        that:
+          - network_info_by_id is not changed
+          - network_info_by_id.network.id == raw.id
+          - network_info_by_id.network.name == raw.name
+          - network_info_by_id.network.display_name == (raw.displayName or None)
+          - network_info_by_id.network.description == (raw.description or None)
+          - network_info_by_id.network.cidr == (raw.cidr or None)
+          - network_info_by_id.network.cloud_id == raw.zone.id
+          - network_info_by_id.network.cluster_id is none
+          - network_info_by_id.network.labels == (raw.labels | default([], true) | sort)
+          - network_info_by_id.network.visibility == raw.visibility
+          - network_info_by_id.network.active == raw.active
+
+    - name: Look up the network by name
+      hpe.morpheus.network_info:
+        name: "{{ network_info_fixture_name }}"
+      register: network_info_by_name
+
+    - name: Verify the network found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - network_info_by_name is not changed
+          - network_info_by_name.network == network_info_by_id.network
+
+# TestAccNetworkDataSourceCloudIDSelectsAmongTwins (the steps that need no
+# twins): cloud_id scopes a name lookup and checks an id lookup.
+- name: TestAccNetworkDataSourceCloudIDSelectsAmongTwins
+  block:
+    - name: Look up the network by name in its own cloud
+      hpe.morpheus.network_info:
+        name: "{{ network_info_fixture_name }}"
+        cloud_id: "{{ network_info_fixture_cloud_id }}"
+      register: network_info_by_name_cloud
+
+    - name: Look up the network by id with its own cloud
+      hpe.morpheus.network_info:
+        id: "{{ network_info_fixture_id }}"
+        cloud_id: "{{ network_info_fixture_cloud_id }}"
+      register: network_info_by_id_cloud
+
+    - name: Verify the cloud-scoped lookups found the network
+      ansible.builtin.assert:
+        that:
+          - network_info_by_name_cloud.network == network_info_by_id.network
+          - network_info_by_id_cloud.network == network_info_by_id.network
+
+# TestAccNetworkDataSourceClusterIDScopesLookup: a cluster's network is found
+# by name and by id with cluster_id. Needs a cluster with networks of its own.
+- name: List the clusters
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: network_info_clusters
+
+- name: List each cluster's networks
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/networks?clusterId={{ item.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  loop: "{{ network_info_clusters.json.clusters }}"
+  loop_control:
+    label: "{{ item.name }} ({{ item.id }})"
+  register: network_info_cluster_networks
+
+# A cluster whose listing is complete (the API pages at 25 and takes no page
+# size): a name unique on the first page could repeat on a later one. The
+# names are compared case-insensitively, as the API's name filter matches
+# them.
+- name: Pick a cluster network whose name is unique in its cluster
+  ansible.builtin.set_fact:
+    network_info_cluster_fixture: >-
+      {%- set ns = namespace(found={}) -%}
+      {%- for r in network_info_cluster_networks.results if not ns.found and r.json.meta.total <= r.json.networks | length -%}
+      {%- set names = r.json.networks | map(attribute='name') | map('lower') | list -%}
+      {%- for n in r.json.networks if not ns.found and names | select('equalto', n.name | lower) | list | length == 1 -%}
+      {%- set ns.found = {'cluster_id': r.item.id, 'id': n.id, 'name': n.name} -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ ns.found }}
+
+# A real cluster with no networks: the service substitutes [-1] for its
+# network ids, a different branch from a missing cluster, so errors.yml
+# exercises both when the appliance has one. Null when it has none (an
+# omitted value would leave set_fact nothing to set, and fail).
+- name: Pick a cluster that has no networks
+  ansible.builtin.set_fact:
+    network_info_empty_cluster_id: >-
+      {{ network_info_cluster_networks.results | selectattr('json.meta.total', 'equalto', 0) | map(attribute='item.id') | first | default(none) }}
+
+- name: Report that the cluster scoping is not exercised
+  ansible.builtin.debug:
+    msg: No cluster on the appliance has networks; the cluster_id lookups are skipped.
+  when: network_info_cluster_fixture | length == 0
+
+- name: TestAccNetworkDataSourceClusterIDScopesLookup
+  when: network_info_cluster_fixture | length > 0
+  block:
+    - name: Look up the network by name among the cluster's networks
+      hpe.morpheus.network_info:
+        name: "{{ network_info_cluster_fixture.name }}"
+        cluster_id: "{{ network_info_cluster_fixture.cluster_id }}"
+      register: network_info_by_name_cluster
+
+    - name: Look up the network by id with the cluster
+      hpe.morpheus.network_info:
+        id: "{{ network_info_cluster_fixture.id }}"
+        cluster_id: "{{ network_info_cluster_fixture.cluster_id }}"
+      register: network_info_by_id_cluster
+
+    - name: Verify the cluster-scoped lookups found the network
+      ansible.builtin.assert:
+        that:
+          - network_info_by_name_cluster is not changed
+          - network_info_by_name_cluster.network.id == network_info_cluster_fixture.id
+          - network_info_by_name_cluster.network.cluster_id == network_info_cluster_fixture.cluster_id
+          - network_info_by_id_cluster.network == network_info_by_name_cluster.network
