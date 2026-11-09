@@ -217,8 +217,8 @@ class UpdateServicePlansServicePlanTypedDict(TypedDict):
     max_cpu: NotRequired[int]
     max_cores: NotRequired[int]
     r"""Max cores"""
-    max_disks: NotRequired[int]
-    r"""Max disks allowed"""
+    max_disks: NotRequired[Nullable[int]]
+    r"""Max disks allowed; null clears the limit"""
     provision_type: NotRequired[UpdateServicePlansProvisionTypeTypedDict]
     cores_per_socket: NotRequired[int]
     custom_cpu: NotRequired[bool]
@@ -264,8 +264,10 @@ class UpdateServicePlansServicePlan(BaseModel):
     max_cores: Annotated[Optional[int], pydantic.Field(alias="maxCores")] = None
     r"""Max cores"""
 
-    max_disks: Annotated[Optional[int], pydantic.Field(alias="maxDisks")] = None
-    r"""Max disks allowed"""
+    max_disks: Annotated[OptionalNullable[int], pydantic.Field(alias="maxDisks")] = (
+        UNSET
+    )
+    r"""Max disks allowed; null clears the limit"""
 
     provision_type: Annotated[
         Optional[UpdateServicePlansProvisionType], pydantic.Field(alias="provisionType")
@@ -335,7 +337,7 @@ class UpdateServicePlansServicePlan(BaseModel):
                 "config",
             ]
         )
-        nullable_fields = set(["description"])
+        nullable_fields = set(["description", "maxDisks"])
         serialized = handler(self)
         m = {}
 

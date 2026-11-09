@@ -23,6 +23,7 @@ action_groups:
     - license
     - plugin
     - role
+    - service_plan
     - setting_appliance
     - tenant_info
     - user

@@ -1,7 +1,7 @@
 lockVersion: 2.0.0
-id: bf073ffc-b73e-45ee-875c-19703f4d66b0
+id: f8686a81-5184-4a5d-b079-f5fcf83fce32
 management:
-  docChecksum: 18de87f9849ae8cb62cc6aa160e45b48
+  docChecksum: b3e552cc474f966d6325a5e2e9bc438c
   docVersion: 9.1.0
   speakeasyVersion: internal
   generationVersion: internal
@@ -30258,7 +30258,7 @@ trackedFiles:
   docs/models/updateserviceplansresponse.md:
     last_write_checksum: sha1:01352f554d160e8d647435a07ac5b9fe349c1ed9
   docs/models/updateserviceplansserviceplan.md:
-    last_write_checksum: sha1:c9f1043c19fe0cc8b16dea25b8fabc01fe2430f6
+    last_write_checksum: sha1:d0f986a11e44bdbed97180766fc9b55890fd40a2
   docs/models/updateserviceplansstoragesizetype.md:
     last_write_checksum: sha1:3ff3744a4ab3a503086fef217c0b1d502f56b62f
   docs/models/updatespectemplatecapabilityautoexpandenum.md:
@@ -35918,7 +35918,7 @@ trackedFiles:
   src/openapi/models/updatesecuritypackagesop.py:
     last_write_checksum: sha1:c9a90770368abd797f42f77304c879fd050278e4
   src/openapi/models/updateserviceplansop.py:
-    last_write_checksum: sha1:7b04f1e3e192dd016f2e70e6b988d08ee6362215
+    last_write_checksum: sha1:25b2fb0949639df0a90ac860a10063acaa135c27
   src/openapi/models/updatespectemplateop.py:
     last_write_checksum: sha1:20cdec19087345da059a58d5c1d1cf342844d388
   src/openapi/models/updatestaticrouteop.py:

@@ -1,0 +1,183 @@
+---
+# Integration tests for hpe.morpheus.service_plan, harvested from the
+# Terraform provider's acceptance tests for hpe_morpheus_service_plan
+# (terraform-provider-hpe/morpheus/framework/resources/serviceplan/*_test.go):
+#
+#   TestAccMorpheusServicePlanResourceRequiredAttrsOk  -> create.yml: a plan with only the required
+#       (resource_test.go)                                attributes; max_disks reads back unset
+#                                                         (MORPH-18341: the create request must not
+#                                                         carry the limits the task leaves out), the
+#                                                         spec defaults are applied, an idempotent
+#                                                         re-run, a read back by id (the ImportState
+#                                                         step), and the out-of-band API delete after
+#                                                         which a re-run recreates the plan
+#   TestAccMorpheusServicePlanResourceAllAttrsOk       -> create.yml: a plan with every attribute, the
+#       (resource_test.go)                                price set, the size types and all the ranges
+#   TestAccMorpheusServicePlanResourceExampleOk        -> create.yml: the example.tf.tmpl plan is the
+#       (resource_test.go)                                "ranges without the matching flags" variant
+#                                                         of the all-attributes plan; covered by the
+#                                                         update phase's config_ranges step instead
+#   TestAccMorpheusServicePlanResourceUpdateAllAttrsOk -> check_mode.yml: the "plan detects change"
+#       (update_test.go)                                  steps as a single-field check-mode loop,
+#                                                         appliance untouched afterwards;
+#                                                      -> update.yml: the comprehensive apply (incl.
+#                                                         the provision type change kvm <-> arm and the
+#                                                         ranges), its idempotent re-apply, and a task
+#                                                         that omits the updatable attributes
+#   TestAccMorpheusServicePlanRemovedAttributesAreCleared
+#       (clearable_test.go, MORPH-17990)               -> update.yml: clear description ("") and
+#                                                         price_set_ids ([]); cleared on read-back,
+#                                                         the re-run is idempotent
+#   TestUnitCreateOmits*/Sends* (create_internal_test.go)
+#                                                      -> create.yml asserts the stored result of the
+#                                                         same contract (max_disks unset, an explicit
+#                                                         max_cpu 0 stored); the request body itself is
+#                                                         pinned by the unit tests
+#   sweeper (sweep/sweep.go, TestAccMorpheus* prefix)  -> the always: block below, and the service
+#                                                         plan stanza in tests/integration/sweep.yml
+#
+# Module-specific, no provider analogue (errors.yml / update.yml):
+#   - adding config_ranges to a plan created without any: the API only merges
+#     ranges into a plan whose stored config already has a ranges key and
+#     silently drops them otherwise, so the module stores an empty ranges
+#     object at create time; and the refusal to set config_ranges on a plan
+#     whose stored config has keys but no ranges object (created through the
+#     raw API, as the UI and the provider create plans without ranges)
+#   - the API's validation envelope (HTTP 200 + success: false) reported as a
+#     failure: a range whose minimum exceeds its maximum, a duplicate code
+#   - the refusal to change what the API ignores on a cloud-synchronised
+#     (non-editable) plan, and the price set change it does apply to one
+#     (predicted in check mode, the appliance's plan untouched)
+#   - the refusal of a code change to a code another plan carries (the API
+#     checks only at creation)
+#   - the refusal of a range set while the task disables its flag (the
+#     provider's ValidateConfig)
+#   - max_disks: 0 clearing the disk count limit (an explicit null, as the UI
+#     sends; a literal 0 is the MORPH-18341 plan)
+#
+# Fixtures are discovered rather than copied from the provider: the arm and
+# kvm provision types by code, the first price set the API lists (the
+# provider hardcodes price set 1), and a non-editable plan if there is one.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         (create always runs: every later phase depends on
+#                         the plans it creates)
+#   morpheus_test_keep    true leaves the created plans on the appliance for
+#                         manual inspection (skips the cleanup below); the
+#                         absent phase deletes them itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    plan_name: "{{ morpheus_test_prefix }}-plan-{{ morpheus_test_run_id }}"
+    plan_name_renamed: "{{ morpheus_test_prefix }}-plan-{{ morpheus_test_run_id }}-renamed"
+    plan_name_all: "{{ morpheus_test_prefix }}-plan-all-{{ morpheus_test_run_id }}"
+    plan_name_missing: "{{ morpheus_test_prefix }}-plan-missing-{{ morpheus_test_run_id }}"
+    plan_name_noranges: "{{ morpheus_test_prefix }}-plan-noranges-{{ morpheus_test_run_id }}"
+    # Codes are unique among every plan that is not deleted, so they carry
+    # the run id too; the provider lower-cases the name for the code.
+    plan_code: "{{ morpheus_test_prefix }}-plan-{{ morpheus_test_run_id }}"
+    plan_code_all: "{{ morpheus_test_prefix }}-plan-all-{{ morpheus_test_run_id }}"
+    plan_code_missing: "{{ morpheus_test_prefix }}-plan-missing-{{ morpheus_test_run_id }}"
+    plan_code_noranges: "{{ morpheus_test_prefix }}-plan-noranges-{{ morpheus_test_run_id }}"
+
+# The provider resolves provision_type_code through the API as the module
+# does; the tests only check that both codes exist on this appliance.
+- name: Discover the provision types the tests use
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/provision-types?code={{ item | urlencode }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  loop:
+    - "{{ service_plan_provision_type }}"
+    - "{{ service_plan_provision_type_updated }}"
+  register: plan_provision_types
+
+- name: Check that the provision types exist
+  ansible.builtin.assert:
+    that:
+      - item.json.provisionTypes | selectattr('code', 'equalto', item.item) | list | length == 1
+    fail_msg: "The service plan tests need the {{ item.item | quote }} provision type (found {{ item.json.provisionTypes | map(attribute='code') | list }})"
+  loop: "{{ plan_provision_types.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+# The provider's tests use price set 1; this appliance's first one is used
+# instead, and the price set steps are skipped when there is none.
+- name: Discover a price set
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/price-sets?max=1"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: plan_price_sets
+
+# The non-editable refusal needs a plan Morpheus synchronised from a cloud
+# (editable: false); such plans are listed among the first page of the
+# appliance's plans when there are any.
+- name: Look for a cloud-synchronised (non-editable) plan
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/service-plans?max=200"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: plan_listing
+
+- name: Record the discovered fixtures
+  ansible.builtin.set_fact:
+    plan_price_set_ids: "{{ (plan_price_sets.json.priceSets | default([])) | map(attribute='id') | list }}"
+    plan_non_editable_ids: "{{ (plan_listing.json.servicePlans | default([])) | selectattr('editable', 'equalto', false) | map(attribute='id') | list }}"
+    # The id behind the first provision type code, for the one plan the
+    # errors phase creates through the raw API.
+    plan_provision_type_id: "{{ (plan_provision_types.results | first).json.provisionTypes | selectattr('code', 'equalto', service_plan_provision_type) | map(attribute='id') | first }}"
+
+- name: Report the fixtures
+  ansible.builtin.debug:
+    msg:
+      - "price set for the tests: {{ plan_price_set_ids | first | default('none, price set steps skipped') }}"
+      - "non-editable plan for the refusal test: {{ plan_non_editable_ids | first | default('none, refusal test skipped') }}"
+
+- name: Run the selected phases of the service_plan module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, because every later phase depends on the plans it
+    # creates.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ service_plan_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ plan_name }} (id {{ plan_id | default('not created') }}, current name {{ plan_current_name | default(plan_name) }})"
+          - "{{ plan_name_all }} (id {{ created_all.service_plan.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any plan left behind by this run
+      hpe.morpheus.service_plan:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ plan_name }}"
+        - "{{ plan_name_renamed }}"
+        - "{{ plan_name_all }}"
+        - "{{ plan_name_missing }}"
+        - "{{ plan_name_noranges }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

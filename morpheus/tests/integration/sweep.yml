@@ -329,6 +329,38 @@
       register: sweep_cluster_removal
       ignore_errors: true  # reported at the end
 
+    # Service plans are soft-deleted and leave the default listing, so this
+    # page holds live plans only and a rerun advances past what it removed,
+    # as for every other kind. Listing with includeInactive would keep every
+    # plan ever deleted on the first page and a rerun could never get past
+    # them. The tests never deactivate a plan, so an inactive one is not a
+    # leftover of theirs.
+    - name: List service plans carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/service-plans?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_plans
+
+    - name: Select the service plans to remove
+      ansible.builtin.set_fact:
+        sweep_plan_ids: >-
+          {{ sweep_plans.json.servicePlans | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_plan_ids | length }} service plan(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_plan_ids }}"
+
+    - name: Remove the leftover service plans
+      hpe.morpheus.service_plan:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_plan_ids }}"
+      register: sweep_plan_removal
+      ignore_errors: true  # reported at the end
+
     # Groups: the phrase filter matches the name or the location, hence the
     # name check. A group that still holds instances or clusters cannot be
     # deleted; both were swept above.
@@ -433,6 +465,8 @@
                   | map(attribute='json.affinityGroups', default=[]) | map('length') | sum) }}
           clusters: >-
             {{ ((sweep_clusters.json.meta | default({})).total | default(0) | int) - (sweep_clusters.json.clusters | default([]) | length) }}
+          service_plans: >-
+            {{ ((sweep_plans.json.meta | default({})).total | default(0) | int) - (sweep_plans.json.servicePlans | default([]) | length) }}
           groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
           roles: "{{ ((sweep_roles.json.meta | default({})).total | default(0) | int) - (sweep_roles.json.roles | default([]) | length) }}"
         sweep_left_behind:
@@ -459,6 +493,9 @@
                | map(attribute='item.id') | list }}
           clusters: >-
             {{ sweep_cluster_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          service_plans: >-
+            {{ sweep_plan_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
           groups: >-
             {{ sweep_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')

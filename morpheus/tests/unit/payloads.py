@@ -704,6 +704,67 @@ def license_report(*installed: Dict[str, Any]) -> Dict[str, Any]:
     return report
 
 
+# A service plan as GET /api/service-plans/{id} returns it (the provider's
+# required-attributes test plan, with an empty ranges object as the module
+# creates it); overrides use the same camelCase keys.
+SERVICE_PLAN: Dict[str, Any] = {
+    "id": 300,
+    "name": "ansible-test-plan",
+    "code": "ansible-test-plan",
+    "active": True,
+    "sortOrder": 10000,
+    "description": None,
+    "maxStorage": 0,
+    "maxMemory": 4294967296,
+    "maxCpu": None,
+    "maxGpus": 0,
+    "maxCores": 1,
+    "maxDisks": None,
+    "coresPerSocket": 1,
+    "customCpu": False,
+    "customCores": False,
+    "customMaxStorage": False,
+    "customMaxDataStorage": False,
+    "customMaxMemory": False,
+    "addVolumes": False,
+    "memoryOptionSource": None,
+    "cpuOptionSource": None,
+    "dateCreated": "2026-01-01T00:00:00Z",
+    "lastUpdated": "2026-01-01T00:00:00Z",
+    "regionCode": None,
+    "visibility": "public",
+    "editable": True,
+    "provisionType": {"id": 19, "name": "ARM", "code": "arm"},
+    "priceSets": [],
+    "config": {"storageSizeType": "gb", "memorySizeType": "mb", "ranges": {}},
+    "zones": [],
+}
+
+
+def service_plan(**overrides: Any) -> Dict[str, Any]:
+    """A service plan object as the API returns it, with ``overrides`` applied."""
+    return {**SERVICE_PLAN, **overrides}
+
+
+def get_service_plan(**overrides: Any) -> models.GetServicePlansResponse:
+    """The response of GET /api/service-plans/{id}."""
+    return models.GetServicePlansResponse.model_validate({"servicePlan": service_plan(**overrides)})
+
+
+def list_service_plans(*plans: Dict[str, Any]) -> models.ListServicePlansResponse:
+    """The response of GET /api/service-plans listing ``plans`` (built with ``service_plan()``)."""
+    return models.ListServicePlansResponse.model_validate(
+        {"servicePlans": list(plans), "meta": {"size": len(plans), "total": len(plans), "offset": 0, "max": 100}}
+    )
+
+
+def list_provision_types(*codes: str) -> models.ListProvisionTypesResponse:
+    """The response of GET /api/provision-types listing one provision type per code (ids from 100)."""
+    types = [{"id": 100 + index, "name": code.upper(), "code": code} for index, code in enumerate(codes)]
+
+    return models.ListProvisionTypesResponse.model_validate(
+        {"provisionTypes": types, "meta": {"size": len(types), "total": len(types), "offset": 0, "max": 100}}
+    )
 # -- cloud affinity group -----------------------------------------------------
 #
 # The same object under /api/zones/{zoneId}/affinity-groups, which the cloud

@@ -1,0 +1,239 @@
+---
+# The create-time requirements, the module's range/flag validation (the
+# provider's ValidateConfig), and the API's validation envelope: Morpheus
+# answers a duplicate code, a range whose minimum exceeds its maximum and an
+# impossible cores-per-socket value with HTTP 200 and success: false, which
+# the module reports as a failure (the provider only checks the HTTP status
+# and reports "id is nil" for the create case).
+#
+# Module-specific, no provider analogue: the refusal to change what the API
+# ignores on a plan Morpheus synchronised from a cloud (editable: false), and
+# the price set change it does apply to one; the refusal of a code change to
+# a code another plan carries (the API checks only at creation); and the
+# refusal to set ranges on a plan whose stored config has no ranges object
+# (the API drops them silently).
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Read the plan before the refused changes
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+  register: before_refusals
+
+- name: Try to create a plan with only its name
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_missing }}"
+  register: missing_required
+  failed_when: "missing_required.msg | default('') is not search('required to create it: code, cores_per_socket, max_memory, max_storage, provision_type_code')"
+
+- name: Try to manage a plan without a selector
+  hpe.morpheus.service_plan:
+    code: "{{ plan_code_missing }}"
+  register: no_selector
+  failed_when: "no_selector.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try an unknown provision type
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_missing }}"
+    code: "{{ plan_code_missing }}"
+    provision_type_code: no-such-provision-type
+    max_memory: 4294967296
+    max_storage: 0
+    cores_per_socket: 1
+  register: bad_provision_type
+  failed_when: "bad_provision_type.msg | default('') is not search(\"provision type 'no-such-provision-type' not found\")"
+
+- name: Try an invalid size type
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_missing }}"
+    code: "{{ plan_code_missing }}"
+    provision_type_code: "{{ service_plan_provision_type }}"
+    max_memory: 4294967296
+    max_storage: 0
+    cores_per_socket: 1
+    memory_size_type: tb
+  register: bad_size_type
+  failed_when: "bad_size_type.msg | default('') is not search('memory_size_type must be one of')"
+
+# The provider's ValidateConfig: a range only takes effect with its flag.
+- name: Try a range while disabling its flag
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_missing }}"
+    code: "{{ plan_code_missing }}"
+    provision_type_code: "{{ service_plan_provision_type }}"
+    max_memory: 4294967296
+    max_storage: 0
+    cores_per_socket: 1
+  args: "{{ item }}"
+  loop:
+    - { custom_max_memory: false, config_ranges: { min_memory: 1048576 } }
+    - { custom_max_storage: false, config_ranges: { max_storage: 10 } }
+    - { custom_cores: false, config_ranges: { min_cores: 1 } }
+    - { add_volumes: false, config_ranges: { max_per_disk_size: 10 } }
+  register: range_without_flag
+  failed_when: >-
+    range_without_flag.msg | default('') is not search(
+      'config_ranges\.' ~ (item.config_ranges.keys() | first) ~ ' is set but ' ~ (item.keys() | first) ~ ' is false')
+
+# The API's validation envelope on create: a range whose minimum exceeds its
+# maximum, and a code that another plan carries.
+- name: Try a storage range whose minimum exceeds its maximum
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_missing }}"
+    code: "{{ plan_code_missing }}"
+    provision_type_code: "{{ service_plan_provision_type }}"
+    max_memory: 4294967296
+    max_storage: 0
+    cores_per_socket: 1
+    custom_max_storage: true
+    config_ranges:
+      min_storage: 5
+      max_storage: 2
+  register: min_over_max
+  failed_when: "min_over_max.msg | default('') is not search('storageRange') or (min_over_max.errors | default({})).storageRange is not defined"
+
+- name: Try to create a plan with a code another plan carries
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_missing }}"
+    code: "{{ plan_code }}"
+    provision_type_code: "{{ service_plan_provision_type }}"
+    max_memory: 4294967296
+    max_storage: 0
+    cores_per_socket: 1
+  register: duplicate_code
+  failed_when: "(duplicate_code.errors | default({})).code is not defined"
+
+# The API checks a code for uniqueness among the plans that are not deleted
+# only at creation and would accept the same code in an update; the module
+# applies the create-time rule to a code change itself, before any PUT.
+- name: Try to give the all-attributes plan the code of the first plan
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    code: "{{ plan_code }}"
+  register: duplicate_code_update
+  failed_when: >-
+    duplicate_code_update.msg | default('') is not search('already carried by service plan ' ~ plan_id)
+    or duplicate_code_update.ids | default([]) != [plan_id | int]
+
+- name: Read the all-attributes plan back after the refused code change
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+  register: all_after_code_change
+  failed_when: all_after_code_change is changed or all_after_code_change.service_plan.code != plan_code_all
+
+- name: Try to update a plan id that does not exist
+  hpe.morpheus.service_plan:
+    id: 999999999
+    name: "{{ plan_name_missing }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('not found; omit id to create')"
+
+- name: Check that none of the refused tasks created a plan
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_missing }}"
+    state: absent
+  check_mode: true
+  register: nothing_created
+  failed_when: nothing_created is changed
+
+# The API's validation envelope on update: cores per socket must divide the
+# plan's cores (Morpheus validates the pair on save).
+- name: Try a cores-per-socket value the plan's cores cannot be divided by
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+    cores_per_socket: 3
+  register: bad_cores_per_socket
+  failed_when: "(bad_cores_per_socket.errors | default({})).coresPerSocket is not defined"
+
+- name: Read the plan back after the refused changes
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+  register: after_refusals
+
+- name: Verify the refused changes left the plan alone
+  ansible.builtin.assert:
+    that:
+      - after_refusals is not changed
+      - after_refusals.service_plan == before_refusals.service_plan
+
+# Plans Morpheus synchronises from a cloud are not editable: the API binds
+# only `active` on them, accepting a change to anything else and ignoring it,
+# so the module refuses those before sending them.
+- name: Try to change a cloud-synchronised plan
+  hpe.morpheus.service_plan:
+    id: "{{ plan_non_editable_ids | first }}"
+    description: ansible-test-should-be-refused
+  register: non_editable
+  failed_when: "non_editable.msg | default('') is not search('not editable') or non_editable.msg is not search('changes to description on it')"
+  when: plan_non_editable_ids | length > 0
+
+- name: Read the cloud-synchronised plan back
+  hpe.morpheus.service_plan:
+    id: "{{ plan_non_editable_ids | first }}"
+  register: non_editable_read
+  failed_when: non_editable_read is changed or non_editable_read.service_plan.description == 'ansible-test-should-be-refused'
+  when: plan_non_editable_ids | length > 0
+
+# The price sets of a synchronised plan can be changed (the API syncs them
+# regardless of editable, as the UI does): predicted in check mode, so the
+# appliance's own plan is left as it is. Its price sets are cleared when it
+# has any, otherwise the discovered one is added.
+- name: Predict a price set change on the cloud-synchronised plan
+  hpe.morpheus.service_plan:
+    id: "{{ plan_non_editable_ids | first }}"
+    price_set_ids: "{{ [] if non_editable_read.service_plan.price_set_ids | length > 0 else plan_price_set_list }}"
+  check_mode: true
+  register: non_editable_priced
+  failed_when: non_editable_priced is failed or non_editable_priced is not changed
+  when: plan_non_editable_ids | length > 0 and (non_editable_read.service_plan.price_set_ids | length > 0 or plan_price_set_list | length > 0)
+
+# A plan created without a ranges object, as the UI and the provider create
+# plans without a range: the API merges ranges only into an existing object
+# and nothing can add one later, so the module refuses config_ranges on such
+# a plan. The module always stores the object, hence the raw API here.
+- name: Create a plan without a ranges object through the raw API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/service-plans"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    body_format: json
+    body:
+      servicePlan:
+        name: "{{ plan_name_noranges }}"
+        code: "{{ plan_code_noranges }}"
+        provisionType:
+          id: "{{ plan_provision_type_id | int }}"
+        maxMemory: 4294967296
+        maxStorage: 0
+        coresPerSocket: 1
+        config:
+          storageSizeType: gb
+          memorySizeType: mb
+  register: noranges_created
+  failed_when: not (noranges_created.json.success | default(false)) or noranges_created.json.id is not defined
+
+- name: Try to set ranges on the plan created without a ranges object
+  hpe.morpheus.service_plan:
+    id: "{{ noranges_created.json.id }}"
+    custom_max_storage: true
+    config_ranges:
+      min_storage: 1
+      max_storage: 2
+  register: noranges_refused
+  failed_when: "noranges_refused.msg | default('') is not search('no ranges object')"
+
+- name: Read the plan created without a ranges object back
+  hpe.morpheus.service_plan:
+    id: "{{ noranges_created.json.id }}"
+  register: noranges_read
+  failed_when: noranges_read is changed or noranges_read.service_plan.config_ranges is not none or noranges_read.service_plan.custom_max_storage
+
+- name: Remove the plan created without a ranges object
+  hpe.morpheus.service_plan:
+    id: "{{ noranges_created.json.id }}"
+    state: absent
+  register: noranges_removed
+  failed_when: noranges_removed is not changed

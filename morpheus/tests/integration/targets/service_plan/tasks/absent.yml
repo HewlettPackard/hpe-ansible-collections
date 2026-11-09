@@ -1,0 +1,66 @@
+---
+# Deletion (Terraform's destroy step) with check mode and idempotency.
+# Morpheus soft-deletes a plan: it answers 404 afterwards, but still lists it
+# among the inactive plans, so a repeated delete by name must not find it.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.service_plan:
+    name: "{{ plan_current_name | default(plan_name) }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Confirm the plan still exists
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+  register: still_there
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.service_plan.id == plan_id | int
+      - delete_predicted.diff.after is none
+      - still_there is not changed
+      - still_there.service_plan.id == plan_id | int
+
+- name: Delete the plan by name
+  hpe.morpheus.service_plan:
+    name: "{{ plan_current_name | default(plan_name) }}"
+    state: absent
+  diff: true
+  register: deleted
+
+- name: Delete the plan again, by name and by id
+  hpe.morpheus.service_plan:
+    state: absent
+    name: "{{ item.name | default(omit) }}"
+    id: "{{ item.id | default(omit) }}"
+  loop:
+    - name: "{{ plan_current_name | default(plan_name) }}"
+    - id: "{{ plan_id }}"
+  register: deleted_again
+
+- name: Try to read the deleted plan by id
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found; omit id to create')"
+
+- name: Delete the all-attributes plan by id
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    state: absent
+  register: all_deleted
+
+- name: Verify the deletions
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.service_plan.id == plan_id | int
+      - deleted.diff.after is none
+      - deleted_again.results | map(attribute='changed') | list == [false, false]
+      - deleted_again.results | map(attribute='service_plan') | list == [none, none]
+      - all_deleted is changed
+      - all_deleted.service_plan.id == created_all.service_plan.id

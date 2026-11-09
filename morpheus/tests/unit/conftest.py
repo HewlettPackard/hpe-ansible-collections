@@ -44,7 +44,9 @@ from openapi.groups import Groups
 from openapi.library import Library
 from openapi.license_sdk import LicenseSDK
 from openapi.plugins import Plugins
+from openapi.provisioning import Provisioning
 from openapi.roles import Roles
+from openapi.service_plans import ServicePlans
 from openapi.tenants import Tenants
 from openapi.users import Users
 
@@ -100,6 +102,8 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     client.tenants = mock.create_autospec(Tenants, instance=True)
     client.cluster_layouts = mock.create_autospec(ClusterLayouts, instance=True)
     client.authentication = mock.create_autospec(Authentication, instance=True)
+    client.service_plans = mock.create_autospec(ServicePlans, instance=True)
+    client.provisioning = mock.create_autospec(Provisioning, instance=True)
 
     constructor = mock.MagicMock(name="openapi.SDK", return_value=client)
     monkeypatch.setattr(morpheus_utils.openapi, "SDK", constructor)
