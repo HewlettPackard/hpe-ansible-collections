@@ -1,0 +1,77 @@
+---
+# The fixtures both lookups read: a group, and an HVM cloud assigned to it
+# (the cloud target's create.yml shape, the provider's example cloud).
+
+- name: Create the group the cloud is assigned to
+  hpe.morpheus.group:
+    name: "{{ cloud_info_group_name }}"
+  register: cloud_info_group
+
+- name: Create the HVM cloud to look up
+  hpe.morpheus.cloud:
+    name: "{{ cloud_info_name }}"
+    tenant_id: "{{ morpheus_test_tenant_id | int }}"
+    group_id: "{{ cloud_info_group.group.id }}"
+    code: "{{ cloud_info_code }}"
+    external_id: "{{ cloud_info_code }}"
+    labels: [aLabel1, aLabel2]
+    data_center_name: aDatacenter
+    enabled: true
+    location: somewhere
+    visibility: "{{ cloud_info_visibility }}"
+    agent_install_mode: ssh
+    appliance_url: https://somewhere.com
+    auto_recover_power_state: true
+    import_existing_vms: "off"
+    costing_mode: costing
+    guidance_mode: "off"
+    security_mode: "off"
+    keyboard_layout: us
+    default_security_group_sync_active: true
+    config_hvm:
+      certificate_provider: internal
+      enable_network_type_selection: false
+  register: cloud_info_created
+
+# TestAccMorpheusFindCloudById: the cloud is found by id; its attributes
+# match the created cloud, and the config is read back from the API (the
+# provider's three round-trip checks: two values from config_hvm, and
+# applianceUrl, a top-level argument the API folds into the config).
+- name: TestAccMorpheusFindCloudById
+  block:
+    - name: Look up the cloud by id
+      hpe.morpheus.cloud_info:
+        id: "{{ cloud_info_created.cloud.id }}"
+      register: cloud_info_by_id
+
+    - name: Verify the cloud found by id
+      ansible.builtin.assert:
+        that:
+          - cloud_info_by_id is not changed
+          - cloud_info_by_id.cloud.id == cloud_info_created.cloud.id
+          - cloud_info_by_id.cloud.name == cloud_info_name
+          - cloud_info_by_id.cloud.code == cloud_info_code
+          - cloud_info_by_id.cloud.external_id == cloud_info_code
+          - cloud_info_by_id.cloud.labels == ['aLabel1', 'aLabel2']
+          - cloud_info_by_id.cloud.location == 'somewhere'
+          - cloud_info_by_id.cloud.costing_mode == 'costing'
+          - cloud_info_by_id.cloud.guidance_mode == 'off'
+          - cloud_info_by_id.cloud.inventory_level == 'off'
+          - cloud_info_by_id.cloud.group_ids == [cloud_info_group.group.id | int]
+          - cloud_info_by_id.cloud.config.certificateProvider == 'internal'
+          - cloud_info_by_id.cloud.config.enableNetworkTypeSelection == 'off'
+          - cloud_info_by_id.cloud.config.applianceUrl == 'https://somewhere.com'
+
+# TestAccMorpheusFindCloudByName: the same cloud is found by name.
+- name: TestAccMorpheusFindCloudByName
+  block:
+    - name: Look up the cloud by name
+      hpe.morpheus.cloud_info:
+        name: "{{ cloud_info_name }}"
+      register: cloud_info_by_name
+
+    - name: Verify the cloud found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - cloud_info_by_name is not changed
+          - cloud_info_by_name.cloud == cloud_info_by_id.cloud

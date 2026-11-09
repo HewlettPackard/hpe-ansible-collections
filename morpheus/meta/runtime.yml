@@ -11,10 +11,12 @@ action_groups:
     - cloud
     - cloud_affinity_group
     - cloud_affinity_group_member
+    - cloud_info
     - cluster
     - cluster_affinity_group
     - cluster_affinity_group_member
     - group
+    - group_info
     - image
     - instance
     - license

@@ -1,0 +1,60 @@
+---
+# Integration tests for hpe.morpheus.group_info, harvested from the Terraform
+# provider's acceptance tests for the hpe_morpheus_group data source
+# (terraform-provider-hpe/morpheus/framework/datasources/group/datasource_test.go):
+#
+#   TestAccMorpheusFindGroupById            (:48-93)   -> create.yml (create a group, look it up by id)
+#   TestAccMorpheusFindGroupByName          (:94-139)  -> create.yml (the same group by name)
+#   TestAccMorpheusFindGroupNotFound        (:140-178) -> errors.yml (an unknown name fails)
+#   TestAccMorpheusFindGroupNoSearchAttrs   (:179-214) -> unit test (refused before any API call):
+#                                                         test_group_info.py::test_no_selector_is_refused_before_any_call
+#   TestAccMorpheusFindGroupBothSearchAttrs (:215-247) -> unit test (refused before any API call):
+#                                                         test_group_info.py::test_id_and_name_are_refused_before_any_call
+#   sweeper (TestAccMorpheus* prefix)                  -> the always: block below
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the group)
+#   morpheus_test_keep    true leaves the created group on the appliance for
+#                         manual inspection (skips the cleanup below)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    group_info_name: "{{ morpheus_test_prefix }}-group-{{ morpheus_test_run_id }}"
+    group_info_code: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}"
+    group_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the group_info module tests
+  module_defaults:
+    hpe.morpheus.group_info: "{{ morpheus_auth }}"
+    hpe.morpheus.group: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ group_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ group_info_name }} (id {{ group_info_created.group.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove the group this run created
+      hpe.morpheus.group:
+        name: "{{ group_info_name }}"
+        state: absent
+      failed_when: false
+      when: not morpheus_test_keep | bool

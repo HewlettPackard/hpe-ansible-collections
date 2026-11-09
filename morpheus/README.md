@@ -84,6 +84,32 @@ Set them once for a play with the collection's action group:
           - 3
 ```
 
+## Looking things up
+
+The `*_info` modules (`group_info`, `cloud_info`, …) look one object up by
+`id` or by `name` and return it under its singular key (`group`, `cloud`).
+They never change anything and always report `changed: false`. A name is
+matched case-insensitively, as the Morpheus API matches names. The task fails
+when nothing matches (`no group found with name '…'`), and when more than one
+object does (the same name in several tenants, or objects whose names are not
+unique) — that failure also lists the candidates' `ids`, so select by `id` to
+disambiguate. It fails too, without `ids`, when the API's name filter matches
+more than one page (100) of objects; `id` is again the way to select one. A
+successful lookup has therefore always found exactly one object.
+
+```yaml
+    - name: Find the cloud to build in
+      hpe.morpheus.cloud_info:
+        name: vmware-dublin
+      register: lab_cloud
+
+    - name: Ensure the group has it attached
+      hpe.morpheus.group:
+        name: Production
+        cloud_ids:
+          - "{{ lab_cloud.cloud.id }}"
+```
+
 ## Tracing API calls
 
 Setting `MORPHEUS_API_HTTPTRACE` (to any value -- its presence is the
