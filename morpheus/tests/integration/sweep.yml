@@ -477,6 +477,59 @@
       register: sweep_role_removal
       ignore_errors: true  # reported at the end
 
+    # Instance type layouts (the instance_type_layout_info target's fixtures);
+    # no module manages them, so they are removed through the API.
+    - name: List instance type layouts carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_layouts
+
+    - name: Select the instance type layouts to remove
+      ansible.builtin.set_fact:
+        sweep_layout_ids: >-
+          {{ sweep_layouts.json.instanceTypeLayouts | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_layout_ids | length }} instance type layout(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_layout_ids }}"
+
+    - name: Remove the leftover instance type layouts
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"
+        method: DELETE
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # Already gone (removed concurrently) is what a sweep wants.
+        status_code: [200, 404]
+      loop: "{{ sweep_layout_ids }}"
+      register: sweep_layout_removal
+      # A refusal can come back as 200 with success: false; it is left behind.
+      failed_when: >-
+        sweep_layout_removal.status | default(-1) not in [200, 404]
+        or (sweep_layout_removal.status | default(-1) == 200 and not (sweep_layout_removal.json.success | default(true)))
+      ignore_errors: true  # reported at the end
+
+    # The appliance answers success: true even when the removal failed (the
+    # service swallows its own errors), so each layout is read back and must
+    # be gone -- as the provider's testhelpers.DeleteInstanceTypeLayout does.
+    # The delete is synchronous, so one read is enough.
+    - name: Confirm each instance type layout is gone
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        status_code: [200, 404]
+      loop: "{{ sweep_layout_ids }}"
+      register: sweep_layout_gone
+      failed_when: sweep_layout_gone.status | default(-1) != 404
+      ignore_errors: true  # reported at the end
+
     # Every removal above carries on past a failure: a module can refuse on
     # purpose (an instance whose server also runs another instance is never
     # force-deleted), and a group still holding that instance cannot be
@@ -531,6 +584,8 @@
           network_pools: >-
             {{ ((sweep_network_pools.json.meta | default({})).total | default(0) | int) - (sweep_network_pools.json.networkPools | default([]) | length) }}
           roles: "{{ ((sweep_roles.json.meta | default({})).total | default(0) | int) - (sweep_roles.json.roles | default([]) | length) }}"
+          instance_type_layouts: >-
+            {{ ((sweep_layouts.json.meta | default({})).total | default(0) | int) - (sweep_layouts.json.instanceTypeLayouts | default([]) | length) }}
         sweep_left_behind:
           users: >-
             {{ sweep_user_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
@@ -567,6 +622,9 @@
                | map(attribute='item') | list }}
           roles: >-
             {{ sweep_role_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          instance_type_layouts: >-
+            {{ sweep_layout_gone.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
 
     # Plugins carry no name prefix: as the provider's sweeper

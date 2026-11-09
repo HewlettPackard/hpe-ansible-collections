@@ -109,6 +109,13 @@ disambiguate. It fails too, without `ids`, when the API's name filter matches
 more than one page (100) of objects; `id` is again the way to select one. A
 successful lookup has therefore always found exactly one object.
 
+`instance_type_layout_info` is the one exception: layout names repeat by
+design (one layout per version and provision type share a name), so several
+matches do not fail it. It returns the match with the highest display order
+(`sort_order`), narrowed to a `version` when one is given, over a page of
+5000 layouts; `id` selects one exactly. It still fails when nothing matches,
+and when more layouts share the name than that page holds.
+
 ```yaml
     - name: Find the cloud to build in
       hpe.morpheus.cloud_info:

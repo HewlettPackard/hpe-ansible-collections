@@ -1,0 +1,20 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# TestAccMorpheusFindInstanceLayoutNotFound: a name no layout has fails the
+# lookup, and so does a known name with a version none of its layouts has.
+- name: TestAccMorpheusFindInstanceLayoutNotFound
+  block:
+    - name: Look up a layout that does not exist
+      hpe.morpheus.instance_type_layout_info:
+        name: "{{ instance_type_layout_info_name_missing }}"
+      register: instance_type_layout_info_missing
+      failed_when: "'no instance type layout found' not in (instance_type_layout_info_missing.msg | default(''))"
+
+    - name: Look up a known layout name with an unknown version
+      hpe.morpheus.instance_type_layout_info:
+        name: "{{ instance_type_layout_info_name }}"
+        version: "99"
+      register: instance_type_layout_info_missing_version
+      failed_when: "'no instance type layout found' not in (instance_type_layout_info_missing_version.msg | default(''))"

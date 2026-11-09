@@ -23,6 +23,7 @@ action_groups:
     - image
     - image_info
     - instance
+    - instance_type_layout_info
     - license
     - network
     - network_info

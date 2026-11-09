@@ -1122,3 +1122,33 @@ def raw_error(status_code: int, method: str = "GET", path: str = "/") -> sdk_err
     response = httpx.Response(status_code, json={"success": False}, request=httpx.Request(method, BASE_URL + path))
 
     return sdk_errors.SDKError(response.reason_phrase or "HTTP %d" % status_code, response)
+
+
+# An instance type layout as GET /api/library/layouts/{id} returns it; every
+# attribute the module maps is set. Overrides use the same camelCase keys.
+INSTANCE_TYPE_LAYOUT: Dict[str, Any] = {
+    "id": 1257,
+    "name": "Single HVM VM",
+    "code": "mvm-1.0-single",
+    "description": "A single HVM virtual machine",
+    "instanceVersion": "1.0",
+    "sortOrder": 10,
+    "instanceType": {"id": 42, "name": "HVM", "code": "mvm"},
+}
+
+
+def instance_type_layout(**overrides: Any) -> Dict[str, Any]:
+    """An instance type layout object as the API returns it, with ``overrides`` applied."""
+    return {**INSTANCE_TYPE_LAYOUT, **overrides}
+
+
+def get_layout(**overrides: Any) -> models.GetLayoutResponse:
+    """The response of GET /api/library/layouts/{id}."""
+    return models.GetLayoutResponse.model_validate({"instanceTypeLayout": instance_type_layout(**overrides)})
+
+
+def list_layouts(*layouts: Dict[str, Any]) -> models.ListLayoutsResponse:
+    """The response of GET /api/library/layouts listing ``layouts`` (built with ``instance_type_layout()``)."""
+    return models.ListLayoutsResponse.model_validate(
+        {"instanceTypeLayouts": list(layouts), "meta": {"size": len(layouts), "total": len(layouts), "offset": 0, "max": 5000}}
+    )
