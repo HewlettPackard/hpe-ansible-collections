@@ -43,6 +43,7 @@ from openapi.clusters import Clusters
 from openapi.groups import Groups
 from openapi.hosts import Hosts
 from openapi.library import Library
+from openapi.networks import Networks
 from openapi.license_sdk import LicenseSDK
 from openapi.networks import Networks
 from openapi.plugins import Plugins
@@ -98,6 +99,7 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     client.clouds = mock.create_autospec(Clouds, instance=True)
     client.clusters = mock.create_autospec(Clusters, instance=True)
     client.library = mock.create_autospec(Library, instance=True)
+    client.networks = mock.create_autospec(Networks, instance=True)
     client.appliance_settings = mock.create_autospec(ApplianceSettingsSDK, instance=True)
     client.license = mock.create_autospec(LicenseSDK, instance=True)
     client.plugins = mock.create_autospec(Plugins, instance=True)

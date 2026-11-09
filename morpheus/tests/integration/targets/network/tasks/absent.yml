@@ -1,0 +1,98 @@
+---
+# Deleting, and the DeleteOutOfBand step of
+# TestAccMorpheusNetworkResourceCreateOVSPortGroup (MORPH-18584): a network
+# deleted outside Ansible is absent, and state=present creates it anew.
+
+- name: Delete the network in check mode
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    state: absent
+  check_mode: true
+  register: deleted_check
+
+- name: Delete the network
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    state: absent
+  register: deleted
+
+- name: Delete the network again
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the minimal network by name within its cloud
+  hpe.morpheus.network:
+    name: "{{ network_name_minimal }}"
+    cloud_id: "{{ network_cloud_id }}"
+    state: absent
+  register: deleted_minimal
+
+- name: Verify the deletions
+  ansible.builtin.assert:
+    that:
+      - deleted_check is changed
+      - deleted_check.network.id == network_id | int
+      - deleted is changed
+      - deleted.network.id == network_id | int
+      - deleted.diff.after is none
+      - deleted_again is not changed
+      - deleted_again.network is none
+      - deleted_minimal is changed
+      - deleted_minimal.network.name == network_name_minimal
+
+- name: Create a network to delete out of band
+  hpe.morpheus.network:
+    name: "{{ network_name_oob }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    description: deleted out of band
+  register: oob
+
+- name: Delete it through the API, not the module
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/networks/{{ oob.network.id }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: oob_raw_delete
+
+- name: Ask for it to be absent
+  hpe.morpheus.network:
+    name: "{{ network_name_oob }}"
+    cloud_id: "{{ network_cloud_id }}"
+    state: absent
+  register: oob_absent
+
+- name: Ask for it to be present again
+  hpe.morpheus.network:
+    name: "{{ network_name_oob }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    description: deleted out of band
+  register: oob_recreated
+
+- name: Verify the out-of-band deletion is seen as absent and the network recreated
+  ansible.builtin.assert:
+    that:
+      - oob_raw_delete.json.success | default(true)
+      - oob_absent is not changed
+      - oob_absent.network is none
+      - oob_recreated is changed
+      - oob_recreated.network.id != oob.network.id
+      - oob_recreated.network.description == 'deleted out of band'
+
+- name: Delete the recreated network
+  hpe.morpheus.network:
+    id: "{{ oob_recreated.network.id }}"
+    state: absent
+  register: oob_deleted
+
+- name: Verify it is gone
+  ansible.builtin.assert:
+    that:
+      - oob_deleted is changed

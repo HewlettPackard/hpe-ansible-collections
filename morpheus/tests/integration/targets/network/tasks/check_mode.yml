@@ -1,0 +1,74 @@
+---
+# TestAccMorpheusNetworkResourceUpdateOk, steps 2-11 ("plan only - test
+# <field> change detection"): each single-field change must be predicted in
+# check mode, with the value in the diff, without touching the appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    network_single_field_changes:
+      - { name: "{{ network_name_renamed }}" }
+      - { description: changed }
+      - { display_name: shown }
+      - { cidr: 10.213.0.0/24 }
+      - { gateway: 10.212.0.254 }
+      - { dns_primary: 10.212.0.99 }
+      - { dns_secondary: 10.212.0.98 }
+      - { search_domains: changed.test }
+      - { dhcp_server: true }
+      - { active: false }
+      - { allow_static_override: true }
+      - { appliance_url_proxy_bypass: false }
+      - { labels: [acctest, extra, hpe_morpheus_network, sweepable, terraform] }
+      - { vlan_id: 2212 }
+
+- name: Add the pool change (*)
+  ansible.builtin.set_fact:
+    network_single_field_changes: "{{ network_single_field_changes + [{'pool_id': network_pool_id | int}] }}"
+  when: network_pool_id is defined
+
+- name: Add the network domain change (*)
+  ansible.builtin.set_fact:
+    network_single_field_changes: "{{ network_single_field_changes + [{'network_domain_id': network_domain_id | int}] }}"
+  when: network_domain_id is defined
+
+- name: Add the second-tenant change (*)
+  ansible.builtin.set_fact:
+    network_single_field_changes: >-
+      {{ network_single_field_changes + [{'tenant_ids': [network_tenant_id | int, network_other_tenant_id | int] | sort}] }}
+  when: network_other_tenant_id is defined
+
+- name: Add the visibility change when the caller is the master tenant
+  ansible.builtin.set_fact:
+    network_single_field_changes: "{{ network_single_field_changes + [{'visibility': 'public'}] }}"
+  when: morpheus_test_is_master | bool
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ network_single_field_changes }}"
+  register: network_predicted
+
+- name: Verify every change was predicted, with the value in the diff
+  ansible.builtin.assert:
+    that:
+      - item is changed
+      - item.diff.before.name == network_name
+      - item.diff.after[item.item | list | first] == item.item[item.item | list | first]
+      - item.network[item.item | list | first] == item.item[item.item | list | first]
+  loop: "{{ network_predicted.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the network back after the check-mode runs
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.network == network_created

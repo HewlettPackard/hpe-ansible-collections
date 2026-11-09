@@ -1,0 +1,247 @@
+---
+# TestAccMorpheusNetworkResourceValidation*: create-time requirements and
+# argument types; the module's refusals of changes Morpheus cannot make in
+# place (the provider replaces the network instead: UpdateNameChange,
+# UpdateCidrChange on Azure, the typed tests' replace steps); and the
+# configuration-block checks. None of these may change the appliance.
+
+- name: ValidationMissingName - neither name nor id
+  hpe.morpheus.network:
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+  register: missing_name
+  ignore_errors: true
+
+- name: ValidationMissingCloudId - create without cloud_id
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+  register: missing_cloud
+  ignore_errors: true
+
+- name: ValidationMissingGroupId - create without group_id
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    type_code: host
+  register: missing_group
+  ignore_errors: true
+
+- name: ValidationMissingTypeId - create without a network type
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+  register: missing_type
+  ignore_errors: true
+
+- name: Both type selectors
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    type_id: "{{ network_created.type_id }}"
+  register: both_types
+  ignore_errors: true
+
+- name: An unknown type code
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: no-such-network-type
+  register: unknown_type
+  ignore_errors: true
+
+- name: ValidationInvalidConfig - config is not a map
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    config: invalid
+  register: invalid_config
+  ignore_errors: true
+
+- name: ValidationInvalidPoolId - pool_id is not an integer
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    pool_id: invalid
+  register: invalid_pool
+  ignore_errors: true
+
+- name: ValidationInvalidTenantIds - tenant_ids are not integers
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    tenant_ids: invalid
+  register: invalid_tenants
+  ignore_errors: true
+
+- name: Verify the validation failures
+  ansible.builtin.assert:
+    that:
+      - missing_name is failed
+      - "'id, name' in missing_name.msg"
+      - missing_cloud is failed
+      - "'cloud_id' in missing_cloud.msg"
+      - missing_group is failed
+      - "'group_id' in missing_group.msg"
+      - missing_type is failed
+      - "'type_code, type_id' in missing_type.msg"
+      - both_types is failed
+      - "'mutually exclusive' in both_types.msg"
+      - unknown_type is failed
+      - "'no network type with the code' in unknown_type.msg"
+      - invalid_config is failed
+      - "'config must be a mapping' in invalid_config.msg"
+      - invalid_pool is failed
+      - "'pool_id' in invalid_pool.msg"
+      - invalid_tenants is failed
+      - "'tenant_ids' in invalid_tenants.msg"
+
+- name: Verify none of them created a network
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    state: absent
+  register: missing_absent
+
+- name: Verify nothing was created
+  ansible.builtin.assert:
+    that:
+      - missing_absent is not changed
+      - missing_absent.network is none
+
+# ValidationValidConfigNull: a null config is no configuration.
+
+- name: ValidationValidConfigNull - config null on the existing network
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    config: null
+  register: config_null
+
+- name: Verify a null config is accepted and changes nothing
+  ansible.builtin.assert:
+    that:
+      - config_null is not failed
+      - config_null is not changed
+
+# Changes Morpheus cannot make in place: the module fails rather than recreate.
+
+- name: Move the network to another cloud
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    cloud_id: "{{ network_cloud_id | int + 1000000 }}"
+  register: moved_cloud
+  ignore_errors: true
+
+- name: Change the network type by code
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    type_code: ovsPortGroup
+  register: changed_type
+  ignore_errors: true
+
+- name: Change the network type by id
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    type_id: "{{ network_created.type_id | int + 1000000 }}"
+  register: changed_type_id
+  ignore_errors: true
+
+- name: Two typed configuration blocks
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    config_ovs_port_group:
+      vlan_trunks: "100"
+    config_hvm_sriov:
+      physical_function: pf0
+  register: two_blocks
+  ignore_errors: true
+
+- name: A typed block together with the free-form config
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    config_azure:
+      subnet_name: s
+    config:
+      subnetName: s
+  register: block_and_config
+  ignore_errors: true
+
+- name: A typed block for another network type (config_azure on a host network)
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    config_azure:
+      subnet_name: s
+  register: wrong_block
+  ignore_errors: true
+
+- name: Verify the refusals
+  ansible.builtin.assert:
+    that:
+      - moved_cloud is failed
+      - "'cloud_id is immutable' in moved_cloud.msg"
+      - changed_type is failed
+      - "'cannot be changed' in changed_type.msg"
+      - changed_type_id is failed
+      - "'cannot be changed' in changed_type_id.msg"
+      - two_blocks is failed
+      - "'only one configuration block' in two_blocks.msg"
+      - block_and_config is failed
+      - "'mutually exclusive' in block_and_config.msg"
+      - wrong_block is failed
+      - "'Use the free-form config map for this type' in wrong_block.msg"
+
+# The visibility rule Morpheus enforces silently (the provider's
+# guardPublicVisibility): public needs the master tenant, and its id in
+# tenant_ids on create.
+
+- name: Create a public network without the caller's tenant in tenant_ids
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    visibility: public
+  register: public_without_tenant
+  ignore_errors: true
+
+- name: Verify the public network was refused before anything was created
+  ansible.builtin.assert:
+    that:
+      - public_without_tenant is failed
+      - "\"visibility 'public' requires the master tenant\" in public_without_tenant.msg"
+
+# state=absent with a cloud_id that does not match must not delete.
+
+- name: Delete the network naming the wrong cloud
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    cloud_id: "{{ network_cloud_id | int + 1000000 }}"
+    state: absent
+  register: wrong_cloud_absent
+  ignore_errors: true
+
+- name: Read the network back after the refusals
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+  register: after_errors
+
+- name: Verify the refused delete and that nothing changed
+  ansible.builtin.assert:
+    that:
+      - wrong_cloud_absent is failed
+      - "'was not deleted' in wrong_cloud_absent.msg"
+      - after_errors is not changed
+      - after_errors.network.id == network_id | int
+      - after_errors.network.type_code == 'host'
+      - after_errors.network.cloud_id == network_cloud_id | int

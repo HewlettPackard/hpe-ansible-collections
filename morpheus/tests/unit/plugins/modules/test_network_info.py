@@ -51,7 +51,7 @@ def test_every_computed_field_is_returned():
     The payload sets every attribute, so an unmapped one would come back None:
     each mapped value is asserted present, not just its key.
     """
-    network = payloads.get_network(7, **FULL_NETWORK).network
+    network = payloads.get_network(7, cloud_id=1, **FULL_NETWORK).network
     assert network is not None
     mapped = network_info_module.network_from_api(network, 3).to_dict(omit_none=False)
 

@@ -1,0 +1,236 @@
+---
+# TestAccMorpheusNetworkResourceCreateOVSPortGroup,
+# TestAccMorpheusNetworkTypedOVSPortGroupLifecycle and
+# TestAccMorpheusNetworkTypedHVMDataNetwork: the typed configuration blocks of
+# the HVM network plugin. Needs an HVM cluster (capability hvm) with its
+# hidden "HVM Network Server" (capability network_server), discovered rather
+# than hardcoded (the provider uses cloud 17, pool 153047, server 7834): the
+# server names its cluster, and the cluster is the pool the network form
+# offers under that name. Where the provider plans a replacement (a new
+# switch_id, a new vlan_id on the data network) the module fails instead.
+
+- name: Skip unless the hvm and network_server capabilities are available
+  ansible.builtin.debug:
+    msg: >-
+      Skipping typed_hvm: needs capabilities [hvm, network_server] but only {{ morpheus_test_capabilities }}
+      are available (MORPHEUS_TEST_CAPABILITIES / TF_ACC_CAPABILITIES).
+  when: not (['hvm', 'network_server'] | difference(morpheus_test_capabilities) | length == 0)
+
+- name: Run the HVM typed-block tests
+  when: "['hvm', 'network_server'] | difference(morpheus_test_capabilities) | length == 0"
+  block:
+    - name: Discover the hidden HVM network servers
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/networks/servers?showHidden=true&max=100"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: network_hvm_servers
+      failed_when: false
+
+    - name: Record the HVM network server
+      ansible.builtin.set_fact:
+        network_hvm_server: >-
+          {{ ((network_hvm_servers.json | default({})).networkServers | default([]))
+             | selectattr('name', 'search', 'HVM Network Server') | first | default(none) }}
+
+    # The MVM host service creates the hidden server as "<cluster> HVM Network
+    # Server" and renames it with the cluster (MvmHostService
+    # syncProviderDecorations); the cluster's own pool carries the cluster's
+    # name too (KvmBaseHostService findOrCreateDefaultNamespace, kept in step by
+    # updateServerGroup). The pool API returns neither a pool's refType/refId
+    # nor the cluster its pool, so the name is the link between the two.
+    - name: Record the HVM cloud and the server's cluster
+      ansible.builtin.set_fact:
+        network_hvm_cloud_id: >-
+          {{ (network_hvm_server.zone | default({})).id | default(network_hvm_server.zoneId | default(none)) }}
+        network_hvm_cluster_name: "{{ network_hvm_server.name | regex_replace(' HVM Network Server$', '') }}"
+      when: network_hvm_server is not none
+
+    # The clusters the network form offers for an OVS port group: the HVM
+    # network plugin's hvm-resource-pool dataset, the cloud's pools as
+    # name/value pairs. (/api/zones/{id}/resource-pools lists only the cloud's
+    # own pools -- refType ComputeZone -- never a cluster's.)
+    - name: Discover the clusters the network form offers for that cloud
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/options/hvm-resource-pool?zoneId={{ network_hvm_cloud_id }}&zone.id={{ network_hvm_cloud_id }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: network_hvm_pools
+      failed_when: false
+      when: network_hvm_cloud_id | default(none) is not none
+
+    - name: Record the server's cluster among them
+      ansible.builtin.set_fact:
+        network_hvm_pool_choices: "{{ (network_hvm_pools.json | default({})).data | default([]) }}"
+        network_hvm_pool_id: >-
+          {{ (network_hvm_pools.json | default({})).data | default([])
+             | selectattr('name', 'equalto', network_hvm_cluster_name) | map(attribute='value') | first | default(none) }}
+      when: network_hvm_pools.json is defined
+
+    - name: Report missing HVM fixtures
+      ansible.builtin.debug:
+        msg: >-
+          Skipping typed_hvm: the network form offers no cluster named after the HVM network server's
+          (server {{ network_hvm_server.id | default('none') }} "{{ network_hvm_server.name | default('none') }}",
+          cloud {{ network_hvm_cloud_id | default('none') }}, cluster "{{ network_hvm_cluster_name | default('none') }}",
+          offered {{ network_hvm_pool_choices | default([]) | map(attribute='name') | list }}).
+      when: network_hvm_pool_id | default(none) is none
+
+    - name: Exercise the OVS port group and HVM data network blocks
+      when: network_hvm_pool_id | default(none) is not none
+      block:
+        - name: Pick VLANs unlikely to collide with existing networks
+          ansible.builtin.set_fact:
+            network_hvm_vlan: "{{ 3000 + (morpheus_test_run_id | hash('md5') | int(base=16)) % 400 }}"
+
+        # CreateOVSPortGroup / TypedOVSPortGroupLifecycle: create.
+        - name: Create an OVS port group with config_ovs_port_group
+          hpe.morpheus.network: &ovs
+            name: "{{ network_name_ovs }}"
+            cloud_id: "{{ network_hvm_cloud_id }}"
+            group_id: "{{ network_group_id }}"
+            zone_pool_id: "{{ network_hvm_pool_id }}"
+            network_server_id: "{{ network_hvm_server.id }}"
+            switch_id: "{{ network_test_hvm_switch }}"
+            vlan_id: "{{ network_hvm_vlan }}"
+            cidr: 10.209.103.0/24
+            visibility: private
+            tenant_ids: ["{{ network_tenant_id }}"]
+            labels: [acctest, hpe_morpheus_network, sweepable]
+            config_ovs_port_group:
+              vlan_trunks: "100,200"
+              trunk_only: false
+          register: ovs
+
+        - name: Verify the OVS port group
+          ansible.builtin.assert:
+            that:
+              - ovs is changed
+              - ovs.network.type_code == 'ovsPortGroup'
+              - ovs.network.type_id is number
+              - ovs.network.network_server_id == network_hvm_server.id | int
+              - ovs.network.zone_pool_id == network_hvm_pool_id | int
+              - ovs.network.switch_id == network_test_hvm_switch
+              - ovs.network.vlan_id == network_hvm_vlan | int
+              - ovs.network.config_from_api.hvmVlanTrunks == '100,200'
+              - ovs.network.config_from_api.hvmTrunkOnly | string | lower in ['false', 'off']
+              # The typed block is write-only; the server's view is config_from_api.
+              - "'config_ovs_port_group' not in ovs.network"
+
+        - name: Create the OVS port group again
+          hpe.morpheus.network: *ovs
+          register: ovs_again
+
+        - name: Verify the OVS port group is stable
+          ansible.builtin.assert:
+            that:
+              - ovs_again is not changed
+
+        # TypedOVSPortGroupLifecycle: update in place.
+        - name: Add a VLAN trunk in place
+          hpe.morpheus.network:
+            id: "{{ ovs.network.id }}"
+            config_ovs_port_group:
+              vlan_trunks: "100,200,300"
+          register: ovs_trunks
+
+        - name: Add the VLAN trunk again
+          hpe.morpheus.network:
+            id: "{{ ovs.network.id }}"
+            config_ovs_port_group:
+              vlan_trunks: "100,200,300"
+          register: ovs_trunks_again
+
+        - name: Verify the trunk change was applied in place
+          ansible.builtin.assert:
+            that:
+              - ovs_trunks is changed
+              - ovs_trunks.network.id == ovs.network.id
+              - ovs_trunks.network.config_from_api.hvmVlanTrunks == '100,200,300'
+              - ovs_trunks_again is not changed
+
+        # TypedOVSPortGroupLifecycle: the replace step. switchId is not editable
+        # on ovsPortGroup; Morpheus would accept and ignore a new one.
+        - name: Move the port group to another switch
+          hpe.morpheus.network:
+            id: "{{ ovs.network.id }}"
+            switch_id: Management
+          register: ovs_switch
+          ignore_errors: true
+
+        - name: Read the port group back by id
+          hpe.morpheus.network:
+            id: "{{ ovs.network.id }}"
+          register: ovs_read
+
+        - name: Verify the switch change was refused and nothing changed
+          ansible.builtin.assert:
+            that:
+              - ovs_switch is failed
+              - "'accepts and ignores a change to switch_id' in ovs_switch.msg"
+              - ovs_read is not changed
+              - ovs_read.network.switch_id == network_test_hvm_switch
+
+        # TypedHVMDataNetwork.
+        - name: Create an HVM data network with config_hvm_data
+          hpe.morpheus.network: &hvm_data
+            name: "{{ network_name_hvm_data }}"
+            cloud_id: "{{ network_hvm_cloud_id }}"
+            group_id: "{{ network_group_id }}"
+            type_code: hvmPortGroupDataNetwork
+            zone_pool_id: "{{ network_hvm_pool_id }}"
+            network_server_id: "{{ network_hvm_server.id }}"
+            vlan_id: "{{ network_hvm_vlan | int + 1 }}"
+            visibility: private
+            tenant_ids: ["{{ network_tenant_id }}"]
+            labels: [acctest, hpe_morpheus_network, sweepable]
+            config_hvm_data:
+              cluster_network_layout: HOST_INTERFACE
+              host_network_interface: "{{ network_test_hvm_interface }}"
+              mtu: 1500
+          register: hvm_data
+
+        - name: Verify the HVM data network
+          ansible.builtin.assert:
+            that:
+              - hvm_data is changed
+              - hvm_data.network.type_code == 'hvmPortGroupDataNetwork'
+              - hvm_data.network.config_from_api.hvmHostNetworkInterface == network_test_hvm_interface
+              - hvm_data.network.config_from_api.hvmMtu | string == '1500'
+              - "'config_hvm_data' not in hvm_data.network"
+
+        - name: Create the HVM data network again
+          hpe.morpheus.network: *hvm_data
+          register: hvm_data_again
+
+        - name: Change the data network's VLAN (vlanIdEditable is off for this type)
+          hpe.morpheus.network:
+            id: "{{ hvm_data.network.id }}"
+            vlan_id: "{{ network_hvm_vlan | int + 2 }}"
+          register: hvm_data_vlan
+          ignore_errors: true
+
+        - name: Verify the data network is stable and the VLAN change refused
+          ansible.builtin.assert:
+            that:
+              - hvm_data_again is not changed
+              - hvm_data_vlan is failed
+              - "'accepts and ignores a change to vlan_id' in hvm_data_vlan.msg"
+
+        - name: Delete the HVM networks
+          hpe.morpheus.network:
+            id: "{{ item }}"
+            state: absent
+          loop:
+            - "{{ ovs.network.id }}"
+            - "{{ hvm_data.network.id }}"
+          register: hvm_deleted
+          when: not morpheus_test_keep | bool
+
+        - name: Verify the HVM networks were deleted
+          ansible.builtin.assert:
+            that:
+              - hvm_deleted.results | map(attribute='changed') | list == [true, true]
+          when: not morpheus_test_keep | bool

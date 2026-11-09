@@ -285,21 +285,6 @@ def whoami(is_master_account: bool = True, build_version: Optional[str] = None, 
     return models.WhoamiResponse.model_validate(without_absent(body))
 
 
-def get_network(network_id: int, cloud_id: int = 1, **overrides: Any) -> models.GetNetworkResponse:
-    """The response of GET /api/networks/{id}, as far as network_info reads it."""
-    network: Dict[str, Any] = {"id": network_id, "name": "network-%d" % network_id, "zone": {"id": cloud_id, "name": "cloud-%d" % cloud_id}}
-    network.update(overrides)
-
-    return models.GetNetworkResponse.model_validate({"network": network})
-
-
-def list_networks(*networks: Dict[str, Any], total: Optional[int] = None) -> models.ListNetworksResponse:
-    """The response of GET /api/networks; the appliance pages at 25 (max is not settable)."""
-    return models.ListNetworksResponse.model_validate(
-        {"networks": list(networks), "meta": {"size": len(networks), "total": len(networks) if total is None else total, "offset": 0, "max": 25}}
-    )
-
-
 # A virtual image as GET /api/virtual-images/{id} returns it (sizes in bytes);
 # overrides use the same camelCase keys.
 VIRTUAL_IMAGE: Dict[str, Any] = {
@@ -402,6 +387,120 @@ def update_group(**overrides: Any) -> models.UpdateGroupsResponse:
 def update_group_zones() -> models.UpdateGroupsZonesResponse:
     """The response of PUT /api/groups/{id}/update-zones."""
     return models.UpdateGroupsZonesResponse.model_validate({"success": True})
+
+
+# A host network as GET /api/networks/{id} returns it; overrides use the same
+# camelCase keys.
+NETWORK: Dict[str, Any] = {
+    "id": 500,
+    "name": "net-a",
+    "displayName": None,
+    "description": None,
+    "labels": [],
+    "zone": {"id": 17, "name": "cloud-17"},
+    "group": {"id": 1, "name": "group-1"},
+    "type": {"id": 1, "code": "host", "name": "Host Network"},
+    "owner": {"id": 1, "name": "Master"},
+    "cidr": "10.0.0.0/24",
+    "visibility": "private",
+    "active": True,
+    "dhcpServer": False,
+    "status": "available",
+    "config": {},
+    "tenants": [{"id": 1, "name": "Master"}],
+    "resourcePermission": {"all": True, "sites": []},
+}
+
+
+def network(**overrides: Any) -> Dict[str, Any]:
+    """A network object as the API returns it, with ``overrides`` applied."""
+    return {**NETWORK, **overrides}
+
+
+def get_network(network_id: Optional[int] = None, cloud_id: Optional[int] = None, **overrides: Any) -> models.GetNetworkResponse:
+    """The response of GET /api/networks/{id}: the NETWORK fixture with ``overrides`` (wire keys).
+
+    ``network_id`` and ``cloud_id`` set the id and the zone, the way the
+    network_info tests select a network; the network module's tests go by
+    the fixture's own (500, cloud 17).
+    """
+    fields: Dict[str, Any] = {}
+
+    if network_id is not None:
+        fields["id"] = network_id
+
+    if cloud_id is not None:
+        fields["zone"] = {"id": cloud_id, "name": "cloud-%d" % cloud_id}
+
+    fields.update(overrides)
+
+    return models.GetNetworkResponse.model_validate({"network": network(**fields)})
+
+
+def list_networks(*networks: Dict[str, Any], total: Optional[int] = None) -> models.ListNetworksResponse:
+    """The response of GET /api/networks listing ``networks`` (``network()`` objects, or the bare dicts
+    network_info reads); the appliance pages at 25 and takes no max, so ``total`` beyond the page is
+    how a test says the listing is incomplete."""
+    return models.ListNetworksResponse.model_validate(
+        {"networks": list(networks), "meta": {"size": len(networks), "total": len(networks) if total is None else total, "offset": 0, "max": 25}}
+    )
+
+
+# Network types as GET /api/network-types/{id} returns them, reduced to what
+# the network module reads: the editability flags and the option types.
+HOST_NETWORK_TYPE: Dict[str, Any] = {
+    "id": 1,
+    "code": "host",
+    "name": "Host Network",
+    "creatable": True,
+    "nameEditable": True,
+    "cidrEditable": True,
+    "gatewayEditable": True,
+    "vlanIdEditable": True,
+    "dhcpServerEditable": True,
+    "dnsEditable": True,
+    "canAssignPool": True,
+    "optionTypes": [],
+}
+
+OVS_PORT_GROUP_TYPE: Dict[str, Any] = {
+    "id": 63,
+    "code": "ovsPortGroup",
+    "name": "HVM Standard Network",
+    "creatable": True,
+    "hasNetworkServer": True,
+    "nameEditable": False,
+    "cidrEditable": True,
+    "gatewayEditable": True,
+    "vlanIdEditable": True,
+    "dhcpServerEditable": True,
+    "dnsEditable": True,
+    "canAssignPool": True,
+    "optionTypes": [
+        {"fieldName": "zonePool.id", "fieldContext": "network", "type": "select", "required": True, "editable": False},
+        {"fieldName": "switchId", "fieldContext": "network", "type": "select", "required": True, "editable": False},
+        {"fieldName": "vlanId", "fieldContext": "network", "type": "number", "required": True, "editable": False},
+        {"fieldName": "hvmVlanTrunks", "fieldContext": "config", "type": "text", "editable": True},
+        {"fieldName": "hvmTrunkOnly", "fieldContext": "config", "type": "checkbox", "editable": True, "defaultValue": "off"},
+    ],
+}
+
+
+def network_type(**overrides: Any) -> Dict[str, Any]:
+    """A network type as the API returns it (the host type unless overridden)."""
+    return {**HOST_NETWORK_TYPE, **overrides}
+
+
+def get_network_type(**overrides: Any) -> models.GetNetworkTypeResponse:
+    """The response of GET /api/network-types/{id}."""
+    return models.GetNetworkTypeResponse.model_validate({"networkType": network_type(**overrides)})
+
+
+def list_network_types(*types: Dict[str, Any]) -> models.ListNetworkTypesResponse:
+    """The response of GET /api/network-types listing ``types`` (built with ``network_type()``)."""
+    return models.ListNetworkTypesResponse.model_validate(
+        {"networkTypes": list(types), "meta": {"size": len(types), "total": len(types), "offset": 0, "max": 25}}
+    )
 
 
 # An HVM instance as GET /api/instances/{id} returns it (the "instance"

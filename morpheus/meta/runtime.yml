@@ -24,6 +24,7 @@ action_groups:
     - image_info
     - instance
     - license
+    - network
     - network_info
     - network_pool
     - option_source_value_info

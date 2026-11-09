@@ -1,0 +1,21 @@
+---
+# Phases of the network target in the order they must run; morpheus_test_phases
+# (setup_morpheus defaults, overridable from integration_config.yml) selects
+# a subset. typed_hvm creates its own networks on an existing HVM cluster and
+# additionally needs the hvm and network_server capabilities; it runs when it
+# is named in morpheus_test_phases, or when every standard phase is selected
+# (the default).
+network_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent
+  - typed_hvm
+
+# The HVM fixtures that cannot be discovered by id: the virtual switch an OVS
+# port group attaches to and the host interface of an HVM data network (the
+# provider's acceptance tests use the same names). Override in
+# integration_config.yml for a cluster laid out differently.
+network_test_hvm_switch: Compute
+network_test_hvm_interface: bond0

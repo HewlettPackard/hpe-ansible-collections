@@ -1774,9 +1774,11 @@ class ClusterManager:
     def get(self, cluster_id: int) -> Optional[Dict[str, Any]]:
         """GET /api/clusters/{id} as JSON, or None when the cluster does not exist; an API failure ends the module.
 
-        Read as JSON rather than through the SDK's typed operation: its
-        response model declares no keys for the cluster's configuration map
-        (GetClusterConfig) and drops the whole map.
+        Read as JSON rather than through the SDK's typed operation. Its
+        response model used to declare no keys for the cluster's configuration
+        map (GetClusterConfig) and dropped the whole map; the specification
+        now declares the map free-form, so the typed read would do, but the
+        JSON read needs no model and stays.
         """
         try:
             return self.fetch(cluster_id)

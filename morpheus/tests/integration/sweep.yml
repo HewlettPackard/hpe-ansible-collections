@@ -56,6 +56,40 @@
       register: sweep_user_removal
       ignore_errors: true  # reported at the end
 
+    # Networks before the clouds that hold them. The phrase filter is a
+    # search, hence the name check.
+    - name: List networks carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/networks?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_networks
+
+    - name: Select the networks to remove
+      ansible.builtin.set_fact:
+        sweep_network_ids: >-
+          {{ sweep_networks.json.networks | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_network_ids | length }} network(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_network_ids }}"
+
+    - name: Remove the leftover networks
+      hpe.morpheus.network:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_network_ids }}"
+
+    - name: Check that the network listing was complete
+      ansible.builtin.assert:
+        that:
+          - (sweep_networks.json.meta | default({})).total | default(0) | int <= sweep_networks.json.networks | length
+        fail_msg: >-
+          More test networks than one page ({{ (sweep_networks.json.meta | default({})).total | default(0) }} total,
+          {{ sweep_networks.json.networks | length }} listed); this page is swept, run the sweep again
+
     - name: List clouds carrying the test prefix
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/zones?phrase={{ morpheus_test_prefix | urlencode }}&max=200"
