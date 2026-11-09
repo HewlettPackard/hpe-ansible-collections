@@ -21,6 +21,7 @@ action_groups:
     - image
     - instance
     - license
+    - network_pool
     - plugin
     - role
     - service_plan

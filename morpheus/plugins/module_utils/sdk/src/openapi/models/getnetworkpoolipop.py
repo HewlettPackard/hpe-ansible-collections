@@ -8,7 +8,7 @@ from openapi.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SE
 from openapi.utils import FieldMetadata, PathParamMetadata
 import pydantic
 from pydantic import model_serializer
-from typing import List, Optional
+from typing import Optional
 from typing_extensions import Annotated, NotRequired, TypedDict
 
 
@@ -108,7 +108,7 @@ class GetNetworkPoolIPNetworkPoolIPTypedDict(TypedDict):
     date_created: NotRequired[datetime]
     last_updated: NotRequired[datetime]
     start_date: NotRequired[datetime]
-    end_date: NotRequired[datetime]
+    end_date: NotRequired[Nullable[datetime]]
     ref_type: NotRequired[Nullable[str]]
     ref_id: NotRequired[Nullable[int]]
     sub_ref_id: NotRequired[Nullable[int]]
@@ -177,7 +177,9 @@ class GetNetworkPoolIPNetworkPoolIP(BaseModel):
 
     start_date: Annotated[Optional[datetime], pydantic.Field(alias="startDate")] = None
 
-    end_date: Annotated[Optional[datetime], pydantic.Field(alias="endDate")] = None
+    end_date: Annotated[OptionalNullable[datetime], pydantic.Field(alias="endDate")] = (
+        UNSET
+    )
 
     ref_type: Annotated[OptionalNullable[str], pydantic.Field(alias="refType")] = UNSET
 
@@ -239,6 +241,7 @@ class GetNetworkPoolIPNetworkPoolIP(BaseModel):
                 "internalId",
                 "externalId",
                 "ptrId",
+                "endDate",
                 "refType",
                 "refId",
                 "subRefId",
@@ -267,67 +270,22 @@ class GetNetworkPoolIPNetworkPoolIP(BaseModel):
         return m
 
 
-class GetNetworkPoolIPMetaTypedDict(TypedDict):
-    offset: NotRequired[int]
-    r"""Offset records, the number of records to skip, can be used to paginate over results."""
-    max: NotRequired[int]
-    r"""Max size, the maximum number of records to include in the response."""
-    size: NotRequired[int]
-    r"""Number of records returned in the response"""
-    total: NotRequired[int]
-    r"""Total number of records found"""
-
-
-class GetNetworkPoolIPMeta(BaseModel):
-    offset: Optional[int] = 0
-    r"""Offset records, the number of records to skip, can be used to paginate over results."""
-
-    max: Optional[int] = 25
-    r"""Max size, the maximum number of records to include in the response."""
-
-    size: Optional[int] = 0
-    r"""Number of records returned in the response"""
-
-    total: Optional[int] = 0
-    r"""Total number of records found"""
-
-    @model_serializer(mode="wrap")
-    def serialize_model(self, handler):
-        optional_fields = set(["offset", "max", "size", "total"])
-        serialized = handler(self)
-        m = {}
-
-        for n, f in type(self).model_fields.items():
-            k = f.alias or n
-            val = serialized.get(k, serialized.get(n))
-
-            if val != UNSET_SENTINEL:
-                if val is not None or k not in optional_fields:
-                    m[k] = val
-
-        return m
-
-
 class GetNetworkPoolIPResponseTypedDict(TypedDict):
     r"""Successful Request"""
 
-    network_pool_ips: NotRequired[List[GetNetworkPoolIPNetworkPoolIPTypedDict]]
-    meta: NotRequired[GetNetworkPoolIPMetaTypedDict]
+    network_pool_ip: NotRequired[GetNetworkPoolIPNetworkPoolIPTypedDict]
 
 
 class GetNetworkPoolIPResponse(BaseModel):
     r"""Successful Request"""
 
-    network_pool_ips: Annotated[
-        Optional[List[GetNetworkPoolIPNetworkPoolIP]],
-        pydantic.Field(alias="networkPoolIps"),
+    network_pool_ip: Annotated[
+        Optional[GetNetworkPoolIPNetworkPoolIP], pydantic.Field(alias="networkPoolIp")
     ] = None
-
-    meta: Optional[GetNetworkPoolIPMeta] = None
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["networkPoolIps", "meta"])
+        optional_fields = set(["networkPoolIp"])
         serialized = handler(self)
         m = {}
 

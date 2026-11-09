@@ -7,7 +7,7 @@ from datetime import datetime
 from openapi.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SENTINEL
 import pydantic
 from pydantic import model_serializer
-from typing import List, Literal, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 from typing_extensions import Annotated, NotRequired, TypeAliasType, TypedDict
 
 
@@ -184,7 +184,7 @@ class AddClusterTemplateParameter(BaseModel):
         return m
 
 
-class AddClusterConfigRequestTypedDict(TypedDict):
+class AddClusterConfigTypedDict(TypedDict):
     r"""Additional configuration for specific cluster types"""
 
     dynamic_placement_mode: NotRequired[AddClusterDynamicPlacementMode]
@@ -193,7 +193,7 @@ class AddClusterConfigRequestTypedDict(TypedDict):
     r"""Configuration settings for the ARM Template when creating an Azure Kubernetes Service (AKS) cluster"""
 
 
-class AddClusterConfigRequest(BaseModel):
+class AddClusterConfig(BaseModel):
     r"""Additional configuration for specific cluster types"""
 
     dynamic_placement_mode: Annotated[
@@ -1865,7 +1865,7 @@ class AddClusterClusterRequestTypedDict(TypedDict):
     labels: NotRequired[List[str]]
     r"""Array of strings (keywords). This will override labels passed under the `server` object."""
     group: NotRequired[AddClusterGroupTypedDict]
-    config: NotRequired[AddClusterConfigRequestTypedDict]
+    config: NotRequired[AddClusterConfigTypedDict]
     r"""Additional configuration for specific cluster types"""
     auto_recover_power_state: NotRequired[bool]
     r"""Automatically Power on VMs"""
@@ -1893,7 +1893,7 @@ class AddClusterClusterRequest(BaseModel):
 
     group: Optional[AddClusterGroup] = None
 
-    config: Optional[AddClusterConfigRequest] = None
+    config: Optional[AddClusterConfig] = None
     r"""Additional configuration for specific cluster types"""
 
     auto_recover_power_state: Annotated[
@@ -2493,14 +2493,6 @@ class AddClusterPermissions(BaseModel):
         return m
 
 
-class AddClusterConfigResponseTypedDict(TypedDict):
-    pass
-
-
-class AddClusterConfigResponse(BaseModel):
-    pass
-
-
 class AddClusterClusterResponseTypedDict(TypedDict):
     id: NotRequired[int]
     uuid: NotRequired[str]
@@ -2571,7 +2563,8 @@ class AddClusterClusterResponseTypedDict(TypedDict):
     workers_count: NotRequired[int]
     services_count: NotRequired[int]
     permissions: NotRequired[AddClusterPermissionsTypedDict]
-    config: NotRequired[AddClusterConfigResponseTypedDict]
+    config: NotRequired[Dict[str, Any]]
+    r"""The cluster's configuration, as stored: the keys the cluster's layout and cloud type read (for example cpuArch, cpuModel, dynamicPlacementMode and powerPolicy on an HVM cluster) and the keys the server adds itself. The keys vary by layout, so none is listed."""
 
 
 class AddClusterClusterResponse(BaseModel):
@@ -2787,7 +2780,8 @@ class AddClusterClusterResponse(BaseModel):
 
     permissions: Optional[AddClusterPermissions] = None
 
-    config: Optional[AddClusterConfigResponse] = None
+    config: Optional[Dict[str, Any]] = None
+    r"""The cluster's configuration, as stored: the keys the cluster's layout and cloud type read (for example cpuArch, cpuModel, dynamicPlacementMode and powerPolicy on an HVM cluster) and the keys the server adds itself. The keys vary by layout, so none is listed."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -2955,7 +2949,7 @@ try:
 except NameError:
     pass
 try:
-    AddClusterConfigRequest.model_rebuild()
+    AddClusterConfig.model_rebuild()
 except NameError:
     pass
 try:

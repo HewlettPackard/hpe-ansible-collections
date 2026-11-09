@@ -6,8 +6,8 @@ from __future__ import annotations
 from openapi.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SENTINEL
 from openapi.utils import FieldMetadata, QueryParamMetadata
 import pydantic
-from pydantic import model_serializer
-from typing import List, Optional
+from pydantic import ConfigDict, model_serializer
+from typing import Any, Dict, List, Optional
 from typing_extensions import Annotated, NotRequired, TypedDict
 
 
@@ -419,16 +419,28 @@ class ListNetworksZonePool(BaseModel):
 
 
 class ListNetworksConfigTypedDict(TypedDict):
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
+
     vlan_i_ds: NotRequired[Nullable[str]]
     connected_gateway: NotRequired[str]
-    subnet_ip_management_type: NotRequired[str]
+    subnet_ip_management_type: NotRequired[Nullable[str]]
+    r"""How addresses on an NSX-T segment's subnet are managed (`dhcpLocal`, `dhcpRelay`, `gatewayDhcp`); null on a segment without DHCP."""
     subnet_ip_server_id: NotRequired[str]
+    r"""The DHCP server or relay profile of an NSX-T segment, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Stored and sent as given: it is the segment's `dhcp_config_path`, and nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
     dhcp_range: NotRequired[str]
     subnet_dhcp_server_address: NotRequired[str]
     subnet_dhcp_lease_time: NotRequired[str]
+    r"""DHCP lease time in seconds."""
 
 
 class ListNetworksConfig(BaseModel):
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
+
+    model_config = ConfigDict(
+        populate_by_name=True, arbitrary_types_allowed=True, extra="allow"
+    )
+    __pydantic_extra__: Dict[str, Any] = pydantic.Field(init=False)
+
     vlan_i_ds: Annotated[OptionalNullable[str], pydantic.Field(alias="vlanIDs")] = UNSET
 
     connected_gateway: Annotated[
@@ -436,12 +448,14 @@ class ListNetworksConfig(BaseModel):
     ] = None
 
     subnet_ip_management_type: Annotated[
-        Optional[str], pydantic.Field(alias="subnetIpManagementType")
-    ] = None
+        OptionalNullable[str], pydantic.Field(alias="subnetIpManagementType")
+    ] = UNSET
+    r"""How addresses on an NSX-T segment's subnet are managed (`dhcpLocal`, `dhcpRelay`, `gatewayDhcp`); null on a segment without DHCP."""
 
     subnet_ip_server_id: Annotated[
         Optional[str], pydantic.Field(alias="subnetIpServerId")
     ] = None
+    r"""The DHCP server or relay profile of an NSX-T segment, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Stored and sent as given: it is the segment's `dhcp_config_path`, and nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
 
     dhcp_range: Annotated[Optional[str], pydantic.Field(alias="dhcpRange")] = None
 
@@ -452,6 +466,15 @@ class ListNetworksConfig(BaseModel):
     subnet_dhcp_lease_time: Annotated[
         Optional[str], pydantic.Field(alias="subnetDhcpLeaseTime")
     ] = None
+    r"""DHCP lease time in seconds."""
+
+    @property
+    def additional_properties(self):
+        return self.__pydantic_extra__
+
+    @additional_properties.setter
+    def additional_properties(self, value):
+        self.__pydantic_extra__ = value  # pyright: ignore[reportIncompatibleVariableOverride]
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -466,13 +489,14 @@ class ListNetworksConfig(BaseModel):
                 "subnetDhcpLeaseTime",
             ]
         )
-        nullable_fields = set(["vlanIDs"])
+        nullable_fields = set(["vlanIDs", "subnetIpManagementType"])
         serialized = handler(self)
         m = {}
 
         for n, f in type(self).model_fields.items():
             k = f.alias or n
             val = serialized.get(k, serialized.get(n))
+            serialized.pop(k, serialized.pop(n, None))
             is_nullable_and_explicitly_set = (
                 k in nullable_fields
                 and (self.__pydantic_fields_set__.intersection({n}))  # pylint: disable=no-member
@@ -485,6 +509,8 @@ class ListNetworksConfig(BaseModel):
                     or is_nullable_and_explicitly_set
                 ):
                     m[k] = val
+        for k, v in serialized.items():
+            m[k] = v
 
         return m
 
@@ -658,6 +684,7 @@ class ListNetworksNetworkTypedDict(TypedDict):
     zone_pool: NotRequired[Nullable[ListNetworksZonePoolTypedDict]]
     allow_static_override: NotRequired[bool]
     config: NotRequired[ListNetworksConfigTypedDict]
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
     tenants: NotRequired[List[ListNetworksTenantTypedDict]]
     resource_permission: NotRequired[Nullable[ListNetworksResourcePermissionTypedDict]]
 
@@ -870,6 +897,7 @@ class ListNetworksNetwork(BaseModel):
     ] = None
 
     config: Optional[ListNetworksConfig] = None
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
 
     tenants: Optional[List[ListNetworksTenant]] = None
 

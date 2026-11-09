@@ -38,6 +38,8 @@ class CreateNetworkPoolTypeRequest(BaseModel):
 
 
 class CreateNetworkPoolIPRangeRequestTypedDict(TypedDict):
+    id: NotRequired[int]
+    r"""ID of an existing range of this pool. Omit for a new range. Only meaningful on update."""
     start_address: NotRequired[str]
     r"""Starting IP Address"""
     end_address: NotRequired[str]
@@ -47,6 +49,9 @@ class CreateNetworkPoolIPRangeRequestTypedDict(TypedDict):
 
 
 class CreateNetworkPoolIPRangeRequest(BaseModel):
+    id: Optional[int] = None
+    r"""ID of an existing range of this pool. Omit for a new range. Only meaningful on update."""
+
     start_address: Annotated[Optional[str], pydantic.Field(alias="startAddress")] = None
     r"""Starting IP Address"""
 
@@ -58,7 +63,7 @@ class CreateNetworkPoolIPRangeRequest(BaseModel):
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["startAddress", "endAddress", "cidrIPv6"])
+        optional_fields = set(["id", "startAddress", "endAddress", "cidrIPv6"])
         serialized = handler(self)
         m = {}
 
@@ -82,16 +87,36 @@ class CreateNetworkPoolConfig(BaseModel):
 
 
 class CreateNetworkPoolNetworkPoolRequestTypedDict(TypedDict):
+    r"""The pool attributes a create or update request may carry. The keys below are bound for every pool type the API can create; settings particular to a type go in config. The server also accepts keys of the pool object that are not listed here."""
+
     name: NotRequired[str]
     r"""Name"""
     type: NotRequired[CreateNetworkPoolTypeRequestTypedDict]
     ip_ranges: NotRequired[List[CreateNetworkPoolIPRangeRequestTypedDict]]
-    r"""Array of IP range objects. Type 'morpheus' expects startAddress and endAddress. Type 'morpheusipv6' expects a cidrIPv6."""
+    r"""Array of IP range objects. Type 'morpheus' expects startAddress and endAddress. Type 'morpheusipv6' expects a cidrIPv6.
+    On update the list is reconciled by id: a range sent with its id is edited in place, a range without an id is created,
+    and a range of the pool that is absent from the list is deleted (refused if it has reservations).
+
+    """
+    dns_domain: NotRequired[Nullable[str]]
+    r"""DNS domain. Null clears it on update."""
+    gateway: NotRequired[Nullable[str]]
+    r"""Gateway IP address. Null clears it on update."""
+    netmask: NotRequired[Nullable[str]]
+    r"""Netmask. Null clears it on update."""
+    subnet_address: NotRequired[Nullable[str]]
+    r"""Subnet IP address. Null clears it on update."""
+    dhcp_server: NotRequired[bool]
+    r"""Whether DHCP server is enabled. A pool is created with false when omitted."""
+    pool_enabled: NotRequired[bool]
+    r"""Whether the pool is enabled. Create ignores false: a pool is always created enabled. Disable it with an update, which honours false."""
     config: NotRequired[CreateNetworkPoolConfigTypedDict]
     r"""Configuration object with parameters that vary by pool type."""
 
 
 class CreateNetworkPoolNetworkPoolRequest(BaseModel):
+    r"""The pool attributes a create or update request may carry. The keys below are bound for every pool type the API can create; settings particular to a type go in config. The server also accepts keys of the pool object that are not listed here."""
+
     name: Optional[str] = None
     r"""Name"""
 
@@ -101,23 +126,71 @@ class CreateNetworkPoolNetworkPoolRequest(BaseModel):
         Optional[List[CreateNetworkPoolIPRangeRequest]],
         pydantic.Field(alias="ipRanges"),
     ] = None
-    r"""Array of IP range objects. Type 'morpheus' expects startAddress and endAddress. Type 'morpheusipv6' expects a cidrIPv6."""
+    r"""Array of IP range objects. Type 'morpheus' expects startAddress and endAddress. Type 'morpheusipv6' expects a cidrIPv6.
+    On update the list is reconciled by id: a range sent with its id is edited in place, a range without an id is created,
+    and a range of the pool that is absent from the list is deleted (refused if it has reservations).
+
+    """
+
+    dns_domain: Annotated[OptionalNullable[str], pydantic.Field(alias="dnsDomain")] = (
+        UNSET
+    )
+    r"""DNS domain. Null clears it on update."""
+
+    gateway: OptionalNullable[str] = UNSET
+    r"""Gateway IP address. Null clears it on update."""
+
+    netmask: OptionalNullable[str] = UNSET
+    r"""Netmask. Null clears it on update."""
+
+    subnet_address: Annotated[
+        OptionalNullable[str], pydantic.Field(alias="subnetAddress")
+    ] = UNSET
+    r"""Subnet IP address. Null clears it on update."""
+
+    dhcp_server: Annotated[Optional[bool], pydantic.Field(alias="dhcpServer")] = None
+    r"""Whether DHCP server is enabled. A pool is created with false when omitted."""
+
+    pool_enabled: Annotated[Optional[bool], pydantic.Field(alias="poolEnabled")] = None
+    r"""Whether the pool is enabled. Create ignores false: a pool is always created enabled. Disable it with an update, which honours false."""
 
     config: Optional[CreateNetworkPoolConfig] = None
     r"""Configuration object with parameters that vary by pool type."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["name", "type", "ipRanges", "config"])
+        optional_fields = set(
+            [
+                "name",
+                "type",
+                "ipRanges",
+                "dnsDomain",
+                "gateway",
+                "netmask",
+                "subnetAddress",
+                "dhcpServer",
+                "poolEnabled",
+                "config",
+            ]
+        )
+        nullable_fields = set(["dnsDomain", "gateway", "netmask", "subnetAddress"])
         serialized = handler(self)
         m = {}
 
         for n, f in type(self).model_fields.items():
             k = f.alias or n
             val = serialized.get(k, serialized.get(n))
+            is_nullable_and_explicitly_set = (
+                k in nullable_fields
+                and (self.__pydantic_fields_set__.intersection({n}))  # pylint: disable=no-member
+            )
 
             if val != UNSET_SENTINEL:
-                if val is not None or k not in optional_fields:
+                if (
+                    val is not None
+                    or k not in optional_fields
+                    or is_nullable_and_explicitly_set
+                ):
                     m[k] = val
 
         return m
@@ -125,6 +198,7 @@ class CreateNetworkPoolNetworkPoolRequest(BaseModel):
 
 class CreateNetworkPoolRequestTypedDict(TypedDict):
     network_pool: NotRequired[CreateNetworkPoolNetworkPoolRequestTypedDict]
+    r"""The pool attributes a create or update request may carry. The keys below are bound for every pool type the API can create; settings particular to a type go in config. The server also accepts keys of the pool object that are not listed here."""
 
 
 class CreateNetworkPoolRequest(BaseModel):
@@ -132,6 +206,7 @@ class CreateNetworkPoolRequest(BaseModel):
         Optional[CreateNetworkPoolNetworkPoolRequest],
         pydantic.Field(alias="networkPool"),
     ] = None
+    r"""The pool attributes a create or update request may carry. The keys below are bound for every pool type the API can create; settings particular to a type go in config. The server also accepts keys of the pool object that are not listed here."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):

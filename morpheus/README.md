@@ -43,6 +43,13 @@ the SDK uses absolute `openapi.*` imports and third-party dependencies. The
 modules run on the controller (`connection: local` or `delegate_to:
 localhost`).
 
+The SDK is generated from the Morpheus OpenAPI specification and is
+regenerated with the collection whenever the specification changes. It exists
+for the modules: its operation and model names follow the specification's
+schema names and are renamed, split or dropped as the specification evolves,
+so they are not a stable interface for playbooks or other code. Pin the
+collection version if you import `openapi` directly.
+
 ## Connecting to Morpheus
 
 Every module takes the same connection arguments; each also falls back to an

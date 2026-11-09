@@ -140,7 +140,7 @@ class GetNetworkPoolIpsNetworkPoolIPTypedDict(TypedDict):
     date_created: NotRequired[datetime]
     last_updated: NotRequired[datetime]
     start_date: NotRequired[datetime]
-    end_date: NotRequired[datetime]
+    end_date: NotRequired[Nullable[datetime]]
     ref_type: NotRequired[Nullable[str]]
     ref_id: NotRequired[Nullable[int]]
     sub_ref_id: NotRequired[Nullable[int]]
@@ -209,7 +209,9 @@ class GetNetworkPoolIpsNetworkPoolIP(BaseModel):
 
     start_date: Annotated[Optional[datetime], pydantic.Field(alias="startDate")] = None
 
-    end_date: Annotated[Optional[datetime], pydantic.Field(alias="endDate")] = None
+    end_date: Annotated[OptionalNullable[datetime], pydantic.Field(alias="endDate")] = (
+        UNSET
+    )
 
     ref_type: Annotated[OptionalNullable[str], pydantic.Field(alias="refType")] = UNSET
 
@@ -271,6 +273,7 @@ class GetNetworkPoolIpsNetworkPoolIP(BaseModel):
                 "internalId",
                 "externalId",
                 "ptrId",
+                "endDate",
                 "refType",
                 "refId",
                 "subRefId",

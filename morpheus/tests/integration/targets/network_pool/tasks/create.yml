@@ -1,0 +1,84 @@
+---
+# TestAccMorpheusNetworkPoolResourceExampleOk: create with every attribute
+# (example.tf.tmpl), verify each, re-apply (the plan-empty step), then the
+# import step (read back by id).
+
+- name: Create a network pool with every attribute
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name }}"
+    type_code: morpheus
+    subnet_address: 10.0.1.0
+    netmask: 255.255.255.0
+    gateway: 10.0.1.1
+    dns_domain: example.com
+    ip_ranges:
+      starting_address: 10.0.1.10
+      ending_address: 10.0.1.50
+  register: network_pool_created
+
+- name: Verify the created network pool
+  ansible.builtin.assert:
+    that:
+      - network_pool_created is changed
+      - network_pool_created.network_pool.id is number
+      - network_pool_created.network_pool.name == network_pool_name
+      - network_pool_created.network_pool.type_code == 'morpheus'
+      - network_pool_created.network_pool.subnet_address == '10.0.1.0'
+      - network_pool_created.network_pool.netmask == '255.255.255.0'
+      - network_pool_created.network_pool.gateway == '10.0.1.1'
+      - network_pool_created.network_pool.dns_domain == 'example.com'
+      - network_pool_created.network_pool.ip_ranges.starting_address == '10.0.1.10'
+      - network_pool_created.network_pool.ip_ranges.ending_address == '10.0.1.50'
+      # Computed by the appliance from the range: present, not pinned.
+      - network_pool_created.network_pool.ip_count is number
+      - network_pool_created.network_pool.free_count is number
+      - network_pool_created.diff.before is none
+      - network_pool_created.diff.after.name == network_pool_name
+
+- name: Remember the pool id and its current name (update.yml renames it)
+  ansible.builtin.set_fact:
+    network_pool_id: "{{ network_pool_created.network_pool.id }}"
+    network_pool_current_name: "{{ network_pool_name }}"
+
+- name: Create the same network pool again
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name }}"
+    type_code: morpheus
+    subnet_address: 10.0.1.0
+    netmask: 255.255.255.0
+    gateway: 10.0.1.1
+    dns_domain: example.com
+    ip_ranges:
+      starting_address: 10.0.1.10
+      ending_address: 10.0.1.50
+  register: network_pool_created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - network_pool_created_again is not changed
+      - network_pool_created_again.network_pool == network_pool_created.network_pool
+
+# The import step: a bare id reads the object back unchanged.
+
+- name: Read the network pool back by id only
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+  register: network_pool_by_id
+
+- name: Verify the read-back matches the created pool
+  ansible.builtin.assert:
+    that:
+      - network_pool_by_id is not changed
+      - network_pool_by_id.network_pool == network_pool_created.network_pool
+
+- name: Read the network pool back by name only
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name }}"
+  register: network_pool_by_name
+
+- name: Verify the name lookup finds the same pool
+  ansible.builtin.assert:
+    that:
+      - network_pool_by_name is not changed
+      - network_pool_by_name.network_pool.id == network_pool_id | int

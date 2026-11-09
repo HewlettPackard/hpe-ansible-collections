@@ -704,6 +704,38 @@ def license_report(*installed: Dict[str, Any]) -> Dict[str, Any]:
     return report
 
 
+# A morpheus-type network pool as GET /api/networks/pools/{id} returns it.
+NETWORK_POOL: Dict[str, Any] = {
+    "id": 400,
+    "type": {"id": 1, "name": "Morpheus", "code": "morpheus"},
+    "name": "lab-pool",
+    "dnsDomain": "example.com",
+    "dhcpServer": False,
+    "gateway": "10.0.1.1",
+    "netmask": "255.255.255.0",
+    "subnetAddress": "10.0.1.0",
+    "ipCount": 41,
+    "freeCount": 41,
+    "poolEnabled": True,
+    "ipRanges": [{"id": 9, "startAddress": "10.0.1.10", "endAddress": "10.0.1.50"}],
+}
+
+
+def network_pool(**overrides: Any) -> Dict[str, Any]:
+    """A network pool object as the API returns it, with ``overrides`` applied."""
+    return {**NETWORK_POOL, **overrides}
+
+
+def get_network_pool(**overrides: Any) -> models.GetNetworkPoolResponse:
+    """The response of GET /api/networks/pools/{id}."""
+    return models.GetNetworkPoolResponse.model_validate({"networkPool": network_pool(**overrides)})
+
+
+def list_network_pools(*pools: Dict[str, Any]) -> models.GetNetworkPoolsResponse:
+    """The response of GET /api/networks/pools listing ``pools`` (built with ``network_pool()``)."""
+    return models.GetNetworkPoolsResponse.model_validate({"networkPools": list(pools)})
+
+
 # A service plan as GET /api/service-plans/{id} returns it (the provider's
 # required-attributes test plan, with an empty ranges object as the module
 # creates it); overrides use the same camelCase keys.

@@ -1,0 +1,81 @@
+---
+# Integration tests for hpe.morpheus.network_pool, harvested from the
+# Terraform provider's acceptance tests for hpe_morpheus_network_pool
+# (terraform-provider-hpe/morpheus/framework/resources/networkpool/
+# resource_test.go and clearable_test.go):
+#
+#   TestAccMorpheusNetworkPoolResourceExampleOk            -> create.yml (every attribute, re-run unchanged,
+#                                                             import step: read back by id; also by name)
+#   TestAccMorpheusNetworkPoolResourceUpdateOk             -> check_mode.yml (each change predicted, appliance untouched),
+#                                                             update.yml (gateway, dns_domain, ip_ranges in place;
+#                                                             re-apply unchanged)
+#   TestAccMorpheusNetworkPoolRemovedAttributesAreCleared  -> check_mode.yml (each clear predicted),
+#                                                             update.yml (dns_domain, gateway, netmask and
+#                                                             subnet_address cleared with ""; re-clear unchanged)
+#   sweeper (networkpool/sweep)                            -> the always: block below + tests/integration/sweep.yml
+#   TestUnitClearableClassificationIsComplete (unit)       -> tests/unit/plugins/modules/test_network_pool.py
+#
+# Beyond the provider's tests: errors.yml (create-time requirements, the
+# immutable type_code refused rather than replaced, an unknown id) and
+# absent.yml (Terraform's destroy step, with check mode and idempotency).
+#
+# A morpheus-type pool needs nothing but the appliance (the acceptance tests
+# use capabilities.All), so no capability is declared.
+#
+# Knobs (`make integration PHASES=... KEEP=1`):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         Every other phase works on the pool create makes.
+#   morpheus_test_keep    true leaves the created pool on the appliance
+#                         (skips the cleanup below); combine with phases that
+#                         stop before absent, e.g. PHASES=create,update
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    network_pool_name: "{{ morpheus_test_prefix }}-pool-{{ morpheus_test_run_id }}"
+    network_pool_name_renamed: "{{ morpheus_test_prefix }}-pool-{{ morpheus_test_run_id }}-renamed"
+    network_pool_name_missing: "{{ morpheus_test_prefix }}-pool-missing-{{ morpheus_test_run_id }}"
+    network_pool_name_ghost: "{{ morpheus_test_prefix }}-pool-ghost-{{ morpheus_test_run_id }}"
+
+- name: Check that the create phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'create' in morpheus_test_phases"
+    fail_msg: "every other phase works on the pool the create phase makes; include create in PHASES"
+
+- name: Run the selected phases of the network_pool module tests
+  module_defaults:
+    hpe.morpheus.network_pool: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ network_pool_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ network_pool_name }} (id {{ network_pool_created.network_pool.id | default('not created') }})"
+          - "{{ network_pool_name_renamed }} (same pool after update.yml, if it ran)"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any network pool left behind by this run
+      hpe.morpheus.network_pool:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ network_pool_name }}"
+        - "{{ network_pool_name_renamed }}"
+        - "{{ network_pool_name_missing }}"
+        - "{{ network_pool_name_ghost }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

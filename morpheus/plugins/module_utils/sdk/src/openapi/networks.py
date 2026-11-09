@@ -10610,7 +10610,7 @@ class Networks(BaseSDK):
 
 
         :param id: Morpheus ID of the Object being referenced
-        :param network_pool:
+        :param network_pool: The pool attributes a create or update request may carry. The keys below are bound for every pool type the API can create; settings particular to a type go in config. The server also accepts keys of the pool object that are not listed here.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -10719,7 +10719,7 @@ class Networks(BaseSDK):
 
 
         :param id: Morpheus ID of the Object being referenced
-        :param network_pool:
+        :param network_pool: The pool attributes a create or update request may carry. The keys below are bound for every pool type the API can create; settings particular to a type go in config. The server also accepts keys of the pool object that are not listed here.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -11285,10 +11285,11 @@ class Networks(BaseSDK):
         id: int,
         network_pool_ip: Optional[
             Union[
-                models.CreateNetworkPoolIPNetworkPoolIP,
-                models.CreateNetworkPoolIPNetworkPoolIPTypedDict,
+                models.CreateNetworkPoolIPNetworkPoolIPRequest,
+                models.CreateNetworkPoolIPNetworkPoolIPRequestTypedDict,
             ]
         ] = None,
+        create_dns: Optional[bool] = False,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -11301,6 +11302,7 @@ class Networks(BaseSDK):
 
         :param id: Morpheus ID of the Object being referenced
         :param network_pool_ip:
+        :param create_dns: Create DNS A and PTR records for the address in the domain given by networkPoolIp.domain. A domain must be selected when this is set.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -11320,8 +11322,10 @@ class Networks(BaseSDK):
             id=id,
             body=models.CreateNetworkPoolIPRequestBody(
                 network_pool_ip=utils.get_pydantic_model(
-                    network_pool_ip, Optional[models.CreateNetworkPoolIPNetworkPoolIP]
+                    network_pool_ip,
+                    Optional[models.CreateNetworkPoolIPNetworkPoolIPRequest],
                 ),
+                create_dns=create_dns,
             ),
         )
 
@@ -11446,10 +11450,11 @@ class Networks(BaseSDK):
         id: int,
         network_pool_ip: Optional[
             Union[
-                models.CreateNetworkPoolIPNetworkPoolIP,
-                models.CreateNetworkPoolIPNetworkPoolIPTypedDict,
+                models.CreateNetworkPoolIPNetworkPoolIPRequest,
+                models.CreateNetworkPoolIPNetworkPoolIPRequestTypedDict,
             ]
         ] = None,
+        create_dns: Optional[bool] = False,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -11462,6 +11467,7 @@ class Networks(BaseSDK):
 
         :param id: Morpheus ID of the Object being referenced
         :param network_pool_ip:
+        :param create_dns: Create DNS A and PTR records for the address in the domain given by networkPoolIp.domain. A domain must be selected when this is set.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -11481,8 +11487,10 @@ class Networks(BaseSDK):
             id=id,
             body=models.CreateNetworkPoolIPRequestBody(
                 network_pool_ip=utils.get_pydantic_model(
-                    network_pool_ip, Optional[models.CreateNetworkPoolIPNetworkPoolIP]
+                    network_pool_ip,
+                    Optional[models.CreateNetworkPoolIPNetworkPoolIPRequest],
                 ),
+                create_dns=create_dns,
             ),
         )
 
@@ -11872,6 +11880,338 @@ class Networks(BaseSDK):
                 errors.GetNetworkPoolIPServiceUnavailableErrorData, http_res
             )
             raise errors.GetNetworkPoolIPServiceUnavailableError(
+                response_data, http_res
+            )
+        if utils.match_response(http_res, "4XX", "*"):
+            http_res_text = await utils.stream_to_text_async(http_res)
+            raise errors.SDKDefaultError("API error occurred", http_res, http_res_text)
+        if utils.match_response(http_res, "5XX", "*"):
+            http_res_text = await utils.stream_to_text_async(http_res)
+            raise errors.SDKDefaultError("API error occurred", http_res, http_res_text)
+
+        raise errors.SDKDefaultError("Unexpected response received", http_res)
+
+    def update_network_pool_ip(
+        self,
+        *,
+        network_pool_id: int,
+        id: int,
+        network_pool_ip: Optional[
+            Union[
+                models.UpdateNetworkPoolIPNetworkPoolIPRequest,
+                models.UpdateNetworkPoolIPNetworkPoolIPRequestTypedDict,
+            ]
+        ] = None,
+        retries: OptionalNullable[utils.RetryConfig] = UNSET,
+        server_url: Optional[str] = None,
+        timeout_ms: Optional[int] = None,
+        http_headers: Optional[Mapping[str, str]] = None,
+    ) -> models.UpdateNetworkPoolIPResponse:
+        r"""Update a Network Pool IP Address
+
+        Update the hostname or the associated resource of an IP address reserved in a specific Network Pool.
+        The address itself cannot be changed.
+
+
+        :param network_pool_id: Morpheus Network Pool ID of the Object being referenced
+        :param id: Morpheus ID of the Object being referenced
+        :param network_pool_ip: Only hostname, refType and refId can be changed on an existing pool IP.
+        :param retries: Override the default retry configuration for this method
+        :param server_url: Override the default server URL for this method
+        :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
+        :param http_headers: Additional headers to set or replace on requests.
+        """
+        base_url = None
+        url_variables = None
+        if timeout_ms is None:
+            timeout_ms = self.sdk_configuration.timeout_ms
+
+        if server_url is not None:
+            base_url = server_url
+        else:
+            base_url = self._get_url(base_url, url_variables)
+
+        request = models.UpdateNetworkPoolIPRequest(
+            network_pool_id=network_pool_id,
+            id=id,
+            body=models.UpdateNetworkPoolIPRequestBody(
+                network_pool_ip=utils.get_pydantic_model(
+                    network_pool_ip,
+                    Optional[models.UpdateNetworkPoolIPNetworkPoolIPRequest],
+                ),
+            ),
+        )
+
+        req = self._build_request(
+            method="PUT",
+            path="/api/networks/pools/{networkPoolId}/ips/{id}",
+            base_url=base_url,
+            url_variables=url_variables,
+            request=request,
+            request_body_required=False,
+            request_has_path_params=True,
+            request_has_query_params=True,
+            user_agent_header="user-agent",
+            accept_header_value="application/json",
+            http_headers=http_headers,
+            security=self.sdk_configuration.security,
+            get_serialized_body=lambda: utils.serialize_request_body(
+                request.body if request is not None else None,
+                False,
+                True,
+                "json",
+                Optional[models.UpdateNetworkPoolIPRequestBody],
+            ),
+            allow_empty_value=None,
+            timeout_ms=timeout_ms,
+        )
+
+        if retries == UNSET:
+            if self.sdk_configuration.retry_config is not UNSET:
+                retries = self.sdk_configuration.retry_config
+
+        retry_config = None
+        if isinstance(retries, utils.RetryConfig):
+            retry_config = (retries, ["429", "500", "502", "503", "504"])
+
+        http_res = self.do_request(
+            hook_ctx=HookContext(
+                config=self.sdk_configuration,
+                base_url=base_url or "",
+                operation_id="updateNetworkPoolIp",
+                oauth2_scopes=None,
+                security_source=self.sdk_configuration.security,
+                tags=["Networks"],
+                extensions=None,
+            ),
+            request=req,
+            is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
+            retry_config=retry_config,
+        )
+
+        response_data: Any = None
+        if utils.match_response(http_res, "200", "application/json"):
+            return unmarshal_json_response(models.UpdateNetworkPoolIPResponse, http_res)
+        if utils.match_response(http_res, "400", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPBadRequestErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPBadRequestError(response_data, http_res)
+        if utils.match_response(http_res, "401", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPUnauthorizedErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPUnauthorizedError(response_data, http_res)
+        if utils.match_response(http_res, "403", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPForbiddenErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPForbiddenError(response_data, http_res)
+        if utils.match_response(http_res, "404", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPNotFoundErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPNotFoundError(response_data, http_res)
+        if utils.match_response(http_res, "405", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPMethodNotAllowedErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPMethodNotAllowedError(
+                response_data, http_res
+            )
+        if utils.match_response(http_res, "406", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPNotAcceptableErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPNotAcceptableError(response_data, http_res)
+        if utils.match_response(http_res, "410", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPGoneErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPGoneError(response_data, http_res)
+        if utils.match_response(http_res, "429", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPTooManyRequestsErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPTooManyRequestsError(
+                response_data, http_res
+            )
+        if utils.match_response(http_res, "500", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPInternalServerErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPInternalServerError(response_data, http_res)
+        if utils.match_response(http_res, "503", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPServiceUnavailableErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPServiceUnavailableError(
+                response_data, http_res
+            )
+        if utils.match_response(http_res, "4XX", "*"):
+            http_res_text = utils.stream_to_text(http_res)
+            raise errors.SDKDefaultError("API error occurred", http_res, http_res_text)
+        if utils.match_response(http_res, "5XX", "*"):
+            http_res_text = utils.stream_to_text(http_res)
+            raise errors.SDKDefaultError("API error occurred", http_res, http_res_text)
+
+        raise errors.SDKDefaultError("Unexpected response received", http_res)
+
+    async def update_network_pool_ip_async(
+        self,
+        *,
+        network_pool_id: int,
+        id: int,
+        network_pool_ip: Optional[
+            Union[
+                models.UpdateNetworkPoolIPNetworkPoolIPRequest,
+                models.UpdateNetworkPoolIPNetworkPoolIPRequestTypedDict,
+            ]
+        ] = None,
+        retries: OptionalNullable[utils.RetryConfig] = UNSET,
+        server_url: Optional[str] = None,
+        timeout_ms: Optional[int] = None,
+        http_headers: Optional[Mapping[str, str]] = None,
+    ) -> models.UpdateNetworkPoolIPResponse:
+        r"""Update a Network Pool IP Address
+
+        Update the hostname or the associated resource of an IP address reserved in a specific Network Pool.
+        The address itself cannot be changed.
+
+
+        :param network_pool_id: Morpheus Network Pool ID of the Object being referenced
+        :param id: Morpheus ID of the Object being referenced
+        :param network_pool_ip: Only hostname, refType and refId can be changed on an existing pool IP.
+        :param retries: Override the default retry configuration for this method
+        :param server_url: Override the default server URL for this method
+        :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
+        :param http_headers: Additional headers to set or replace on requests.
+        """
+        base_url = None
+        url_variables = None
+        if timeout_ms is None:
+            timeout_ms = self.sdk_configuration.timeout_ms
+
+        if server_url is not None:
+            base_url = server_url
+        else:
+            base_url = self._get_url(base_url, url_variables)
+
+        request = models.UpdateNetworkPoolIPRequest(
+            network_pool_id=network_pool_id,
+            id=id,
+            body=models.UpdateNetworkPoolIPRequestBody(
+                network_pool_ip=utils.get_pydantic_model(
+                    network_pool_ip,
+                    Optional[models.UpdateNetworkPoolIPNetworkPoolIPRequest],
+                ),
+            ),
+        )
+
+        req = self._build_request_async(
+            method="PUT",
+            path="/api/networks/pools/{networkPoolId}/ips/{id}",
+            base_url=base_url,
+            url_variables=url_variables,
+            request=request,
+            request_body_required=False,
+            request_has_path_params=True,
+            request_has_query_params=True,
+            user_agent_header="user-agent",
+            accept_header_value="application/json",
+            http_headers=http_headers,
+            security=self.sdk_configuration.security,
+            get_serialized_body=lambda: utils.serialize_request_body(
+                request.body if request is not None else None,
+                False,
+                True,
+                "json",
+                Optional[models.UpdateNetworkPoolIPRequestBody],
+            ),
+            allow_empty_value=None,
+            timeout_ms=timeout_ms,
+        )
+
+        if retries == UNSET:
+            if self.sdk_configuration.retry_config is not UNSET:
+                retries = self.sdk_configuration.retry_config
+
+        retry_config = None
+        if isinstance(retries, utils.RetryConfig):
+            retry_config = (retries, ["429", "500", "502", "503", "504"])
+
+        http_res = await self.do_request_async(
+            hook_ctx=HookContext(
+                config=self.sdk_configuration,
+                base_url=base_url or "",
+                operation_id="updateNetworkPoolIp",
+                oauth2_scopes=None,
+                security_source=self.sdk_configuration.security,
+                tags=["Networks"],
+                extensions=None,
+            ),
+            request=req,
+            is_error_status_code=lambda c: utils.match_status_codes(["4XX", "5XX"], c),
+            retry_config=retry_config,
+        )
+
+        response_data: Any = None
+        if utils.match_response(http_res, "200", "application/json"):
+            return unmarshal_json_response(models.UpdateNetworkPoolIPResponse, http_res)
+        if utils.match_response(http_res, "400", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPBadRequestErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPBadRequestError(response_data, http_res)
+        if utils.match_response(http_res, "401", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPUnauthorizedErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPUnauthorizedError(response_data, http_res)
+        if utils.match_response(http_res, "403", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPForbiddenErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPForbiddenError(response_data, http_res)
+        if utils.match_response(http_res, "404", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPNotFoundErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPNotFoundError(response_data, http_res)
+        if utils.match_response(http_res, "405", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPMethodNotAllowedErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPMethodNotAllowedError(
+                response_data, http_res
+            )
+        if utils.match_response(http_res, "406", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPNotAcceptableErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPNotAcceptableError(response_data, http_res)
+        if utils.match_response(http_res, "410", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPGoneErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPGoneError(response_data, http_res)
+        if utils.match_response(http_res, "429", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPTooManyRequestsErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPTooManyRequestsError(
+                response_data, http_res
+            )
+        if utils.match_response(http_res, "500", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPInternalServerErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPInternalServerError(response_data, http_res)
+        if utils.match_response(http_res, "503", "application/json"):
+            response_data = unmarshal_json_response(
+                errors.UpdateNetworkPoolIPServiceUnavailableErrorData, http_res
+            )
+            raise errors.UpdateNetworkPoolIPServiceUnavailableError(
                 response_data, http_res
             )
         if utils.match_response(http_res, "4XX", "*"):

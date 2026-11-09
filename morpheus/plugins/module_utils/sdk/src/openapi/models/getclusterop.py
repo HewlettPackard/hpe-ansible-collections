@@ -8,7 +8,7 @@ from openapi.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SE
 from openapi.utils import FieldMetadata, PathParamMetadata, QueryParamMetadata
 import pydantic
 from pydantic import model_serializer
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from typing_extensions import Annotated, NotRequired, TypedDict
 
 
@@ -589,14 +589,6 @@ class GetClusterPermissions(BaseModel):
         return m
 
 
-class GetClusterConfigTypedDict(TypedDict):
-    pass
-
-
-class GetClusterConfig(BaseModel):
-    pass
-
-
 class GetClusterClusterTypedDict(TypedDict):
     id: NotRequired[int]
     uuid: NotRequired[str]
@@ -667,7 +659,8 @@ class GetClusterClusterTypedDict(TypedDict):
     workers_count: NotRequired[int]
     services_count: NotRequired[int]
     permissions: NotRequired[GetClusterPermissionsTypedDict]
-    config: NotRequired[GetClusterConfigTypedDict]
+    config: NotRequired[Dict[str, Any]]
+    r"""The cluster's configuration, as stored: the keys the cluster's layout and cloud type read (for example cpuArch, cpuModel, dynamicPlacementMode and powerPolicy on an HVM cluster) and the keys the server adds itself. The keys vary by layout, so none is listed."""
 
 
 class GetClusterCluster(BaseModel):
@@ -883,7 +876,8 @@ class GetClusterCluster(BaseModel):
 
     permissions: Optional[GetClusterPermissions] = None
 
-    config: Optional[GetClusterConfig] = None
+    config: Optional[Dict[str, Any]] = None
+    r"""The cluster's configuration, as stored: the keys the cluster's layout and cloud type read (for example cpuArch, cpuModel, dynamicPlacementMode and powerPolicy on an HVM cluster) and the keys the server adds itself. The keys vary by layout, so none is listed."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):

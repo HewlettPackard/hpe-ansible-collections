@@ -12,23 +12,60 @@ from typing import Optional
 from typing_extensions import Annotated, NotRequired, TypedDict
 
 
-class CreateNetworkPoolIPNetworkPoolIPTypedDict(TypedDict):
+class DomainTypedDict(TypedDict):
+    r"""The network domain in which to create DNS records when createDns is set."""
+
+    id: NotRequired[int]
+    r"""Network Domain ID"""
+
+
+class Domain(BaseModel):
+    r"""The network domain in which to create DNS records when createDns is set."""
+
+    id: Optional[int] = None
+    r"""Network Domain ID"""
+
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler):
+        optional_fields = set(["id"])
+        serialized = handler(self)
+        m = {}
+
+        for n, f in type(self).model_fields.items():
+            k = f.alias or n
+            val = serialized.get(k, serialized.get(n))
+
+            if val != UNSET_SENTINEL:
+                if val is not None or k not in optional_fields:
+                    m[k] = val
+
+        return m
+
+
+class CreateNetworkPoolIPNetworkPoolIPRequestTypedDict(TypedDict):
+    hostname: str
+    r"""Hostname. Required."""
     ip_address: NotRequired[str]
-    r"""IP Address"""
-    hostname: NotRequired[str]
-    r"""Hostname"""
+    r"""IP Address to reserve. Omit to have the pool allocate its next free address; when given it must lie within the pool's IP ranges."""
+    description: NotRequired[str]
+    r"""Description"""
     ref_type: NotRequired[str]
     r"""Type of associated resource such as a host/server"""
     ref_id: NotRequired[int]
     r"""ID of associated resource such as a host/server"""
+    domain: NotRequired[DomainTypedDict]
+    r"""The network domain in which to create DNS records when createDns is set."""
 
 
-class CreateNetworkPoolIPNetworkPoolIP(BaseModel):
+class CreateNetworkPoolIPNetworkPoolIPRequest(BaseModel):
+    hostname: str
+    r"""Hostname. Required."""
+
     ip_address: Annotated[Optional[str], pydantic.Field(alias="ipAddress")] = None
-    r"""IP Address"""
+    r"""IP Address to reserve. Omit to have the pool allocate its next free address; when given it must lie within the pool's IP ranges."""
 
-    hostname: Optional[str] = None
-    r"""Hostname"""
+    description: Optional[str] = None
+    r"""Description"""
 
     ref_type: Annotated[Optional[str], pydantic.Field(alias="refType")] = None
     r"""Type of associated resource such as a host/server"""
@@ -36,9 +73,14 @@ class CreateNetworkPoolIPNetworkPoolIP(BaseModel):
     ref_id: Annotated[Optional[int], pydantic.Field(alias="refId")] = None
     r"""ID of associated resource such as a host/server"""
 
+    domain: Optional[Domain] = None
+    r"""The network domain in which to create DNS records when createDns is set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["ipAddress", "hostname", "refType", "refId"])
+        optional_fields = set(
+            ["ipAddress", "description", "refType", "refId", "domain"]
+        )
         serialized = handler(self)
         m = {}
 
@@ -54,18 +96,23 @@ class CreateNetworkPoolIPNetworkPoolIP(BaseModel):
 
 
 class CreateNetworkPoolIPRequestBodyTypedDict(TypedDict):
-    network_pool_ip: NotRequired[CreateNetworkPoolIPNetworkPoolIPTypedDict]
+    network_pool_ip: NotRequired[CreateNetworkPoolIPNetworkPoolIPRequestTypedDict]
+    create_dns: NotRequired[bool]
+    r"""Create DNS A and PTR records for the address in the domain given by networkPoolIp.domain. A domain must be selected when this is set."""
 
 
 class CreateNetworkPoolIPRequestBody(BaseModel):
     network_pool_ip: Annotated[
-        Optional[CreateNetworkPoolIPNetworkPoolIP],
+        Optional[CreateNetworkPoolIPNetworkPoolIPRequest],
         pydantic.Field(alias="networkPoolIp"),
     ] = None
 
+    create_dns: Annotated[Optional[bool], pydantic.Field(alias="createDns")] = False
+    r"""Create DNS A and PTR records for the address in the domain given by networkPoolIp.domain. A domain must be selected when this is set."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["networkPoolIp"])
+        optional_fields = set(["networkPoolIp", "createDns"])
         serialized = handler(self)
         m = {}
 
@@ -168,7 +215,7 @@ class CreateNetworkPoolIPCreatedBy(BaseModel):
         return m
 
 
-class CreateNetworkPoolIPNetworkPoolTypedDict(TypedDict):
+class CreateNetworkPoolIPNetworkPoolIPResponseTypedDict(TypedDict):
     id: NotRequired[int]
     network_pool_id: NotRequired[int]
     ip_type: NotRequired[str]
@@ -189,7 +236,7 @@ class CreateNetworkPoolIPNetworkPoolTypedDict(TypedDict):
     date_created: NotRequired[datetime]
     last_updated: NotRequired[datetime]
     start_date: NotRequired[datetime]
-    end_date: NotRequired[datetime]
+    end_date: NotRequired[Nullable[datetime]]
     ref_type: NotRequired[Nullable[str]]
     ref_id: NotRequired[Nullable[int]]
     sub_ref_id: NotRequired[Nullable[int]]
@@ -197,7 +244,7 @@ class CreateNetworkPoolIPNetworkPoolTypedDict(TypedDict):
     created_by: NotRequired[CreateNetworkPoolIPCreatedByTypedDict]
 
 
-class CreateNetworkPoolIPNetworkPool(BaseModel):
+class CreateNetworkPoolIPNetworkPoolIPResponse(BaseModel):
     id: Optional[int] = None
 
     network_pool_id: Annotated[Optional[int], pydantic.Field(alias="networkPoolId")] = (
@@ -258,7 +305,9 @@ class CreateNetworkPoolIPNetworkPool(BaseModel):
 
     start_date: Annotated[Optional[datetime], pydantic.Field(alias="startDate")] = None
 
-    end_date: Annotated[Optional[datetime], pydantic.Field(alias="endDate")] = None
+    end_date: Annotated[OptionalNullable[datetime], pydantic.Field(alias="endDate")] = (
+        UNSET
+    )
 
     ref_type: Annotated[OptionalNullable[str], pydantic.Field(alias="refType")] = UNSET
 
@@ -320,6 +369,7 @@ class CreateNetworkPoolIPNetworkPool(BaseModel):
                 "internalId",
                 "externalId",
                 "ptrId",
+                "endDate",
                 "refType",
                 "refId",
                 "subRefId",
@@ -351,19 +401,23 @@ class CreateNetworkPoolIPNetworkPool(BaseModel):
 class CreateNetworkPoolIPResponseTypedDict(TypedDict):
     r"""Successful Request"""
 
-    network_pool: NotRequired[CreateNetworkPoolIPNetworkPoolTypedDict]
+    success: NotRequired[bool]
+    network_pool_ip: NotRequired[CreateNetworkPoolIPNetworkPoolIPResponseTypedDict]
 
 
 class CreateNetworkPoolIPResponse(BaseModel):
     r"""Successful Request"""
 
-    network_pool: Annotated[
-        Optional[CreateNetworkPoolIPNetworkPool], pydantic.Field(alias="networkPool")
+    success: Optional[bool] = None
+
+    network_pool_ip: Annotated[
+        Optional[CreateNetworkPoolIPNetworkPoolIPResponse],
+        pydantic.Field(alias="networkPoolIp"),
     ] = None
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["networkPool"])
+        optional_fields = set(["success", "networkPoolIp"])
         serialized = handler(self)
         m = {}
 
@@ -379,7 +433,7 @@ class CreateNetworkPoolIPResponse(BaseModel):
 
 
 try:
-    CreateNetworkPoolIPNetworkPoolIP.model_rebuild()
+    CreateNetworkPoolIPNetworkPoolIPRequest.model_rebuild()
 except NameError:
     pass
 try:
@@ -387,7 +441,7 @@ try:
 except NameError:
     pass
 try:
-    CreateNetworkPoolIPNetworkPool.model_rebuild()
+    CreateNetworkPoolIPNetworkPoolIPResponse.model_rebuild()
 except NameError:
     pass
 try:

@@ -1,0 +1,77 @@
+---
+# TestAccMorpheusNetworkPoolResourceUpdateOk's in-place update plan
+# (ExpectResourceAction Update) and the clear plans of
+# TestAccMorpheusNetworkPoolRemovedAttributesAreCleared: each single-field
+# change is predicted in check mode without touching the appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    network_pool_single_field_changes:
+      - { name: "{{ network_pool_name_renamed }}" }
+      - { gateway: 10.0.1.254 }
+      - { dns_domain: updated.example.com }
+      - { ip_ranges: { starting_address: 10.0.1.20, ending_address: 10.0.1.100 } }
+      - { ip_ranges: { ending_address: 10.0.1.100 } }
+      - { dhcp_server: "{{ not (network_pool_created.network_pool.dhcp_server | bool) }}" }
+      - { dns_domain: "" }
+      - { gateway: "" }
+      - { netmask: "" }
+      - { subnet_address: "" }
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ network_pool_single_field_changes }}"
+  register: network_pool_predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - network_pool_predicted.results | map(attribute='changed') | list == [true] * (network_pool_single_field_changes | length)
+      - network_pool_predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='id') | unique | list == [network_pool_id | int]
+
+- name: Verify the predicted values
+  vars:
+    network_pool_range_updated: { starting_address: 10.0.1.20, ending_address: 10.0.1.100 }
+    network_pool_range_widened: { starting_address: 10.0.1.10, ending_address: 10.0.1.100 }
+  ansible.builtin.assert:
+    that:
+      - network_pool_predicted.results[0].network_pool.name == network_pool_name_renamed
+      - network_pool_predicted.results[1].network_pool.gateway == '10.0.1.254'
+      - network_pool_predicted.results[2].network_pool.dns_domain == 'updated.example.com'
+      - network_pool_predicted.results[3].network_pool.ip_ranges == network_pool_range_updated
+      - network_pool_predicted.results[4].network_pool.ip_ranges == network_pool_range_widened
+      - network_pool_predicted.results[6].network_pool.dns_domain is none
+      - network_pool_predicted.results[7].network_pool.gateway is none
+      - network_pool_predicted.results[8].network_pool.netmask is none
+      - network_pool_predicted.results[9].network_pool.subnet_address is none
+
+- name: Offer the current state again
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+    name: "{{ network_pool_name }}"
+    type_code: morpheus
+    gateway: 10.0.1.1
+    ip_ranges:
+      starting_address: 10.0.1.10
+  check_mode: true
+  register: network_pool_unchanged
+
+- name: Verify the current state is not a change
+  ansible.builtin.assert:
+    that:
+      - network_pool_unchanged is not changed
+
+- name: Read the network pool back after the check-mode runs
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+  register: network_pool_after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - network_pool_after_check_mode is not changed
+      - network_pool_after_check_mode.network_pool == network_pool_created.network_pool

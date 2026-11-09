@@ -1,7 +1,7 @@
 lockVersion: 2.0.0
-id: f8686a81-5184-4a5d-b079-f5fcf83fce32
+id: 15947c57-141b-4e68-a0c8-2213d340ae07
 management:
-  docChecksum: b3e552cc474f966d6325a5e2e9bc438c
+  docChecksum: 90e04423ad66098048a2eb92a693e043
   docVersion: 9.1.0
   speakeasyVersion: internal
   generationVersion: internal
@@ -4123,6 +4123,26 @@ trackedFiles:
     last_write_checksum: sha1:1da8b92db7d6c72fea87159e1b4061c97f240a85
   docs/errors/updatenetworkpoolclienterror.md:
     last_write_checksum: sha1:caaf6d023bca1f1466c6377582ea70deb6c6e270
+  docs/errors/updatenetworkpoolipbadrequesterror.md:
+    last_write_checksum: sha1:161612ff7f564482c85793462d835226ba464e64
+  docs/errors/updatenetworkpoolipforbiddenerror.md:
+    last_write_checksum: sha1:0004498b0751aefa3fc320c253768a234e02544f
+  docs/errors/updatenetworkpoolipgoneerror.md:
+    last_write_checksum: sha1:c8081c5f227cbf1110353f8605eae0c7e8a90eaa
+  docs/errors/updatenetworkpoolipinternalservererror.md:
+    last_write_checksum: sha1:f9578d71acdb988f5fd5f21f73d7ef5cb6b306b3
+  docs/errors/updatenetworkpoolipmethodnotallowederror.md:
+    last_write_checksum: sha1:ea11f1cd2e08b973e6006bb9c86828c23675076f
+  docs/errors/updatenetworkpoolipnotacceptableerror.md:
+    last_write_checksum: sha1:a021106815f9ad53cec2583803b7e34d2133351e
+  docs/errors/updatenetworkpoolipnotfounderror.md:
+    last_write_checksum: sha1:2ec3253bbfbb080d805f8f7ce04559702c7acbed
+  docs/errors/updatenetworkpoolipserviceunavailableerror.md:
+    last_write_checksum: sha1:a68bafcbc8b48b9434fb6f727db39320931f3f33
+  docs/errors/updatenetworkpooliptoomanyrequestserror.md:
+    last_write_checksum: sha1:3395946a6e43c09c87c46869e4dd40fa71ea7434
+  docs/errors/updatenetworkpoolipunauthorizederror.md:
+    last_write_checksum: sha1:f73b04055bf22cc3aa5e31cb94a0e71710549244
   docs/errors/updatenetworkpoolserverclienterror.md:
     last_write_checksum: sha1:71c2a36de47097d5e79b61cba368300a0d871579
   docs/errors/updatenetworkpoolservererror.md:
@@ -5456,15 +5476,13 @@ trackedFiles:
   docs/models/addclustercloud.md:
     last_write_checksum: sha1:1d10835751c2973217e55c2b5e9bfae05234f96a
   docs/models/addclusterclusterrequest.md:
-    last_write_checksum: sha1:c86bf176bc4c15310707ec428019d14b6a8cccbe
+    last_write_checksum: sha1:d77f6876737e160ecfb71f445676ca5781403bfc
   docs/models/addclusterclusterresponse.md:
-    last_write_checksum: sha1:bcea54a42b85e8fb2fca7e0d360d282ed92f679c
+    last_write_checksum: sha1:fce1ce93fa30eaae9c7abc331737026825454083
   docs/models/addclustercomputeservertype.md:
     last_write_checksum: sha1:69f166fafc2b9537462bfd6bc2997d01999e2dc7
-  docs/models/addclusterconfigrequest.md:
-    last_write_checksum: sha1:b15d7457add3b873da7471dd47d2de390d905d7c
-  docs/models/addclusterconfigresponse.md:
-    last_write_checksum: sha1:8185a574e24aefd6971b6ccdf97ca9b8aec3c7e4
+  docs/models/addclusterconfig.md:
+    last_write_checksum: sha1:89f43f06eb26972cb792861f9ea678d0264c5cd8
   docs/models/addclusterconfigserver1.md:
     last_write_checksum: sha1:070d1634840a69dde87d373ae84219e0189573ce
   docs/models/addclusterconfigserver2.md:
@@ -10105,26 +10123,26 @@ trackedFiles:
     last_write_checksum: sha1:da4e1c3e9568227d7f50e5be79069be05b2e5612
   docs/models/createnetworkpoolipnetworkdomain.md:
     last_write_checksum: sha1:1917c8e161ff3113e3e3e98933f230378202258a
-  docs/models/createnetworkpoolipnetworkpool.md:
-    last_write_checksum: sha1:147ecd920c67652751ec99e2d6d1f4c87b637b27
-  docs/models/createnetworkpoolipnetworkpoolip.md:
-    last_write_checksum: sha1:c21e4077f1ddbb0e019f23b8cfc76037a36ebd46
+  docs/models/createnetworkpoolipnetworkpooliprequest.md:
+    last_write_checksum: sha1:ef7d5961243f935d51e07ae2124e5f8eeb6629f5
+  docs/models/createnetworkpoolipnetworkpoolipresponse.md:
+    last_write_checksum: sha1:8d8bd26079748db4e5f9e0719e334c17c17af1d4
   docs/models/createnetworkpooliprangerequest.md:
-    last_write_checksum: sha1:0a398eb7bb860019da26bb882c5a28839638b561
+    last_write_checksum: sha1:1a21eac16d2251fd4350b83e8a60fbe1a31bc789
   docs/models/createnetworkpooliprangeresponse.md:
     last_write_checksum: sha1:b9f527175f62f6d6fddac2938d67339c4246c711
   docs/models/createnetworkpooliprequest.md:
     last_write_checksum: sha1:e2928289e36c54754c518a88d1dd6036682c8b4b
   docs/models/createnetworkpooliprequestbody.md:
-    last_write_checksum: sha1:0a0f1932130e9be10fd462656d1a8ccfe85bf121
+    last_write_checksum: sha1:1f2f3dca6685c5ad0323c1551e13d38a0a9c6b18
   docs/models/createnetworkpoolipresponse.md:
-    last_write_checksum: sha1:2cb979bd51fc64e4fd1c3711735d0f6c12f5649f
+    last_write_checksum: sha1:e39edd82f273cb559f5204c9e485e0238f2a6954
   docs/models/createnetworkpoolnetworkpoolrequest.md:
-    last_write_checksum: sha1:5e388b6fe337df1437c5cb2fdca8a32deeb52146
+    last_write_checksum: sha1:47f7f19aed6ce7a1e7456caa1da1eb2d2ff73ea2
   docs/models/createnetworkpoolnetworkpoolresponse.md:
     last_write_checksum: sha1:a4e8142961530c3f53d0f943d82d45ff8225fd74
   docs/models/createnetworkpoolrequest.md:
-    last_write_checksum: sha1:2e55e07805a958e90edfc1bc3b134bb153371a3b
+    last_write_checksum: sha1:d8ddf54df4df01dfd4579de17e150dcf8f336b45
   docs/models/createnetworkpoolresponse.md:
     last_write_checksum: sha1:0bfd12783dcf73a1fd544ecb4190d53acc5d7c37
   docs/models/createnetworkpoolserveraccount.md:
@@ -10293,12 +10311,10 @@ trackedFiles:
     last_write_checksum: sha1:1b10fc10f19a2919f7fd370252ffe200db35c1d7
   docs/models/createnetworksconfigrequest3.md:
     last_write_checksum: sha1:52e2c0853e8402d1d03e82ca0108d615772a6741
-  docs/models/createnetworksconfigrequest4.md:
-    last_write_checksum: sha1:a042195bd71211b6094a85cabeb40954c732b37f
   docs/models/createnetworksconfigresponse.md:
-    last_write_checksum: sha1:648101066cbbb67e37d4b8534d79c9e6b28a33ff
+    last_write_checksum: sha1:3e31f94e0238d2631f05a8e6c43751cc4cbc752b
   docs/models/createnetworksconfigunion.md:
-    last_write_checksum: sha1:54ca8115b45f20a77d52ddb328059655b3386771
+    last_write_checksum: sha1:c663ac45a0ecdf6bcc5d6d95e581ea09a7fb6b05
   docs/models/createnetworkserrors.md:
     last_write_checksum: sha1:53c2bc3a4346bca4abfe546f18196b678947aee3
   docs/models/createnetworkserveraccount.md:
@@ -10382,9 +10398,9 @@ trackedFiles:
   docs/models/createnetworksnetworkproxyresponse.md:
     last_write_checksum: sha1:2617350e6ecd54bd826263b53ca17aa843eff53f
   docs/models/createnetworksnetworkrequest.md:
-    last_write_checksum: sha1:b20c4939b6b63b454aa196e67ef9a5fba6f53481
+    last_write_checksum: sha1:5d61e35e8b2532d281894b98c3fe83850ab0aa72
   docs/models/createnetworksnetworkresponse.md:
-    last_write_checksum: sha1:6839811230f15f11d452e88782e3455d8929b0d5
+    last_write_checksum: sha1:9b07454ee4af5271af8c8d0f83167747e95b2cd9
   docs/models/createnetworksnetworkserver.md:
     last_write_checksum: sha1:1e95fd10167d83ddbcdc66417db348b9d083b0ba
   docs/models/createnetworksowner.md:
@@ -11265,6 +11281,8 @@ trackedFiles:
     last_write_checksum: sha1:de7f4addb245dc39805484b85bfa4a78cd02acaa
   docs/models/detail.md:
     last_write_checksum: sha1:7c2f2e896481726f5b68633b3bf7f6a287fa92d4
+  docs/models/domain.md:
+    last_write_checksum: sha1:53da1006fb39c0833503a31ba358103876df6796
   docs/models/downloadreportserrors.md:
     last_write_checksum: sha1:af17b1069361e7e6083bcdc00de9e1d99e3a0df7
   docs/models/downloadreportsrequest.md:
@@ -12652,11 +12670,9 @@ trackedFiles:
   docs/models/getclusterapiconfigresponse.md:
     last_write_checksum: sha1:e6eeb7388e2ef530656375cd82de8df7ec62a626
   docs/models/getclustercluster.md:
-    last_write_checksum: sha1:811666d870a3b7c780d864af7184e4ad9b1d4b17
+    last_write_checksum: sha1:18a2720207ad48d5ebfeb2424067fd5d6c398bf4
   docs/models/getclustercomputeservertype.md:
     last_write_checksum: sha1:6b0ded9238e74449eaaef059ceb0574e15dae544
-  docs/models/getclusterconfig.md:
-    last_write_checksum: sha1:e44b7a49a539b75910d936511c55434a92ad7d9a
   docs/models/getclusterconfigmapconfig.md:
     last_write_checksum: sha1:00c81862e85656c3f05c1f0dcc5e92f3b914ba61
   docs/models/getclusterconfigmaperrors.md:
@@ -15324,7 +15340,7 @@ trackedFiles:
   docs/models/getmonitoringsettingswarningmapping.md:
     last_write_checksum: sha1:1531f7d61a54799287c239876fc8018fefe7e763
   docs/models/getnetworkconfig.md:
-    last_write_checksum: sha1:f222aa8dc5fecd6759795c89fe135ab64a84abe5
+    last_write_checksum: sha1:61ce2a3e8dddfb1565d4bd942583aed42130be01
   docs/models/getnetworkdhcprelayerrors.md:
     last_write_checksum: sha1:8756e62efc57bf7df0046cbcdac079007f482f6a
   docs/models/getnetworkdhcprelaynetworkdhcprelay.md:
@@ -15628,7 +15644,7 @@ trackedFiles:
   docs/models/getnetworkgrouptenant.md:
     last_write_checksum: sha1:1d39f8a2612664ad3f338a50c684498ce59c90e2
   docs/models/getnetworknetwork.md:
-    last_write_checksum: sha1:77d343d5c10049905b77ffa030c3820a5d3820c7
+    last_write_checksum: sha1:0997ed5eca60bdb94425250e05b6119609d674bd
   docs/models/getnetworknetworkdomain.md:
     last_write_checksum: sha1:e6181f7bd81d7422039699c98f871c5de98248ad
   docs/models/getnetworknetworkproxy.md:
@@ -15643,8 +15659,6 @@ trackedFiles:
     last_write_checksum: sha1:a892e72412339830cdd0d45903b2e45c90cb5018
   docs/models/getnetworkpoolipcreatedby.md:
     last_write_checksum: sha1:cc51320942e7d20763b93ca27f7cec46e7362126
-  docs/models/getnetworkpoolipmeta.md:
-    last_write_checksum: sha1:cfafb6bdfcc5b76485720c3b7f6ef29c97f17dee
   docs/models/getnetworkpoolipnetworkdomain.md:
     last_write_checksum: sha1:c8d28cb54a20bbd948b8d550e86dad9acbb9d047
   docs/models/getnetworkpoolipnetworkpoolip.md:
@@ -15654,7 +15668,7 @@ trackedFiles:
   docs/models/getnetworkpooliprequest.md:
     last_write_checksum: sha1:f2b74c38d85c7f092829335425f4d73ea577f84d
   docs/models/getnetworkpoolipresponse.md:
-    last_write_checksum: sha1:7f01ad2927f65b43e4993538c2c8de5e138429c6
+    last_write_checksum: sha1:7f96e5203eebaa95b7a0b8fb324ec033ead33c13
   docs/models/getnetworkpoolipscreatedby.md:
     last_write_checksum: sha1:a7585f92af36373eaccd4ce5a18b970551732691
   docs/models/getnetworkpoolipsmeta.md:
@@ -21326,7 +21340,7 @@ trackedFiles:
   docs/models/listnetworkroutertypesruleoptiontype.md:
     last_write_checksum: sha1:5caa9e11620db981becaf48153e710453512374a
   docs/models/listnetworksconfig.md:
-    last_write_checksum: sha1:ddd69518e705601529458785af4fcd93acb73a80
+    last_write_checksum: sha1:a6a5c528993cc010a57d0d717eb248ebb66c2b14
   docs/models/listnetworkserrors.md:
     last_write_checksum: sha1:ee04b19660c1934f75bf436cc1269e6c2cb22ffd
   docs/models/listnetworkservergroupsaccount.md:
@@ -21404,7 +21418,7 @@ trackedFiles:
   docs/models/listnetworksmeta.md:
     last_write_checksum: sha1:31d0c4cd925098d97960725fadd695ff2a332a90
   docs/models/listnetworksnetwork.md:
-    last_write_checksum: sha1:11cfcd5d7a8dd868d9f1c4ef46b764df10acdedd
+    last_write_checksum: sha1:405b96955b703af100726075097f1500970a3fb9
   docs/models/listnetworksnetworkdomain.md:
     last_write_checksum: sha1:9e5722f214badf48aa996556492107e53904b70e
   docs/models/listnetworksnetworkproxy.md:
@@ -23471,6 +23485,8 @@ trackedFiles:
     last_write_checksum: sha1:6af5baf7a972665a93daf6654100e0510b36ec2a
   docs/models/nsxtloadbalancerconfigobject.md:
     last_write_checksum: sha1:be44d6963262c000ef3a9a9e01c1cb0c8f67eb76
+  docs/models/nsxtsegmentconfig.md:
+    last_write_checksum: sha1:5af7d01a1c541f412ca3e94b9b760732d8e5d908
   docs/models/objectrequest.md:
     last_write_checksum: sha1:6fc4c59436d39637bfe6f14168579ad1294ba95e
   docs/models/openincident.md:
@@ -26282,11 +26298,9 @@ trackedFiles:
   docs/models/updateclusterassignedlayoutaccount.md:
     last_write_checksum: sha1:3816b7d8f56858a25485ed96d54aac5a35bce5c4
   docs/models/updateclusterassignedlayoutcluster.md:
-    last_write_checksum: sha1:20c8171b98a790915f45264bda17212bd5fb89f1
+    last_write_checksum: sha1:854c18d961c4f355b8bccf409f030637ad67a696
   docs/models/updateclusterassignedlayoutcomputeservertype.md:
     last_write_checksum: sha1:ff6ec079849049484901a081effb646ed8599984
-  docs/models/updateclusterassignedlayoutconfig.md:
-    last_write_checksum: sha1:c2967af24bac5afcee33a0503f02d53da3cbc1a8
   docs/models/updateclusterassignedlayoutcreatedby.md:
     last_write_checksum: sha1:4cb0bd074271f38389e546cc29b857330f0dd545
   docs/models/updateclusterassignedlayouterrors.md:
@@ -26330,15 +26344,13 @@ trackedFiles:
   docs/models/updateclusterassignedlayoutzonetype.md:
     last_write_checksum: sha1:471e605770858cb2cace2a6edc8b7e486e5710a0
   docs/models/updateclusterclusterrequest.md:
-    last_write_checksum: sha1:5e2112142be78bb77084ab97c6319b985c5f5911
+    last_write_checksum: sha1:2ee80a61500bf1bbde1a72e650a251d25111198f
   docs/models/updateclusterclusterresponse.md:
-    last_write_checksum: sha1:f9db4a999851e994ad35fefbe643ba6cb1dde200
+    last_write_checksum: sha1:4c4072cd74509f821842e2ad37400bfcd41ec0d1
   docs/models/updateclustercomputeservertype.md:
     last_write_checksum: sha1:71187075ac002d8eb1996a8eda8f2e1e51cc5157
-  docs/models/updateclusterconfigrequest.md:
-    last_write_checksum: sha1:d19cb9b67969ad9e29856081299f2a2c62674969
-  docs/models/updateclusterconfigresponse.md:
-    last_write_checksum: sha1:25e6c3858b4de3f611b2842724d0326ac95a372c
+  docs/models/updateclusterconfig.md:
+    last_write_checksum: sha1:f0b7d2aaabfbce1e944d1342072b783a67ea07b8
   docs/models/updateclustercreatedby.md:
     last_write_checksum: sha1:563986b0e3d58c14ea3bf1f2359d6135a6803df2
   docs/models/updateclusterdatastoreaccount.md:
@@ -26508,7 +26520,7 @@ trackedFiles:
   docs/models/updateclusterpermissionsaccount2.md:
     last_write_checksum: sha1:40fd7398fdc21f38837bb7e684165e393061c8f5
   docs/models/updateclusterpermissionscluster.md:
-    last_write_checksum: sha1:155a42b51550b476c45488df014d912a281cd333
+    last_write_checksum: sha1:730059255d10db9e594e31177955acb5f6a68fea
   docs/models/updateclusterpermissionsclusterpermissions.md:
     last_write_checksum: sha1:40dca23eb27b9b5cf56421467d9a7593b8470ab0
   docs/models/updateclusterpermissionsclusterpermissionssite.md:
@@ -26523,8 +26535,6 @@ trackedFiles:
     last_write_checksum: sha1:55d5bb7caaac707dbdd336f271e5a73fd9e84a48
   docs/models/updateclusterpermissionscomputeservertype.md:
     last_write_checksum: sha1:11a45e253836eb3e69c352088b75bbaffd582333
-  docs/models/updateclusterpermissionsconfig.md:
-    last_write_checksum: sha1:37f8dd18b441b3aecdacd7e700b5987942ab3f9c
   docs/models/updateclusterpermissionscreatedby.md:
     last_write_checksum: sha1:05ddf7a993c6609686f8905d027083d26e4e968c
   docs/models/updateclusterpermissionserrors.md:
@@ -28407,10 +28417,8 @@ trackedFiles:
     last_write_checksum: sha1:6cc013dcb329152e6552e94c5166b1f367beb383
   docs/models/updatenetworkclienterrorerrors.md:
     last_write_checksum: sha1:a2fa529b404bcf5831eb44625fc07a44dd03dfa7
-  docs/models/updatenetworkconfigrequest.md:
-    last_write_checksum: sha1:2684cf08efbc306e8ee55575775adc78feca2270
-  docs/models/updatenetworkconfigresponse.md:
-    last_write_checksum: sha1:7a2a4dea43e68890913ff4a0b5041d3f063e49e1
+  docs/models/updatenetworkconfig.md:
+    last_write_checksum: sha1:de75d4cb7d9a601b18b2d1285e99e62f2fb14de3
   docs/models/updatenetworkdhcprelayerrors.md:
     last_write_checksum: sha1:9059fa70adb717ae55e612c2b97e98c0b058e8a6
   docs/models/updatenetworkdhcprelaynetworkdhcprelay.md:
@@ -28526,9 +28534,9 @@ trackedFiles:
   docs/models/updatenetworknetworkproxyresponse.md:
     last_write_checksum: sha1:21a36550fc1e83045703d0e9a522e158890f26fe
   docs/models/updatenetworknetworkrequest.md:
-    last_write_checksum: sha1:f387b21be89e92592a97ec79fdce565879684534
+    last_write_checksum: sha1:fe8295c8b0166bfad9b744a3516cd79b406bb8b0
   docs/models/updatenetworknetworkresponse.md:
-    last_write_checksum: sha1:091e06fd041921698c6696f0975f7bd7c57996b8
+    last_write_checksum: sha1:d54637353dd8a951df895300f440effbf8bb2e2a
   docs/models/updatenetworknetworkserver.md:
     last_write_checksum: sha1:bc77f650c921108a914e31f3f96125664d6e0082
   docs/models/updatenetworkowner.md:
@@ -28543,20 +28551,34 @@ trackedFiles:
     last_write_checksum: sha1:6d62b4b732a6ca0d51410f64cfa7c499f6efcfc8
   docs/models/updatenetworkpoolerrors.md:
     last_write_checksum: sha1:3ac83afb734ec45ae5d529b53dff46609b0753c1
+  docs/models/updatenetworkpoolipcreatedby.md:
+    last_write_checksum: sha1:bcea55baa61f632e5749b04c3ec4797c9e6af03a
+  docs/models/updatenetworkpoolipnetworkdomain.md:
+    last_write_checksum: sha1:b44f7fff7ed20a42dd33091153995e01ac39ab17
+  docs/models/updatenetworkpoolipnetworkpooliprequest.md:
+    last_write_checksum: sha1:c8b85bd8961db01a459b037a77f80719ee5b50f7
+  docs/models/updatenetworkpoolipnetworkpoolipresponse.md:
+    last_write_checksum: sha1:d19edd851ad7fbcf191265767ffa6c540c2b54a0
   docs/models/updatenetworkpooliprangerequest.md:
-    last_write_checksum: sha1:a965927ecefbcd4c47f55b46420fc5e2b64a48aa
+    last_write_checksum: sha1:b01cccdd5372217ee583db986d2abc9bee073377
   docs/models/updatenetworkpooliprangeresponse.md:
     last_write_checksum: sha1:a5965f5eb4b4ff92eee019bb44b55e15d1ff137a
+  docs/models/updatenetworkpooliprequest.md:
+    last_write_checksum: sha1:2d8db33a8cbb974b7fccfea54103cac85dbd9042
+  docs/models/updatenetworkpooliprequestbody.md:
+    last_write_checksum: sha1:af39154c59b66b57bacd633d6390c52bb929aa31
+  docs/models/updatenetworkpoolipresponse.md:
+    last_write_checksum: sha1:b1778052463e6f265f246ab610e16793c247fc56
   docs/models/updatenetworkpoolipv6.md:
     last_write_checksum: sha1:f0b888eb29a82b0fe62a6a2d3e694948107737fe
   docs/models/updatenetworkpoolnetworkpoolrequest.md:
-    last_write_checksum: sha1:5da022d7ca660b63991cd57c3d2b049c9f3845d2
+    last_write_checksum: sha1:1882d5a4aa1eed548801ce5912cb305fcecf7bb8
   docs/models/updatenetworkpoolnetworkpoolresponse.md:
     last_write_checksum: sha1:ef48a44407562ea58c7a899a05b803678f277d16
   docs/models/updatenetworkpoolrequest.md:
     last_write_checksum: sha1:9e7b5f7f6c2ceec9bb98a52fd70ea05329701ae3
   docs/models/updatenetworkpoolrequestbody.md:
-    last_write_checksum: sha1:6c4057dd9de6b0072ce2220a23473acb5775ac03
+    last_write_checksum: sha1:19fe09810fb8bb126bab7d1d19daa88f8c8fd934
   docs/models/updatenetworkpoolresponse.md:
     last_write_checksum: sha1:9f4607984b43606d595143d1535c716d54b88409
   docs/models/updatenetworkpoolserveraccount.md:
@@ -31416,7 +31438,7 @@ trackedFiles:
   docs/sdks/clusterpackages/README.md:
     last_write_checksum: sha1:d68ee5795ef2c8d3b3d838d39c2c57e30bd6fe97
   docs/sdks/clusters/README.md:
-    last_write_checksum: sha1:8fe0ca27cf31883f49e069f66113a2af868270e0
+    last_write_checksum: sha1:752cd6ba63958e5e5773a3e88b408c7a37fadbb2
   docs/sdks/contacts/README.md:
     last_write_checksum: sha1:bf6841b03094755a16d8523194aa0627ed1dee41
   docs/sdks/containers/README.md:
@@ -31480,7 +31502,7 @@ trackedFiles:
   docs/sdks/monitoringsettingssdk/README.md:
     last_write_checksum: sha1:d9e9e9de765448828c4c7e9acb35f6a246c9ddde
   docs/sdks/networks/README.md:
-    last_write_checksum: sha1:f6cd8655fd9c76c9bfdd61f05d70b0c875ca7e86
+    last_write_checksum: sha1:71d501c93082013961f21ca47e6317936ca7b1e7
   docs/sdks/options/README.md:
     last_write_checksum: sha1:448ac5b3af16fb272591ac405c2522a7e79cbcf4
   docs/sdks/ping/README.md:
@@ -31628,7 +31650,7 @@ trackedFiles:
   src/openapi/environments.py:
     last_write_checksum: sha1:fab49ea13494fc7d788b2f1c36837d9fee007ad6
   src/openapi/errors/__init__.py:
-    last_write_checksum: sha1:f5aea181a60b052251979757ebd41b29fa3d6d18
+    last_write_checksum: sha1:967249d9ae274e6e72b6acdb3be3a4f28789653e
   src/openapi/errors/acknowledgehealthalarmop.py:
     last_write_checksum: sha1:35b8f97a92c9f6e213ccd741058bcce0bdd88a0d
   src/openapi/errors/acknowledgehealthalarmsop.py:
@@ -33617,6 +33639,8 @@ trackedFiles:
     last_write_checksum: sha1:d2b4e4b036b90d4b7d5d135d9c12cddd52eb178a
   src/openapi/errors/updatenetworkop.py:
     last_write_checksum: sha1:403b20556e21aeb6d681d87cef3503acadd05da1
+  src/openapi/errors/updatenetworkpoolipop.py:
+    last_write_checksum: sha1:aee61abacf0ea4b5bd2fb8986c43d21a6ab5119f
   src/openapi/errors/updatenetworkpoolop.py:
     last_write_checksum: sha1:b8d028518609493d235d49db436d3c56f6e1e89a
   src/openapi/errors/updatenetworkpoolserverop.py:
@@ -33840,7 +33864,7 @@ trackedFiles:
   src/openapi/migrations.py:
     last_write_checksum: sha1:d273c1874f5a34d392f8300043533597329ab1ca
   src/openapi/models/__init__.py:
-    last_write_checksum: sha1:ae00a4f9d26abf749c9c1172e147efc6423f3c23
+    last_write_checksum: sha1:b01d034a55afd1a75e7c4bb6ae6b184f138e30e7
   src/openapi/models/acknowledgehealthalarmop.py:
     last_write_checksum: sha1:0300c7ddda4a0d848f63fefecea2a2f63cd2f315
   src/openapi/models/acknowledgehealthalarmsop.py:
@@ -33906,7 +33930,7 @@ trackedFiles:
   src/openapi/models/addclusternamespaceop.py:
     last_write_checksum: sha1:53550ed9c726d213fc610b7202af712015f7715d
   src/openapi/models/addclusterop.py:
-    last_write_checksum: sha1:3ebe8c098d92f663d94f56b9346c9860c18964fe
+    last_write_checksum: sha1:850ac2fe0d83ba711e4cdf9d2d12f52c579614b5
   src/openapi/models/addclusterpackageop.py:
     last_write_checksum: sha1:f4fcbf938c34aa4eef8162352ca56fa34d94cce3
   src/openapi/models/addclusterworkerop.py:
@@ -34130,9 +34154,9 @@ trackedFiles:
   src/openapi/models/createnetworkgroupop.py:
     last_write_checksum: sha1:f5f992201db84953275a809bea4f76fa5637a174
   src/openapi/models/createnetworkpoolipop.py:
-    last_write_checksum: sha1:9ed262af79429fca246c64ab644e4b4cd432d315
+    last_write_checksum: sha1:deeb8934a16b9489dd23402ffd3b5c490e333867
   src/openapi/models/createnetworkpoolop.py:
-    last_write_checksum: sha1:75065da921c1633e008891942196d354373752b8
+    last_write_checksum: sha1:2e427dd5c2f79e5febd087348ed6e13cb0c737cb
   src/openapi/models/createnetworkpoolserverop.py:
     last_write_checksum: sha1:bb0cf66848a621046f8af978f31c8610103ac370
   src/openapi/models/createnetworkproxyop.py:
@@ -34154,7 +34178,7 @@ trackedFiles:
   src/openapi/models/createnetworkserverop.py:
     last_write_checksum: sha1:d3b1a1ab5b783bf1ed3b60221d27674b2ee8d722
   src/openapi/models/createnetworksop.py:
-    last_write_checksum: sha1:96b848c522f6469173b94715f671711825da9fde
+    last_write_checksum: sha1:d4dda05d880e0bd1d2ca5de5f94d945bbe3d5418
   src/openapi/models/createnetworktransportzoneop.py:
     last_write_checksum: sha1:547a93fbcd32a9d8e0b2b260e06dcab4ef01ec0e
   src/openapi/models/createresourcepoolgroupop.py:
@@ -34574,7 +34598,7 @@ trackedFiles:
   src/openapi/models/getclusternetworkendpoingop.py:
     last_write_checksum: sha1:a724b06879ceba00cc720dfa6c0c2fe09398605a
   src/openapi/models/getclusterop.py:
-    last_write_checksum: sha1:2b6a05e3b5791b43986ce7d39aabff3265e27585
+    last_write_checksum: sha1:63e2ba570a2db4bf738963e8cd805f633a9a8df9
   src/openapi/models/getclusterpackageop.py:
     last_write_checksum: sha1:65f108d16567ac107603620ccd6f4cfcd85e8c59
   src/openapi/models/getclusterpodop.py:
@@ -34756,11 +34780,11 @@ trackedFiles:
   src/openapi/models/getnetworkgroupsop.py:
     last_write_checksum: sha1:4af1e0ad294c04d2d5ccca912a459736d59db16e
   src/openapi/models/getnetworkop.py:
-    last_write_checksum: sha1:d88b49b086c1a6d2f32ac93c78ff109f932672db
+    last_write_checksum: sha1:2330d68c6afea3fefcb0f6d34293abf0aa5aeb77
   src/openapi/models/getnetworkpoolipop.py:
-    last_write_checksum: sha1:ca9b683fa1dc85dcf75d0468d4e219f6c4d33f7a
+    last_write_checksum: sha1:8c09d31d181488fc97eff06bf54f99fedaeb2b2d
   src/openapi/models/getnetworkpoolipsop.py:
-    last_write_checksum: sha1:10c133d9be6781405ce55eebb7204cc626dc1420
+    last_write_checksum: sha1:658287cf906b41daa38e6a98b1aeb82ca43d8e45
   src/openapi/models/getnetworkpoolop.py:
     last_write_checksum: sha1:3208af39bef142717ba2b0025fd5ed60f0f6b85a
   src/openapi/models/getnetworkpoolserverop.py:
@@ -35230,7 +35254,7 @@ trackedFiles:
   src/openapi/models/listnetworkservicesop.py:
     last_write_checksum: sha1:eed329da09f8e43dfed4a5f0a974b242c42ab935
   src/openapi/models/listnetworksop.py:
-    last_write_checksum: sha1:e03b84bdedae4c0f0219c3d4b575dd04a1beab99
+    last_write_checksum: sha1:dc2dfca95e58f412df47622dbcd0a41a8d216230
   src/openapi/models/listnetworktypesop.py:
     last_write_checksum: sha1:b9153ec38b3e6acec31607d133e1d585e55616f3
   src/openapi/models/listnodetypesop.py:
@@ -35680,7 +35704,7 @@ trackedFiles:
   src/openapi/models/updateclusteraffinitygroupop.py:
     last_write_checksum: sha1:6873e9b316e154e45d56ca9055c35a2b4d1d55cb
   src/openapi/models/updateclusterassignedlayoutop.py:
-    last_write_checksum: sha1:9a302f9c751be584f3233b061f1d808682ee63e5
+    last_write_checksum: sha1:1eab0a193b8024743b8c1a4ca79f7940604451b4
   src/openapi/models/updateclusterdatastoreop.py:
     last_write_checksum: sha1:c2d8a388402936c275e306f7a3c1cda72085b39c
   src/openapi/models/updateclusterhostvmgroupop.py:
@@ -35690,11 +35714,11 @@ trackedFiles:
   src/openapi/models/updateclusternamespaceop.py:
     last_write_checksum: sha1:08f648077759fcadb2a447e0e49a3f8e1ddf499c
   src/openapi/models/updateclusterop.py:
-    last_write_checksum: sha1:e976af6c2279f2bdcb7809f01c02c218097c7861
+    last_write_checksum: sha1:3d92d2049dad6214f72cda0d758881e786e37c07
   src/openapi/models/updateclusterpackageop.py:
     last_write_checksum: sha1:09c4cc6262912737099ba52ab76ef4ef056fa0be
   src/openapi/models/updateclusterpermissionsop.py:
-    last_write_checksum: sha1:bdcb91c3a3b550c1098239e4409e20465b4bb6a2
+    last_write_checksum: sha1:70caa5bb5990b9dfd2a07598c1154ba3ac01b1d3
   src/openapi/models/updateclusterupgradeversionsop.py:
     last_write_checksum: sha1:1d217f5d3799287fb46da246fcc744ecb3d8dcb9
   src/openapi/models/updateclusterversionop.py:
@@ -35822,9 +35846,11 @@ trackedFiles:
   src/openapi/models/updatenetworkgroupop.py:
     last_write_checksum: sha1:4b0f0ea2e0f2c21c9928c61abaf10ffea364d230
   src/openapi/models/updatenetworkop.py:
-    last_write_checksum: sha1:a548930620c00c23fb33e0241b0fca46a5364d95
+    last_write_checksum: sha1:0aae77dd1020d1718483ea4bf2a895b508ee9c18
+  src/openapi/models/updatenetworkpoolipop.py:
+    last_write_checksum: sha1:94fbb3145cb05c27a2754a07dc988f4384f40fea
   src/openapi/models/updatenetworkpoolop.py:
-    last_write_checksum: sha1:86c1bb041bf3b10b1cf0212d8859ff7705ede2e2
+    last_write_checksum: sha1:1dbdc56d3320a93901cc763739c1947aa59e1e96
   src/openapi/models/updatenetworkpoolserverop.py:
     last_write_checksum: sha1:e72352ab916708186b2cdbc641a87115f7cab20c
   src/openapi/models/updatenetworkproxyop.py:
@@ -36004,7 +36030,7 @@ trackedFiles:
   src/openapi/monitoring_settings_sdk.py:
     last_write_checksum: sha1:d7d55fd4932e561af0f12e2b119c512b9f5bff73
   src/openapi/networks.py:
-    last_write_checksum: sha1:498b58bafcbab81a841a0ef7e65168b3a8335510
+    last_write_checksum: sha1:53844ccbfd9ee2e635cd9a63ae2bdb471d3d8d4c
   src/openapi/options.py:
     last_write_checksum: sha1:f141fbad9b44aabec43fe7e0866442b71db24f5e
   src/openapi/ping.py:
@@ -113791,7 +113817,7 @@ examples:
   createNetworkPool:
     Network Pool Request:
       requestBody:
-        application/json: {"networkPool": {"name": "test pool", "type": {"code": "morpheus"}, "ipRanges": [{"startAddress": "192.2.2.100", "endAddress": "192.2.2.199"}]}}
+        application/json: {"networkPool": {"name": "test pool", "type": {"code": "morpheus"}, "ipRanges": [{"startAddress": "192.2.2.100", "endAddress": "192.2.2.199"}], "dnsDomain": "example.com", "gateway": "192.2.2.1", "netmask": "255.255.255.0", "subnetAddress": "192.2.2.0"}}
       responses:
         "200":
           application/json: {}
@@ -113938,7 +113964,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"networkPool": {"name": "test pool", "type": {"code": "morpheus"}, "ipRanges": [{"startAddress": "192.2.2.100", "endAddress": "192.2.2.199"}]}}
+        application/json: {"networkPool": {"name": "test pool", "type": {"code": "morpheus"}, "ipRanges": [{"startAddress": "192.2.2.100", "endAddress": "192.2.2.199"}], "dnsDomain": "example.com", "gateway": "192.2.2.1", "netmask": "255.255.255.0", "subnetAddress": "192.2.2.0"}}
       responses:
         "200":
           application/json: {}
@@ -114164,7 +114190,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"networkPoolIp": {"ipAddress": "192.168.88.141", "hostname": "instance-001"}}
+        application/json: {"networkPoolIp": {"hostname": "instance-001"}, "createDns": false}
       responses:
         "200":
           application/json: {}
@@ -114193,7 +114219,7 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"networkPoolIp": {"refType": "ComputeServer", "refId": 42}}
+        application/json: {"networkPoolIp": {"hostname": "petty-wilderness.net", "refType": "ComputeServer", "refId": 42}, "createDns": false}
       responses:
         "200":
           application/json: {}
@@ -114222,10 +114248,10 @@ examples:
         path:
           id: 1
       requestBody:
-        application/json: {"networkPoolIp": {"refType": "ComputeServer", "refId": 42}}
+        application/json: {"networkPoolIp": {"hostname": "petty-wilderness.net", "refType": "ComputeServer", "refId": 42}, "createDns": false}
       responses:
         "200":
-          application/json: {}
+          application/json: {"success": true, "networkPoolIp": {"id": 1, "networkPoolId": 1, "ipType": "assigned", "ipAddress": "10.30.26.1", "gatewayAddress": null, "subnetMask": null, "dnsServer": null, "interfaceName": "eth0", "description": null, "active": true, "staticIp": false, "fqdn": "testhost", "domainName": null, "hostname": "testhost", "internalId": null, "externalId": null, "ptrId": null, "dateCreated": "2023-03-29T14:36:31Z", "lastUpdated": "2023-03-29T14:36:31Z", "startDate": "2023-03-29T14:36:31Z", "endDate": null, "refType": null, "refId": null, "subRefId": null, "networkDomain": null, "createdBy": {"id": 1, "username": "aharker"}}}
   getNetworkPoolIp:
     speakeasy-default-get-network-pool-ip:
       parameters:
@@ -114262,7 +114288,78 @@ examples:
           id: 1
       responses:
         "200":
+          application/json: {"networkPoolIp": {"id": 1, "networkPoolId": 1, "ipType": "assigned", "ipAddress": "10.30.26.1", "gatewayAddress": null, "subnetMask": null, "dnsServer": null, "interfaceName": "eth0", "description": null, "active": true, "staticIp": false, "fqdn": "testhost", "domainName": null, "hostname": "testhost", "internalId": null, "externalId": null, "ptrId": null, "dateCreated": "2023-03-29T14:36:31Z", "lastUpdated": "2023-03-29T14:36:31Z", "startDate": "2023-03-29T14:36:31Z", "endDate": null, "refType": null, "refId": null, "subRefId": null, "networkDomain": null, "createdBy": {"id": 1, "username": "aharker"}}}
+  updateNetworkPoolIp:
+    Network Pool IP Update:
+      parameters:
+        path:
+          networkPoolId: 1
+          id: 1
+      requestBody:
+        application/json: {"networkPoolIp": {"hostname": "instance-001", "refType": "ComputeServer", "refId": 42}}
+      responses:
+        "200":
           application/json: {}
+        "400":
+          application/json: {"msg": "Bad Request – Your request failed. Check your request parameters and try again."}
+        "401":
+          application/json: {"msg": "Unauthorized – Your API key is invalid. Check your Authorization header."}
+        "403":
+          application/json: {"msg": "Forbidden – Your API key does not have the required role or permissions."}
+        "404":
+          application/json: {"msg": "Specified Resource Not Found"}
+        "405":
+          application/json: {"msg": "Method Not Allowed - You tried to access a resource with an invalid method."}
+        "406":
+          application/json: {"msg": "Not Acceptable - You requested a format that isn’t json."}
+        "410":
+          application/json: {"msg": "Gone - The entity requested has been removed from our servers."}
+        "429":
+          application/json: {"msg": "Too Many Requests - You're asking too much of the server. Slow down!"}
+        "500":
+          application/json: {"msg": "Internal Server Error - We had a problem with our server. Try again later."}
+        "503":
+          application/json: {"msg": "Service Unavailable - We're temporarily offline for maintenance. Please try again later."}
+    speakeasy-default-update-network-pool-ip:
+      parameters:
+        path:
+          networkPoolId: 1
+          id: 1
+      requestBody:
+        application/json: {"networkPoolIp": {"refType": "ComputeServer", "refId": 42}}
+      responses:
+        "200":
+          application/json: {}
+        "400":
+          application/json: {"msg": "Bad Request – Your request failed. Check your request parameters and try again."}
+        "401":
+          application/json: {"msg": "Unauthorized – Your API key is invalid. Check your Authorization header."}
+        "403":
+          application/json: {"msg": "Forbidden – Your API key does not have the required role or permissions."}
+        "404":
+          application/json: {"msg": "Specified Resource Not Found"}
+        "405":
+          application/json: {"msg": "Method Not Allowed - You tried to access a resource with an invalid method."}
+        "406":
+          application/json: {"msg": "Not Acceptable - You requested a format that isn’t json."}
+        "410":
+          application/json: {"msg": "Gone - The entity requested has been removed from our servers."}
+        "429":
+          application/json: {"msg": "Too Many Requests - You're asking too much of the server. Slow down!"}
+        "500":
+          application/json: {"msg": "Internal Server Error - We had a problem with our server. Try again later."}
+        "503":
+          application/json: {"msg": "Service Unavailable - We're temporarily offline for maintenance. Please try again later."}
+    Successful Response:
+      parameters:
+        path:
+          networkPoolId: 1
+          id: 1
+      requestBody:
+        application/json: {"networkPoolIp": {"refType": "ComputeServer", "refId": 42}}
+      responses:
+        "200":
+          application/json: {"success": true, "networkPoolIp": {"id": 1, "networkPoolId": 1, "ipType": "assigned", "ipAddress": "10.30.26.1", "gatewayAddress": null, "subnetMask": null, "dnsServer": null, "interfaceName": "eth0", "description": null, "active": true, "staticIp": false, "fqdn": "testhost", "domainName": null, "hostname": "testhost", "internalId": null, "externalId": null, "ptrId": null, "dateCreated": "2023-03-29T14:36:31Z", "lastUpdated": "2023-03-29T14:36:31Z", "startDate": "2023-03-29T14:36:31Z", "endDate": null, "refType": null, "refId": null, "subRefId": null, "networkDomain": null, "createdBy": {"id": 1, "username": "aharker"}}}
   deleteNetworkPoolIp:
     speakeasy-default-delete-network-pool-ip:
       parameters:

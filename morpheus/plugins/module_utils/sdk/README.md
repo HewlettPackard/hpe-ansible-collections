@@ -1104,6 +1104,7 @@ with SDK() as sdk:
 * [get_network_pool_ips](docs/sdks/networks/README.md#get_network_pool_ips) - Get all IP Addresses for a Specific Network Pool
 * [create_network_pool_ip](docs/sdks/networks/README.md#create_network_pool_ip) - Create a Network Pool IP Address
 * [get_network_pool_ip](docs/sdks/networks/README.md#get_network_pool_ip) - Get a Specific IP Address for a Specific Network Pool
+* [update_network_pool_ip](docs/sdks/networks/README.md#update_network_pool_ip) - Update a Network Pool IP Address
 * [delete_network_pool_ip](docs/sdks/networks/README.md#delete_network_pool_ip) - Delete a host record associated with an IP Address for a Specific Network Pool
 * [get_all_network_floating_ips](docs/sdks/networks/README.md#get_all_network_floating_ips) - Get All Floating IPs
 * [allocate_network_floating_ip](docs/sdks/networks/README.md#allocate_network_floating_ip) - Allocate a Floating IP
@@ -1676,7 +1677,7 @@ with SDK(
 **Primary error:**
 * [`SDKError`](./src/openapi/errors/sdkerror.py): The base class for HTTP error responses.
 
-<details><summary>Less common errors (2223)</summary>
+<details><summary>Less common errors (2233)</summary>
 
 <br />
 
@@ -1687,2224 +1688,2234 @@ with SDK(
 
 
 **Inherit from [`SDKError`](./src/openapi/errors/sdkerror.py)**:
-* [`UpdateAffinityGroupBadRequestError`](./src/openapi/errors/updateaffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`UpdateHostVMGroupBadRequestError`](./src/openapi/errors/updatehostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`DeleteHostVMGroupBadRequestError`](./src/openapi/errors/deletehostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudAffinityGroupBadRequestError`](./src/openapi/errors/savecloudaffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudAffinityGroupBadRequestError`](./src/openapi/errors/updatecloudaffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudHostVMGroupBadRequestError`](./src/openapi/errors/savecloudhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudHostVMGroupBadRequestError`](./src/openapi/errors/updatecloudhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`DeleteCloudHostVMGroupBadRequestError`](./src/openapi/errors/deletecloudhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterAffinityGroupBadRequestError`](./src/openapi/errors/saveclusteraffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterAffinityGroupBadRequestError`](./src/openapi/errors/updateclusteraffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterHostVMGroupBadRequestError`](./src/openapi/errors/saveclusterhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterHostVMGroupBadRequestError`](./src/openapi/errors/updateclusterhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterHostVMGroupBadRequestError`](./src/openapi/errors/deleteclusterhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`AttachClusterHostProfileBadRequestError`](./src/openapi/errors/attachclusterhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`CheckClusterHostProfileComplianceBadRequestError`](./src/openapi/errors/checkclusterhostprofilecompliancebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`RemediateClusterHostProfileBadRequestError`](./src/openapi/errors/remediateclusterhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`GetHostProfileBadRequestError`](./src/openapi/errors/gethostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`ExtractServerHostProfileBadRequestError`](./src/openapi/errors/extractserverhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`GetServerHostProfileComplianceBadRequestError`](./src/openapi/errors/getserverhostprofilecompliancebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`CheckServerHostProfileComplianceBadRequestError`](./src/openapi/errors/checkserverhostprofilecompliancebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`RemediateServerHostProfileBadRequestError`](./src/openapi/errors/remediateserverhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsBadRequestError`](./src/openapi/errors/getnetworkpoolipsbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPBadRequestError`](./src/openapi/errors/createnetworkpoolipbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPBadRequestError`](./src/openapi/errors/getnetworkpoolipbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPBadRequestError`](./src/openapi/errors/deletenetworkpoolipbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`ValidateRoleBadRequestError`](./src/openapi/errors/validaterolebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`DeleteRoleBadRequestError`](./src/openapi/errors/deleterolebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`RemoveTenantBadRequestError`](./src/openapi/errors/removetenantbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsUnauthorizedError`](./src/openapi/errors/getnetworkpoolipsunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPUnauthorizedError`](./src/openapi/errors/createnetworkpoolipunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPUnauthorizedError`](./src/openapi/errors/getnetworkpoolipunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPUnauthorizedError`](./src/openapi/errors/deletenetworkpoolipunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsForbiddenError`](./src/openapi/errors/getnetworkpoolipsforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPForbiddenError`](./src/openapi/errors/createnetworkpoolipforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPForbiddenError`](./src/openapi/errors/getnetworkpoolipforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPForbiddenError`](./src/openapi/errors/deletenetworkpoolipforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1079 methods.*
-* [`AttachClusterHostProfileNotFoundError`](./src/openapi/errors/attachclusterhostprofilenotfounderror.py): The standard response object that is returned when a request fails to complete successfully. Status code `404`. Applicable to 1 of 1079 methods.*
-* [`GetHostProfileNotFoundError`](./src/openapi/errors/gethostprofilenotfounderror.py): The standard response object that is returned when a request fails to complete successfully. Status code `404`. Applicable to 1 of 1079 methods.*
-* [`DeleteHostProfileNotFoundError`](./src/openapi/errors/deletehostprofilenotfounderror.py): The standard response object that is returned when a request fails to complete successfully. Status code `404`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsNotFoundError`](./src/openapi/errors/getnetworkpoolipsnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPNotFoundError`](./src/openapi/errors/createnetworkpoolipnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPNotFoundError`](./src/openapi/errors/getnetworkpoolipnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPNotFoundError`](./src/openapi/errors/deletenetworkpoolipnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsMethodNotAllowedError`](./src/openapi/errors/getnetworkpoolipsmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPMethodNotAllowedError`](./src/openapi/errors/createnetworkpoolipmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPMethodNotAllowedError`](./src/openapi/errors/getnetworkpoolipmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPMethodNotAllowedError`](./src/openapi/errors/deletenetworkpoolipmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsNotAcceptableError`](./src/openapi/errors/getnetworkpoolipsnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPNotAcceptableError`](./src/openapi/errors/createnetworkpoolipnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPNotAcceptableError`](./src/openapi/errors/getnetworkpoolipnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPNotAcceptableError`](./src/openapi/errors/deletenetworkpoolipnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1079 methods.*
-* [`ConflictError`](./src/openapi/errors/conflicterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `409`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsGoneError`](./src/openapi/errors/getnetworkpoolipsgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPGoneError`](./src/openapi/errors/createnetworkpoolipgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPGoneError`](./src/openapi/errors/getnetworkpoolipgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPGoneError`](./src/openapi/errors/deletenetworkpoolipgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsTooManyRequestsError`](./src/openapi/errors/getnetworkpoolipstoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPTooManyRequestsError`](./src/openapi/errors/createnetworkpooliptoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPTooManyRequestsError`](./src/openapi/errors/getnetworkpooliptoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPTooManyRequestsError`](./src/openapi/errors/deletenetworkpooliptoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1079 methods.*
-* [`ListActivityClientError`](./src/openapi/errors/listactivityclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetAffinityGroupClientError`](./src/openapi/errors/getaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateAffinityGroupClientError`](./src/openapi/errors/updateaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAffinityGroupClientError`](./src/openapi/errors/deleteaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListAffinityGroupViolationsClientError`](./src/openapi/errors/listaffinitygroupviolationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetHostVMGroupClientError`](./src/openapi/errors/gethostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateHostVMGroupClientError`](./src/openapi/errors/updatehostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteHostVMGroupClientError`](./src/openapi/errors/deletehostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListApplianceSettingsClientError`](./src/openapi/errors/listappliancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateApplianceSettingsClientError`](./src/openapi/errors/updateappliancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SetApplianceSettingsMaintenanceModeClientError`](./src/openapi/errors/setappliancesettingsmaintenancemodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ReindexClientError`](./src/openapi/errors/reindexclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListApplianceSettingsZoneTypesClientError`](./src/openapi/errors/listappliancesettingszonetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetApprovalsItemClientError`](./src/openapi/errors/getapprovalsitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateApprovalsItemClientError`](./src/openapi/errors/updateapprovalsitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListApprovalsClientError`](./src/openapi/errors/listapprovalsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetApprovalsClientError`](./src/openapi/errors/getapprovalsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListAppsClientError`](./src/openapi/errors/listappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddAppsClientError`](./src/openapi/errors/addappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetAppClientError`](./src/openapi/errors/getappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateAppClientError`](./src/openapi/errors/updateappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAppClientError`](./src/openapi/errors/deleteappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddAppInstanceClientError`](./src/openapi/errors/addappinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ApplyAppStateClientError`](./src/openapi/errors/applyappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddAppUndoDeleteClientError`](./src/openapi/errors/addappundodeleteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`PrepareAppApplyClientError`](./src/openapi/errors/prepareappapplyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshAppStateClientError`](./src/openapi/errors/refreshappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveAppInstanceClientError`](./src/openapi/errors/removeappinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetAppSecurityGroupsClientError`](./src/openapi/errors/getappsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SetAppSecurityGroupsClientError`](./src/openapi/errors/setappsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetAppStateClientError`](./src/openapi/errors/getappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateAppStateClientError`](./src/openapi/errors/validateappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListArchiveBucketsClientError`](./src/openapi/errors/listarchivebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddArchiveBucketClientError`](./src/openapi/errors/addarchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveBucketClientError`](./src/openapi/errors/getarchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateArchiveBucketClientError`](./src/openapi/errors/updatearchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteArchiveBucketClientError`](./src/openapi/errors/deletearchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListArchiveFilesClientError`](./src/openapi/errors/listarchivefilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddArchiveFileClientError`](./src/openapi/errors/addarchivefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveFileClientError`](./src/openapi/errors/getarchivefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveFileDetailClientError`](./src/openapi/errors/getarchivefiledetailclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteArchiveFileClientError`](./src/openapi/errors/deletearchivefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveFileLinksClientError`](./src/openapi/errors/getarchivefilelinksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddArchiveFileLinkClientError`](./src/openapi/errors/addarchivefilelinkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteArchiveFileLinkClientError`](./src/openapi/errors/deletearchivefilelinkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchivePublicFileClientError`](./src/openapi/errors/getarchivepublicfileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchivePublicFileLinkClientError`](./src/openapi/errors/getarchivepublicfilelinkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ResetPasswordClientError`](./src/openapi/errors/resetpasswordclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ForgotPasswordClientError`](./src/openapi/errors/forgotpasswordclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`WhoamiClientError`](./src/openapi/errors/whoamiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetAccessTokenClientError`](./src/openapi/errors/getaccesstokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListExecuteSchedulesClientError`](./src/openapi/errors/listexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddExecuteSchedulesClientError`](./src/openapi/errors/addexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetExecuteSchedulesClientError`](./src/openapi/errors/getexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateExecuteSchedulesClientError`](./src/openapi/errors/updateexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveExecuteSchedulesClientError`](./src/openapi/errors/removeexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteExecutionRequestClientError`](./src/openapi/errors/executeexecutionrequestclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetExecutionRequestClientError`](./src/openapi/errors/getexecutionrequestclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPowerSchedulesClientError`](./src/openapi/errors/listpowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPowerSchedulesClientError`](./src/openapi/errors/addpowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPowerSchedulesClientError`](./src/openapi/errors/getpowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePowerSchedulesClientError`](./src/openapi/errors/updatepowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePowerSchedulesClientError`](./src/openapi/errors/removepowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPowerScheduleInstancesClientError`](./src/openapi/errors/addpowerscheduleinstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPowerScheduleServersClientError`](./src/openapi/errors/addpowerscheduleserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeletePowerScheduleInstancesClientError`](./src/openapi/errors/deletepowerscheduleinstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeletePowerScheduleServersClientError`](./src/openapi/errors/deletepowerscheduleserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListScaleThresholdsClientError`](./src/openapi/errors/listscalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddScaleThresholdsClientError`](./src/openapi/errors/addscalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetScaleThresholdsClientError`](./src/openapi/errors/getscalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateScaleThresholdsClientError`](./src/openapi/errors/updatescalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveScaleThresholdsClientError`](./src/openapi/errors/removescalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTasksClientError`](./src/openapi/errors/listtasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddTasksClientError`](./src/openapi/errors/addtasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetTasksClientError`](./src/openapi/errors/gettasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTasksClientError`](./src/openapi/errors/updatetasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveTasksClientError`](./src/openapi/errors/removetasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteTasksClientError`](./src/openapi/errors/executetasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListWorkflowsClientError`](./src/openapi/errors/listworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddWorkflowsClientError`](./src/openapi/errors/addworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWorkflowsClientError`](./src/openapi/errors/getworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWorkflowsClientError`](./src/openapi/errors/updateworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveWorkflowsClientError`](./src/openapi/errors/removeworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteWorkflowsClientError`](./src/openapi/errors/executeworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTaskTypesClientError`](./src/openapi/errors/listtasktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetTaskTypesClientError`](./src/openapi/errors/gettasktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupSettingsClientError`](./src/openapi/errors/listbackupsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBackupSettingsClientError`](./src/openapi/errors/updatebackupsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupsClientError`](./src/openapi/errors/listbackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddBackupsClientError`](./src/openapi/errors/addbackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateBackupCreateClientError`](./src/openapi/errors/validatebackupcreateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupsClientError`](./src/openapi/errors/getbackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBackupsClientError`](./src/openapi/errors/updatebackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupsClientError`](./src/openapi/errors/removebackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteBackupsClientError`](./src/openapi/errors/executebackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupJobsClientError`](./src/openapi/errors/listbackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddBackupJobsClientError`](./src/openapi/errors/addbackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupJobsClientError`](./src/openapi/errors/getbackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBackupJobsClientError`](./src/openapi/errors/updatebackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupJobsClientError`](./src/openapi/errors/removebackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteBackupJobsClientError`](./src/openapi/errors/executebackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupResultsClientError`](./src/openapi/errors/listbackupresultsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupResultsClientError`](./src/openapi/errors/getbackupresultsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupResultsClientError`](./src/openapi/errors/removebackupresultsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupRestoresClientError`](./src/openapi/errors/listbackuprestoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteBackupRestoreClientError`](./src/openapi/errors/executebackuprestoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupRestoresClientError`](./src/openapi/errors/getbackuprestoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupRestoresClientError`](./src/openapi/errors/removebackuprestoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupTypesClientError`](./src/openapi/errors/listbackuptypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupTypeClientError`](./src/openapi/errors/getbackuptypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingAccountClientError`](./src/openapi/errors/listbillingaccountclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingAccountClientError`](./src/openapi/errors/getbillingaccountclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingInstancesClientError`](./src/openapi/errors/listbillinginstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingInstancesIdentifierClientError`](./src/openapi/errors/getbillinginstancesidentifierclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingServersClientError`](./src/openapi/errors/listbillingserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingServersIdentifierClientError`](./src/openapi/errors/getbillingserversidentifierclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingZoneClientError`](./src/openapi/errors/listbillingzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingZoneIdentifierClientError`](./src/openapi/errors/getbillingzoneidentifierclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBlueprintsClientError`](./src/openapi/errors/listblueprintsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddBlueprintClientError`](./src/openapi/errors/addblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBlueprintClientError`](./src/openapi/errors/getblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBlueprintClientError`](./src/openapi/errors/updateblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteBlueprintClientError`](./src/openapi/errors/deleteblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBlueprintImageClientError`](./src/openapi/errors/updateblueprintimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBlueprintPermissionsClientError`](./src/openapi/errors/updateblueprintpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBudgetsClientError`](./src/openapi/errors/listbudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddBudgetsClientError`](./src/openapi/errors/addbudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBudgetsClientError`](./src/openapi/errors/getbudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBudgetsClientError`](./src/openapi/errors/updatebudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBudgetsClientError`](./src/openapi/errors/removebudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogItemTypesClientError`](./src/openapi/errors/listcatalogitemtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogItemTypeClientError`](./src/openapi/errors/addcatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogItemTypeMultipartClientError`](./src/openapi/errors/addcatalogitemtypemultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCatalogItemTypeClientError`](./src/openapi/errors/getcatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCatalogItemTypeClientError`](./src/openapi/errors/updatecatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCatalogItemTypeMultipartClientError`](./src/openapi/errors/updatecatalogitemtypemultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCatalogItemTypeClientError`](./src/openapi/errors/removecatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCatalogItemTypeLogoClientError`](./src/openapi/errors/updatecatalogitemtypelogoclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClientsClientError`](./src/openapi/errors/listclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddClientClientError`](./src/openapi/errors/addclientclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClientsClientError`](./src/openapi/errors/getclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClientsClientError`](./src/openapi/errors/updateclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveClientsClientError`](./src/openapi/errors/removeclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListEmailTemplatesClientError`](./src/openapi/errors/listemailtemplatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddEmailTemplateClientError`](./src/openapi/errors/addemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetEmailTemplateClientError`](./src/openapi/errors/getemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEmailTemplateClientError`](./src/openapi/errors/updateemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteEmailTemplateClientError`](./src/openapi/errors/deleteemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListEmailTemplateTypesClientError`](./src/openapi/errors/listemailtemplatetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListAlertsClientError`](./src/openapi/errors/listalertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddAlertsClientError`](./src/openapi/errors/addalertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetAlertsClientError`](./src/openapi/errors/getalertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateAlertsClientError`](./src/openapi/errors/updatealertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAlertsClientError`](./src/openapi/errors/deletealertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCheckAppsClientError`](./src/openapi/errors/listcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCheckAppsClientError`](./src/openapi/errors/addcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllCheckAppsClientError`](./src/openapi/errors/updatemuteallcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCheckAppsClientError`](./src/openapi/errors/getcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCheckAppsClientError`](./src/openapi/errors/updatecheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCheckAppsClientError`](./src/openapi/errors/deletecheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteCheckAppsClientError`](./src/openapi/errors/updatemutecheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListChecksClientError`](./src/openapi/errors/listchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddChecksClientError`](./src/openapi/errors/addchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllChecksClientError`](./src/openapi/errors/updatemuteallchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetChecksClientError`](./src/openapi/errors/getchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateChecksClientError`](./src/openapi/errors/updatechecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteChecksClientError`](./src/openapi/errors/deletechecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteChecksClientError`](./src/openapi/errors/updatemutechecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCheckTypesClientError`](./src/openapi/errors/listchecktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCheckTypesClientError`](./src/openapi/errors/getchecktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCheckGroupsClientError`](./src/openapi/errors/listcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCheckGroupsClientError`](./src/openapi/errors/addcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCheckGroupsClientError`](./src/openapi/errors/getcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCheckGroupsClientError`](./src/openapi/errors/updatecheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCheckGroupsClientError`](./src/openapi/errors/deletecheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteCheckGroupsClientError`](./src/openapi/errors/updatemutecheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllCheckGroupsClientError`](./src/openapi/errors/updatemuteallcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudTypesClientError`](./src/openapi/errors/listcloudtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudTypesClientError`](./src/openapi/errors/getcloudtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudsClientError`](./src/openapi/errors/listcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCloudsClientError`](./src/openapi/errors/addcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudsClientError`](./src/openapi/errors/getcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudsClientError`](./src/openapi/errors/updatecloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCloudsClientError`](./src/openapi/errors/removecloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudAffinityGroupsClientError`](./src/openapi/errors/listcloudaffinitygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudAffinityGroupClientError`](./src/openapi/errors/savecloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudAffinityGroupClientError`](./src/openapi/errors/getcloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudAffinityGroupClientError`](./src/openapi/errors/updatecloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCloudAffinityGroupClientError`](./src/openapi/errors/deletecloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudAffinityGroupFormOptionsClientError`](./src/openapi/errors/getcloudaffinitygroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudHostVMGroupsClientError`](./src/openapi/errors/listcloudhostvmgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudHostVMGroupClientError`](./src/openapi/errors/savecloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudHostVMGroupClientError`](./src/openapi/errors/getcloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudHostVMGroupClientError`](./src/openapi/errors/updatecloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCloudHostVMGroupClientError`](./src/openapi/errors/deletecloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudHostVMGroupFormOptionsClientError`](./src/openapi/errors/getcloudhostvmgroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudDatastoresClientError`](./src/openapi/errors/listclouddatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudDatastoreClientError`](./src/openapi/errors/saveclouddatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudDatastoresClientError`](./src/openapi/errors/getclouddatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudDatastoresClientError`](./src/openapi/errors/updateclouddatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudFoldersClientError`](./src/openapi/errors/listcloudfoldersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudFoldersClientError`](./src/openapi/errors/getcloudfoldersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudFoldersClientError`](./src/openapi/errors/updatecloudfoldersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudResourcePoolsClientError`](./src/openapi/errors/listcloudresourcepoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCloudResourcePoolClientError`](./src/openapi/errors/addcloudresourcepoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudResourcePoolsClientError`](./src/openapi/errors/getcloudresourcepoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudResourcePoolClientError`](./src/openapi/errors/updatecloudresourcepoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCloudResourcePoolsClientError`](./src/openapi/errors/removecloudresourcepoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshCloudsClientError`](./src/openapi/errors/refreshcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudLogoClientError`](./src/openapi/errors/updatecloudlogoclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudSecurityGroupsClientError`](./src/openapi/errors/listcloudsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudSecurityGroupsClientError`](./src/openapi/errors/updatecloudsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterLayoutsClientError`](./src/openapi/errors/listclusterlayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterLayoutsClientError`](./src/openapi/errors/addclusterlayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterLayoutClientError`](./src/openapi/errors/getclusterlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterLayoutClientError`](./src/openapi/errors/updateclusterlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterLayoutClientError`](./src/openapi/errors/deleteclusterlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterLayoutCloneClientError`](./src/openapi/errors/addclusterlayoutcloneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterPackagesClientError`](./src/openapi/errors/listclusterpackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterPackageClientError`](./src/openapi/errors/addclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterPackageClientError`](./src/openapi/errors/getclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterPackageClientError`](./src/openapi/errors/updateclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterPackageClientError`](./src/openapi/errors/deleteclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterTypesClientError`](./src/openapi/errors/listclustertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClustersClientError`](./src/openapi/errors/listclustersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterClientError`](./src/openapi/errors/addclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterClientError`](./src/openapi/errors/getclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterClientError`](./src/openapi/errors/updateclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterClientError`](./src/openapi/errors/deleteclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterAffinityGroupsClientError`](./src/openapi/errors/listclusteraffinitygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterAffinityGroupClientError`](./src/openapi/errors/saveclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterAffinityGroupClientError`](./src/openapi/errors/getclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterAffinityGroupClientError`](./src/openapi/errors/updateclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterAffinityGroupClientError`](./src/openapi/errors/deleteclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterAffinityGroupFormOptionsClientError`](./src/openapi/errors/getclusteraffinitygroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterHostVMGroupsClientError`](./src/openapi/errors/listclusterhostvmgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterHostVMGroupClientError`](./src/openapi/errors/saveclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostVMGroupClientError`](./src/openapi/errors/getclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterHostVMGroupClientError`](./src/openapi/errors/updateclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterHostVMGroupClientError`](./src/openapi/errors/deleteclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostVMGroupFormOptionsClientError`](./src/openapi/errors/getclusterhostvmgroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterAPIConfigClientError`](./src/openapi/errors/getclusterapiconfigclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ConfigureClusterAutoscalerClientError`](./src/openapi/errors/configureclusterautoscalerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ApplyTemplateClientError`](./src/openapi/errors/applytemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterContainersClientError`](./src/openapi/errors/listclustercontainersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterContainerClientError`](./src/openapi/errors/getclustercontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterContainerClientError`](./src/openapi/errors/deleteclustercontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterContainerClientError`](./src/openapi/errors/restartclustercontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterDatastoresClientError`](./src/openapi/errors/listclusterdatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterDatastoreClientError`](./src/openapi/errors/saveclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterDatastoreClientError`](./src/openapi/errors/getclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterDatastoreClientError`](./src/openapi/errors/updateclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterDatastoreClientError`](./src/openapi/errors/deleteclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterDeploymentsClientError`](./src/openapi/errors/listclusterdeploymentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterDeploymentClientError`](./src/openapi/errors/getclusterdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterDeploymentClientError`](./src/openapi/errors/deleteclusterdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterDeploymentClientError`](./src/openapi/errors/restartclusterdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHistoryClientError`](./src/openapi/errors/getclusterhistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHistoryDetailClientError`](./src/openapi/errors/getclusterhistorydetailclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHistoryEventDetailClientError`](./src/openapi/errors/getclusterhistoryeventdetailclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterJobsClientError`](./src/openapi/errors/listclusterjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterJobClientError`](./src/openapi/errors/getclusterjobclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterJobClientError`](./src/openapi/errors/deleteclusterjobclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterAssignedLayoutClientError`](./src/openapi/errors/updateclusterassignedlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterAvailableUpdatesClientError`](./src/openapi/errors/listclusteravailableupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterVersionClientError`](./src/openapi/errors/updateclusterversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterUpdateExecutionsClientError`](./src/openapi/errors/listclusterupdateexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterUpdateExecutionClientError`](./src/openapi/errors/getclusterupdateexecutionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterMastersClientError`](./src/openapi/errors/getclustermastersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterNamespacesClientError`](./src/openapi/errors/getclusternamespacesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterNamespaceClientError`](./src/openapi/errors/addclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterNamespaceClientError`](./src/openapi/errors/getclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterNamespaceClientError`](./src/openapi/errors/updateclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterNamespaceClientError`](./src/openapi/errors/deleteclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterPermissionsClientError`](./src/openapi/errors/updateclusterpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterPodsClientError`](./src/openapi/errors/listclusterpodsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterPodClientError`](./src/openapi/errors/getclusterpodclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterPodClientError`](./src/openapi/errors/restartclusterpodclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterWorkerClientError`](./src/openapi/errors/addclusterworkerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterWorkerClientError`](./src/openapi/errors/deleteclusterworkerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterServicesClientError`](./src/openapi/errors/listclusterservicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterServiceClientError`](./src/openapi/errors/getclusterserviceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterServiceClientError`](./src/openapi/errors/deleteclusterserviceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterStatefulSetsClientError`](./src/openapi/errors/listclusterstatefulsetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterStatefulsetClientError`](./src/openapi/errors/getclusterstatefulsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterStatefulSetClientError`](./src/openapi/errors/deleteclusterstatefulsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterStatefulSetClientError`](./src/openapi/errors/restartclusterstatefulsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterUpgradeVersionsClientError`](./src/openapi/errors/getclusterupgradeversionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterUpgradeVersionsClientError`](./src/openapi/errors/updateclusterupgradeversionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterVolumesClientError`](./src/openapi/errors/listclustervolumesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterVolumeClientError`](./src/openapi/errors/getclustervolumeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterVolumeClientError`](./src/openapi/errors/deleteclustervolumeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterReplicasetsClientError`](./src/openapi/errors/listclusterreplicasetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterReplicasetClientError`](./src/openapi/errors/getclusterreplicasetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterDaemonsetsClientError`](./src/openapi/errors/listclusterdaemonsetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterDaemonsetClientError`](./src/openapi/errors/getclusterdaemonsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterNetworkEndpointsClientError`](./src/openapi/errors/listclusternetworkendpointsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterNetworkEndpoingClientError`](./src/openapi/errors/getclusternetworkendpoingclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterIngressesClientError`](./src/openapi/errors/listclusteringressesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterIngressClientError`](./src/openapi/errors/getclusteringressclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterPoliciesClientError`](./src/openapi/errors/listclusterpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterPolicyClientError`](./src/openapi/errors/getclusterpolicyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterVolumeclaimsClientError`](./src/openapi/errors/listclustervolumeclaimsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterVolumeclaimClientError`](./src/openapi/errors/getclustervolumeclaimclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterConfigmapsClientError`](./src/openapi/errors/listclusterconfigmapsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterConfigmapClientError`](./src/openapi/errors/getclusterconfigmapclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterSecretsClientError`](./src/openapi/errors/listclustersecretsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterSecretClientError`](./src/openapi/errors/getclustersecretclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterWorkerCountClientError`](./src/openapi/errors/updateclusterworkercountclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterWorkersClientError`](./src/openapi/errors/listclusterworkersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshClusterClientError`](./src/openapi/errors/refreshclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterAvailableNicsClientError`](./src/openapi/errors/listclusteravailablenicsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualSwitchesClientError`](./src/openapi/errors/listvirtualswitchesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualSwitchClientError`](./src/openapi/errors/addvirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetVirtualSwitchClientError`](./src/openapi/errors/getvirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVirtualSwitchClientError`](./src/openapi/errors/updatevirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteVirtualSwitchClientError`](./src/openapi/errors/deletevirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualSwitchSegmentsClientError`](./src/openapi/errors/listvirtualswitchsegmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualSwitchSegmentClientError`](./src/openapi/errors/addvirtualswitchsegmentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteVirtualSwitchSegmentClientError`](./src/openapi/errors/deletevirtualswitchsegmentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualSwitchUplinksClientError`](./src/openapi/errors/listvirtualswitchuplinksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostProfileClientError`](./src/openapi/errors/getclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AttachClusterHostProfileClientError`](./src/openapi/errors/attachclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostProfileComplianceClientError`](./src/openapi/errors/getclusterhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CheckClusterHostProfileComplianceClientError`](./src/openapi/errors/checkclusterhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemediateClusterHostProfileClientError`](./src/openapi/errors/remediateclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DetachClusterHostProfileClientError`](./src/openapi/errors/detachclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListHostProfilesClientError`](./src/openapi/errors/listhostprofilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateHostProfileClientError`](./src/openapi/errors/createhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetHostProfileClientError`](./src/openapi/errors/gethostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateHostProfileClientError`](./src/openapi/errors/updatehostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`PatchHostProfileClientError`](./src/openapi/errors/patchhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteHostProfileClientError`](./src/openapi/errors/deletehostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetServerHostProfileClientError`](./src/openapi/errors/getserverhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExtractServerHostProfileClientError`](./src/openapi/errors/extractserverhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetServerHostProfileComplianceClientError`](./src/openapi/errors/getserverhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CheckServerHostProfileComplianceClientError`](./src/openapi/errors/checkserverhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemediateServerHostProfileClientError`](./src/openapi/errors/remediateserverhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListContactsClientError`](./src/openapi/errors/listcontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddContactsClientError`](./src/openapi/errors/addcontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetContactsClientError`](./src/openapi/errors/getcontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateContactsClientError`](./src/openapi/errors/updatecontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteContactsClientError`](./src/openapi/errors/deletecontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetContainerClientError`](./src/openapi/errors/getcontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteContainerActionClientError`](./src/openapi/errors/executecontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetContainerActionsClientError`](./src/openapi/errors/getcontaineractionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CloneImageContainerActionClientError`](./src/openapi/errors/cloneimagecontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`EjectContainerActionClientError`](./src/openapi/errors/ejectcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ImportContainerActionClientError`](./src/openapi/errors/importcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RestartContainerActionClientError`](./src/openapi/errors/restartcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`StartContainerActionClientError`](./src/openapi/errors/startcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`StopContainerActionClientError`](./src/openapi/errors/stopcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SuspendContainerActionClientError`](./src/openapi/errors/suspendcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ContainersAttachFloatingIPClientError`](./src/openapi/errors/containersattachfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ContainersDetachFloatingIPClientError`](./src/openapi/errors/containersdetachfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCredentialTypesClientError`](./src/openapi/errors/listcredentialtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCredentialTypeClientError`](./src/openapi/errors/getcredentialtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCredentialsClientError`](./src/openapi/errors/listcredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCredentialsClientError`](./src/openapi/errors/addcredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCredentialsClientError`](./src/openapi/errors/getcredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCredentialsClientError`](./src/openapi/errors/updatecredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCredentialsClientError`](./src/openapi/errors/removecredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCypherKeysClientError`](./src/openapi/errors/listcypherkeysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCypherKeyClientError`](./src/openapi/errors/getcypherkeyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCypherKeyClientError`](./src/openapi/errors/addcypherkeyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCypherClientError`](./src/openapi/errors/removecypherclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListDatastoreTypesClientError`](./src/openapi/errors/listdatastoretypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListDatastoresClientError`](./src/openapi/errors/listdatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SaveDatastoreClientError`](./src/openapi/errors/savedatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetDatastoresClientError`](./src/openapi/errors/getdatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDatastoresClientError`](./src/openapi/errors/updatedatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDatastoresClientError`](./src/openapi/errors/deletedatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploymentsClientError`](./src/openapi/errors/listdeploymentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddDeploymentsClientError`](./src/openapi/errors/adddeploymentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetDeploymentClientError`](./src/openapi/errors/getdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDeploymentClientError`](./src/openapi/errors/updatedeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDeploymentClientError`](./src/openapi/errors/deletedeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploymentVersionsClientError`](./src/openapi/errors/listdeploymentversionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddDeploymentVersionClientError`](./src/openapi/errors/adddeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetDeploymentVersionClientError`](./src/openapi/errors/getdeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDeploymentVersionClientError`](./src/openapi/errors/updatedeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDeploymentVersionClientError`](./src/openapi/errors/deletedeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploymentFilesClientError`](./src/openapi/errors/listdeploymentfilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddDeploymentFileClientError`](./src/openapi/errors/adddeploymentfileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDeploymentFileClientError`](./src/openapi/errors/deletedeploymentfileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploysClientError`](./src/openapi/errors/listdeploysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDeployClientError`](./src/openapi/errors/updatedeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeletedeployClientError`](./src/openapi/errors/deletedeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RunDeployClientError`](./src/openapi/errors/rundeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceDeploysClientError`](./src/openapi/errors/getinstancedeploysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddInstanceDeployClientError`](./src/openapi/errors/addinstancedeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListEnvironmentsClientError`](./src/openapi/errors/listenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddEnvironmentsClientError`](./src/openapi/errors/addenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetEnvironmentsClientError`](./src/openapi/errors/getenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEnvironmentsClientError`](./src/openapi/errors/updateenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteEnvironmentsClientError`](./src/openapi/errors/deleteenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEnvironmentActivePostClientError`](./src/openapi/errors/updateenvironmentactivepostclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEnvironmentsActiveClientError`](./src/openapi/errors/updateenvironmentsactiveclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListGroupsClientError`](./src/openapi/errors/listgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddGroupsClientError`](./src/openapi/errors/addgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetGroupsClientError`](./src/openapi/errors/getgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateGroupsClientError`](./src/openapi/errors/updategroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveGroupsClientError`](./src/openapi/errors/removegroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateGroupsZonesClientError`](./src/openapi/errors/updategroupszonesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListGuidancesClientError`](./src/openapi/errors/listguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidancesClientError`](./src/openapi/errors/getguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteGuidancesClientError`](./src/openapi/errors/executeguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`IgnoreGuidancesClientError`](./src/openapi/errors/ignoreguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidanceStatsClientError`](./src/openapi/errors/getguidancestatsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidanceTypesClientError`](./src/openapi/errors/getguidancetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidanceSettingsClientError`](./src/openapi/errors/getguidancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateGuidanceSettingsClientError`](./src/openapi/errors/updateguidancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListHealthClientError`](./src/openapi/errors/listhealthclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLiveHealthClientError`](./src/openapi/errors/getlivehealthclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListHealthAlarmsClientError`](./src/openapi/errors/listhealthalarmsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AcknowledgeHealthAlarmsClientError`](./src/openapi/errors/acknowledgehealthalarmsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetHealthAlarmsClientError`](./src/openapi/errors/gethealthalarmsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AcknowledgeHealthAlarmClientError`](./src/openapi/errors/acknowledgehealthalarmclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListHealthLogsClientError`](./src/openapi/errors/listhealthlogsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExportHealthLogsClientError`](./src/openapi/errors/exporthealthlogsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListHistoryClientError`](./src/openapi/errors/listhistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetHistoryClientError`](./src/openapi/errors/gethistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RetryProcessClientError`](./src/openapi/errors/retryprocessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CancelProcessClientError`](./src/openapi/errors/cancelprocessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListHostTypesClientError`](./src/openapi/errors/listhosttypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetHostTypeClientError`](./src/openapi/errors/gethosttypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListHostsClientError`](./src/openapi/errors/listhostsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddBaremetalHostClientError`](./src/openapi/errors/addbaremetalhostclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateHostCloudClientError`](./src/openapi/errors/updatehostcloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListServerServicePlansClientError`](./src/openapi/errors/listserverserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListIdentitySourcesClientError`](./src/openapi/errors/listidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddIdentitySourcesClientError`](./src/openapi/errors/addidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetIdentitySourcesClientError`](./src/openapi/errors/getidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIdentitySourcesClientError`](./src/openapi/errors/updateidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveIdentitySourcesClientError`](./src/openapi/errors/removeidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIdentitySourceSubdomainsClientError`](./src/openapi/errors/updateidentitysourcesubdomainsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ActivateIdentitySourceClientError`](./src/openapi/errors/activateidentitysourceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivateIdentitySourceClientError`](./src/openapi/errors/deactivateidentitysourceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListBootScriptsClientError`](./src/openapi/errors/listbootscriptsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddBootScriptClientError`](./src/openapi/errors/addbootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetBootScriptClientError`](./src/openapi/errors/getbootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBootScriptClientError`](./src/openapi/errors/updatebootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteBootScriptClientError`](./src/openapi/errors/deletebootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListImageBuildsClientError`](./src/openapi/errors/listimagebuildsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddImageBuildClientError`](./src/openapi/errors/addimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetImageBuildClientError`](./src/openapi/errors/getimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateImageBuildClientError`](./src/openapi/errors/updateimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteImageBuildClientError`](./src/openapi/errors/deleteimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetImageBuildExecutionsClientError`](./src/openapi/errors/getimagebuildexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteImageBuildClientError`](./src/openapi/errors/executeimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPreseedScriptsClientError`](./src/openapi/errors/listpreseedscriptsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPreseedScriptClientError`](./src/openapi/errors/addpreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPreseedScriptClientError`](./src/openapi/errors/getpreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePreseedScriptClientError`](./src/openapi/errors/updatepreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeletePreseedScriptClientError`](./src/openapi/errors/deletepreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListIncidentsClientError`](./src/openapi/errors/listincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddIncidentClientError`](./src/openapi/errors/addincidentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetIncidentsClientError`](./src/openapi/errors/getincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIncidentsClientError`](./src/openapi/errors/updateincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteIncidentsClientError`](./src/openapi/errors/deleteincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteIncidentsClientError`](./src/openapi/errors/updatemuteincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIncidentsReopenClientError`](./src/openapi/errors/updateincidentsreopenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllIncidentsClientError`](./src/openapi/errors/updatemuteallincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstanceTypesProvisioningClientError`](./src/openapi/errors/listinstancetypesprovisioningclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceTypeProvisioningClientError`](./src/openapi/errors/getinstancetypeprovisioningclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstancesClientError`](./src/openapi/errors/listinstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddInstanceClientError`](./src/openapi/errors/addinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceClientError`](./src/openapi/errors/getinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceClientError`](./src/openapi/errors/updateinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteInstanceClientError`](./src/openapi/errors/deleteinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteInstanceActionClientError`](./src/openapi/errors/executeinstanceactionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceActionsClientError`](./src/openapi/errors/getinstanceactionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SetApplyInstanceClientError`](./src/openapi/errors/setapplyinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`BackupInstanceClientError`](./src/openapi/errors/backupinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`BackupsInstanceClientError`](./src/openapi/errors/backupsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CancelExpirationInstanceClientError`](./src/openapi/errors/cancelexpirationinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CancelRemovalInstanceClientError`](./src/openapi/errors/cancelremovalinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CancelShutdownInstanceClientError`](./src/openapi/errors/cancelshutdowninstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CloneImageInstanceClientError`](./src/openapi/errors/cloneimageinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CloneInstanceClientError`](./src/openapi/errors/cloneinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceContainersClientError`](./src/openapi/errors/getinstancecontainersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAllSnapshotsInstanceClientError`](./src/openapi/errors/deleteallsnapshotsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAllSnapshotsInstanceContainerClientError`](./src/openapi/errors/deleteallsnapshotsinstancecontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`EjectInstanceClientError`](./src/openapi/errors/ejectinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetEnvVariablesClientError`](./src/openapi/errors/getenvvariablesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddEnvVariablesClientError`](./src/openapi/errors/addenvvariablesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteEnvVariableClientError`](./src/openapi/errors/deleteenvvariableclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExtendExpirationInstanceClientError`](./src/openapi/errors/extendexpirationinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExtendShutdownInstanceClientError`](./src/openapi/errors/extendshutdowninstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceHistoryClientError`](./src/openapi/errors/getinstancehistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ImportSnapshotInstanceClientError`](./src/openapi/errors/importsnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`LinkedCloneSnapshotInstanceClientError`](./src/openapi/errors/linkedclonesnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`LockInstanceClientError`](./src/openapi/errors/lockinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceNetworkInterfaceClientError`](./src/openapi/errors/updateinstancenetworkinterfaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPrepareApplyInstanceClientError`](./src/openapi/errors/getprepareapplyinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshStateInstanceClientError`](./src/openapi/errors/refreshstateinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ResizeInstanceClientError`](./src/openapi/errors/resizeinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RestartInstanceClientError`](./src/openapi/errors/restartinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RevertSnapshotInstanceClientError`](./src/openapi/errors/revertsnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityGroupsInstanceClientError`](./src/openapi/errors/listsecuritygroupsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SetInstanceSecurityGroupsClientError`](./src/openapi/errors/setinstancesecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SnapshotInstanceClientError`](./src/openapi/errors/snapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SnapshotsInstanceClientError`](./src/openapi/errors/snapshotsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`StartInstanceClientError`](./src/openapi/errors/startinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetStateInstanceClientError`](./src/openapi/errors/getstateinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`StopInstanceClientError`](./src/openapi/errors/stopinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SuspendInstanceClientError`](./src/openapi/errors/suspendinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceThresholdClientError`](./src/openapi/errors/getinstancethresholdclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceThresholdClientError`](./src/openapi/errors/updateinstancethresholdclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceSchedulesClientError`](./src/openapi/errors/getinstanceschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateInstanceScheduleClientError`](./src/openapi/errors/createinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceScheduleClientError`](./src/openapi/errors/getinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceScheduleClientError`](./src/openapi/errors/updateinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteInstanceScheduleClientError`](./src/openapi/errors/deleteinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UnlockInstanceClientError`](./src/openapi/errors/unlockinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetValidateApplyInstanceClientError`](./src/openapi/errors/getvalidateapplyinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RunWorkflowInstanceClientError`](./src/openapi/errors/runworkflowinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveInstancesFromControlClientError`](./src/openapi/errors/removeinstancesfromcontrolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstanceServicePlansClientError`](./src/openapi/errors/listinstanceserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceStatsClientError`](./src/openapi/errors/getinstancestatsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSnapshotInstanceClientError`](./src/openapi/errors/getsnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteSnapshotInstanceClientError`](./src/openapi/errors/deletesnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationTypesClientError`](./src/openapi/errors/listintegrationtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationTypesClientError`](./src/openapi/errors/getintegrationtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationTypeOptionTypesClientError`](./src/openapi/errors/getintegrationtypeoptiontypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationsClientError`](./src/openapi/errors/listintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddIntegrationsClientError`](./src/openapi/errors/addintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationsClientError`](./src/openapi/errors/getintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIntegrationsClientError`](./src/openapi/errors/updateintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveIntegrationsClientError`](./src/openapi/errors/removeintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshIntegrationsClientError`](./src/openapi/errors/refreshintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationObjectsClientError`](./src/openapi/errors/listintegrationobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddIntegrationSnowObjectsClientError`](./src/openapi/errors/addintegrationsnowobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationObjectsClientError`](./src/openapi/errors/getintegrationobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveIntegrationObjectsClientError`](./src/openapi/errors/removeintegrationobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationInventoryClientError`](./src/openapi/errors/listintegrationinventoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationInventoryClientError`](./src/openapi/errors/getintegrationinventoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIntegrationInventoryClientError`](./src/openapi/errors/updateintegrationinventoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListInvoiceLineItemsClientError`](./src/openapi/errors/listinvoicelineitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInvoiceLineItemsClientError`](./src/openapi/errors/getinvoicelineitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListInvoicesClientError`](./src/openapi/errors/listinvoicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInvoicesClientError`](./src/openapi/errors/getinvoicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInvoicesClientError`](./src/openapi/errors/updateinvoicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListJobExecutionsClientError`](./src/openapi/errors/listjobexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetJobExecutionsClientError`](./src/openapi/errors/getjobexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetJobExecutionEventsClientError`](./src/openapi/errors/getjobexecutioneventsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListJobsClientError`](./src/openapi/errors/listjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddJobsClientError`](./src/openapi/errors/addjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetJobsClientError`](./src/openapi/errors/getjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateJobsClientError`](./src/openapi/errors/updatejobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveJobsClientError`](./src/openapi/errors/removejobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteJobsClientError`](./src/openapi/errors/executejobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddKeyPairsClientError`](./src/openapi/errors/addkeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GenerateKeyPairsClientError`](./src/openapi/errors/generatekeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetKeyPairsClientError`](./src/openapi/errors/getkeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveKeyPairsClientError`](./src/openapi/errors/removekeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListScriptsClientError`](./src/openapi/errors/listscriptsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddScriptClientError`](./src/openapi/errors/addscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetScriptClientError`](./src/openapi/errors/getscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateScriptClientError`](./src/openapi/errors/updatescriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteScriptClientError`](./src/openapi/errors/deletescriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNodeTypesClientError`](./src/openapi/errors/listnodetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddNodeTypeClientError`](./src/openapi/errors/addnodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNodeTypeClientError`](./src/openapi/errors/getnodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNodeTypeClientError`](./src/openapi/errors/updatenodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNodeTypeClientError`](./src/openapi/errors/deletenodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListFileTemplatesClientError`](./src/openapi/errors/listfiletemplatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddFileTemplateClientError`](./src/openapi/errors/addfiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetFileTemplateClientError`](./src/openapi/errors/getfiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateFileTemplateClientError`](./src/openapi/errors/updatefiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteFileTemplateClientError`](./src/openapi/errors/deletefiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstanceTypesClientError`](./src/openapi/errors/listinstancetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddInstanceTypeClientError`](./src/openapi/errors/addinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceTypeClientError`](./src/openapi/errors/getinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceTypeClientError`](./src/openapi/errors/updateinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteInstanceTypeClientError`](./src/openapi/errors/deleteinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLayoutsForInstanceTypeClientError`](./src/openapi/errors/listlayoutsforinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddLayoutClientError`](./src/openapi/errors/addlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SetInstanceTypeFeaturedClientError`](./src/openapi/errors/setinstancetypefeaturedclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceTypeLogoClientError`](./src/openapi/errors/updateinstancetypelogoclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLayoutsClientError`](./src/openapi/errors/listlayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLayoutClientError`](./src/openapi/errors/getlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLayoutClientError`](./src/openapi/errors/updatelayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLayoutClientError`](./src/openapi/errors/deletelayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLayoutPermissionsClientError`](./src/openapi/errors/updatelayoutpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionListsClientError`](./src/openapi/errors/listoptionlistsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddOptionListClientError`](./src/openapi/errors/addoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionListClientError`](./src/openapi/errors/getoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOptionListClientError`](./src/openapi/errors/updateoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOptionListClientError`](./src/openapi/errors/deleteoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionListItemsClientError`](./src/openapi/errors/getoptionlistitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListInputsClientError`](./src/openapi/errors/listinputsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddOptionTypeClientError`](./src/openapi/errors/addoptiontypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetInputClientError`](./src/openapi/errors/getinputclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOptionTypeClientError`](./src/openapi/errors/updateoptiontypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOptionTypeClientError`](./src/openapi/errors/deleteoptiontypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionFormsClientError`](./src/openapi/errors/listoptionformsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddOptionFormClientError`](./src/openapi/errors/addoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionFormClientError`](./src/openapi/errors/getoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOptionFormClientError`](./src/openapi/errors/updateoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOptionFormClientError`](./src/openapi/errors/deleteoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSpecTemplatesClientError`](./src/openapi/errors/listspectemplatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddSpecTemplateClientError`](./src/openapi/errors/addspectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSpecTemplateClientError`](./src/openapi/errors/getspectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSpecTemplateClientError`](./src/openapi/errors/updatespectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteSpecTemplateClientError`](./src/openapi/errors/deletespectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityPackageTypesClientError`](./src/openapi/errors/listsecuritypackagetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityPackageTypeClientError`](./src/openapi/errors/getsecuritypackagetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityScansClientError`](./src/openapi/errors/removesecurityscansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOsTypesClientError`](./src/openapi/errors/listostypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddOsTypesClientError`](./src/openapi/errors/addostypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetOsTypeClientError`](./src/openapi/errors/getostypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOsTypeClientError`](./src/openapi/errors/updateostypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOsTypeClientError`](./src/openapi/errors/deleteostypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetOsTypeImageClientError`](./src/openapi/errors/getostypeimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOsTypeImageClientError`](./src/openapi/errors/deleteostypeimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddOsTypeImageClientError`](./src/openapi/errors/addostypeimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualImagesClientError`](./src/openapi/errors/listvirtualimagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualImageClientError`](./src/openapi/errors/addvirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetVirtualImageClientError`](./src/openapi/errors/getvirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVirtualImageClientError`](./src/openapi/errors/updatevirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVirtualImageClientError`](./src/openapi/errors/removevirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ConvertImageClientError`](./src/openapi/errors/convertimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVirtualImageFileClientError`](./src/openapi/errors/removevirtualimagefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualImageLocationsClientError`](./src/openapi/errors/listvirtualimagelocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVirtualImageLocationClientError`](./src/openapi/errors/removevirtualimagelocationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualImageFileClientError`](./src/openapi/errors/addvirtualimagefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DownloadVirtualImageClientError`](./src/openapi/errors/downloadvirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLicenseClientError`](./src/openapi/errors/getlicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`InstallLicenseClientError`](./src/openapi/errors/installlicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UninstallLicenseClientError`](./src/openapi/errors/uninstalllicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`TestLicenseClientError`](./src/openapi/errors/testlicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerTypesClientError`](./src/openapi/errors/listloadbalancertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerTypeClientError`](./src/openapi/errors/getloadbalancertypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancersClientError`](./src/openapi/errors/listloadbalancersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerClientError`](./src/openapi/errors/createloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerClientError`](./src/openapi/errors/getloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerClientError`](./src/openapi/errors/updateloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerClientError`](./src/openapi/errors/deleteloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerMonitorsClientError`](./src/openapi/errors/listloadbalancermonitorsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerMonitorClientError`](./src/openapi/errors/createloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerMonitorClientError`](./src/openapi/errors/getloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerMonitorClientError`](./src/openapi/errors/updateloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerMonitorClientError`](./src/openapi/errors/deleteloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerPoolsClientError`](./src/openapi/errors/listloadbalancerpoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerPoolClientError`](./src/openapi/errors/createloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerPoolClientError`](./src/openapi/errors/getloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerPoolClientError`](./src/openapi/errors/updateloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerPoolClientError`](./src/openapi/errors/deleteloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerProfilesClientError`](./src/openapi/errors/listloadbalancerprofilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerProfileClientError`](./src/openapi/errors/createloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerProfileClientError`](./src/openapi/errors/getloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerProfileClientError`](./src/openapi/errors/updateloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerProfileClientError`](./src/openapi/errors/deleteloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshLoadBalancerClientError`](./src/openapi/errors/refreshloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerVirtualServersClientError`](./src/openapi/errors/listloadbalancervirtualserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerVirtualServerClientError`](./src/openapi/errors/createloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerVirtualServerClientError`](./src/openapi/errors/getloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerVirtualServerClientError`](./src/openapi/errors/updateloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerVirtualServerClientError`](./src/openapi/errors/deleteloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerPoolNodesClientError`](./src/openapi/errors/listloadbalancerpoolnodesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerPoolNodeClientError`](./src/openapi/errors/createloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerPoolNodeClientError`](./src/openapi/errors/getloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerPoolNodeClientError`](./src/openapi/errors/updateloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerPoolNodeClientError`](./src/openapi/errors/deleteloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLogSettingsClientError`](./src/openapi/errors/listlogsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLogSettingsClientError`](./src/openapi/errors/updatelogsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddLogSettingsSyslogRulesClientError`](./src/openapi/errors/addlogsettingssyslogrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLogSettingsSyslogRulesClientError`](./src/openapi/errors/deletelogsettingssyslogrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLogSettingsIntegrationClientError`](./src/openapi/errors/updatelogsettingsintegrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLogSettingsIntegrationClientError`](./src/openapi/errors/deletelogsettingsintegrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListLogsClientError`](./src/openapi/errors/listlogsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetMonitoringSettingsClientError`](./src/openapi/errors/getmonitoringsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMonitoringSettingsClientError`](./src/openapi/errors/updatemonitoringsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListMigrationsClientError`](./src/openapi/errors/listmigrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddMigrationClientError`](./src/openapi/errors/addmigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetMigrationClientError`](./src/openapi/errors/getmigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMigrationClientError`](./src/openapi/errors/updatemigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteMigrationClientError`](./src/openapi/errors/deletemigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RunMigrationClientError`](./src/openapi/errors/runmigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkTypesClientError`](./src/openapi/errors/listnetworktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkTypeClientError`](./src/openapi/errors/getnetworktypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworksClientError`](./src/openapi/errors/listnetworksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworksClientError`](./src/openapi/errors/createnetworksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkClientError`](./src/openapi/errors/getnetworkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkClientError`](./src/openapi/errors/updatenetworkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkClientError`](./src/openapi/errors/deletenetworkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetStaticRoutesClientError`](./src/openapi/errors/getstaticroutesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateStaticRouteClientError`](./src/openapi/errors/createstaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetStaticRouteClientError`](./src/openapi/errors/getstaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateStaticRouteClientError`](./src/openapi/errors/updatestaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteStaticRouteClientError`](./src/openapi/errors/deletestaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkSubnetsClientError`](./src/openapi/errors/getnetworksubnetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkGroupsClientError`](./src/openapi/errors/getnetworkgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkGroupClientError`](./src/openapi/errors/createnetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkGroupClientError`](./src/openapi/errors/getnetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkGroupClientError`](./src/openapi/errors/updatenetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkGroupClientError`](./src/openapi/errors/deletenetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkRouterTypesClientError`](./src/openapi/errors/listnetworkroutertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterTypeClientError`](./src/openapi/errors/getnetworkroutertypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersClientError`](./src/openapi/errors/getnetworkroutersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterClientError`](./src/openapi/errors/createnetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterClientError`](./src/openapi/errors/getnetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterClientError`](./src/openapi/errors/updatenetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterClientError`](./src/openapi/errors/deletenetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersBgpNeighborsClientError`](./src/openapi/errors/getnetworkroutersbgpneighborsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterBgpNeighborClientError`](./src/openapi/errors/createnetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterBgpNeighborClientError`](./src/openapi/errors/getnetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterBgpNeighborClientError`](./src/openapi/errors/updatenetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterBgpNeighborClientError`](./src/openapi/errors/deletenetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersFirewallRulesClientError`](./src/openapi/errors/getnetworkroutersfirewallrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterFirewallRuleClientError`](./src/openapi/errors/createnetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterFirewallRuleClientError`](./src/openapi/errors/getnetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterFirewallRuleClientError`](./src/openapi/errors/updatenetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterFirewallRuleClientError`](./src/openapi/errors/deletenetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterFirewallRuleGroupsClientError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/createnetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/updatenetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/deletenetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersNatsClientError`](./src/openapi/errors/getnetworkroutersnatsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterNatClientError`](./src/openapi/errors/createnetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterNatClientError`](./src/openapi/errors/getnetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterNatClientError`](./src/openapi/errors/updatenetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterNatClientError`](./src/openapi/errors/deletenetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterPermissionsClientError`](./src/openapi/errors/updatenetworkrouterpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersRoutesClientError`](./src/openapi/errors/getnetworkroutersroutesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterRouteClientError`](./src/openapi/errors/createnetworkrouterrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterRouteClientError`](./src/openapi/errors/getnetworkrouterrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterRouteClientError`](./src/openapi/errors/deletenetworkrouterrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolsClientError`](./src/openapi/errors/getnetworkpoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolClientError`](./src/openapi/errors/createnetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolClientError`](./src/openapi/errors/getnetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkPoolClientError`](./src/openapi/errors/updatenetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolClientError`](./src/openapi/errors/deletenetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetAllNetworkFloatingIpsClientError`](./src/openapi/errors/getallnetworkfloatingipsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AllocateNetworkFloatingIPClientError`](./src/openapi/errors/allocatenetworkfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFloatingIPClientError`](./src/openapi/errors/getnetworkfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ReleaseNetworkFloatingIPClientError`](./src/openapi/errors/releasenetworkfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDomainsClientError`](./src/openapi/errors/getnetworkdomainsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkDomainClientError`](./src/openapi/errors/createnetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDomainClientError`](./src/openapi/errors/getnetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkDomainClientError`](./src/openapi/errors/updatenetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkDomainClientError`](./src/openapi/errors/deletenetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkProxiesClientError`](./src/openapi/errors/getnetworkproxiesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkProxyClientError`](./src/openapi/errors/createnetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkProxyClientError`](./src/openapi/errors/getnetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkProxyClientError`](./src/openapi/errors/updatenetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkProxyClientError`](./src/openapi/errors/deletenetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkServersClientError`](./src/openapi/errors/listnetworkserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkServerClientError`](./src/openapi/errors/createnetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkServerClientError`](./src/openapi/errors/getnetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkServerClientError`](./src/openapi/errors/updatenetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkServerClientError`](./src/openapi/errors/deletenetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshNetworkServerClientError`](./src/openapi/errors/refreshnetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpRelaysClientError`](./src/openapi/errors/getnetworkdhcprelaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkDhcpRelayClientError`](./src/openapi/errors/createnetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpRelayClientError`](./src/openapi/errors/getnetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkDhcpRelayClientError`](./src/openapi/errors/updatenetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkDhcpRelayClientError`](./src/openapi/errors/deletenetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpServersClientError`](./src/openapi/errors/getnetworkdhcpserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkDhcpServerClientError`](./src/openapi/errors/createnetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpServerClientError`](./src/openapi/errors/getnetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkDhcpServerClientError`](./src/openapi/errors/updatenetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkDhcpServerClientError`](./src/openapi/errors/deletenetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkEdgeClustersClientError`](./src/openapi/errors/getnetworkedgeclustersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkEdgeClusterClientError`](./src/openapi/errors/getnetworkedgeclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkEdgeClusterClientError`](./src/openapi/errors/updatenetworkedgeclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRulesClientError`](./src/openapi/errors/getnetworkfirewallrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkFirewallRuleClientError`](./src/openapi/errors/createnetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRuleClientError`](./src/openapi/errors/getnetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkFirewallRuleClientError`](./src/openapi/errors/updatenetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkFirewallRuleClientError`](./src/openapi/errors/deletenetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRuleGroupsClientError`](./src/openapi/errors/getnetworkfirewallrulegroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkFirewallRuleGroupClientError`](./src/openapi/errors/createnetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRuleGroupClientError`](./src/openapi/errors/getnetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkFirewallRuleGroupClientError`](./src/openapi/errors/updatenetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkFirewallRuleGroupClientError`](./src/openapi/errors/deletenetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkServerGroupsClientError`](./src/openapi/errors/listnetworkservergroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkServerGroupClientError`](./src/openapi/errors/createnetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkServerGroupClientError`](./src/openapi/errors/getnetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkServerGroupClientError`](./src/openapi/errors/updatenetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkServerGroupClientError`](./src/openapi/errors/deletenetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkTransportZonesClientError`](./src/openapi/errors/getnetworktransportzonesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkTransportZoneClientError`](./src/openapi/errors/createnetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkTransportZoneClientError`](./src/openapi/errors/getnetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkTransportZoneClientError`](./src/openapi/errors/updatenetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkTransportZoneClientError`](./src/openapi/errors/deletenetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkServicesClientError`](./src/openapi/errors/listnetworkservicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkPoolServersClientError`](./src/openapi/errors/listnetworkpoolserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolServerClientError`](./src/openapi/errors/createnetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolServerClientError`](./src/openapi/errors/getnetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkPoolServerClientError`](./src/openapi/errors/updatenetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolServerClientError`](./src/openapi/errors/deletenetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkPoolServerTypesClientError`](./src/openapi/errors/listnetworkpoolservertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolServerTypeClientError`](./src/openapi/errors/getnetworkpoolservertypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSubnetTypesClientError`](./src/openapi/errors/listsubnettypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSubnetTypeClientError`](./src/openapi/errors/getsubnettypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSubnetsClientError`](./src/openapi/errors/listsubnetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateSubnetClientError`](./src/openapi/errors/createsubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSubnetClientError`](./src/openapi/errors/getsubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSubnetClientError`](./src/openapi/errors/updatesubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteSubnetClientError`](./src/openapi/errors/deletesubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCodeRepositoriesClientError`](./src/openapi/errors/listcoderepositoriesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionSourceDataClientError`](./src/openapi/errors/getoptionsourcedataclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionValuesClientError`](./src/openapi/errors/listoptionvaluesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionNetworkOptionsClientError`](./src/openapi/errors/listoptionnetworkoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionZoneTypesOptionsClientError`](./src/openapi/errors/listoptionzonetypesoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionAnsibleTowerInventoryOptionsClientError`](./src/openapi/errors/listoptionansibletowerinventoryoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionAnsibleTowerJobTemplateOptionsClientError`](./src/openapi/errors/listoptionansibletowerjobtemplateoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionChefServerOptionsClientError`](./src/openapi/errors/listoptionchefserveroptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionServiceNowWorkflowsOptionsClientError`](./src/openapi/errors/listoptionservicenowworkflowsoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`PingClientError`](./src/openapi/errors/pingclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPluginsClientError`](./src/openapi/errors/listpluginsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`PluginCheckUpdatesClientError`](./src/openapi/errors/plugincheckupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UploadPluginClientError`](./src/openapi/errors/uploadpluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPluginClientError`](./src/openapi/errors/getpluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePluginClientError`](./src/openapi/errors/updatepluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePluginClientError`](./src/openapi/errors/removepluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RevertPluginClientError`](./src/openapi/errors/revertpluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpgradePluginClientError`](./src/openapi/errors/upgradepluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPoliciesClientError`](./src/openapi/errors/listpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPoliciesClientError`](./src/openapi/errors/addpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPoliciesClientError`](./src/openapi/errors/getpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePoliciesClientError`](./src/openapi/errors/updatepoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePoliciesClientError`](./src/openapi/errors/removepoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPoliciesGroupClientError`](./src/openapi/errors/listpoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPoliciesGroupClientError`](./src/openapi/errors/addpoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPoliciesGroupClientError`](./src/openapi/errors/getpoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePoliciesGroupClientError`](./src/openapi/errors/updatepoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePoliciesGroupClientError`](./src/openapi/errors/removepoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPoliciesCloudClientError`](./src/openapi/errors/listpoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPoliciesCloudClientError`](./src/openapi/errors/addpoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPoliciesCloudClientError`](./src/openapi/errors/getpoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePoliciesCloudClientError`](./src/openapi/errors/updatepoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePoliciesCloudClientError`](./src/openapi/errors/removepoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPolicyTypesClientError`](./src/openapi/errors/listpolicytypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPolicyTypeClientError`](./src/openapi/errors/getpolicytypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPriceSetsClientError`](./src/openapi/errors/listpricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPriceSetsClientError`](./src/openapi/errors/addpricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPriceSetsClientError`](./src/openapi/errors/getpricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePriceSetsClientError`](./src/openapi/errors/updatepricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivatePriceSetsClientError`](./src/openapi/errors/deactivatepricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPricesClientError`](./src/openapi/errors/listpricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddPricesClientError`](./src/openapi/errors/addpricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListPriceCurrenciesClientError`](./src/openapi/errors/listpricecurrenciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetPricesClientError`](./src/openapi/errors/getpricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePricesClientError`](./src/openapi/errors/updatepricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivatePricesClientError`](./src/openapi/errors/deactivatepricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisionTypesClientError`](./src/openapi/errors/listprovisiontypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetProvisionTypesClientError`](./src/openapi/errors/getprovisiontypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningLicenseTypesClientError`](./src/openapi/errors/listprovisioninglicensetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningLicensesClientError`](./src/openapi/errors/listprovisioninglicensesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddProvisioningLicenseClientError`](./src/openapi/errors/addprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetProvisioningLicenseClientError`](./src/openapi/errors/getprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateProvisioningLicenseClientError`](./src/openapi/errors/updateprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveProvisioningLicenseClientError`](./src/openapi/errors/removeprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetProvisioningLicenseReservationsClientError`](./src/openapi/errors/getprovisioninglicensereservationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningSettingsClientError`](./src/openapi/errors/listprovisioningsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateProvisioningSettingsClientError`](./src/openapi/errors/updateprovisioningsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningSettingsTemplateTypesClientError`](./src/openapi/errors/listprovisioningsettingstemplatetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetReportTypesClientError`](./src/openapi/errors/getreporttypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListReportsClientError`](./src/openapi/errors/listreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RunReportsClientError`](./src/openapi/errors/runreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetReportsClientError`](./src/openapi/errors/getreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveReportsClientError`](./src/openapi/errors/removereportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DownloadReportsClientError`](./src/openapi/errors/downloadreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetResourcePoolGroupsClientError`](./src/openapi/errors/getresourcepoolgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateResourcePoolGroupClientError`](./src/openapi/errors/createresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetresourcePoolGroupClientError`](./src/openapi/errors/getresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateResourcePoolGroupClientError`](./src/openapi/errors/updateresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteResourcePoolGroupClientError`](./src/openapi/errors/deleteresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListRolesClientError`](./src/openapi/errors/listrolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddRolesClientError`](./src/openapi/errors/addrolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListRolePersonasClientError`](./src/openapi/errors/listrolepersonasclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateRoleClientError`](./src/openapi/errors/validateroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetRoleClientError`](./src/openapi/errors/getroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleClientError`](./src/openapi/errors/updateroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteRoleClientError`](./src/openapi/errors/deleteroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleBlueprintAccessClientError`](./src/openapi/errors/updateroleblueprintaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleAppTemplateAccessClientError`](./src/openapi/errors/updateroleapptemplateaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleCatalogItemTypeAccessClientError`](./src/openapi/errors/updaterolecatalogitemtypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleCloudAccessClientError`](./src/openapi/errors/updaterolecloudaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleGroupAccessClientError`](./src/openapi/errors/updaterolegroupaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleInstanceTypeAccessClientError`](./src/openapi/errors/updateroleinstancetypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleClusterTypeAccessClientError`](./src/openapi/errors/updateroleclustertypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRolePermissionClientError`](./src/openapi/errors/updaterolepermissionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRolePersonaAccessClientError`](./src/openapi/errors/updaterolepersonaaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleReportTypeAccessClientError`](./src/openapi/errors/updaterolereporttypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleTaskAccessClientError`](./src/openapi/errors/updateroletaskaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleWorkflowAccessClientError`](./src/openapi/errors/updateroleworkflowaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleVDIPoolAccessClientError`](./src/openapi/errors/updaterolevdipoolaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SearchClientError`](./src/openapi/errors/searchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityGroupsClientError`](./src/openapi/errors/listsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityGroupsClientError`](./src/openapi/errors/addsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityGroupsClientError`](./src/openapi/errors/getsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSecurityGroupsClientError`](./src/openapi/errors/updatesecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityGroupsClientError`](./src/openapi/errors/removesecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityGroupLocationsClientError`](./src/openapi/errors/addsecuritygrouplocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityGroupLocationsClientError`](./src/openapi/errors/removesecuritygrouplocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityGroupRulesClientError`](./src/openapi/errors/listsecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityGroupRulesClientError`](./src/openapi/errors/addsecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityGroupRulesClientError`](./src/openapi/errors/getsecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSecurityGroupRulesClientError`](./src/openapi/errors/updatesecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityGroupRulesClientError`](./src/openapi/errors/removesecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityPackagesClientError`](./src/openapi/errors/listsecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityPackagesClientError`](./src/openapi/errors/addsecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityPackagesClientError`](./src/openapi/errors/getsecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSecurityPackagesClientError`](./src/openapi/errors/updatesecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityPackagesClientError`](./src/openapi/errors/removesecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityScansClientError`](./src/openapi/errors/listsecurityscansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityScansClientError`](./src/openapi/errors/getsecurityscansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogCartClientError`](./src/openapi/errors/listcatalogcartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCatalogCartClientError`](./src/openapi/errors/deletecatalogcartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogCartItemClientError`](./src/openapi/errors/addcatalogcartitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCatalogCartItemClientError`](./src/openapi/errors/deletecatalogcartitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogCartClientError`](./src/openapi/errors/addcatalogcartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogItemsClientError`](./src/openapi/errors/listcatalogitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCatalogItemClientError`](./src/openapi/errors/getcatalogitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCatalogItemClientError`](./src/openapi/errors/deletecatalogitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogOrderClientError`](./src/openapi/errors/addcatalogorderclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogTypesClientError`](./src/openapi/errors/listcatalogtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCatalogTypeClientError`](./src/openapi/errors/getcatalogtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListServicePlansClientError`](./src/openapi/errors/listserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddServicePlansClientError`](./src/openapi/errors/addserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetServicePlansClientError`](./src/openapi/errors/getserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateServicePlansClientError`](./src/openapi/errors/updateserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveServicePlansClientError`](./src/openapi/errors/removeserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ActivateServicePlansClientError`](./src/openapi/errors/activateserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivateServicePlansClientError`](./src/openapi/errors/deactivateserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`SetupClientError`](./src/openapi/errors/setupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListCertificatesClientError`](./src/openapi/errors/listcertificatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddCertificateClientError`](./src/openapi/errors/addcertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetCertificateClientError`](./src/openapi/errors/getcertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCertificateClientError`](./src/openapi/errors/updatecertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCertificateClientError`](./src/openapi/errors/deletecertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageBucketsClientError`](./src/openapi/errors/liststoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddStorageBucketsClientError`](./src/openapi/errors/addstoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageBucketsClientError`](./src/openapi/errors/getstoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateStorageBucketsClientError`](./src/openapi/errors/updatestoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveStorageBucketsClientError`](./src/openapi/errors/removestoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageServerTypesClientError`](./src/openapi/errors/liststorageservertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageServerTypesClientError`](./src/openapi/errors/getstorageservertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageServersClientError`](./src/openapi/errors/liststorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddStorageServersClientError`](./src/openapi/errors/addstorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageServersClientError`](./src/openapi/errors/getstorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateStorageServersClientError`](./src/openapi/errors/updatestorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveStorageServersClientError`](./src/openapi/errors/removestorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageVolumeTypesClientError`](./src/openapi/errors/liststoragevolumetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageVolumeTypesClientError`](./src/openapi/errors/getstoragevolumetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageVolumesClientError`](./src/openapi/errors/liststoragevolumesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddStorageVolumesClientError`](./src/openapi/errors/addstoragevolumesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantsClientError`](./src/openapi/errors/listtenantsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddTenantClientError`](./src/openapi/errors/addtenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantsAvailableRolesClientError`](./src/openapi/errors/listtenantsavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantAvailableRolesClientError`](./src/openapi/errors/listtenantavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantClientError`](./src/openapi/errors/gettenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTenantClientError`](./src/openapi/errors/updatetenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveTenantClientError`](./src/openapi/errors/removetenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantSubtenantGroupsClientError`](./src/openapi/errors/listtenantsubtenantgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CreateTenantSubtenantGroupClientError`](./src/openapi/errors/createtenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantSubtenantGroupClientError`](./src/openapi/errors/gettenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTenantSubtenantGroupClientError`](./src/openapi/errors/updatetenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveTenantSubtenantGroupClientError`](./src/openapi/errors/removetenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTenantSubtenantGroupZonesClientError`](./src/openapi/errors/updatetenantsubtenantgroupzonesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsersTenantClientError`](./src/openapi/errors/listuserstenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddUserTenantClientError`](./src/openapi/errors/addusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserTenantClientError`](./src/openapi/errors/getusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserTenantClientError`](./src/openapi/errors/updateusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserTenantClientError`](./src/openapi/errors/deleteusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantUsersAvailableRolesClientError`](./src/openapi/errors/listtenantusersavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantUserAvailableRolesClientError`](./src/openapi/errors/listtenantuseravailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantUserPermissionsClientError`](./src/openapi/errors/gettenantuserpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantUserFeaturePermissionsClientError`](./src/openapi/errors/gettenantuserfeaturepermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantSubtenantIdentitySourcesClientError`](./src/openapi/errors/listtenantsubtenantidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddSubtenantIdentitySourcesClientError`](./src/openapi/errors/addsubtenantidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSupportBundlesClientError`](./src/openapi/errors/listsupportbundlesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GenerateSupportBundleClientError`](./src/openapi/errors/generatesupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSupportBundleClientError`](./src/openapi/errors/getsupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSupportBundleClientError`](./src/openapi/errors/removesupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DownloadSupportBundleClientError`](./src/openapi/errors/downloadsupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`CancelSupportBundleClientError`](./src/openapi/errors/cancelsupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemsClientError`](./src/openapi/errors/listsystemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddSystemClientError`](./src/openapi/errors/addsystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddUninitializedSystemClientError`](./src/openapi/errors/adduninitializedsystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetSystemClientError`](./src/openapi/errors/getsystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSystemClientError`](./src/openapi/errors/updatesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSystemClientError`](./src/openapi/errors/removesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateSystemClientError`](./src/openapi/errors/validatesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`InitializeSystemClientError`](./src/openapi/errors/initializesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemComputeServerUpdatesClientError`](./src/openapi/errors/listsystemcomputeserverupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemComputeServerUpdateClientError`](./src/openapi/errors/executesystemcomputeserverupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemStorageServerUpdatesClientError`](./src/openapi/errors/listsystemstorageserverupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemStorageServerUpdateClientError`](./src/openapi/errors/executesystemstorageserverupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemNetworkServerUpdatesClientError`](./src/openapi/errors/listsystemnetworkserverupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemNetworkServerUpdateClientError`](./src/openapi/errors/executesystemnetworkserverupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemClusterUpdatesClientError`](./src/openapi/errors/listsystemclusterupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemClusterUpdateClientError`](./src/openapi/errors/executesystemclusterupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemTypesClientError`](./src/openapi/errors/listsystemtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemTypeLayoutsClientError`](./src/openapi/errors/listsystemtypelayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListTokensClientError`](./src/openapi/errors/listtokensclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddTokenClientError`](./src/openapi/errors/addtokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`BulkDeleteTokensClientError`](./src/openapi/errors/bulkdeletetokensclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetTokenClientError`](./src/openapi/errors/gettokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteTokenClientError`](./src/openapi/errors/deletetokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsagesClientError`](./src/openapi/errors/listusagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListUserGroupsClientError`](./src/openapi/errors/listusergroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddUserGroupClientError`](./src/openapi/errors/addusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserGroupClientError`](./src/openapi/errors/getusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserGroupClientError`](./src/openapi/errors/updateusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserGroupClientError`](./src/openapi/errors/deleteusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListUserSettingsClientError`](./src/openapi/errors/listusersettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsClientError`](./src/openapi/errors/updateusersettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsMultipartClientError`](./src/openapi/errors/updateusersettingsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserSettingsAPIClientsClientError`](./src/openapi/errors/getusersettingsapiclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsAvatarClientError`](./src/openapi/errors/updateusersettingsavatarclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserSettingsAvatarClientError`](./src/openapi/errors/deleteusersettingsavatarclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserSettingsAccessTokenClientError`](./src/openapi/errors/deleteusersettingsaccesstokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsDesktopBackgroundClientError`](./src/openapi/errors/updateusersettingsdesktopbackgroundclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserSettingsDesktopBackgroundClientError`](./src/openapi/errors/deleteusersettingsdesktopbackgroundclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsAccessTokenClientError`](./src/openapi/errors/updateusersettingsaccesstokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsersClientError`](./src/openapi/errors/listusersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddUserClientError`](./src/openapi/errors/adduserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserClientError`](./src/openapi/errors/getuserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserClientError`](./src/openapi/errors/updateuserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserClientError`](./src/openapi/errors/deleteuserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserPermissionsClientError`](./src/openapi/errors/getuserpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserFeaturePermissionsClientError`](./src/openapi/errors/getuserfeaturepermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListUserAvailableRolesClientError`](./src/openapi/errors/listuseravailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsersAvailableRolesClientError`](./src/openapi/errors/listusersavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIAppsClientError`](./src/openapi/errors/listvdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIAppsClientError`](./src/openapi/errors/addvdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIAppsMultipartClientError`](./src/openapi/errors/addvdiappsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIAppsClientError`](./src/openapi/errors/getvdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIAppsClientError`](./src/openapi/errors/updatevdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIAppsMultipartClientError`](./src/openapi/errors/updatevdiappsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVDIAppsClientError`](./src/openapi/errors/removevdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIGatewaysClientError`](./src/openapi/errors/listvdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIGatewaysClientError`](./src/openapi/errors/addvdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIGatewaysClientError`](./src/openapi/errors/getvdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIGatewaysClientError`](./src/openapi/errors/updatevdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVDIGatewaysClientError`](./src/openapi/errors/removevdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIPoolsClientError`](./src/openapi/errors/listvdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIPoolsClientError`](./src/openapi/errors/addvdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIPoolsMultipartClientError`](./src/openapi/errors/addvdipoolsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIPoolsClientError`](./src/openapi/errors/getvdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIPoolsClientError`](./src/openapi/errors/updatevdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIPoolsMultipartClientError`](./src/openapi/errors/updatevdipoolsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVDIPoolsClientError`](./src/openapi/errors/removevdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIAllocationsClientError`](./src/openapi/errors/listvdiallocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIAllocationsClientError`](./src/openapi/errors/getvdiallocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListVdiClientError`](./src/openapi/errors/listvdiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetVdiClientError`](./src/openapi/errors/getvdiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddVdiAllocationClientError`](./src/openapi/errors/addvdiallocationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListWhitelabelSettingsClientError`](./src/openapi/errors/listwhitelabelsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWhitelabelSettingsClientError`](./src/openapi/errors/updatewhitelabelsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWhitelabelImagesClientError`](./src/openapi/errors/updatewhitelabelimagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWhitelabelImageClientError`](./src/openapi/errors/getwhitelabelimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveWhitelabelImageClientError`](./src/openapi/errors/removewhitelabelimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiAppClientError`](./src/openapi/errors/getwikiappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiAppClientError`](./src/openapi/errors/updatewikiappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiClusterClientError`](./src/openapi/errors/getwikiclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiClusterClientError`](./src/openapi/errors/updatewikiclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiGroupClientError`](./src/openapi/errors/getwikigroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiGroupClientError`](./src/openapi/errors/updatewikigroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiInstanceClientError`](./src/openapi/errors/getwikiinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiInstanceClientError`](./src/openapi/errors/updatewikiinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiCloudClientError`](./src/openapi/errors/getwikicloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiCloudClientError`](./src/openapi/errors/updatewikicloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiCategoriesClientError`](./src/openapi/errors/getwikicategoriesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`ListWikiClientError`](./src/openapi/errors/listwikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`AddWikiClientError`](./src/openapi/errors/addwikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiClientError`](./src/openapi/errors/getwikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiClientError`](./src/openapi/errors/updatewikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveWikiClientError`](./src/openapi/errors/removewikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsInternalServerError`](./src/openapi/errors/getnetworkpoolipsinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPInternalServerError`](./src/openapi/errors/createnetworkpoolipinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPInternalServerError`](./src/openapi/errors/getnetworkpoolipinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPInternalServerError`](./src/openapi/errors/deletenetworkpoolipinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIpsServiceUnavailableError`](./src/openapi/errors/getnetworkpoolipsserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolIPServiceUnavailableError`](./src/openapi/errors/createnetworkpoolipserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolIPServiceUnavailableError`](./src/openapi/errors/getnetworkpoolipserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolIPServiceUnavailableError`](./src/openapi/errors/deletenetworkpoolipserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1079 methods.*
-* [`ListActivityServerError`](./src/openapi/errors/listactivityservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetAffinityGroupServerError`](./src/openapi/errors/getaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateAffinityGroupServerError`](./src/openapi/errors/updateaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAffinityGroupServerError`](./src/openapi/errors/deleteaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListAffinityGroupViolationsServerError`](./src/openapi/errors/listaffinitygroupviolationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetHostVMGroupServerError`](./src/openapi/errors/gethostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateHostVMGroupServerError`](./src/openapi/errors/updatehostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteHostVMGroupServerError`](./src/openapi/errors/deletehostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListApplianceSettingsServerError`](./src/openapi/errors/listappliancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateApplianceSettingsServerError`](./src/openapi/errors/updateappliancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SetApplianceSettingsMaintenanceModeServerError`](./src/openapi/errors/setappliancesettingsmaintenancemodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ReindexServerError`](./src/openapi/errors/reindexservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListApplianceSettingsZoneTypesServerError`](./src/openapi/errors/listappliancesettingszonetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetApprovalsItemServerError`](./src/openapi/errors/getapprovalsitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateApprovalsItemServerError`](./src/openapi/errors/updateapprovalsitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListApprovalsServerError`](./src/openapi/errors/listapprovalsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetApprovalsServerError`](./src/openapi/errors/getapprovalsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListAppsServerError`](./src/openapi/errors/listappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddAppsServerError`](./src/openapi/errors/addappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetAppServerError`](./src/openapi/errors/getappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateAppServerError`](./src/openapi/errors/updateappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAppServerError`](./src/openapi/errors/deleteappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddAppInstanceServerError`](./src/openapi/errors/addappinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ApplyAppStateServerError`](./src/openapi/errors/applyappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddAppUndoDeleteServerError`](./src/openapi/errors/addappundodeleteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`PrepareAppApplyServerError`](./src/openapi/errors/prepareappapplyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshAppStateServerError`](./src/openapi/errors/refreshappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveAppInstanceServerError`](./src/openapi/errors/removeappinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetAppSecurityGroupsServerError`](./src/openapi/errors/getappsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SetAppSecurityGroupsServerError`](./src/openapi/errors/setappsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetAppStateServerError`](./src/openapi/errors/getappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateAppStateServerError`](./src/openapi/errors/validateappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListArchiveBucketsServerError`](./src/openapi/errors/listarchivebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddArchiveBucketServerError`](./src/openapi/errors/addarchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveBucketServerError`](./src/openapi/errors/getarchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateArchiveBucketServerError`](./src/openapi/errors/updatearchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteArchiveBucketServerError`](./src/openapi/errors/deletearchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListArchiveFilesServerError`](./src/openapi/errors/listarchivefilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddArchiveFileServerError`](./src/openapi/errors/addarchivefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveFileServerError`](./src/openapi/errors/getarchivefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveFileDetailServerError`](./src/openapi/errors/getarchivefiledetailservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteArchiveFileServerError`](./src/openapi/errors/deletearchivefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchiveFileLinksServerError`](./src/openapi/errors/getarchivefilelinksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddArchiveFileLinkServerError`](./src/openapi/errors/addarchivefilelinkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteArchiveFileLinkServerError`](./src/openapi/errors/deletearchivefilelinkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchivePublicFileServerError`](./src/openapi/errors/getarchivepublicfileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetArchivePublicFileLinkServerError`](./src/openapi/errors/getarchivepublicfilelinkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ResetPasswordServerError`](./src/openapi/errors/resetpasswordservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ForgotPasswordServerError`](./src/openapi/errors/forgotpasswordservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`WhoamiServerError`](./src/openapi/errors/whoamiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetAccessTokenServerError`](./src/openapi/errors/getaccesstokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListExecuteSchedulesServerError`](./src/openapi/errors/listexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddExecuteSchedulesServerError`](./src/openapi/errors/addexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetExecuteSchedulesServerError`](./src/openapi/errors/getexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateExecuteSchedulesServerError`](./src/openapi/errors/updateexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveExecuteSchedulesServerError`](./src/openapi/errors/removeexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteExecutionRequestServerError`](./src/openapi/errors/executeexecutionrequestservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetExecutionRequestServerError`](./src/openapi/errors/getexecutionrequestservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPowerSchedulesServerError`](./src/openapi/errors/listpowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPowerSchedulesServerError`](./src/openapi/errors/addpowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPowerSchedulesServerError`](./src/openapi/errors/getpowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePowerSchedulesServerError`](./src/openapi/errors/updatepowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePowerSchedulesServerError`](./src/openapi/errors/removepowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPowerScheduleInstancesServerError`](./src/openapi/errors/addpowerscheduleinstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPowerScheduleServersServerError`](./src/openapi/errors/addpowerscheduleserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeletePowerScheduleInstancesServerError`](./src/openapi/errors/deletepowerscheduleinstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeletePowerScheduleServersServerError`](./src/openapi/errors/deletepowerscheduleserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListScaleThresholdsServerError`](./src/openapi/errors/listscalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddScaleThresholdsServerError`](./src/openapi/errors/addscalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetScaleThresholdsServerError`](./src/openapi/errors/getscalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateScaleThresholdsServerError`](./src/openapi/errors/updatescalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveScaleThresholdsServerError`](./src/openapi/errors/removescalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTasksServerError`](./src/openapi/errors/listtasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddTasksServerError`](./src/openapi/errors/addtasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetTasksServerError`](./src/openapi/errors/gettasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTasksServerError`](./src/openapi/errors/updatetasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveTasksServerError`](./src/openapi/errors/removetasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteTasksServerError`](./src/openapi/errors/executetasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListWorkflowsServerError`](./src/openapi/errors/listworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddWorkflowsServerError`](./src/openapi/errors/addworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWorkflowsServerError`](./src/openapi/errors/getworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWorkflowsServerError`](./src/openapi/errors/updateworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveWorkflowsServerError`](./src/openapi/errors/removeworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteWorkflowsServerError`](./src/openapi/errors/executeworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTaskTypesServerError`](./src/openapi/errors/listtasktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetTaskTypesServerError`](./src/openapi/errors/gettasktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupSettingsServerError`](./src/openapi/errors/listbackupsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBackupSettingsServerError`](./src/openapi/errors/updatebackupsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupsServerError`](./src/openapi/errors/listbackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddBackupsServerError`](./src/openapi/errors/addbackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateBackupCreateServerError`](./src/openapi/errors/validatebackupcreateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupsServerError`](./src/openapi/errors/getbackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBackupsServerError`](./src/openapi/errors/updatebackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupsServerError`](./src/openapi/errors/removebackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteBackupsServerError`](./src/openapi/errors/executebackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupJobsServerError`](./src/openapi/errors/listbackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddBackupJobsServerError`](./src/openapi/errors/addbackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupJobsServerError`](./src/openapi/errors/getbackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBackupJobsServerError`](./src/openapi/errors/updatebackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupJobsServerError`](./src/openapi/errors/removebackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteBackupJobsServerError`](./src/openapi/errors/executebackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupResultsServerError`](./src/openapi/errors/listbackupresultsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupResultsServerError`](./src/openapi/errors/getbackupresultsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupResultsServerError`](./src/openapi/errors/removebackupresultsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupRestoresServerError`](./src/openapi/errors/listbackuprestoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteBackupRestoreServerError`](./src/openapi/errors/executebackuprestoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupRestoresServerError`](./src/openapi/errors/getbackuprestoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBackupRestoresServerError`](./src/openapi/errors/removebackuprestoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBackupTypesServerError`](./src/openapi/errors/listbackuptypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBackupTypeServerError`](./src/openapi/errors/getbackuptypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingAccountServerError`](./src/openapi/errors/listbillingaccountservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingAccountServerError`](./src/openapi/errors/getbillingaccountservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingInstancesServerError`](./src/openapi/errors/listbillinginstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingInstancesIdentifierServerError`](./src/openapi/errors/getbillinginstancesidentifierservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingServersServerError`](./src/openapi/errors/listbillingserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingServersIdentifierServerError`](./src/openapi/errors/getbillingserversidentifierservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBillingZoneServerError`](./src/openapi/errors/listbillingzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBillingZoneIdentifierServerError`](./src/openapi/errors/getbillingzoneidentifierservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBlueprintsServerError`](./src/openapi/errors/listblueprintsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddBlueprintServerError`](./src/openapi/errors/addblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBlueprintServerError`](./src/openapi/errors/getblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBlueprintServerError`](./src/openapi/errors/updateblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteBlueprintServerError`](./src/openapi/errors/deleteblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBlueprintImageServerError`](./src/openapi/errors/updateblueprintimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBlueprintPermissionsServerError`](./src/openapi/errors/updateblueprintpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBudgetsServerError`](./src/openapi/errors/listbudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddBudgetsServerError`](./src/openapi/errors/addbudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBudgetsServerError`](./src/openapi/errors/getbudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBudgetsServerError`](./src/openapi/errors/updatebudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveBudgetsServerError`](./src/openapi/errors/removebudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogItemTypesServerError`](./src/openapi/errors/listcatalogitemtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogItemTypeServerError`](./src/openapi/errors/addcatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogItemTypeMultipartServerError`](./src/openapi/errors/addcatalogitemtypemultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCatalogItemTypeServerError`](./src/openapi/errors/getcatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCatalogItemTypeServerError`](./src/openapi/errors/updatecatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCatalogItemTypeMultipartServerError`](./src/openapi/errors/updatecatalogitemtypemultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCatalogItemTypeServerError`](./src/openapi/errors/removecatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCatalogItemTypeLogoServerError`](./src/openapi/errors/updatecatalogitemtypelogoservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClientsServerError`](./src/openapi/errors/listclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddClientServerError`](./src/openapi/errors/addclientservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClientsServerError`](./src/openapi/errors/getclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClientsServerError`](./src/openapi/errors/updateclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveClientsServerError`](./src/openapi/errors/removeclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListEmailTemplatesServerError`](./src/openapi/errors/listemailtemplatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddEmailTemplateServerError`](./src/openapi/errors/addemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetEmailTemplateServerError`](./src/openapi/errors/getemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEmailTemplateServerError`](./src/openapi/errors/updateemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteEmailTemplateServerError`](./src/openapi/errors/deleteemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListEmailTemplateTypesServerError`](./src/openapi/errors/listemailtemplatetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListAlertsServerError`](./src/openapi/errors/listalertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddAlertsServerError`](./src/openapi/errors/addalertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetAlertsServerError`](./src/openapi/errors/getalertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateAlertsServerError`](./src/openapi/errors/updatealertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAlertsServerError`](./src/openapi/errors/deletealertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCheckAppsServerError`](./src/openapi/errors/listcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCheckAppsServerError`](./src/openapi/errors/addcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllCheckAppsServerError`](./src/openapi/errors/updatemuteallcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCheckAppsServerError`](./src/openapi/errors/getcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCheckAppsServerError`](./src/openapi/errors/updatecheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCheckAppsServerError`](./src/openapi/errors/deletecheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteCheckAppsServerError`](./src/openapi/errors/updatemutecheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListChecksServerError`](./src/openapi/errors/listchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddChecksServerError`](./src/openapi/errors/addchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllChecksServerError`](./src/openapi/errors/updatemuteallchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetChecksServerError`](./src/openapi/errors/getchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateChecksServerError`](./src/openapi/errors/updatechecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteChecksServerError`](./src/openapi/errors/deletechecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteChecksServerError`](./src/openapi/errors/updatemutechecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCheckTypesServerError`](./src/openapi/errors/listchecktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCheckTypesServerError`](./src/openapi/errors/getchecktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCheckGroupsServerError`](./src/openapi/errors/listcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCheckGroupsServerError`](./src/openapi/errors/addcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCheckGroupsServerError`](./src/openapi/errors/getcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCheckGroupsServerError`](./src/openapi/errors/updatecheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCheckGroupsServerError`](./src/openapi/errors/deletecheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteCheckGroupsServerError`](./src/openapi/errors/updatemutecheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllCheckGroupsServerError`](./src/openapi/errors/updatemuteallcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudTypesServerError`](./src/openapi/errors/listcloudtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudTypesServerError`](./src/openapi/errors/getcloudtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudsServerError`](./src/openapi/errors/listcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCloudsServerError`](./src/openapi/errors/addcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudsServerError`](./src/openapi/errors/getcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudsServerError`](./src/openapi/errors/updatecloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCloudsServerError`](./src/openapi/errors/removecloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudAffinityGroupsServerError`](./src/openapi/errors/listcloudaffinitygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudAffinityGroupServerError`](./src/openapi/errors/savecloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudAffinityGroupServerError`](./src/openapi/errors/getcloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudAffinityGroupServerError`](./src/openapi/errors/updatecloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCloudAffinityGroupServerError`](./src/openapi/errors/deletecloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudAffinityGroupFormOptionsServerError`](./src/openapi/errors/getcloudaffinitygroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudHostVMGroupsServerError`](./src/openapi/errors/listcloudhostvmgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudHostVMGroupServerError`](./src/openapi/errors/savecloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudHostVMGroupServerError`](./src/openapi/errors/getcloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudHostVMGroupServerError`](./src/openapi/errors/updatecloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCloudHostVMGroupServerError`](./src/openapi/errors/deletecloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudHostVMGroupFormOptionsServerError`](./src/openapi/errors/getcloudhostvmgroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudDatastoresServerError`](./src/openapi/errors/listclouddatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SaveCloudDatastoreServerError`](./src/openapi/errors/saveclouddatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudDatastoresServerError`](./src/openapi/errors/getclouddatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudDatastoresServerError`](./src/openapi/errors/updateclouddatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudFoldersServerError`](./src/openapi/errors/listcloudfoldersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudFoldersServerError`](./src/openapi/errors/getcloudfoldersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudFoldersServerError`](./src/openapi/errors/updatecloudfoldersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudResourcePoolsServerError`](./src/openapi/errors/listcloudresourcepoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCloudResourcePoolServerError`](./src/openapi/errors/addcloudresourcepoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCloudResourcePoolsServerError`](./src/openapi/errors/getcloudresourcepoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudResourcePoolServerError`](./src/openapi/errors/updatecloudresourcepoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCloudResourcePoolsServerError`](./src/openapi/errors/removecloudresourcepoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshCloudsServerError`](./src/openapi/errors/refreshcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudLogoServerError`](./src/openapi/errors/updatecloudlogoservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCloudSecurityGroupsServerError`](./src/openapi/errors/listcloudsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCloudSecurityGroupsServerError`](./src/openapi/errors/updatecloudsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterLayoutsServerError`](./src/openapi/errors/listclusterlayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterLayoutsServerError`](./src/openapi/errors/addclusterlayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterLayoutServerError`](./src/openapi/errors/getclusterlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterLayoutServerError`](./src/openapi/errors/updateclusterlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterLayoutServerError`](./src/openapi/errors/deleteclusterlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterLayoutCloneServerError`](./src/openapi/errors/addclusterlayoutcloneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterPackagesServerError`](./src/openapi/errors/listclusterpackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterPackageServerError`](./src/openapi/errors/addclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterPackageServerError`](./src/openapi/errors/getclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterPackageServerError`](./src/openapi/errors/updateclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterPackageServerError`](./src/openapi/errors/deleteclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterTypesServerError`](./src/openapi/errors/listclustertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClustersServerError`](./src/openapi/errors/listclustersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterServerError`](./src/openapi/errors/addclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterServerError`](./src/openapi/errors/getclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterServerError`](./src/openapi/errors/updateclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterServerError`](./src/openapi/errors/deleteclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterAffinityGroupsServerError`](./src/openapi/errors/listclusteraffinitygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterAffinityGroupServerError`](./src/openapi/errors/saveclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterAffinityGroupServerError`](./src/openapi/errors/getclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterAffinityGroupServerError`](./src/openapi/errors/updateclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterAffinityGroupServerError`](./src/openapi/errors/deleteclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterAffinityGroupFormOptionsServerError`](./src/openapi/errors/getclusteraffinitygroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterHostVMGroupsServerError`](./src/openapi/errors/listclusterhostvmgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterHostVMGroupServerError`](./src/openapi/errors/saveclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostVMGroupServerError`](./src/openapi/errors/getclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterHostVMGroupServerError`](./src/openapi/errors/updateclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterHostVMGroupServerError`](./src/openapi/errors/deleteclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostVMGroupFormOptionsServerError`](./src/openapi/errors/getclusterhostvmgroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterAPIConfigServerError`](./src/openapi/errors/getclusterapiconfigservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ConfigureClusterAutoscalerServerError`](./src/openapi/errors/configureclusterautoscalerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ApplyTemplateServerError`](./src/openapi/errors/applytemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterContainersServerError`](./src/openapi/errors/listclustercontainersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterContainerServerError`](./src/openapi/errors/getclustercontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterContainerServerError`](./src/openapi/errors/deleteclustercontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterContainerServerError`](./src/openapi/errors/restartclustercontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterDatastoresServerError`](./src/openapi/errors/listclusterdatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SaveClusterDatastoreServerError`](./src/openapi/errors/saveclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterDatastoreServerError`](./src/openapi/errors/getclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterDatastoreServerError`](./src/openapi/errors/updateclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterDatastoreServerError`](./src/openapi/errors/deleteclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterDeploymentsServerError`](./src/openapi/errors/listclusterdeploymentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterDeploymentServerError`](./src/openapi/errors/getclusterdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterDeploymentServerError`](./src/openapi/errors/deleteclusterdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterDeploymentServerError`](./src/openapi/errors/restartclusterdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHistoryServerError`](./src/openapi/errors/getclusterhistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHistoryDetailServerError`](./src/openapi/errors/getclusterhistorydetailservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHistoryEventDetailServerError`](./src/openapi/errors/getclusterhistoryeventdetailservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterJobsServerError`](./src/openapi/errors/listclusterjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterJobServerError`](./src/openapi/errors/getclusterjobservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterJobServerError`](./src/openapi/errors/deleteclusterjobservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterAssignedLayoutServerError`](./src/openapi/errors/updateclusterassignedlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterAvailableUpdatesServerError`](./src/openapi/errors/listclusteravailableupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterVersionServerError`](./src/openapi/errors/updateclusterversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterUpdateExecutionsServerError`](./src/openapi/errors/listclusterupdateexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterUpdateExecutionServerError`](./src/openapi/errors/getclusterupdateexecutionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterMastersServerError`](./src/openapi/errors/getclustermastersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterNamespacesServerError`](./src/openapi/errors/getclusternamespacesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterNamespaceServerError`](./src/openapi/errors/addclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterNamespaceServerError`](./src/openapi/errors/getclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterNamespaceServerError`](./src/openapi/errors/updateclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterNamespaceServerError`](./src/openapi/errors/deleteclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterPermissionsServerError`](./src/openapi/errors/updateclusterpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterPodsServerError`](./src/openapi/errors/listclusterpodsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterPodServerError`](./src/openapi/errors/getclusterpodservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterPodServerError`](./src/openapi/errors/restartclusterpodservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddClusterWorkerServerError`](./src/openapi/errors/addclusterworkerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterWorkerServerError`](./src/openapi/errors/deleteclusterworkerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterServicesServerError`](./src/openapi/errors/listclusterservicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterServiceServerError`](./src/openapi/errors/getclusterserviceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterServiceServerError`](./src/openapi/errors/deleteclusterserviceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterStatefulSetsServerError`](./src/openapi/errors/listclusterstatefulsetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterStatefulsetServerError`](./src/openapi/errors/getclusterstatefulsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterStatefulSetServerError`](./src/openapi/errors/deleteclusterstatefulsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RestartClusterStatefulSetServerError`](./src/openapi/errors/restartclusterstatefulsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterUpgradeVersionsServerError`](./src/openapi/errors/getclusterupgradeversionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterUpgradeVersionsServerError`](./src/openapi/errors/updateclusterupgradeversionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterVolumesServerError`](./src/openapi/errors/listclustervolumesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterVolumeServerError`](./src/openapi/errors/getclustervolumeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteClusterVolumeServerError`](./src/openapi/errors/deleteclustervolumeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterReplicasetsServerError`](./src/openapi/errors/listclusterreplicasetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterReplicasetServerError`](./src/openapi/errors/getclusterreplicasetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterDaemonsetsServerError`](./src/openapi/errors/listclusterdaemonsetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterDaemonsetServerError`](./src/openapi/errors/getclusterdaemonsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterNetworkEndpointsServerError`](./src/openapi/errors/listclusternetworkendpointsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterNetworkEndpoingServerError`](./src/openapi/errors/getclusternetworkendpoingservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterIngressesServerError`](./src/openapi/errors/listclusteringressesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterIngressServerError`](./src/openapi/errors/getclusteringressservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterPoliciesServerError`](./src/openapi/errors/listclusterpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterPolicyServerError`](./src/openapi/errors/getclusterpolicyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterVolumeclaimsServerError`](./src/openapi/errors/listclustervolumeclaimsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterVolumeclaimServerError`](./src/openapi/errors/getclustervolumeclaimservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterConfigmapsServerError`](./src/openapi/errors/listclusterconfigmapsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterConfigmapServerError`](./src/openapi/errors/getclusterconfigmapservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterSecretsServerError`](./src/openapi/errors/listclustersecretsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterSecretServerError`](./src/openapi/errors/getclustersecretservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateClusterWorkerCountServerError`](./src/openapi/errors/updateclusterworkercountservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterWorkersServerError`](./src/openapi/errors/listclusterworkersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshClusterServerError`](./src/openapi/errors/refreshclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListClusterAvailableNicsServerError`](./src/openapi/errors/listclusteravailablenicsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualSwitchesServerError`](./src/openapi/errors/listvirtualswitchesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualSwitchServerError`](./src/openapi/errors/addvirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetVirtualSwitchServerError`](./src/openapi/errors/getvirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVirtualSwitchServerError`](./src/openapi/errors/updatevirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteVirtualSwitchServerError`](./src/openapi/errors/deletevirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualSwitchSegmentsServerError`](./src/openapi/errors/listvirtualswitchsegmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualSwitchSegmentServerError`](./src/openapi/errors/addvirtualswitchsegmentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteVirtualSwitchSegmentServerError`](./src/openapi/errors/deletevirtualswitchsegmentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualSwitchUplinksServerError`](./src/openapi/errors/listvirtualswitchuplinksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostProfileServerError`](./src/openapi/errors/getclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AttachClusterHostProfileServerError`](./src/openapi/errors/attachclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetClusterHostProfileComplianceServerError`](./src/openapi/errors/getclusterhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CheckClusterHostProfileComplianceServerError`](./src/openapi/errors/checkclusterhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemediateClusterHostProfileServerError`](./src/openapi/errors/remediateclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DetachClusterHostProfileServerError`](./src/openapi/errors/detachclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListHostProfilesServerError`](./src/openapi/errors/listhostprofilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateHostProfileServerError`](./src/openapi/errors/createhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetHostProfileServerError`](./src/openapi/errors/gethostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateHostProfileServerError`](./src/openapi/errors/updatehostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`PatchHostProfileServerError`](./src/openapi/errors/patchhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteHostProfileServerError`](./src/openapi/errors/deletehostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetServerHostProfileServerError`](./src/openapi/errors/getserverhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExtractServerHostProfileServerError`](./src/openapi/errors/extractserverhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetServerHostProfileComplianceServerError`](./src/openapi/errors/getserverhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CheckServerHostProfileComplianceServerError`](./src/openapi/errors/checkserverhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemediateServerHostProfileServerError`](./src/openapi/errors/remediateserverhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListContactsServerError`](./src/openapi/errors/listcontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddContactsServerError`](./src/openapi/errors/addcontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetContactsServerError`](./src/openapi/errors/getcontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateContactsServerError`](./src/openapi/errors/updatecontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteContactsServerError`](./src/openapi/errors/deletecontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetContainerServerError`](./src/openapi/errors/getcontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteContainerActionServerError`](./src/openapi/errors/executecontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetContainerActionsServerError`](./src/openapi/errors/getcontaineractionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CloneImageContainerActionServerError`](./src/openapi/errors/cloneimagecontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`EjectContainerActionServerError`](./src/openapi/errors/ejectcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ImportContainerActionServerError`](./src/openapi/errors/importcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RestartContainerActionServerError`](./src/openapi/errors/restartcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`StartContainerActionServerError`](./src/openapi/errors/startcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`StopContainerActionServerError`](./src/openapi/errors/stopcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SuspendContainerActionServerError`](./src/openapi/errors/suspendcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ContainersAttachFloatingIPServerError`](./src/openapi/errors/containersattachfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ContainersDetachFloatingIPServerError`](./src/openapi/errors/containersdetachfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCredentialTypesServerError`](./src/openapi/errors/listcredentialtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCredentialTypeServerError`](./src/openapi/errors/getcredentialtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCredentialsServerError`](./src/openapi/errors/listcredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCredentialsServerError`](./src/openapi/errors/addcredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCredentialsServerError`](./src/openapi/errors/getcredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCredentialsServerError`](./src/openapi/errors/updatecredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCredentialsServerError`](./src/openapi/errors/removecredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCypherKeysServerError`](./src/openapi/errors/listcypherkeysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCypherKeyServerError`](./src/openapi/errors/getcypherkeyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCypherKeyServerError`](./src/openapi/errors/addcypherkeyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveCypherServerError`](./src/openapi/errors/removecypherservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListDatastoreTypesServerError`](./src/openapi/errors/listdatastoretypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListDatastoresServerError`](./src/openapi/errors/listdatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SaveDatastoreServerError`](./src/openapi/errors/savedatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetDatastoresServerError`](./src/openapi/errors/getdatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDatastoresServerError`](./src/openapi/errors/updatedatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDatastoresServerError`](./src/openapi/errors/deletedatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploymentsServerError`](./src/openapi/errors/listdeploymentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddDeploymentsServerError`](./src/openapi/errors/adddeploymentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetDeploymentServerError`](./src/openapi/errors/getdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDeploymentServerError`](./src/openapi/errors/updatedeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDeploymentServerError`](./src/openapi/errors/deletedeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploymentVersionsServerError`](./src/openapi/errors/listdeploymentversionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddDeploymentVersionServerError`](./src/openapi/errors/adddeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetDeploymentVersionServerError`](./src/openapi/errors/getdeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDeploymentVersionServerError`](./src/openapi/errors/updatedeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDeploymentVersionServerError`](./src/openapi/errors/deletedeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploymentFilesServerError`](./src/openapi/errors/listdeploymentfilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddDeploymentFileServerError`](./src/openapi/errors/adddeploymentfileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteDeploymentFileServerError`](./src/openapi/errors/deletedeploymentfileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListDeploysServerError`](./src/openapi/errors/listdeploysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateDeployServerError`](./src/openapi/errors/updatedeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeletedeployServerError`](./src/openapi/errors/deletedeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RunDeployServerError`](./src/openapi/errors/rundeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceDeploysServerError`](./src/openapi/errors/getinstancedeploysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddInstanceDeployServerError`](./src/openapi/errors/addinstancedeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListEnvironmentsServerError`](./src/openapi/errors/listenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddEnvironmentsServerError`](./src/openapi/errors/addenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetEnvironmentsServerError`](./src/openapi/errors/getenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEnvironmentsServerError`](./src/openapi/errors/updateenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteEnvironmentsServerError`](./src/openapi/errors/deleteenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEnvironmentActivePostServerError`](./src/openapi/errors/updateenvironmentactivepostservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateEnvironmentsActiveServerError`](./src/openapi/errors/updateenvironmentsactiveservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListGroupsServerError`](./src/openapi/errors/listgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddGroupsServerError`](./src/openapi/errors/addgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetGroupsServerError`](./src/openapi/errors/getgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateGroupsServerError`](./src/openapi/errors/updategroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveGroupsServerError`](./src/openapi/errors/removegroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateGroupsZonesServerError`](./src/openapi/errors/updategroupszonesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListGuidancesServerError`](./src/openapi/errors/listguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidancesServerError`](./src/openapi/errors/getguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteGuidancesServerError`](./src/openapi/errors/executeguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`IgnoreGuidancesServerError`](./src/openapi/errors/ignoreguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidanceStatsServerError`](./src/openapi/errors/getguidancestatsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidanceTypesServerError`](./src/openapi/errors/getguidancetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetGuidanceSettingsServerError`](./src/openapi/errors/getguidancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateGuidanceSettingsServerError`](./src/openapi/errors/updateguidancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListHealthServerError`](./src/openapi/errors/listhealthservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLiveHealthServerError`](./src/openapi/errors/getlivehealthservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListHealthAlarmsServerError`](./src/openapi/errors/listhealthalarmsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AcknowledgeHealthAlarmsServerError`](./src/openapi/errors/acknowledgehealthalarmsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetHealthAlarmsServerError`](./src/openapi/errors/gethealthalarmsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AcknowledgeHealthAlarmServerError`](./src/openapi/errors/acknowledgehealthalarmservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListHealthLogsServerError`](./src/openapi/errors/listhealthlogsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExportHealthLogsServerError`](./src/openapi/errors/exporthealthlogsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListHistoryServerError`](./src/openapi/errors/listhistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetHistoryServerError`](./src/openapi/errors/gethistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RetryProcessServerError`](./src/openapi/errors/retryprocessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CancelProcessServerError`](./src/openapi/errors/cancelprocessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListHostTypesServerError`](./src/openapi/errors/listhosttypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetHostTypeServerError`](./src/openapi/errors/gethosttypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListHostsServerError`](./src/openapi/errors/listhostsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddBaremetalHostServerError`](./src/openapi/errors/addbaremetalhostservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateHostCloudServerError`](./src/openapi/errors/updatehostcloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListServerServicePlansServerError`](./src/openapi/errors/listserverserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListIdentitySourcesServerError`](./src/openapi/errors/listidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddIdentitySourcesServerError`](./src/openapi/errors/addidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetIdentitySourcesServerError`](./src/openapi/errors/getidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIdentitySourcesServerError`](./src/openapi/errors/updateidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveIdentitySourcesServerError`](./src/openapi/errors/removeidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIdentitySourceSubdomainsServerError`](./src/openapi/errors/updateidentitysourcesubdomainsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ActivateIdentitySourceServerError`](./src/openapi/errors/activateidentitysourceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivateIdentitySourceServerError`](./src/openapi/errors/deactivateidentitysourceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListBootScriptsServerError`](./src/openapi/errors/listbootscriptsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddBootScriptServerError`](./src/openapi/errors/addbootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetBootScriptServerError`](./src/openapi/errors/getbootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateBootScriptServerError`](./src/openapi/errors/updatebootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteBootScriptServerError`](./src/openapi/errors/deletebootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListImageBuildsServerError`](./src/openapi/errors/listimagebuildsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddImageBuildServerError`](./src/openapi/errors/addimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetImageBuildServerError`](./src/openapi/errors/getimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateImageBuildServerError`](./src/openapi/errors/updateimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteImageBuildServerError`](./src/openapi/errors/deleteimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetImageBuildExecutionsServerError`](./src/openapi/errors/getimagebuildexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteImageBuildServerError`](./src/openapi/errors/executeimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPreseedScriptsServerError`](./src/openapi/errors/listpreseedscriptsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPreseedScriptServerError`](./src/openapi/errors/addpreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPreseedScriptServerError`](./src/openapi/errors/getpreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePreseedScriptServerError`](./src/openapi/errors/updatepreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeletePreseedScriptServerError`](./src/openapi/errors/deletepreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListIncidentsServerError`](./src/openapi/errors/listincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddIncidentServerError`](./src/openapi/errors/addincidentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetIncidentsServerError`](./src/openapi/errors/getincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIncidentsServerError`](./src/openapi/errors/updateincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteIncidentsServerError`](./src/openapi/errors/deleteincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteIncidentsServerError`](./src/openapi/errors/updatemuteincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIncidentsReopenServerError`](./src/openapi/errors/updateincidentsreopenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMuteAllIncidentsServerError`](./src/openapi/errors/updatemuteallincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstanceTypesProvisioningServerError`](./src/openapi/errors/listinstancetypesprovisioningservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceTypeProvisioningServerError`](./src/openapi/errors/getinstancetypeprovisioningservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstancesServerError`](./src/openapi/errors/listinstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddInstanceServerError`](./src/openapi/errors/addinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceServerError`](./src/openapi/errors/getinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceServerError`](./src/openapi/errors/updateinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteInstanceServerError`](./src/openapi/errors/deleteinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteInstanceActionServerError`](./src/openapi/errors/executeinstanceactionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceActionsServerError`](./src/openapi/errors/getinstanceactionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SetApplyInstanceServerError`](./src/openapi/errors/setapplyinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`BackupInstanceServerError`](./src/openapi/errors/backupinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`BackupsInstanceServerError`](./src/openapi/errors/backupsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CancelExpirationInstanceServerError`](./src/openapi/errors/cancelexpirationinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CancelRemovalInstanceServerError`](./src/openapi/errors/cancelremovalinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CancelShutdownInstanceServerError`](./src/openapi/errors/cancelshutdowninstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CloneImageInstanceServerError`](./src/openapi/errors/cloneimageinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CloneInstanceServerError`](./src/openapi/errors/cloneinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceContainersServerError`](./src/openapi/errors/getinstancecontainersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAllSnapshotsInstanceServerError`](./src/openapi/errors/deleteallsnapshotsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteAllSnapshotsInstanceContainerServerError`](./src/openapi/errors/deleteallsnapshotsinstancecontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`EjectInstanceServerError`](./src/openapi/errors/ejectinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetEnvVariablesServerError`](./src/openapi/errors/getenvvariablesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddEnvVariablesServerError`](./src/openapi/errors/addenvvariablesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteEnvVariableServerError`](./src/openapi/errors/deleteenvvariableservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExtendExpirationInstanceServerError`](./src/openapi/errors/extendexpirationinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExtendShutdownInstanceServerError`](./src/openapi/errors/extendshutdowninstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceHistoryServerError`](./src/openapi/errors/getinstancehistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ImportSnapshotInstanceServerError`](./src/openapi/errors/importsnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`LinkedCloneSnapshotInstanceServerError`](./src/openapi/errors/linkedclonesnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`LockInstanceServerError`](./src/openapi/errors/lockinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceNetworkInterfaceServerError`](./src/openapi/errors/updateinstancenetworkinterfaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPrepareApplyInstanceServerError`](./src/openapi/errors/getprepareapplyinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshStateInstanceServerError`](./src/openapi/errors/refreshstateinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ResizeInstanceServerError`](./src/openapi/errors/resizeinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RestartInstanceServerError`](./src/openapi/errors/restartinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RevertSnapshotInstanceServerError`](./src/openapi/errors/revertsnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityGroupsInstanceServerError`](./src/openapi/errors/listsecuritygroupsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SetInstanceSecurityGroupsServerError`](./src/openapi/errors/setinstancesecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SnapshotInstanceServerError`](./src/openapi/errors/snapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SnapshotsInstanceServerError`](./src/openapi/errors/snapshotsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`StartInstanceServerError`](./src/openapi/errors/startinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetStateInstanceServerError`](./src/openapi/errors/getstateinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`StopInstanceServerError`](./src/openapi/errors/stopinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SuspendInstanceServerError`](./src/openapi/errors/suspendinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceThresholdServerError`](./src/openapi/errors/getinstancethresholdservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceThresholdServerError`](./src/openapi/errors/updateinstancethresholdservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceSchedulesServerError`](./src/openapi/errors/getinstanceschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateInstanceScheduleServerError`](./src/openapi/errors/createinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceScheduleServerError`](./src/openapi/errors/getinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceScheduleServerError`](./src/openapi/errors/updateinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteInstanceScheduleServerError`](./src/openapi/errors/deleteinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UnlockInstanceServerError`](./src/openapi/errors/unlockinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetValidateApplyInstanceServerError`](./src/openapi/errors/getvalidateapplyinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RunWorkflowInstanceServerError`](./src/openapi/errors/runworkflowinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveInstancesFromControlServerError`](./src/openapi/errors/removeinstancesfromcontrolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstanceServicePlansServerError`](./src/openapi/errors/listinstanceserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceStatsServerError`](./src/openapi/errors/getinstancestatsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSnapshotInstanceServerError`](./src/openapi/errors/getsnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteSnapshotInstanceServerError`](./src/openapi/errors/deletesnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationTypesServerError`](./src/openapi/errors/listintegrationtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationTypesServerError`](./src/openapi/errors/getintegrationtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationTypeOptionTypesServerError`](./src/openapi/errors/getintegrationtypeoptiontypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationsServerError`](./src/openapi/errors/listintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddIntegrationsServerError`](./src/openapi/errors/addintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationsServerError`](./src/openapi/errors/getintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIntegrationsServerError`](./src/openapi/errors/updateintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveIntegrationsServerError`](./src/openapi/errors/removeintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshIntegrationsServerError`](./src/openapi/errors/refreshintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationObjectsServerError`](./src/openapi/errors/listintegrationobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddIntegrationSnowObjectsServerError`](./src/openapi/errors/addintegrationsnowobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationObjectsServerError`](./src/openapi/errors/getintegrationobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveIntegrationObjectsServerError`](./src/openapi/errors/removeintegrationobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListIntegrationInventoryServerError`](./src/openapi/errors/listintegrationinventoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetIntegrationInventoryServerError`](./src/openapi/errors/getintegrationinventoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateIntegrationInventoryServerError`](./src/openapi/errors/updateintegrationinventoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListInvoiceLineItemsServerError`](./src/openapi/errors/listinvoicelineitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInvoiceLineItemsServerError`](./src/openapi/errors/getinvoicelineitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListInvoicesServerError`](./src/openapi/errors/listinvoicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInvoicesServerError`](./src/openapi/errors/getinvoicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInvoicesServerError`](./src/openapi/errors/updateinvoicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListJobExecutionsServerError`](./src/openapi/errors/listjobexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetJobExecutionsServerError`](./src/openapi/errors/getjobexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetJobExecutionEventsServerError`](./src/openapi/errors/getjobexecutioneventsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListJobsServerError`](./src/openapi/errors/listjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddJobsServerError`](./src/openapi/errors/addjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetJobsServerError`](./src/openapi/errors/getjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateJobsServerError`](./src/openapi/errors/updatejobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveJobsServerError`](./src/openapi/errors/removejobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteJobsServerError`](./src/openapi/errors/executejobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddKeyPairsServerError`](./src/openapi/errors/addkeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GenerateKeyPairsServerError`](./src/openapi/errors/generatekeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetKeyPairsServerError`](./src/openapi/errors/getkeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveKeyPairsServerError`](./src/openapi/errors/removekeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListScriptsServerError`](./src/openapi/errors/listscriptsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddScriptServerError`](./src/openapi/errors/addscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetScriptServerError`](./src/openapi/errors/getscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateScriptServerError`](./src/openapi/errors/updatescriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteScriptServerError`](./src/openapi/errors/deletescriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNodeTypesServerError`](./src/openapi/errors/listnodetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddNodeTypeServerError`](./src/openapi/errors/addnodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNodeTypeServerError`](./src/openapi/errors/getnodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNodeTypeServerError`](./src/openapi/errors/updatenodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNodeTypeServerError`](./src/openapi/errors/deletenodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListFileTemplatesServerError`](./src/openapi/errors/listfiletemplatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddFileTemplateServerError`](./src/openapi/errors/addfiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetFileTemplateServerError`](./src/openapi/errors/getfiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateFileTemplateServerError`](./src/openapi/errors/updatefiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteFileTemplateServerError`](./src/openapi/errors/deletefiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListInstanceTypesServerError`](./src/openapi/errors/listinstancetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddInstanceTypeServerError`](./src/openapi/errors/addinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInstanceTypeServerError`](./src/openapi/errors/getinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceTypeServerError`](./src/openapi/errors/updateinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteInstanceTypeServerError`](./src/openapi/errors/deleteinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLayoutsForInstanceTypeServerError`](./src/openapi/errors/listlayoutsforinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddLayoutServerError`](./src/openapi/errors/addlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SetInstanceTypeFeaturedServerError`](./src/openapi/errors/setinstancetypefeaturedservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateInstanceTypeLogoServerError`](./src/openapi/errors/updateinstancetypelogoservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLayoutsServerError`](./src/openapi/errors/listlayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLayoutServerError`](./src/openapi/errors/getlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLayoutServerError`](./src/openapi/errors/updatelayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLayoutServerError`](./src/openapi/errors/deletelayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLayoutPermissionsServerError`](./src/openapi/errors/updatelayoutpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionListsServerError`](./src/openapi/errors/listoptionlistsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddOptionListServerError`](./src/openapi/errors/addoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionListServerError`](./src/openapi/errors/getoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOptionListServerError`](./src/openapi/errors/updateoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOptionListServerError`](./src/openapi/errors/deleteoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionListItemsServerError`](./src/openapi/errors/getoptionlistitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListInputsServerError`](./src/openapi/errors/listinputsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddOptionTypeServerError`](./src/openapi/errors/addoptiontypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetInputServerError`](./src/openapi/errors/getinputservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOptionTypeServerError`](./src/openapi/errors/updateoptiontypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOptionTypeServerError`](./src/openapi/errors/deleteoptiontypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionFormsServerError`](./src/openapi/errors/listoptionformsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddOptionFormServerError`](./src/openapi/errors/addoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionFormServerError`](./src/openapi/errors/getoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOptionFormServerError`](./src/openapi/errors/updateoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOptionFormServerError`](./src/openapi/errors/deleteoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSpecTemplatesServerError`](./src/openapi/errors/listspectemplatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddSpecTemplateServerError`](./src/openapi/errors/addspectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSpecTemplateServerError`](./src/openapi/errors/getspectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSpecTemplateServerError`](./src/openapi/errors/updatespectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteSpecTemplateServerError`](./src/openapi/errors/deletespectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityPackageTypesServerError`](./src/openapi/errors/listsecuritypackagetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityPackageTypeServerError`](./src/openapi/errors/getsecuritypackagetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityScansServerError`](./src/openapi/errors/removesecurityscansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOsTypesServerError`](./src/openapi/errors/listostypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddOsTypesServerError`](./src/openapi/errors/addostypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetOsTypeServerError`](./src/openapi/errors/getostypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateOsTypeServerError`](./src/openapi/errors/updateostypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOsTypeServerError`](./src/openapi/errors/deleteostypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetOsTypeImageServerError`](./src/openapi/errors/getostypeimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteOsTypeImageServerError`](./src/openapi/errors/deleteostypeimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddOsTypeImageServerError`](./src/openapi/errors/addostypeimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualImagesServerError`](./src/openapi/errors/listvirtualimagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualImageServerError`](./src/openapi/errors/addvirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetVirtualImageServerError`](./src/openapi/errors/getvirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVirtualImageServerError`](./src/openapi/errors/updatevirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVirtualImageServerError`](./src/openapi/errors/removevirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ConvertImageServerError`](./src/openapi/errors/convertimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVirtualImageFileServerError`](./src/openapi/errors/removevirtualimagefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVirtualImageLocationsServerError`](./src/openapi/errors/listvirtualimagelocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVirtualImageLocationServerError`](./src/openapi/errors/removevirtualimagelocationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVirtualImageFileServerError`](./src/openapi/errors/addvirtualimagefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DownloadVirtualImageServerError`](./src/openapi/errors/downloadvirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLicenseServerError`](./src/openapi/errors/getlicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`InstallLicenseServerError`](./src/openapi/errors/installlicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UninstallLicenseServerError`](./src/openapi/errors/uninstalllicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`TestLicenseServerError`](./src/openapi/errors/testlicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerTypesServerError`](./src/openapi/errors/listloadbalancertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerTypeServerError`](./src/openapi/errors/getloadbalancertypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancersServerError`](./src/openapi/errors/listloadbalancersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerServerError`](./src/openapi/errors/createloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerServerError`](./src/openapi/errors/getloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerServerError`](./src/openapi/errors/updateloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerServerError`](./src/openapi/errors/deleteloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerMonitorsServerError`](./src/openapi/errors/listloadbalancermonitorsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerMonitorServerError`](./src/openapi/errors/createloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerMonitorServerError`](./src/openapi/errors/getloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerMonitorServerError`](./src/openapi/errors/updateloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerMonitorServerError`](./src/openapi/errors/deleteloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerPoolsServerError`](./src/openapi/errors/listloadbalancerpoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerPoolServerError`](./src/openapi/errors/createloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerPoolServerError`](./src/openapi/errors/getloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerPoolServerError`](./src/openapi/errors/updateloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerPoolServerError`](./src/openapi/errors/deleteloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerProfilesServerError`](./src/openapi/errors/listloadbalancerprofilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerProfileServerError`](./src/openapi/errors/createloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerProfileServerError`](./src/openapi/errors/getloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerProfileServerError`](./src/openapi/errors/updateloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerProfileServerError`](./src/openapi/errors/deleteloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshLoadBalancerServerError`](./src/openapi/errors/refreshloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerVirtualServersServerError`](./src/openapi/errors/listloadbalancervirtualserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerVirtualServerServerError`](./src/openapi/errors/createloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerVirtualServerServerError`](./src/openapi/errors/getloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerVirtualServerServerError`](./src/openapi/errors/updateloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerVirtualServerServerError`](./src/openapi/errors/deleteloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLoadBalancerPoolNodesServerError`](./src/openapi/errors/listloadbalancerpoolnodesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateLoadBalancerPoolNodeServerError`](./src/openapi/errors/createloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetLoadBalancerPoolNodeServerError`](./src/openapi/errors/getloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLoadBalancerPoolNodeServerError`](./src/openapi/errors/updateloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLoadBalancerPoolNodeServerError`](./src/openapi/errors/deleteloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLogSettingsServerError`](./src/openapi/errors/listlogsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLogSettingsServerError`](./src/openapi/errors/updatelogsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddLogSettingsSyslogRulesServerError`](./src/openapi/errors/addlogsettingssyslogrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLogSettingsSyslogRulesServerError`](./src/openapi/errors/deletelogsettingssyslogrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateLogSettingsIntegrationServerError`](./src/openapi/errors/updatelogsettingsintegrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteLogSettingsIntegrationServerError`](./src/openapi/errors/deletelogsettingsintegrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListLogsServerError`](./src/openapi/errors/listlogsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetMonitoringSettingsServerError`](./src/openapi/errors/getmonitoringsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMonitoringSettingsServerError`](./src/openapi/errors/updatemonitoringsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListMigrationsServerError`](./src/openapi/errors/listmigrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddMigrationServerError`](./src/openapi/errors/addmigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetMigrationServerError`](./src/openapi/errors/getmigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateMigrationServerError`](./src/openapi/errors/updatemigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteMigrationServerError`](./src/openapi/errors/deletemigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RunMigrationServerError`](./src/openapi/errors/runmigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkTypesServerError`](./src/openapi/errors/listnetworktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkTypeServerError`](./src/openapi/errors/getnetworktypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworksServerError`](./src/openapi/errors/listnetworksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworksServerError`](./src/openapi/errors/createnetworksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkServerError`](./src/openapi/errors/getnetworkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkServerError`](./src/openapi/errors/updatenetworkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkServerError`](./src/openapi/errors/deletenetworkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetStaticRoutesServerError`](./src/openapi/errors/getstaticroutesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateStaticRouteServerError`](./src/openapi/errors/createstaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetStaticRouteServerError`](./src/openapi/errors/getstaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateStaticRouteServerError`](./src/openapi/errors/updatestaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteStaticRouteServerError`](./src/openapi/errors/deletestaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkSubnetsServerError`](./src/openapi/errors/getnetworksubnetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkGroupsServerError`](./src/openapi/errors/getnetworkgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkGroupServerError`](./src/openapi/errors/createnetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkGroupServerError`](./src/openapi/errors/getnetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkGroupServerError`](./src/openapi/errors/updatenetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkGroupServerError`](./src/openapi/errors/deletenetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkRouterTypesServerError`](./src/openapi/errors/listnetworkroutertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterTypeServerError`](./src/openapi/errors/getnetworkroutertypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersServerError`](./src/openapi/errors/getnetworkroutersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterServerError`](./src/openapi/errors/createnetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterServerError`](./src/openapi/errors/getnetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterServerError`](./src/openapi/errors/updatenetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterServerError`](./src/openapi/errors/deletenetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersBgpNeighborsServerError`](./src/openapi/errors/getnetworkroutersbgpneighborsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterBgpNeighborServerError`](./src/openapi/errors/createnetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterBgpNeighborServerError`](./src/openapi/errors/getnetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterBgpNeighborServerError`](./src/openapi/errors/updatenetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterBgpNeighborServerError`](./src/openapi/errors/deletenetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersFirewallRulesServerError`](./src/openapi/errors/getnetworkroutersfirewallrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterFirewallRuleServerError`](./src/openapi/errors/createnetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterFirewallRuleServerError`](./src/openapi/errors/getnetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterFirewallRuleServerError`](./src/openapi/errors/updatenetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterFirewallRuleServerError`](./src/openapi/errors/deletenetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterFirewallRuleGroupsServerError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/createnetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/updatenetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/deletenetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersNatsServerError`](./src/openapi/errors/getnetworkroutersnatsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterNatServerError`](./src/openapi/errors/createnetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterNatServerError`](./src/openapi/errors/getnetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterNatServerError`](./src/openapi/errors/updatenetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterNatServerError`](./src/openapi/errors/deletenetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkRouterPermissionsServerError`](./src/openapi/errors/updatenetworkrouterpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRoutersRoutesServerError`](./src/openapi/errors/getnetworkroutersroutesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkRouterRouteServerError`](./src/openapi/errors/createnetworkrouterrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkRouterRouteServerError`](./src/openapi/errors/getnetworkrouterrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkRouterRouteServerError`](./src/openapi/errors/deletenetworkrouterrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolsServerError`](./src/openapi/errors/getnetworkpoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolServerError`](./src/openapi/errors/createnetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolServerError`](./src/openapi/errors/getnetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkPoolServerError`](./src/openapi/errors/updatenetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolServerError`](./src/openapi/errors/deletenetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetAllNetworkFloatingIpsServerError`](./src/openapi/errors/getallnetworkfloatingipsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AllocateNetworkFloatingIPServerError`](./src/openapi/errors/allocatenetworkfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFloatingIPServerError`](./src/openapi/errors/getnetworkfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ReleaseNetworkFloatingIPServerError`](./src/openapi/errors/releasenetworkfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDomainsServerError`](./src/openapi/errors/getnetworkdomainsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkDomainServerError`](./src/openapi/errors/createnetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDomainServerError`](./src/openapi/errors/getnetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkDomainServerError`](./src/openapi/errors/updatenetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkDomainServerError`](./src/openapi/errors/deletenetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkProxiesServerError`](./src/openapi/errors/getnetworkproxiesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkProxyServerError`](./src/openapi/errors/createnetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkProxyServerError`](./src/openapi/errors/getnetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkProxyServerError`](./src/openapi/errors/updatenetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkProxyServerError`](./src/openapi/errors/deletenetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkServersServerError`](./src/openapi/errors/listnetworkserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkServerServerError`](./src/openapi/errors/createnetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkServerServerError`](./src/openapi/errors/getnetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkServerServerError`](./src/openapi/errors/updatenetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkServerServerError`](./src/openapi/errors/deletenetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RefreshNetworkServerServerError`](./src/openapi/errors/refreshnetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpRelaysServerError`](./src/openapi/errors/getnetworkdhcprelaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkDhcpRelayServerError`](./src/openapi/errors/createnetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpRelayServerError`](./src/openapi/errors/getnetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkDhcpRelayServerError`](./src/openapi/errors/updatenetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkDhcpRelayServerError`](./src/openapi/errors/deletenetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpServersServerError`](./src/openapi/errors/getnetworkdhcpserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkDhcpServerServerError`](./src/openapi/errors/createnetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkDhcpServerServerError`](./src/openapi/errors/getnetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkDhcpServerServerError`](./src/openapi/errors/updatenetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkDhcpServerServerError`](./src/openapi/errors/deletenetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkEdgeClustersServerError`](./src/openapi/errors/getnetworkedgeclustersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkEdgeClusterServerError`](./src/openapi/errors/getnetworkedgeclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkEdgeClusterServerError`](./src/openapi/errors/updatenetworkedgeclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRulesServerError`](./src/openapi/errors/getnetworkfirewallrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkFirewallRuleServerError`](./src/openapi/errors/createnetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRuleServerError`](./src/openapi/errors/getnetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkFirewallRuleServerError`](./src/openapi/errors/updatenetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkFirewallRuleServerError`](./src/openapi/errors/deletenetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRuleGroupsServerError`](./src/openapi/errors/getnetworkfirewallrulegroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkFirewallRuleGroupServerError`](./src/openapi/errors/createnetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkFirewallRuleGroupServerError`](./src/openapi/errors/getnetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkFirewallRuleGroupServerError`](./src/openapi/errors/updatenetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkFirewallRuleGroupServerError`](./src/openapi/errors/deletenetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkServerGroupsServerError`](./src/openapi/errors/listnetworkservergroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkServerGroupServerError`](./src/openapi/errors/createnetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkServerGroupServerError`](./src/openapi/errors/getnetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkServerGroupServerError`](./src/openapi/errors/updatenetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkServerGroupServerError`](./src/openapi/errors/deletenetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkTransportZonesServerError`](./src/openapi/errors/getnetworktransportzonesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkTransportZoneServerError`](./src/openapi/errors/createnetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkTransportZoneServerError`](./src/openapi/errors/getnetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkTransportZoneServerError`](./src/openapi/errors/updatenetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkTransportZoneServerError`](./src/openapi/errors/deletenetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkServicesServerError`](./src/openapi/errors/listnetworkservicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkPoolServersServerError`](./src/openapi/errors/listnetworkpoolserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateNetworkPoolServerServerError`](./src/openapi/errors/createnetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolServerServerError`](./src/openapi/errors/getnetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateNetworkPoolServerServerError`](./src/openapi/errors/updatenetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteNetworkPoolServerServerError`](./src/openapi/errors/deletenetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListNetworkPoolServerTypesServerError`](./src/openapi/errors/listnetworkpoolservertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetNetworkPoolServerTypeServerError`](./src/openapi/errors/getnetworkpoolservertypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSubnetTypesServerError`](./src/openapi/errors/listsubnettypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSubnetTypeServerError`](./src/openapi/errors/getsubnettypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSubnetsServerError`](./src/openapi/errors/listsubnetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateSubnetServerError`](./src/openapi/errors/createsubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSubnetServerError`](./src/openapi/errors/getsubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSubnetServerError`](./src/openapi/errors/updatesubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteSubnetServerError`](./src/openapi/errors/deletesubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCodeRepositoriesServerError`](./src/openapi/errors/listcoderepositoriesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetOptionSourceDataServerError`](./src/openapi/errors/getoptionsourcedataservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionValuesServerError`](./src/openapi/errors/listoptionvaluesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionNetworkOptionsServerError`](./src/openapi/errors/listoptionnetworkoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionZoneTypesOptionsServerError`](./src/openapi/errors/listoptionzonetypesoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionAnsibleTowerInventoryOptionsServerError`](./src/openapi/errors/listoptionansibletowerinventoryoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionAnsibleTowerJobTemplateOptionsServerError`](./src/openapi/errors/listoptionansibletowerjobtemplateoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionChefServerOptionsServerError`](./src/openapi/errors/listoptionchefserveroptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListOptionServiceNowWorkflowsOptionsServerError`](./src/openapi/errors/listoptionservicenowworkflowsoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`PingServerError`](./src/openapi/errors/pingservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPluginsServerError`](./src/openapi/errors/listpluginsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`PluginCheckUpdatesServerError`](./src/openapi/errors/plugincheckupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UploadPluginServerError`](./src/openapi/errors/uploadpluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPluginServerError`](./src/openapi/errors/getpluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePluginServerError`](./src/openapi/errors/updatepluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePluginServerError`](./src/openapi/errors/removepluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RevertPluginServerError`](./src/openapi/errors/revertpluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpgradePluginServerError`](./src/openapi/errors/upgradepluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPoliciesServerError`](./src/openapi/errors/listpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPoliciesServerError`](./src/openapi/errors/addpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPoliciesServerError`](./src/openapi/errors/getpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePoliciesServerError`](./src/openapi/errors/updatepoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePoliciesServerError`](./src/openapi/errors/removepoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPoliciesGroupServerError`](./src/openapi/errors/listpoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPoliciesGroupServerError`](./src/openapi/errors/addpoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPoliciesGroupServerError`](./src/openapi/errors/getpoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePoliciesGroupServerError`](./src/openapi/errors/updatepoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePoliciesGroupServerError`](./src/openapi/errors/removepoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPoliciesCloudServerError`](./src/openapi/errors/listpoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPoliciesCloudServerError`](./src/openapi/errors/addpoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPoliciesCloudServerError`](./src/openapi/errors/getpoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePoliciesCloudServerError`](./src/openapi/errors/updatepoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemovePoliciesCloudServerError`](./src/openapi/errors/removepoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPolicyTypesServerError`](./src/openapi/errors/listpolicytypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPolicyTypeServerError`](./src/openapi/errors/getpolicytypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPriceSetsServerError`](./src/openapi/errors/listpricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPriceSetsServerError`](./src/openapi/errors/addpricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPriceSetsServerError`](./src/openapi/errors/getpricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePriceSetsServerError`](./src/openapi/errors/updatepricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivatePriceSetsServerError`](./src/openapi/errors/deactivatepricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPricesServerError`](./src/openapi/errors/listpricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddPricesServerError`](./src/openapi/errors/addpricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListPriceCurrenciesServerError`](./src/openapi/errors/listpricecurrenciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetPricesServerError`](./src/openapi/errors/getpricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdatePricesServerError`](./src/openapi/errors/updatepricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivatePricesServerError`](./src/openapi/errors/deactivatepricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisionTypesServerError`](./src/openapi/errors/listprovisiontypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetProvisionTypesServerError`](./src/openapi/errors/getprovisiontypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningLicenseTypesServerError`](./src/openapi/errors/listprovisioninglicensetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningLicensesServerError`](./src/openapi/errors/listprovisioninglicensesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddProvisioningLicenseServerError`](./src/openapi/errors/addprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetProvisioningLicenseServerError`](./src/openapi/errors/getprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateProvisioningLicenseServerError`](./src/openapi/errors/updateprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveProvisioningLicenseServerError`](./src/openapi/errors/removeprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetProvisioningLicenseReservationsServerError`](./src/openapi/errors/getprovisioninglicensereservationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningSettingsServerError`](./src/openapi/errors/listprovisioningsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateProvisioningSettingsServerError`](./src/openapi/errors/updateprovisioningsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListProvisioningSettingsTemplateTypesServerError`](./src/openapi/errors/listprovisioningsettingstemplatetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetReportTypesServerError`](./src/openapi/errors/getreporttypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListReportsServerError`](./src/openapi/errors/listreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RunReportsServerError`](./src/openapi/errors/runreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetReportsServerError`](./src/openapi/errors/getreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveReportsServerError`](./src/openapi/errors/removereportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DownloadReportsServerError`](./src/openapi/errors/downloadreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetResourcePoolGroupsServerError`](./src/openapi/errors/getresourcepoolgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateResourcePoolGroupServerError`](./src/openapi/errors/createresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetresourcePoolGroupServerError`](./src/openapi/errors/getresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateResourcePoolGroupServerError`](./src/openapi/errors/updateresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteResourcePoolGroupServerError`](./src/openapi/errors/deleteresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListRolesServerError`](./src/openapi/errors/listrolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddRolesServerError`](./src/openapi/errors/addrolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListRolePersonasServerError`](./src/openapi/errors/listrolepersonasservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateRoleServerError`](./src/openapi/errors/validateroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetRoleServerError`](./src/openapi/errors/getroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleServerError`](./src/openapi/errors/updateroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteRoleServerError`](./src/openapi/errors/deleteroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleBlueprintAccessServerError`](./src/openapi/errors/updateroleblueprintaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleAppTemplateAccessServerError`](./src/openapi/errors/updateroleapptemplateaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleCatalogItemTypeAccessServerError`](./src/openapi/errors/updaterolecatalogitemtypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleCloudAccessServerError`](./src/openapi/errors/updaterolecloudaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleGroupAccessServerError`](./src/openapi/errors/updaterolegroupaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleInstanceTypeAccessServerError`](./src/openapi/errors/updateroleinstancetypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleClusterTypeAccessServerError`](./src/openapi/errors/updateroleclustertypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRolePermissionServerError`](./src/openapi/errors/updaterolepermissionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRolePersonaAccessServerError`](./src/openapi/errors/updaterolepersonaaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleReportTypeAccessServerError`](./src/openapi/errors/updaterolereporttypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleTaskAccessServerError`](./src/openapi/errors/updateroletaskaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleWorkflowAccessServerError`](./src/openapi/errors/updateroleworkflowaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateRoleVDIPoolAccessServerError`](./src/openapi/errors/updaterolevdipoolaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SearchServerError`](./src/openapi/errors/searchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityGroupsServerError`](./src/openapi/errors/listsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityGroupsServerError`](./src/openapi/errors/addsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityGroupsServerError`](./src/openapi/errors/getsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSecurityGroupsServerError`](./src/openapi/errors/updatesecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityGroupsServerError`](./src/openapi/errors/removesecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityGroupLocationsServerError`](./src/openapi/errors/addsecuritygrouplocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityGroupLocationsServerError`](./src/openapi/errors/removesecuritygrouplocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityGroupRulesServerError`](./src/openapi/errors/listsecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityGroupRulesServerError`](./src/openapi/errors/addsecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityGroupRulesServerError`](./src/openapi/errors/getsecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSecurityGroupRulesServerError`](./src/openapi/errors/updatesecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityGroupRulesServerError`](./src/openapi/errors/removesecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityPackagesServerError`](./src/openapi/errors/listsecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddSecurityPackagesServerError`](./src/openapi/errors/addsecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityPackagesServerError`](./src/openapi/errors/getsecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSecurityPackagesServerError`](./src/openapi/errors/updatesecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSecurityPackagesServerError`](./src/openapi/errors/removesecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSecurityScansServerError`](./src/openapi/errors/listsecurityscansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSecurityScansServerError`](./src/openapi/errors/getsecurityscansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogCartServerError`](./src/openapi/errors/listcatalogcartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCatalogCartServerError`](./src/openapi/errors/deletecatalogcartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogCartItemServerError`](./src/openapi/errors/addcatalogcartitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCatalogCartItemServerError`](./src/openapi/errors/deletecatalogcartitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogCartServerError`](./src/openapi/errors/addcatalogcartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogItemsServerError`](./src/openapi/errors/listcatalogitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCatalogItemServerError`](./src/openapi/errors/getcatalogitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCatalogItemServerError`](./src/openapi/errors/deletecatalogitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCatalogOrderServerError`](./src/openapi/errors/addcatalogorderservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCatalogTypesServerError`](./src/openapi/errors/listcatalogtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCatalogTypeServerError`](./src/openapi/errors/getcatalogtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListServicePlansServerError`](./src/openapi/errors/listserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddServicePlansServerError`](./src/openapi/errors/addserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetServicePlansServerError`](./src/openapi/errors/getserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateServicePlansServerError`](./src/openapi/errors/updateserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveServicePlansServerError`](./src/openapi/errors/removeserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ActivateServicePlansServerError`](./src/openapi/errors/activateserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeactivateServicePlansServerError`](./src/openapi/errors/deactivateserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`SetupServerError`](./src/openapi/errors/setupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListCertificatesServerError`](./src/openapi/errors/listcertificatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddCertificateServerError`](./src/openapi/errors/addcertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetCertificateServerError`](./src/openapi/errors/getcertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateCertificateServerError`](./src/openapi/errors/updatecertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteCertificateServerError`](./src/openapi/errors/deletecertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageBucketsServerError`](./src/openapi/errors/liststoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddStorageBucketsServerError`](./src/openapi/errors/addstoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageBucketsServerError`](./src/openapi/errors/getstoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateStorageBucketsServerError`](./src/openapi/errors/updatestoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveStorageBucketsServerError`](./src/openapi/errors/removestoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageServerTypesServerError`](./src/openapi/errors/liststorageservertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageServerTypesServerError`](./src/openapi/errors/getstorageservertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageServersServerError`](./src/openapi/errors/liststorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddStorageServersServerError`](./src/openapi/errors/addstorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageServersServerError`](./src/openapi/errors/getstorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateStorageServersServerError`](./src/openapi/errors/updatestorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveStorageServersServerError`](./src/openapi/errors/removestorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageVolumeTypesServerError`](./src/openapi/errors/liststoragevolumetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetStorageVolumeTypesServerError`](./src/openapi/errors/getstoragevolumetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListStorageVolumesServerError`](./src/openapi/errors/liststoragevolumesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddStorageVolumesServerError`](./src/openapi/errors/addstoragevolumesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantsServerError`](./src/openapi/errors/listtenantsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddTenantServerError`](./src/openapi/errors/addtenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantsAvailableRolesServerError`](./src/openapi/errors/listtenantsavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantAvailableRolesServerError`](./src/openapi/errors/listtenantavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantServerError`](./src/openapi/errors/gettenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTenantServerError`](./src/openapi/errors/updatetenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveTenantServerError`](./src/openapi/errors/removetenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantSubtenantGroupsServerError`](./src/openapi/errors/listtenantsubtenantgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CreateTenantSubtenantGroupServerError`](./src/openapi/errors/createtenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantSubtenantGroupServerError`](./src/openapi/errors/gettenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTenantSubtenantGroupServerError`](./src/openapi/errors/updatetenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveTenantSubtenantGroupServerError`](./src/openapi/errors/removetenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateTenantSubtenantGroupZonesServerError`](./src/openapi/errors/updatetenantsubtenantgroupzonesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsersTenantServerError`](./src/openapi/errors/listuserstenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddUserTenantServerError`](./src/openapi/errors/addusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserTenantServerError`](./src/openapi/errors/getusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserTenantServerError`](./src/openapi/errors/updateusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserTenantServerError`](./src/openapi/errors/deleteusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantUsersAvailableRolesServerError`](./src/openapi/errors/listtenantusersavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantUserAvailableRolesServerError`](./src/openapi/errors/listtenantuseravailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantUserPermissionsServerError`](./src/openapi/errors/gettenantuserpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetTenantUserFeaturePermissionsServerError`](./src/openapi/errors/gettenantuserfeaturepermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTenantSubtenantIdentitySourcesServerError`](./src/openapi/errors/listtenantsubtenantidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddSubtenantIdentitySourcesServerError`](./src/openapi/errors/addsubtenantidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSupportBundlesServerError`](./src/openapi/errors/listsupportbundlesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GenerateSupportBundleServerError`](./src/openapi/errors/generatesupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSupportBundleServerError`](./src/openapi/errors/getsupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSupportBundleServerError`](./src/openapi/errors/removesupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DownloadSupportBundleServerError`](./src/openapi/errors/downloadsupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`CancelSupportBundleServerError`](./src/openapi/errors/cancelsupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemsServerError`](./src/openapi/errors/listsystemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddSystemServerError`](./src/openapi/errors/addsystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddUninitializedSystemServerError`](./src/openapi/errors/adduninitializedsystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetSystemServerError`](./src/openapi/errors/getsystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateSystemServerError`](./src/openapi/errors/updatesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveSystemServerError`](./src/openapi/errors/removesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ValidateSystemServerError`](./src/openapi/errors/validatesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`InitializeSystemServerError`](./src/openapi/errors/initializesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemComputeServerUpdatesServerError`](./src/openapi/errors/listsystemcomputeserverupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemComputeServerUpdateServerError`](./src/openapi/errors/executesystemcomputeserverupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemStorageServerUpdatesServerError`](./src/openapi/errors/listsystemstorageserverupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemStorageServerUpdateServerError`](./src/openapi/errors/executesystemstorageserverupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemNetworkServerUpdatesServerError`](./src/openapi/errors/listsystemnetworkserverupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemNetworkServerUpdateServerError`](./src/openapi/errors/executesystemnetworkserverupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemClusterUpdatesServerError`](./src/openapi/errors/listsystemclusterupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ExecuteSystemClusterUpdateServerError`](./src/openapi/errors/executesystemclusterupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemTypesServerError`](./src/openapi/errors/listsystemtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListSystemTypeLayoutsServerError`](./src/openapi/errors/listsystemtypelayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListTokensServerError`](./src/openapi/errors/listtokensservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddTokenServerError`](./src/openapi/errors/addtokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`BulkDeleteTokensServerError`](./src/openapi/errors/bulkdeletetokensservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetTokenServerError`](./src/openapi/errors/gettokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteTokenServerError`](./src/openapi/errors/deletetokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsagesServerError`](./src/openapi/errors/listusagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListUserGroupsServerError`](./src/openapi/errors/listusergroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddUserGroupServerError`](./src/openapi/errors/addusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserGroupServerError`](./src/openapi/errors/getusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserGroupServerError`](./src/openapi/errors/updateusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserGroupServerError`](./src/openapi/errors/deleteusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListUserSettingsServerError`](./src/openapi/errors/listusersettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsServerError`](./src/openapi/errors/updateusersettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsMultipartServerError`](./src/openapi/errors/updateusersettingsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserSettingsAPIClientsServerError`](./src/openapi/errors/getusersettingsapiclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsAvatarServerError`](./src/openapi/errors/updateusersettingsavatarservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserSettingsAvatarServerError`](./src/openapi/errors/deleteusersettingsavatarservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserSettingsAccessTokenServerError`](./src/openapi/errors/deleteusersettingsaccesstokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsDesktopBackgroundServerError`](./src/openapi/errors/updateusersettingsdesktopbackgroundservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserSettingsDesktopBackgroundServerError`](./src/openapi/errors/deleteusersettingsdesktopbackgroundservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserSettingsAccessTokenServerError`](./src/openapi/errors/updateusersettingsaccesstokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsersServerError`](./src/openapi/errors/listusersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddUserServerError`](./src/openapi/errors/adduserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserServerError`](./src/openapi/errors/getuserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateUserServerError`](./src/openapi/errors/updateuserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`DeleteUserServerError`](./src/openapi/errors/deleteuserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserPermissionsServerError`](./src/openapi/errors/getuserpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetUserFeaturePermissionsServerError`](./src/openapi/errors/getuserfeaturepermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListUserAvailableRolesServerError`](./src/openapi/errors/listuseravailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListUsersAvailableRolesServerError`](./src/openapi/errors/listusersavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIAppsServerError`](./src/openapi/errors/listvdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIAppsServerError`](./src/openapi/errors/addvdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIAppsMultipartServerError`](./src/openapi/errors/addvdiappsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIAppsServerError`](./src/openapi/errors/getvdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIAppsServerError`](./src/openapi/errors/updatevdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIAppsMultipartServerError`](./src/openapi/errors/updatevdiappsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVDIAppsServerError`](./src/openapi/errors/removevdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIGatewaysServerError`](./src/openapi/errors/listvdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIGatewaysServerError`](./src/openapi/errors/addvdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIGatewaysServerError`](./src/openapi/errors/getvdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIGatewaysServerError`](./src/openapi/errors/updatevdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVDIGatewaysServerError`](./src/openapi/errors/removevdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIPoolsServerError`](./src/openapi/errors/listvdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIPoolsServerError`](./src/openapi/errors/addvdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVDIPoolsMultipartServerError`](./src/openapi/errors/addvdipoolsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIPoolsServerError`](./src/openapi/errors/getvdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIPoolsServerError`](./src/openapi/errors/updatevdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateVDIPoolsMultipartServerError`](./src/openapi/errors/updatevdipoolsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveVDIPoolsServerError`](./src/openapi/errors/removevdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVDIAllocationsServerError`](./src/openapi/errors/listvdiallocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetVDIAllocationsServerError`](./src/openapi/errors/getvdiallocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListVdiServerError`](./src/openapi/errors/listvdiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetVdiServerError`](./src/openapi/errors/getvdiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddVdiAllocationServerError`](./src/openapi/errors/addvdiallocationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListWhitelabelSettingsServerError`](./src/openapi/errors/listwhitelabelsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWhitelabelSettingsServerError`](./src/openapi/errors/updatewhitelabelsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWhitelabelImagesServerError`](./src/openapi/errors/updatewhitelabelimagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWhitelabelImageServerError`](./src/openapi/errors/getwhitelabelimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveWhitelabelImageServerError`](./src/openapi/errors/removewhitelabelimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiAppServerError`](./src/openapi/errors/getwikiappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiAppServerError`](./src/openapi/errors/updatewikiappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiClusterServerError`](./src/openapi/errors/getwikiclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiClusterServerError`](./src/openapi/errors/updatewikiclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiGroupServerError`](./src/openapi/errors/getwikigroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiGroupServerError`](./src/openapi/errors/updatewikigroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiInstanceServerError`](./src/openapi/errors/getwikiinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiInstanceServerError`](./src/openapi/errors/updatewikiinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiCloudServerError`](./src/openapi/errors/getwikicloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiCloudServerError`](./src/openapi/errors/updatewikicloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiCategoriesServerError`](./src/openapi/errors/getwikicategoriesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`ListWikiServerError`](./src/openapi/errors/listwikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`AddWikiServerError`](./src/openapi/errors/addwikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`GetWikiServerError`](./src/openapi/errors/getwikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`UpdateWikiServerError`](./src/openapi/errors/updatewikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
-* [`RemoveWikiServerError`](./src/openapi/errors/removewikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1079 methods.*
+* [`UpdateAffinityGroupBadRequestError`](./src/openapi/errors/updateaffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`UpdateHostVMGroupBadRequestError`](./src/openapi/errors/updatehostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`DeleteHostVMGroupBadRequestError`](./src/openapi/errors/deletehostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudAffinityGroupBadRequestError`](./src/openapi/errors/savecloudaffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudAffinityGroupBadRequestError`](./src/openapi/errors/updatecloudaffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudHostVMGroupBadRequestError`](./src/openapi/errors/savecloudhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudHostVMGroupBadRequestError`](./src/openapi/errors/updatecloudhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`DeleteCloudHostVMGroupBadRequestError`](./src/openapi/errors/deletecloudhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterAffinityGroupBadRequestError`](./src/openapi/errors/saveclusteraffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterAffinityGroupBadRequestError`](./src/openapi/errors/updateclusteraffinitygroupbadrequesterror.py): Error response for affinity group create and update requests. Same shape as the standard error object, but with the validation codes that can appear in `errors` enumerated per field. Each key is the request field that failed and each value is a stable i18n message code; `msg` carries the human-readable text for the same failure. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterHostVMGroupBadRequestError`](./src/openapi/errors/saveclusterhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterHostVMGroupBadRequestError`](./src/openapi/errors/updateclusterhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterHostVMGroupBadRequestError`](./src/openapi/errors/deleteclusterhostvmgroupbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`AttachClusterHostProfileBadRequestError`](./src/openapi/errors/attachclusterhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`CheckClusterHostProfileComplianceBadRequestError`](./src/openapi/errors/checkclusterhostprofilecompliancebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`RemediateClusterHostProfileBadRequestError`](./src/openapi/errors/remediateclusterhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`GetHostProfileBadRequestError`](./src/openapi/errors/gethostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`ExtractServerHostProfileBadRequestError`](./src/openapi/errors/extractserverhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`GetServerHostProfileComplianceBadRequestError`](./src/openapi/errors/getserverhostprofilecompliancebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`CheckServerHostProfileComplianceBadRequestError`](./src/openapi/errors/checkserverhostprofilecompliancebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`RemediateServerHostProfileBadRequestError`](./src/openapi/errors/remediateserverhostprofilebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsBadRequestError`](./src/openapi/errors/getnetworkpoolipsbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPBadRequestError`](./src/openapi/errors/createnetworkpoolipbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPBadRequestError`](./src/openapi/errors/getnetworkpoolipbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPBadRequestError`](./src/openapi/errors/updatenetworkpoolipbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPBadRequestError`](./src/openapi/errors/deletenetworkpoolipbadrequesterror.py): Bad Request. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`ValidateRoleBadRequestError`](./src/openapi/errors/validaterolebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`DeleteRoleBadRequestError`](./src/openapi/errors/deleterolebadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`RemoveTenantBadRequestError`](./src/openapi/errors/removetenantbadrequesterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `400`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsUnauthorizedError`](./src/openapi/errors/getnetworkpoolipsunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPUnauthorizedError`](./src/openapi/errors/createnetworkpoolipunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPUnauthorizedError`](./src/openapi/errors/getnetworkpoolipunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPUnauthorizedError`](./src/openapi/errors/updatenetworkpoolipunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPUnauthorizedError`](./src/openapi/errors/deletenetworkpoolipunauthorizederror.py): Unauthorized. Status code `401`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsForbiddenError`](./src/openapi/errors/getnetworkpoolipsforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPForbiddenError`](./src/openapi/errors/createnetworkpoolipforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPForbiddenError`](./src/openapi/errors/getnetworkpoolipforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPForbiddenError`](./src/openapi/errors/updatenetworkpoolipforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPForbiddenError`](./src/openapi/errors/deletenetworkpoolipforbiddenerror.py): Forbidden. Status code `403`. Applicable to 1 of 1080 methods.*
+* [`AttachClusterHostProfileNotFoundError`](./src/openapi/errors/attachclusterhostprofilenotfounderror.py): The standard response object that is returned when a request fails to complete successfully. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`GetHostProfileNotFoundError`](./src/openapi/errors/gethostprofilenotfounderror.py): The standard response object that is returned when a request fails to complete successfully. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`DeleteHostProfileNotFoundError`](./src/openapi/errors/deletehostprofilenotfounderror.py): The standard response object that is returned when a request fails to complete successfully. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsNotFoundError`](./src/openapi/errors/getnetworkpoolipsnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPNotFoundError`](./src/openapi/errors/createnetworkpoolipnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPNotFoundError`](./src/openapi/errors/getnetworkpoolipnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPNotFoundError`](./src/openapi/errors/updatenetworkpoolipnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPNotFoundError`](./src/openapi/errors/deletenetworkpoolipnotfounderror.py): Object Not Found. Status code `404`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsMethodNotAllowedError`](./src/openapi/errors/getnetworkpoolipsmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPMethodNotAllowedError`](./src/openapi/errors/createnetworkpoolipmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPMethodNotAllowedError`](./src/openapi/errors/getnetworkpoolipmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPMethodNotAllowedError`](./src/openapi/errors/updatenetworkpoolipmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPMethodNotAllowedError`](./src/openapi/errors/deletenetworkpoolipmethodnotallowederror.py): Method Not Allowed. Status code `405`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsNotAcceptableError`](./src/openapi/errors/getnetworkpoolipsnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPNotAcceptableError`](./src/openapi/errors/createnetworkpoolipnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPNotAcceptableError`](./src/openapi/errors/getnetworkpoolipnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPNotAcceptableError`](./src/openapi/errors/updatenetworkpoolipnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPNotAcceptableError`](./src/openapi/errors/deletenetworkpoolipnotacceptableerror.py): Not Acceptable. Status code `406`. Applicable to 1 of 1080 methods.*
+* [`ConflictError`](./src/openapi/errors/conflicterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `409`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsGoneError`](./src/openapi/errors/getnetworkpoolipsgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPGoneError`](./src/openapi/errors/createnetworkpoolipgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPGoneError`](./src/openapi/errors/getnetworkpoolipgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPGoneError`](./src/openapi/errors/updatenetworkpoolipgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPGoneError`](./src/openapi/errors/deletenetworkpoolipgoneerror.py): Gone. Status code `410`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsTooManyRequestsError`](./src/openapi/errors/getnetworkpoolipstoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPTooManyRequestsError`](./src/openapi/errors/createnetworkpooliptoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPTooManyRequestsError`](./src/openapi/errors/getnetworkpooliptoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPTooManyRequestsError`](./src/openapi/errors/updatenetworkpooliptoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPTooManyRequestsError`](./src/openapi/errors/deletenetworkpooliptoomanyrequestserror.py): Too Many Requests. Status code `429`. Applicable to 1 of 1080 methods.*
+* [`ListActivityClientError`](./src/openapi/errors/listactivityclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetAffinityGroupClientError`](./src/openapi/errors/getaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateAffinityGroupClientError`](./src/openapi/errors/updateaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAffinityGroupClientError`](./src/openapi/errors/deleteaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListAffinityGroupViolationsClientError`](./src/openapi/errors/listaffinitygroupviolationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetHostVMGroupClientError`](./src/openapi/errors/gethostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateHostVMGroupClientError`](./src/openapi/errors/updatehostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteHostVMGroupClientError`](./src/openapi/errors/deletehostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListApplianceSettingsClientError`](./src/openapi/errors/listappliancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateApplianceSettingsClientError`](./src/openapi/errors/updateappliancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SetApplianceSettingsMaintenanceModeClientError`](./src/openapi/errors/setappliancesettingsmaintenancemodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ReindexClientError`](./src/openapi/errors/reindexclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListApplianceSettingsZoneTypesClientError`](./src/openapi/errors/listappliancesettingszonetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetApprovalsItemClientError`](./src/openapi/errors/getapprovalsitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateApprovalsItemClientError`](./src/openapi/errors/updateapprovalsitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListApprovalsClientError`](./src/openapi/errors/listapprovalsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetApprovalsClientError`](./src/openapi/errors/getapprovalsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListAppsClientError`](./src/openapi/errors/listappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddAppsClientError`](./src/openapi/errors/addappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetAppClientError`](./src/openapi/errors/getappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateAppClientError`](./src/openapi/errors/updateappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAppClientError`](./src/openapi/errors/deleteappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddAppInstanceClientError`](./src/openapi/errors/addappinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ApplyAppStateClientError`](./src/openapi/errors/applyappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddAppUndoDeleteClientError`](./src/openapi/errors/addappundodeleteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`PrepareAppApplyClientError`](./src/openapi/errors/prepareappapplyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshAppStateClientError`](./src/openapi/errors/refreshappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveAppInstanceClientError`](./src/openapi/errors/removeappinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetAppSecurityGroupsClientError`](./src/openapi/errors/getappsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SetAppSecurityGroupsClientError`](./src/openapi/errors/setappsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetAppStateClientError`](./src/openapi/errors/getappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateAppStateClientError`](./src/openapi/errors/validateappstateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListArchiveBucketsClientError`](./src/openapi/errors/listarchivebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddArchiveBucketClientError`](./src/openapi/errors/addarchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveBucketClientError`](./src/openapi/errors/getarchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateArchiveBucketClientError`](./src/openapi/errors/updatearchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteArchiveBucketClientError`](./src/openapi/errors/deletearchivebucketclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListArchiveFilesClientError`](./src/openapi/errors/listarchivefilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddArchiveFileClientError`](./src/openapi/errors/addarchivefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveFileClientError`](./src/openapi/errors/getarchivefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveFileDetailClientError`](./src/openapi/errors/getarchivefiledetailclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteArchiveFileClientError`](./src/openapi/errors/deletearchivefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveFileLinksClientError`](./src/openapi/errors/getarchivefilelinksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddArchiveFileLinkClientError`](./src/openapi/errors/addarchivefilelinkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteArchiveFileLinkClientError`](./src/openapi/errors/deletearchivefilelinkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchivePublicFileClientError`](./src/openapi/errors/getarchivepublicfileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchivePublicFileLinkClientError`](./src/openapi/errors/getarchivepublicfilelinkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ResetPasswordClientError`](./src/openapi/errors/resetpasswordclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ForgotPasswordClientError`](./src/openapi/errors/forgotpasswordclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`WhoamiClientError`](./src/openapi/errors/whoamiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetAccessTokenClientError`](./src/openapi/errors/getaccesstokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListExecuteSchedulesClientError`](./src/openapi/errors/listexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddExecuteSchedulesClientError`](./src/openapi/errors/addexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetExecuteSchedulesClientError`](./src/openapi/errors/getexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateExecuteSchedulesClientError`](./src/openapi/errors/updateexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveExecuteSchedulesClientError`](./src/openapi/errors/removeexecuteschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteExecutionRequestClientError`](./src/openapi/errors/executeexecutionrequestclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetExecutionRequestClientError`](./src/openapi/errors/getexecutionrequestclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPowerSchedulesClientError`](./src/openapi/errors/listpowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPowerSchedulesClientError`](./src/openapi/errors/addpowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPowerSchedulesClientError`](./src/openapi/errors/getpowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePowerSchedulesClientError`](./src/openapi/errors/updatepowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePowerSchedulesClientError`](./src/openapi/errors/removepowerschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPowerScheduleInstancesClientError`](./src/openapi/errors/addpowerscheduleinstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPowerScheduleServersClientError`](./src/openapi/errors/addpowerscheduleserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeletePowerScheduleInstancesClientError`](./src/openapi/errors/deletepowerscheduleinstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeletePowerScheduleServersClientError`](./src/openapi/errors/deletepowerscheduleserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListScaleThresholdsClientError`](./src/openapi/errors/listscalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddScaleThresholdsClientError`](./src/openapi/errors/addscalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetScaleThresholdsClientError`](./src/openapi/errors/getscalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateScaleThresholdsClientError`](./src/openapi/errors/updatescalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveScaleThresholdsClientError`](./src/openapi/errors/removescalethresholdsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTasksClientError`](./src/openapi/errors/listtasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddTasksClientError`](./src/openapi/errors/addtasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetTasksClientError`](./src/openapi/errors/gettasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTasksClientError`](./src/openapi/errors/updatetasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveTasksClientError`](./src/openapi/errors/removetasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteTasksClientError`](./src/openapi/errors/executetasksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListWorkflowsClientError`](./src/openapi/errors/listworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddWorkflowsClientError`](./src/openapi/errors/addworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWorkflowsClientError`](./src/openapi/errors/getworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWorkflowsClientError`](./src/openapi/errors/updateworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveWorkflowsClientError`](./src/openapi/errors/removeworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteWorkflowsClientError`](./src/openapi/errors/executeworkflowsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTaskTypesClientError`](./src/openapi/errors/listtasktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetTaskTypesClientError`](./src/openapi/errors/gettasktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupSettingsClientError`](./src/openapi/errors/listbackupsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBackupSettingsClientError`](./src/openapi/errors/updatebackupsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupsClientError`](./src/openapi/errors/listbackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddBackupsClientError`](./src/openapi/errors/addbackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateBackupCreateClientError`](./src/openapi/errors/validatebackupcreateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupsClientError`](./src/openapi/errors/getbackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBackupsClientError`](./src/openapi/errors/updatebackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupsClientError`](./src/openapi/errors/removebackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteBackupsClientError`](./src/openapi/errors/executebackupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupJobsClientError`](./src/openapi/errors/listbackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddBackupJobsClientError`](./src/openapi/errors/addbackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupJobsClientError`](./src/openapi/errors/getbackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBackupJobsClientError`](./src/openapi/errors/updatebackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupJobsClientError`](./src/openapi/errors/removebackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteBackupJobsClientError`](./src/openapi/errors/executebackupjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupResultsClientError`](./src/openapi/errors/listbackupresultsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupResultsClientError`](./src/openapi/errors/getbackupresultsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupResultsClientError`](./src/openapi/errors/removebackupresultsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupRestoresClientError`](./src/openapi/errors/listbackuprestoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteBackupRestoreClientError`](./src/openapi/errors/executebackuprestoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupRestoresClientError`](./src/openapi/errors/getbackuprestoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupRestoresClientError`](./src/openapi/errors/removebackuprestoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupTypesClientError`](./src/openapi/errors/listbackuptypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupTypeClientError`](./src/openapi/errors/getbackuptypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingAccountClientError`](./src/openapi/errors/listbillingaccountclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingAccountClientError`](./src/openapi/errors/getbillingaccountclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingInstancesClientError`](./src/openapi/errors/listbillinginstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingInstancesIdentifierClientError`](./src/openapi/errors/getbillinginstancesidentifierclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingServersClientError`](./src/openapi/errors/listbillingserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingServersIdentifierClientError`](./src/openapi/errors/getbillingserversidentifierclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingZoneClientError`](./src/openapi/errors/listbillingzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingZoneIdentifierClientError`](./src/openapi/errors/getbillingzoneidentifierclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBlueprintsClientError`](./src/openapi/errors/listblueprintsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddBlueprintClientError`](./src/openapi/errors/addblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBlueprintClientError`](./src/openapi/errors/getblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBlueprintClientError`](./src/openapi/errors/updateblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteBlueprintClientError`](./src/openapi/errors/deleteblueprintclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBlueprintImageClientError`](./src/openapi/errors/updateblueprintimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBlueprintPermissionsClientError`](./src/openapi/errors/updateblueprintpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBudgetsClientError`](./src/openapi/errors/listbudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddBudgetsClientError`](./src/openapi/errors/addbudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBudgetsClientError`](./src/openapi/errors/getbudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBudgetsClientError`](./src/openapi/errors/updatebudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBudgetsClientError`](./src/openapi/errors/removebudgetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogItemTypesClientError`](./src/openapi/errors/listcatalogitemtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogItemTypeClientError`](./src/openapi/errors/addcatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogItemTypeMultipartClientError`](./src/openapi/errors/addcatalogitemtypemultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCatalogItemTypeClientError`](./src/openapi/errors/getcatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCatalogItemTypeClientError`](./src/openapi/errors/updatecatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCatalogItemTypeMultipartClientError`](./src/openapi/errors/updatecatalogitemtypemultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCatalogItemTypeClientError`](./src/openapi/errors/removecatalogitemtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCatalogItemTypeLogoClientError`](./src/openapi/errors/updatecatalogitemtypelogoclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClientsClientError`](./src/openapi/errors/listclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddClientClientError`](./src/openapi/errors/addclientclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClientsClientError`](./src/openapi/errors/getclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClientsClientError`](./src/openapi/errors/updateclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveClientsClientError`](./src/openapi/errors/removeclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListEmailTemplatesClientError`](./src/openapi/errors/listemailtemplatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddEmailTemplateClientError`](./src/openapi/errors/addemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetEmailTemplateClientError`](./src/openapi/errors/getemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEmailTemplateClientError`](./src/openapi/errors/updateemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteEmailTemplateClientError`](./src/openapi/errors/deleteemailtemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListEmailTemplateTypesClientError`](./src/openapi/errors/listemailtemplatetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListAlertsClientError`](./src/openapi/errors/listalertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddAlertsClientError`](./src/openapi/errors/addalertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetAlertsClientError`](./src/openapi/errors/getalertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateAlertsClientError`](./src/openapi/errors/updatealertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAlertsClientError`](./src/openapi/errors/deletealertsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCheckAppsClientError`](./src/openapi/errors/listcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCheckAppsClientError`](./src/openapi/errors/addcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllCheckAppsClientError`](./src/openapi/errors/updatemuteallcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCheckAppsClientError`](./src/openapi/errors/getcheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCheckAppsClientError`](./src/openapi/errors/updatecheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCheckAppsClientError`](./src/openapi/errors/deletecheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteCheckAppsClientError`](./src/openapi/errors/updatemutecheckappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListChecksClientError`](./src/openapi/errors/listchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddChecksClientError`](./src/openapi/errors/addchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllChecksClientError`](./src/openapi/errors/updatemuteallchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetChecksClientError`](./src/openapi/errors/getchecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateChecksClientError`](./src/openapi/errors/updatechecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteChecksClientError`](./src/openapi/errors/deletechecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteChecksClientError`](./src/openapi/errors/updatemutechecksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCheckTypesClientError`](./src/openapi/errors/listchecktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCheckTypesClientError`](./src/openapi/errors/getchecktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCheckGroupsClientError`](./src/openapi/errors/listcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCheckGroupsClientError`](./src/openapi/errors/addcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCheckGroupsClientError`](./src/openapi/errors/getcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCheckGroupsClientError`](./src/openapi/errors/updatecheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCheckGroupsClientError`](./src/openapi/errors/deletecheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteCheckGroupsClientError`](./src/openapi/errors/updatemutecheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllCheckGroupsClientError`](./src/openapi/errors/updatemuteallcheckgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudTypesClientError`](./src/openapi/errors/listcloudtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudTypesClientError`](./src/openapi/errors/getcloudtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudsClientError`](./src/openapi/errors/listcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCloudsClientError`](./src/openapi/errors/addcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudsClientError`](./src/openapi/errors/getcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudsClientError`](./src/openapi/errors/updatecloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCloudsClientError`](./src/openapi/errors/removecloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudAffinityGroupsClientError`](./src/openapi/errors/listcloudaffinitygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudAffinityGroupClientError`](./src/openapi/errors/savecloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudAffinityGroupClientError`](./src/openapi/errors/getcloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudAffinityGroupClientError`](./src/openapi/errors/updatecloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCloudAffinityGroupClientError`](./src/openapi/errors/deletecloudaffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudAffinityGroupFormOptionsClientError`](./src/openapi/errors/getcloudaffinitygroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudHostVMGroupsClientError`](./src/openapi/errors/listcloudhostvmgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudHostVMGroupClientError`](./src/openapi/errors/savecloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudHostVMGroupClientError`](./src/openapi/errors/getcloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudHostVMGroupClientError`](./src/openapi/errors/updatecloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCloudHostVMGroupClientError`](./src/openapi/errors/deletecloudhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudHostVMGroupFormOptionsClientError`](./src/openapi/errors/getcloudhostvmgroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudDatastoresClientError`](./src/openapi/errors/listclouddatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudDatastoreClientError`](./src/openapi/errors/saveclouddatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudDatastoresClientError`](./src/openapi/errors/getclouddatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudDatastoresClientError`](./src/openapi/errors/updateclouddatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudFoldersClientError`](./src/openapi/errors/listcloudfoldersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudFoldersClientError`](./src/openapi/errors/getcloudfoldersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudFoldersClientError`](./src/openapi/errors/updatecloudfoldersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudResourcePoolsClientError`](./src/openapi/errors/listcloudresourcepoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCloudResourcePoolClientError`](./src/openapi/errors/addcloudresourcepoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudResourcePoolsClientError`](./src/openapi/errors/getcloudresourcepoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudResourcePoolClientError`](./src/openapi/errors/updatecloudresourcepoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCloudResourcePoolsClientError`](./src/openapi/errors/removecloudresourcepoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshCloudsClientError`](./src/openapi/errors/refreshcloudsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudLogoClientError`](./src/openapi/errors/updatecloudlogoclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudSecurityGroupsClientError`](./src/openapi/errors/listcloudsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudSecurityGroupsClientError`](./src/openapi/errors/updatecloudsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterLayoutsClientError`](./src/openapi/errors/listclusterlayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterLayoutsClientError`](./src/openapi/errors/addclusterlayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterLayoutClientError`](./src/openapi/errors/getclusterlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterLayoutClientError`](./src/openapi/errors/updateclusterlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterLayoutClientError`](./src/openapi/errors/deleteclusterlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterLayoutCloneClientError`](./src/openapi/errors/addclusterlayoutcloneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterPackagesClientError`](./src/openapi/errors/listclusterpackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterPackageClientError`](./src/openapi/errors/addclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterPackageClientError`](./src/openapi/errors/getclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterPackageClientError`](./src/openapi/errors/updateclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterPackageClientError`](./src/openapi/errors/deleteclusterpackageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterTypesClientError`](./src/openapi/errors/listclustertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClustersClientError`](./src/openapi/errors/listclustersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterClientError`](./src/openapi/errors/addclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterClientError`](./src/openapi/errors/getclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterClientError`](./src/openapi/errors/updateclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterClientError`](./src/openapi/errors/deleteclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterAffinityGroupsClientError`](./src/openapi/errors/listclusteraffinitygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterAffinityGroupClientError`](./src/openapi/errors/saveclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterAffinityGroupClientError`](./src/openapi/errors/getclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterAffinityGroupClientError`](./src/openapi/errors/updateclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterAffinityGroupClientError`](./src/openapi/errors/deleteclusteraffinitygroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterAffinityGroupFormOptionsClientError`](./src/openapi/errors/getclusteraffinitygroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterHostVMGroupsClientError`](./src/openapi/errors/listclusterhostvmgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterHostVMGroupClientError`](./src/openapi/errors/saveclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostVMGroupClientError`](./src/openapi/errors/getclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterHostVMGroupClientError`](./src/openapi/errors/updateclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterHostVMGroupClientError`](./src/openapi/errors/deleteclusterhostvmgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostVMGroupFormOptionsClientError`](./src/openapi/errors/getclusterhostvmgroupformoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterAPIConfigClientError`](./src/openapi/errors/getclusterapiconfigclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ConfigureClusterAutoscalerClientError`](./src/openapi/errors/configureclusterautoscalerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ApplyTemplateClientError`](./src/openapi/errors/applytemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterContainersClientError`](./src/openapi/errors/listclustercontainersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterContainerClientError`](./src/openapi/errors/getclustercontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterContainerClientError`](./src/openapi/errors/deleteclustercontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterContainerClientError`](./src/openapi/errors/restartclustercontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterDatastoresClientError`](./src/openapi/errors/listclusterdatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterDatastoreClientError`](./src/openapi/errors/saveclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterDatastoreClientError`](./src/openapi/errors/getclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterDatastoreClientError`](./src/openapi/errors/updateclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterDatastoreClientError`](./src/openapi/errors/deleteclusterdatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterDeploymentsClientError`](./src/openapi/errors/listclusterdeploymentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterDeploymentClientError`](./src/openapi/errors/getclusterdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterDeploymentClientError`](./src/openapi/errors/deleteclusterdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterDeploymentClientError`](./src/openapi/errors/restartclusterdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHistoryClientError`](./src/openapi/errors/getclusterhistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHistoryDetailClientError`](./src/openapi/errors/getclusterhistorydetailclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHistoryEventDetailClientError`](./src/openapi/errors/getclusterhistoryeventdetailclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterJobsClientError`](./src/openapi/errors/listclusterjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterJobClientError`](./src/openapi/errors/getclusterjobclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterJobClientError`](./src/openapi/errors/deleteclusterjobclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterAssignedLayoutClientError`](./src/openapi/errors/updateclusterassignedlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterAvailableUpdatesClientError`](./src/openapi/errors/listclusteravailableupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterVersionClientError`](./src/openapi/errors/updateclusterversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterUpdateExecutionsClientError`](./src/openapi/errors/listclusterupdateexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterUpdateExecutionClientError`](./src/openapi/errors/getclusterupdateexecutionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterMastersClientError`](./src/openapi/errors/getclustermastersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterNamespacesClientError`](./src/openapi/errors/getclusternamespacesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterNamespaceClientError`](./src/openapi/errors/addclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterNamespaceClientError`](./src/openapi/errors/getclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterNamespaceClientError`](./src/openapi/errors/updateclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterNamespaceClientError`](./src/openapi/errors/deleteclusternamespaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterPermissionsClientError`](./src/openapi/errors/updateclusterpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterPodsClientError`](./src/openapi/errors/listclusterpodsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterPodClientError`](./src/openapi/errors/getclusterpodclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterPodClientError`](./src/openapi/errors/restartclusterpodclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterWorkerClientError`](./src/openapi/errors/addclusterworkerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterWorkerClientError`](./src/openapi/errors/deleteclusterworkerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterServicesClientError`](./src/openapi/errors/listclusterservicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterServiceClientError`](./src/openapi/errors/getclusterserviceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterServiceClientError`](./src/openapi/errors/deleteclusterserviceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterStatefulSetsClientError`](./src/openapi/errors/listclusterstatefulsetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterStatefulsetClientError`](./src/openapi/errors/getclusterstatefulsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterStatefulSetClientError`](./src/openapi/errors/deleteclusterstatefulsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterStatefulSetClientError`](./src/openapi/errors/restartclusterstatefulsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterUpgradeVersionsClientError`](./src/openapi/errors/getclusterupgradeversionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterUpgradeVersionsClientError`](./src/openapi/errors/updateclusterupgradeversionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterVolumesClientError`](./src/openapi/errors/listclustervolumesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterVolumeClientError`](./src/openapi/errors/getclustervolumeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterVolumeClientError`](./src/openapi/errors/deleteclustervolumeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterReplicasetsClientError`](./src/openapi/errors/listclusterreplicasetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterReplicasetClientError`](./src/openapi/errors/getclusterreplicasetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterDaemonsetsClientError`](./src/openapi/errors/listclusterdaemonsetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterDaemonsetClientError`](./src/openapi/errors/getclusterdaemonsetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterNetworkEndpointsClientError`](./src/openapi/errors/listclusternetworkendpointsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterNetworkEndpoingClientError`](./src/openapi/errors/getclusternetworkendpoingclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterIngressesClientError`](./src/openapi/errors/listclusteringressesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterIngressClientError`](./src/openapi/errors/getclusteringressclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterPoliciesClientError`](./src/openapi/errors/listclusterpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterPolicyClientError`](./src/openapi/errors/getclusterpolicyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterVolumeclaimsClientError`](./src/openapi/errors/listclustervolumeclaimsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterVolumeclaimClientError`](./src/openapi/errors/getclustervolumeclaimclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterConfigmapsClientError`](./src/openapi/errors/listclusterconfigmapsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterConfigmapClientError`](./src/openapi/errors/getclusterconfigmapclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterSecretsClientError`](./src/openapi/errors/listclustersecretsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterSecretClientError`](./src/openapi/errors/getclustersecretclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterWorkerCountClientError`](./src/openapi/errors/updateclusterworkercountclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterWorkersClientError`](./src/openapi/errors/listclusterworkersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshClusterClientError`](./src/openapi/errors/refreshclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterAvailableNicsClientError`](./src/openapi/errors/listclusteravailablenicsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualSwitchesClientError`](./src/openapi/errors/listvirtualswitchesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualSwitchClientError`](./src/openapi/errors/addvirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetVirtualSwitchClientError`](./src/openapi/errors/getvirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVirtualSwitchClientError`](./src/openapi/errors/updatevirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteVirtualSwitchClientError`](./src/openapi/errors/deletevirtualswitchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualSwitchSegmentsClientError`](./src/openapi/errors/listvirtualswitchsegmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualSwitchSegmentClientError`](./src/openapi/errors/addvirtualswitchsegmentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteVirtualSwitchSegmentClientError`](./src/openapi/errors/deletevirtualswitchsegmentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualSwitchUplinksClientError`](./src/openapi/errors/listvirtualswitchuplinksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostProfileClientError`](./src/openapi/errors/getclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AttachClusterHostProfileClientError`](./src/openapi/errors/attachclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostProfileComplianceClientError`](./src/openapi/errors/getclusterhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CheckClusterHostProfileComplianceClientError`](./src/openapi/errors/checkclusterhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemediateClusterHostProfileClientError`](./src/openapi/errors/remediateclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DetachClusterHostProfileClientError`](./src/openapi/errors/detachclusterhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListHostProfilesClientError`](./src/openapi/errors/listhostprofilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateHostProfileClientError`](./src/openapi/errors/createhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetHostProfileClientError`](./src/openapi/errors/gethostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateHostProfileClientError`](./src/openapi/errors/updatehostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`PatchHostProfileClientError`](./src/openapi/errors/patchhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteHostProfileClientError`](./src/openapi/errors/deletehostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetServerHostProfileClientError`](./src/openapi/errors/getserverhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExtractServerHostProfileClientError`](./src/openapi/errors/extractserverhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetServerHostProfileComplianceClientError`](./src/openapi/errors/getserverhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CheckServerHostProfileComplianceClientError`](./src/openapi/errors/checkserverhostprofilecomplianceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemediateServerHostProfileClientError`](./src/openapi/errors/remediateserverhostprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListContactsClientError`](./src/openapi/errors/listcontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddContactsClientError`](./src/openapi/errors/addcontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetContactsClientError`](./src/openapi/errors/getcontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateContactsClientError`](./src/openapi/errors/updatecontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteContactsClientError`](./src/openapi/errors/deletecontactsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetContainerClientError`](./src/openapi/errors/getcontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteContainerActionClientError`](./src/openapi/errors/executecontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetContainerActionsClientError`](./src/openapi/errors/getcontaineractionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CloneImageContainerActionClientError`](./src/openapi/errors/cloneimagecontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`EjectContainerActionClientError`](./src/openapi/errors/ejectcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ImportContainerActionClientError`](./src/openapi/errors/importcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RestartContainerActionClientError`](./src/openapi/errors/restartcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`StartContainerActionClientError`](./src/openapi/errors/startcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`StopContainerActionClientError`](./src/openapi/errors/stopcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SuspendContainerActionClientError`](./src/openapi/errors/suspendcontaineractionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ContainersAttachFloatingIPClientError`](./src/openapi/errors/containersattachfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ContainersDetachFloatingIPClientError`](./src/openapi/errors/containersdetachfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCredentialTypesClientError`](./src/openapi/errors/listcredentialtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCredentialTypeClientError`](./src/openapi/errors/getcredentialtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCredentialsClientError`](./src/openapi/errors/listcredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCredentialsClientError`](./src/openapi/errors/addcredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCredentialsClientError`](./src/openapi/errors/getcredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCredentialsClientError`](./src/openapi/errors/updatecredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCredentialsClientError`](./src/openapi/errors/removecredentialsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCypherKeysClientError`](./src/openapi/errors/listcypherkeysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCypherKeyClientError`](./src/openapi/errors/getcypherkeyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCypherKeyClientError`](./src/openapi/errors/addcypherkeyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCypherClientError`](./src/openapi/errors/removecypherclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListDatastoreTypesClientError`](./src/openapi/errors/listdatastoretypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListDatastoresClientError`](./src/openapi/errors/listdatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SaveDatastoreClientError`](./src/openapi/errors/savedatastoreclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetDatastoresClientError`](./src/openapi/errors/getdatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDatastoresClientError`](./src/openapi/errors/updatedatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDatastoresClientError`](./src/openapi/errors/deletedatastoresclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploymentsClientError`](./src/openapi/errors/listdeploymentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddDeploymentsClientError`](./src/openapi/errors/adddeploymentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetDeploymentClientError`](./src/openapi/errors/getdeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDeploymentClientError`](./src/openapi/errors/updatedeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDeploymentClientError`](./src/openapi/errors/deletedeploymentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploymentVersionsClientError`](./src/openapi/errors/listdeploymentversionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddDeploymentVersionClientError`](./src/openapi/errors/adddeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetDeploymentVersionClientError`](./src/openapi/errors/getdeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDeploymentVersionClientError`](./src/openapi/errors/updatedeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDeploymentVersionClientError`](./src/openapi/errors/deletedeploymentversionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploymentFilesClientError`](./src/openapi/errors/listdeploymentfilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddDeploymentFileClientError`](./src/openapi/errors/adddeploymentfileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDeploymentFileClientError`](./src/openapi/errors/deletedeploymentfileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploysClientError`](./src/openapi/errors/listdeploysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDeployClientError`](./src/openapi/errors/updatedeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeletedeployClientError`](./src/openapi/errors/deletedeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RunDeployClientError`](./src/openapi/errors/rundeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceDeploysClientError`](./src/openapi/errors/getinstancedeploysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddInstanceDeployClientError`](./src/openapi/errors/addinstancedeployclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListEnvironmentsClientError`](./src/openapi/errors/listenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddEnvironmentsClientError`](./src/openapi/errors/addenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetEnvironmentsClientError`](./src/openapi/errors/getenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEnvironmentsClientError`](./src/openapi/errors/updateenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteEnvironmentsClientError`](./src/openapi/errors/deleteenvironmentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEnvironmentActivePostClientError`](./src/openapi/errors/updateenvironmentactivepostclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEnvironmentsActiveClientError`](./src/openapi/errors/updateenvironmentsactiveclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListGroupsClientError`](./src/openapi/errors/listgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddGroupsClientError`](./src/openapi/errors/addgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetGroupsClientError`](./src/openapi/errors/getgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateGroupsClientError`](./src/openapi/errors/updategroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveGroupsClientError`](./src/openapi/errors/removegroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateGroupsZonesClientError`](./src/openapi/errors/updategroupszonesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListGuidancesClientError`](./src/openapi/errors/listguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidancesClientError`](./src/openapi/errors/getguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteGuidancesClientError`](./src/openapi/errors/executeguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`IgnoreGuidancesClientError`](./src/openapi/errors/ignoreguidancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidanceStatsClientError`](./src/openapi/errors/getguidancestatsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidanceTypesClientError`](./src/openapi/errors/getguidancetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidanceSettingsClientError`](./src/openapi/errors/getguidancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateGuidanceSettingsClientError`](./src/openapi/errors/updateguidancesettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListHealthClientError`](./src/openapi/errors/listhealthclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLiveHealthClientError`](./src/openapi/errors/getlivehealthclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListHealthAlarmsClientError`](./src/openapi/errors/listhealthalarmsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AcknowledgeHealthAlarmsClientError`](./src/openapi/errors/acknowledgehealthalarmsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetHealthAlarmsClientError`](./src/openapi/errors/gethealthalarmsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AcknowledgeHealthAlarmClientError`](./src/openapi/errors/acknowledgehealthalarmclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListHealthLogsClientError`](./src/openapi/errors/listhealthlogsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExportHealthLogsClientError`](./src/openapi/errors/exporthealthlogsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListHistoryClientError`](./src/openapi/errors/listhistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetHistoryClientError`](./src/openapi/errors/gethistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RetryProcessClientError`](./src/openapi/errors/retryprocessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CancelProcessClientError`](./src/openapi/errors/cancelprocessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListHostTypesClientError`](./src/openapi/errors/listhosttypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetHostTypeClientError`](./src/openapi/errors/gethosttypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListHostsClientError`](./src/openapi/errors/listhostsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddBaremetalHostClientError`](./src/openapi/errors/addbaremetalhostclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateHostCloudClientError`](./src/openapi/errors/updatehostcloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListServerServicePlansClientError`](./src/openapi/errors/listserverserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListIdentitySourcesClientError`](./src/openapi/errors/listidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddIdentitySourcesClientError`](./src/openapi/errors/addidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetIdentitySourcesClientError`](./src/openapi/errors/getidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIdentitySourcesClientError`](./src/openapi/errors/updateidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveIdentitySourcesClientError`](./src/openapi/errors/removeidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIdentitySourceSubdomainsClientError`](./src/openapi/errors/updateidentitysourcesubdomainsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ActivateIdentitySourceClientError`](./src/openapi/errors/activateidentitysourceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivateIdentitySourceClientError`](./src/openapi/errors/deactivateidentitysourceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListBootScriptsClientError`](./src/openapi/errors/listbootscriptsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddBootScriptClientError`](./src/openapi/errors/addbootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetBootScriptClientError`](./src/openapi/errors/getbootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBootScriptClientError`](./src/openapi/errors/updatebootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteBootScriptClientError`](./src/openapi/errors/deletebootscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListImageBuildsClientError`](./src/openapi/errors/listimagebuildsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddImageBuildClientError`](./src/openapi/errors/addimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetImageBuildClientError`](./src/openapi/errors/getimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateImageBuildClientError`](./src/openapi/errors/updateimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteImageBuildClientError`](./src/openapi/errors/deleteimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetImageBuildExecutionsClientError`](./src/openapi/errors/getimagebuildexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteImageBuildClientError`](./src/openapi/errors/executeimagebuildclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPreseedScriptsClientError`](./src/openapi/errors/listpreseedscriptsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPreseedScriptClientError`](./src/openapi/errors/addpreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPreseedScriptClientError`](./src/openapi/errors/getpreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePreseedScriptClientError`](./src/openapi/errors/updatepreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeletePreseedScriptClientError`](./src/openapi/errors/deletepreseedscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListIncidentsClientError`](./src/openapi/errors/listincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddIncidentClientError`](./src/openapi/errors/addincidentclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetIncidentsClientError`](./src/openapi/errors/getincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIncidentsClientError`](./src/openapi/errors/updateincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteIncidentsClientError`](./src/openapi/errors/deleteincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteIncidentsClientError`](./src/openapi/errors/updatemuteincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIncidentsReopenClientError`](./src/openapi/errors/updateincidentsreopenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllIncidentsClientError`](./src/openapi/errors/updatemuteallincidentsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstanceTypesProvisioningClientError`](./src/openapi/errors/listinstancetypesprovisioningclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceTypeProvisioningClientError`](./src/openapi/errors/getinstancetypeprovisioningclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstancesClientError`](./src/openapi/errors/listinstancesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddInstanceClientError`](./src/openapi/errors/addinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceClientError`](./src/openapi/errors/getinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceClientError`](./src/openapi/errors/updateinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteInstanceClientError`](./src/openapi/errors/deleteinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteInstanceActionClientError`](./src/openapi/errors/executeinstanceactionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceActionsClientError`](./src/openapi/errors/getinstanceactionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SetApplyInstanceClientError`](./src/openapi/errors/setapplyinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`BackupInstanceClientError`](./src/openapi/errors/backupinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`BackupsInstanceClientError`](./src/openapi/errors/backupsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CancelExpirationInstanceClientError`](./src/openapi/errors/cancelexpirationinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CancelRemovalInstanceClientError`](./src/openapi/errors/cancelremovalinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CancelShutdownInstanceClientError`](./src/openapi/errors/cancelshutdowninstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CloneImageInstanceClientError`](./src/openapi/errors/cloneimageinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CloneInstanceClientError`](./src/openapi/errors/cloneinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceContainersClientError`](./src/openapi/errors/getinstancecontainersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAllSnapshotsInstanceClientError`](./src/openapi/errors/deleteallsnapshotsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAllSnapshotsInstanceContainerClientError`](./src/openapi/errors/deleteallsnapshotsinstancecontainerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`EjectInstanceClientError`](./src/openapi/errors/ejectinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetEnvVariablesClientError`](./src/openapi/errors/getenvvariablesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddEnvVariablesClientError`](./src/openapi/errors/addenvvariablesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteEnvVariableClientError`](./src/openapi/errors/deleteenvvariableclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExtendExpirationInstanceClientError`](./src/openapi/errors/extendexpirationinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExtendShutdownInstanceClientError`](./src/openapi/errors/extendshutdowninstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceHistoryClientError`](./src/openapi/errors/getinstancehistoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ImportSnapshotInstanceClientError`](./src/openapi/errors/importsnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`LinkedCloneSnapshotInstanceClientError`](./src/openapi/errors/linkedclonesnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`LockInstanceClientError`](./src/openapi/errors/lockinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceNetworkInterfaceClientError`](./src/openapi/errors/updateinstancenetworkinterfaceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPrepareApplyInstanceClientError`](./src/openapi/errors/getprepareapplyinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshStateInstanceClientError`](./src/openapi/errors/refreshstateinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ResizeInstanceClientError`](./src/openapi/errors/resizeinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RestartInstanceClientError`](./src/openapi/errors/restartinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RevertSnapshotInstanceClientError`](./src/openapi/errors/revertsnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityGroupsInstanceClientError`](./src/openapi/errors/listsecuritygroupsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SetInstanceSecurityGroupsClientError`](./src/openapi/errors/setinstancesecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SnapshotInstanceClientError`](./src/openapi/errors/snapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SnapshotsInstanceClientError`](./src/openapi/errors/snapshotsinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`StartInstanceClientError`](./src/openapi/errors/startinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetStateInstanceClientError`](./src/openapi/errors/getstateinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`StopInstanceClientError`](./src/openapi/errors/stopinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SuspendInstanceClientError`](./src/openapi/errors/suspendinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceThresholdClientError`](./src/openapi/errors/getinstancethresholdclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceThresholdClientError`](./src/openapi/errors/updateinstancethresholdclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceSchedulesClientError`](./src/openapi/errors/getinstanceschedulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateInstanceScheduleClientError`](./src/openapi/errors/createinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceScheduleClientError`](./src/openapi/errors/getinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceScheduleClientError`](./src/openapi/errors/updateinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteInstanceScheduleClientError`](./src/openapi/errors/deleteinstancescheduleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UnlockInstanceClientError`](./src/openapi/errors/unlockinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetValidateApplyInstanceClientError`](./src/openapi/errors/getvalidateapplyinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RunWorkflowInstanceClientError`](./src/openapi/errors/runworkflowinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveInstancesFromControlClientError`](./src/openapi/errors/removeinstancesfromcontrolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstanceServicePlansClientError`](./src/openapi/errors/listinstanceserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceStatsClientError`](./src/openapi/errors/getinstancestatsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSnapshotInstanceClientError`](./src/openapi/errors/getsnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteSnapshotInstanceClientError`](./src/openapi/errors/deletesnapshotinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationTypesClientError`](./src/openapi/errors/listintegrationtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationTypesClientError`](./src/openapi/errors/getintegrationtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationTypeOptionTypesClientError`](./src/openapi/errors/getintegrationtypeoptiontypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationsClientError`](./src/openapi/errors/listintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddIntegrationsClientError`](./src/openapi/errors/addintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationsClientError`](./src/openapi/errors/getintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIntegrationsClientError`](./src/openapi/errors/updateintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveIntegrationsClientError`](./src/openapi/errors/removeintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshIntegrationsClientError`](./src/openapi/errors/refreshintegrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationObjectsClientError`](./src/openapi/errors/listintegrationobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddIntegrationSnowObjectsClientError`](./src/openapi/errors/addintegrationsnowobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationObjectsClientError`](./src/openapi/errors/getintegrationobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveIntegrationObjectsClientError`](./src/openapi/errors/removeintegrationobjectsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationInventoryClientError`](./src/openapi/errors/listintegrationinventoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationInventoryClientError`](./src/openapi/errors/getintegrationinventoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIntegrationInventoryClientError`](./src/openapi/errors/updateintegrationinventoryclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListInvoiceLineItemsClientError`](./src/openapi/errors/listinvoicelineitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInvoiceLineItemsClientError`](./src/openapi/errors/getinvoicelineitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListInvoicesClientError`](./src/openapi/errors/listinvoicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInvoicesClientError`](./src/openapi/errors/getinvoicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInvoicesClientError`](./src/openapi/errors/updateinvoicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListJobExecutionsClientError`](./src/openapi/errors/listjobexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetJobExecutionsClientError`](./src/openapi/errors/getjobexecutionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetJobExecutionEventsClientError`](./src/openapi/errors/getjobexecutioneventsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListJobsClientError`](./src/openapi/errors/listjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddJobsClientError`](./src/openapi/errors/addjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetJobsClientError`](./src/openapi/errors/getjobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateJobsClientError`](./src/openapi/errors/updatejobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveJobsClientError`](./src/openapi/errors/removejobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteJobsClientError`](./src/openapi/errors/executejobsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddKeyPairsClientError`](./src/openapi/errors/addkeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GenerateKeyPairsClientError`](./src/openapi/errors/generatekeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetKeyPairsClientError`](./src/openapi/errors/getkeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveKeyPairsClientError`](./src/openapi/errors/removekeypairsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListScriptsClientError`](./src/openapi/errors/listscriptsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddScriptClientError`](./src/openapi/errors/addscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetScriptClientError`](./src/openapi/errors/getscriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateScriptClientError`](./src/openapi/errors/updatescriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteScriptClientError`](./src/openapi/errors/deletescriptclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNodeTypesClientError`](./src/openapi/errors/listnodetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddNodeTypeClientError`](./src/openapi/errors/addnodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNodeTypeClientError`](./src/openapi/errors/getnodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNodeTypeClientError`](./src/openapi/errors/updatenodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNodeTypeClientError`](./src/openapi/errors/deletenodetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListFileTemplatesClientError`](./src/openapi/errors/listfiletemplatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddFileTemplateClientError`](./src/openapi/errors/addfiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetFileTemplateClientError`](./src/openapi/errors/getfiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateFileTemplateClientError`](./src/openapi/errors/updatefiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteFileTemplateClientError`](./src/openapi/errors/deletefiletemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstanceTypesClientError`](./src/openapi/errors/listinstancetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddInstanceTypeClientError`](./src/openapi/errors/addinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceTypeClientError`](./src/openapi/errors/getinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceTypeClientError`](./src/openapi/errors/updateinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteInstanceTypeClientError`](./src/openapi/errors/deleteinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLayoutsForInstanceTypeClientError`](./src/openapi/errors/listlayoutsforinstancetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddLayoutClientError`](./src/openapi/errors/addlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SetInstanceTypeFeaturedClientError`](./src/openapi/errors/setinstancetypefeaturedclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceTypeLogoClientError`](./src/openapi/errors/updateinstancetypelogoclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLayoutsClientError`](./src/openapi/errors/listlayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLayoutClientError`](./src/openapi/errors/getlayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLayoutClientError`](./src/openapi/errors/updatelayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLayoutClientError`](./src/openapi/errors/deletelayoutclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLayoutPermissionsClientError`](./src/openapi/errors/updatelayoutpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionListsClientError`](./src/openapi/errors/listoptionlistsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddOptionListClientError`](./src/openapi/errors/addoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionListClientError`](./src/openapi/errors/getoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOptionListClientError`](./src/openapi/errors/updateoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOptionListClientError`](./src/openapi/errors/deleteoptionlistclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionListItemsClientError`](./src/openapi/errors/getoptionlistitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListInputsClientError`](./src/openapi/errors/listinputsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddOptionTypeClientError`](./src/openapi/errors/addoptiontypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetInputClientError`](./src/openapi/errors/getinputclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOptionTypeClientError`](./src/openapi/errors/updateoptiontypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOptionTypeClientError`](./src/openapi/errors/deleteoptiontypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionFormsClientError`](./src/openapi/errors/listoptionformsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddOptionFormClientError`](./src/openapi/errors/addoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionFormClientError`](./src/openapi/errors/getoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOptionFormClientError`](./src/openapi/errors/updateoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOptionFormClientError`](./src/openapi/errors/deleteoptionformclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSpecTemplatesClientError`](./src/openapi/errors/listspectemplatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddSpecTemplateClientError`](./src/openapi/errors/addspectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSpecTemplateClientError`](./src/openapi/errors/getspectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSpecTemplateClientError`](./src/openapi/errors/updatespectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteSpecTemplateClientError`](./src/openapi/errors/deletespectemplateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityPackageTypesClientError`](./src/openapi/errors/listsecuritypackagetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityPackageTypeClientError`](./src/openapi/errors/getsecuritypackagetypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityScansClientError`](./src/openapi/errors/removesecurityscansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOsTypesClientError`](./src/openapi/errors/listostypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddOsTypesClientError`](./src/openapi/errors/addostypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetOsTypeClientError`](./src/openapi/errors/getostypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOsTypeClientError`](./src/openapi/errors/updateostypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOsTypeClientError`](./src/openapi/errors/deleteostypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetOsTypeImageClientError`](./src/openapi/errors/getostypeimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOsTypeImageClientError`](./src/openapi/errors/deleteostypeimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddOsTypeImageClientError`](./src/openapi/errors/addostypeimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualImagesClientError`](./src/openapi/errors/listvirtualimagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualImageClientError`](./src/openapi/errors/addvirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetVirtualImageClientError`](./src/openapi/errors/getvirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVirtualImageClientError`](./src/openapi/errors/updatevirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVirtualImageClientError`](./src/openapi/errors/removevirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ConvertImageClientError`](./src/openapi/errors/convertimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVirtualImageFileClientError`](./src/openapi/errors/removevirtualimagefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualImageLocationsClientError`](./src/openapi/errors/listvirtualimagelocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVirtualImageLocationClientError`](./src/openapi/errors/removevirtualimagelocationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualImageFileClientError`](./src/openapi/errors/addvirtualimagefileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DownloadVirtualImageClientError`](./src/openapi/errors/downloadvirtualimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLicenseClientError`](./src/openapi/errors/getlicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`InstallLicenseClientError`](./src/openapi/errors/installlicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UninstallLicenseClientError`](./src/openapi/errors/uninstalllicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`TestLicenseClientError`](./src/openapi/errors/testlicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerTypesClientError`](./src/openapi/errors/listloadbalancertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerTypeClientError`](./src/openapi/errors/getloadbalancertypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancersClientError`](./src/openapi/errors/listloadbalancersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerClientError`](./src/openapi/errors/createloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerClientError`](./src/openapi/errors/getloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerClientError`](./src/openapi/errors/updateloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerClientError`](./src/openapi/errors/deleteloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerMonitorsClientError`](./src/openapi/errors/listloadbalancermonitorsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerMonitorClientError`](./src/openapi/errors/createloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerMonitorClientError`](./src/openapi/errors/getloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerMonitorClientError`](./src/openapi/errors/updateloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerMonitorClientError`](./src/openapi/errors/deleteloadbalancermonitorclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerPoolsClientError`](./src/openapi/errors/listloadbalancerpoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerPoolClientError`](./src/openapi/errors/createloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerPoolClientError`](./src/openapi/errors/getloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerPoolClientError`](./src/openapi/errors/updateloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerPoolClientError`](./src/openapi/errors/deleteloadbalancerpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerProfilesClientError`](./src/openapi/errors/listloadbalancerprofilesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerProfileClientError`](./src/openapi/errors/createloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerProfileClientError`](./src/openapi/errors/getloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerProfileClientError`](./src/openapi/errors/updateloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerProfileClientError`](./src/openapi/errors/deleteloadbalancerprofileclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshLoadBalancerClientError`](./src/openapi/errors/refreshloadbalancerclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerVirtualServersClientError`](./src/openapi/errors/listloadbalancervirtualserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerVirtualServerClientError`](./src/openapi/errors/createloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerVirtualServerClientError`](./src/openapi/errors/getloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerVirtualServerClientError`](./src/openapi/errors/updateloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerVirtualServerClientError`](./src/openapi/errors/deleteloadbalancervirtualserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerPoolNodesClientError`](./src/openapi/errors/listloadbalancerpoolnodesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerPoolNodeClientError`](./src/openapi/errors/createloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerPoolNodeClientError`](./src/openapi/errors/getloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerPoolNodeClientError`](./src/openapi/errors/updateloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerPoolNodeClientError`](./src/openapi/errors/deleteloadbalancerpoolnodeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLogSettingsClientError`](./src/openapi/errors/listlogsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLogSettingsClientError`](./src/openapi/errors/updatelogsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddLogSettingsSyslogRulesClientError`](./src/openapi/errors/addlogsettingssyslogrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLogSettingsSyslogRulesClientError`](./src/openapi/errors/deletelogsettingssyslogrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLogSettingsIntegrationClientError`](./src/openapi/errors/updatelogsettingsintegrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLogSettingsIntegrationClientError`](./src/openapi/errors/deletelogsettingsintegrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListLogsClientError`](./src/openapi/errors/listlogsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetMonitoringSettingsClientError`](./src/openapi/errors/getmonitoringsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMonitoringSettingsClientError`](./src/openapi/errors/updatemonitoringsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListMigrationsClientError`](./src/openapi/errors/listmigrationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddMigrationClientError`](./src/openapi/errors/addmigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetMigrationClientError`](./src/openapi/errors/getmigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMigrationClientError`](./src/openapi/errors/updatemigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteMigrationClientError`](./src/openapi/errors/deletemigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RunMigrationClientError`](./src/openapi/errors/runmigrationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkTypesClientError`](./src/openapi/errors/listnetworktypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkTypeClientError`](./src/openapi/errors/getnetworktypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworksClientError`](./src/openapi/errors/listnetworksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworksClientError`](./src/openapi/errors/createnetworksclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkClientError`](./src/openapi/errors/getnetworkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkClientError`](./src/openapi/errors/updatenetworkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkClientError`](./src/openapi/errors/deletenetworkclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetStaticRoutesClientError`](./src/openapi/errors/getstaticroutesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateStaticRouteClientError`](./src/openapi/errors/createstaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetStaticRouteClientError`](./src/openapi/errors/getstaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateStaticRouteClientError`](./src/openapi/errors/updatestaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteStaticRouteClientError`](./src/openapi/errors/deletestaticrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkSubnetsClientError`](./src/openapi/errors/getnetworksubnetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkGroupsClientError`](./src/openapi/errors/getnetworkgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkGroupClientError`](./src/openapi/errors/createnetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkGroupClientError`](./src/openapi/errors/getnetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkGroupClientError`](./src/openapi/errors/updatenetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkGroupClientError`](./src/openapi/errors/deletenetworkgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkRouterTypesClientError`](./src/openapi/errors/listnetworkroutertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterTypeClientError`](./src/openapi/errors/getnetworkroutertypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersClientError`](./src/openapi/errors/getnetworkroutersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterClientError`](./src/openapi/errors/createnetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterClientError`](./src/openapi/errors/getnetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterClientError`](./src/openapi/errors/updatenetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterClientError`](./src/openapi/errors/deletenetworkrouterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersBgpNeighborsClientError`](./src/openapi/errors/getnetworkroutersbgpneighborsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterBgpNeighborClientError`](./src/openapi/errors/createnetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterBgpNeighborClientError`](./src/openapi/errors/getnetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterBgpNeighborClientError`](./src/openapi/errors/updatenetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterBgpNeighborClientError`](./src/openapi/errors/deletenetworkrouterbgpneighborclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersFirewallRulesClientError`](./src/openapi/errors/getnetworkroutersfirewallrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterFirewallRuleClientError`](./src/openapi/errors/createnetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterFirewallRuleClientError`](./src/openapi/errors/getnetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterFirewallRuleClientError`](./src/openapi/errors/updatenetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterFirewallRuleClientError`](./src/openapi/errors/deletenetworkrouterfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterFirewallRuleGroupsClientError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/createnetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/updatenetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterFirewallRuleGroupClientError`](./src/openapi/errors/deletenetworkrouterfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersNatsClientError`](./src/openapi/errors/getnetworkroutersnatsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterNatClientError`](./src/openapi/errors/createnetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterNatClientError`](./src/openapi/errors/getnetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterNatClientError`](./src/openapi/errors/updatenetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterNatClientError`](./src/openapi/errors/deletenetworkrouternatclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterPermissionsClientError`](./src/openapi/errors/updatenetworkrouterpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersRoutesClientError`](./src/openapi/errors/getnetworkroutersroutesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterRouteClientError`](./src/openapi/errors/createnetworkrouterrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterRouteClientError`](./src/openapi/errors/getnetworkrouterrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterRouteClientError`](./src/openapi/errors/deletenetworkrouterrouteclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolsClientError`](./src/openapi/errors/getnetworkpoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolClientError`](./src/openapi/errors/createnetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolClientError`](./src/openapi/errors/getnetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolClientError`](./src/openapi/errors/updatenetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolClientError`](./src/openapi/errors/deletenetworkpoolclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetAllNetworkFloatingIpsClientError`](./src/openapi/errors/getallnetworkfloatingipsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AllocateNetworkFloatingIPClientError`](./src/openapi/errors/allocatenetworkfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFloatingIPClientError`](./src/openapi/errors/getnetworkfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ReleaseNetworkFloatingIPClientError`](./src/openapi/errors/releasenetworkfloatingipclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDomainsClientError`](./src/openapi/errors/getnetworkdomainsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkDomainClientError`](./src/openapi/errors/createnetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDomainClientError`](./src/openapi/errors/getnetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkDomainClientError`](./src/openapi/errors/updatenetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkDomainClientError`](./src/openapi/errors/deletenetworkdomainclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkProxiesClientError`](./src/openapi/errors/getnetworkproxiesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkProxyClientError`](./src/openapi/errors/createnetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkProxyClientError`](./src/openapi/errors/getnetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkProxyClientError`](./src/openapi/errors/updatenetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkProxyClientError`](./src/openapi/errors/deletenetworkproxyclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkServersClientError`](./src/openapi/errors/listnetworkserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkServerClientError`](./src/openapi/errors/createnetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkServerClientError`](./src/openapi/errors/getnetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkServerClientError`](./src/openapi/errors/updatenetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkServerClientError`](./src/openapi/errors/deletenetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshNetworkServerClientError`](./src/openapi/errors/refreshnetworkserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpRelaysClientError`](./src/openapi/errors/getnetworkdhcprelaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkDhcpRelayClientError`](./src/openapi/errors/createnetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpRelayClientError`](./src/openapi/errors/getnetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkDhcpRelayClientError`](./src/openapi/errors/updatenetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkDhcpRelayClientError`](./src/openapi/errors/deletenetworkdhcprelayclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpServersClientError`](./src/openapi/errors/getnetworkdhcpserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkDhcpServerClientError`](./src/openapi/errors/createnetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpServerClientError`](./src/openapi/errors/getnetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkDhcpServerClientError`](./src/openapi/errors/updatenetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkDhcpServerClientError`](./src/openapi/errors/deletenetworkdhcpserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkEdgeClustersClientError`](./src/openapi/errors/getnetworkedgeclustersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkEdgeClusterClientError`](./src/openapi/errors/getnetworkedgeclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkEdgeClusterClientError`](./src/openapi/errors/updatenetworkedgeclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRulesClientError`](./src/openapi/errors/getnetworkfirewallrulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkFirewallRuleClientError`](./src/openapi/errors/createnetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRuleClientError`](./src/openapi/errors/getnetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkFirewallRuleClientError`](./src/openapi/errors/updatenetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkFirewallRuleClientError`](./src/openapi/errors/deletenetworkfirewallruleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRuleGroupsClientError`](./src/openapi/errors/getnetworkfirewallrulegroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkFirewallRuleGroupClientError`](./src/openapi/errors/createnetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRuleGroupClientError`](./src/openapi/errors/getnetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkFirewallRuleGroupClientError`](./src/openapi/errors/updatenetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkFirewallRuleGroupClientError`](./src/openapi/errors/deletenetworkfirewallrulegroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkServerGroupsClientError`](./src/openapi/errors/listnetworkservergroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkServerGroupClientError`](./src/openapi/errors/createnetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkServerGroupClientError`](./src/openapi/errors/getnetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkServerGroupClientError`](./src/openapi/errors/updatenetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkServerGroupClientError`](./src/openapi/errors/deletenetworkservergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkTransportZonesClientError`](./src/openapi/errors/getnetworktransportzonesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkTransportZoneClientError`](./src/openapi/errors/createnetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkTransportZoneClientError`](./src/openapi/errors/getnetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkTransportZoneClientError`](./src/openapi/errors/updatenetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkTransportZoneClientError`](./src/openapi/errors/deletenetworktransportzoneclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkServicesClientError`](./src/openapi/errors/listnetworkservicesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkPoolServersClientError`](./src/openapi/errors/listnetworkpoolserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolServerClientError`](./src/openapi/errors/createnetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolServerClientError`](./src/openapi/errors/getnetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolServerClientError`](./src/openapi/errors/updatenetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolServerClientError`](./src/openapi/errors/deletenetworkpoolserverclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkPoolServerTypesClientError`](./src/openapi/errors/listnetworkpoolservertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolServerTypeClientError`](./src/openapi/errors/getnetworkpoolservertypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSubnetTypesClientError`](./src/openapi/errors/listsubnettypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSubnetTypeClientError`](./src/openapi/errors/getsubnettypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSubnetsClientError`](./src/openapi/errors/listsubnetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateSubnetClientError`](./src/openapi/errors/createsubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSubnetClientError`](./src/openapi/errors/getsubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSubnetClientError`](./src/openapi/errors/updatesubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteSubnetClientError`](./src/openapi/errors/deletesubnetclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCodeRepositoriesClientError`](./src/openapi/errors/listcoderepositoriesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionSourceDataClientError`](./src/openapi/errors/getoptionsourcedataclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionValuesClientError`](./src/openapi/errors/listoptionvaluesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionNetworkOptionsClientError`](./src/openapi/errors/listoptionnetworkoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionZoneTypesOptionsClientError`](./src/openapi/errors/listoptionzonetypesoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionAnsibleTowerInventoryOptionsClientError`](./src/openapi/errors/listoptionansibletowerinventoryoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionAnsibleTowerJobTemplateOptionsClientError`](./src/openapi/errors/listoptionansibletowerjobtemplateoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionChefServerOptionsClientError`](./src/openapi/errors/listoptionchefserveroptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionServiceNowWorkflowsOptionsClientError`](./src/openapi/errors/listoptionservicenowworkflowsoptionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`PingClientError`](./src/openapi/errors/pingclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPluginsClientError`](./src/openapi/errors/listpluginsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`PluginCheckUpdatesClientError`](./src/openapi/errors/plugincheckupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UploadPluginClientError`](./src/openapi/errors/uploadpluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPluginClientError`](./src/openapi/errors/getpluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePluginClientError`](./src/openapi/errors/updatepluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePluginClientError`](./src/openapi/errors/removepluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RevertPluginClientError`](./src/openapi/errors/revertpluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpgradePluginClientError`](./src/openapi/errors/upgradepluginclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPoliciesClientError`](./src/openapi/errors/listpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPoliciesClientError`](./src/openapi/errors/addpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPoliciesClientError`](./src/openapi/errors/getpoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePoliciesClientError`](./src/openapi/errors/updatepoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePoliciesClientError`](./src/openapi/errors/removepoliciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPoliciesGroupClientError`](./src/openapi/errors/listpoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPoliciesGroupClientError`](./src/openapi/errors/addpoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPoliciesGroupClientError`](./src/openapi/errors/getpoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePoliciesGroupClientError`](./src/openapi/errors/updatepoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePoliciesGroupClientError`](./src/openapi/errors/removepoliciesgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPoliciesCloudClientError`](./src/openapi/errors/listpoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPoliciesCloudClientError`](./src/openapi/errors/addpoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPoliciesCloudClientError`](./src/openapi/errors/getpoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePoliciesCloudClientError`](./src/openapi/errors/updatepoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePoliciesCloudClientError`](./src/openapi/errors/removepoliciescloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPolicyTypesClientError`](./src/openapi/errors/listpolicytypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPolicyTypeClientError`](./src/openapi/errors/getpolicytypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPriceSetsClientError`](./src/openapi/errors/listpricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPriceSetsClientError`](./src/openapi/errors/addpricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPriceSetsClientError`](./src/openapi/errors/getpricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePriceSetsClientError`](./src/openapi/errors/updatepricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivatePriceSetsClientError`](./src/openapi/errors/deactivatepricesetsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPricesClientError`](./src/openapi/errors/listpricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddPricesClientError`](./src/openapi/errors/addpricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListPriceCurrenciesClientError`](./src/openapi/errors/listpricecurrenciesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetPricesClientError`](./src/openapi/errors/getpricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePricesClientError`](./src/openapi/errors/updatepricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivatePricesClientError`](./src/openapi/errors/deactivatepricesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisionTypesClientError`](./src/openapi/errors/listprovisiontypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetProvisionTypesClientError`](./src/openapi/errors/getprovisiontypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningLicenseTypesClientError`](./src/openapi/errors/listprovisioninglicensetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningLicensesClientError`](./src/openapi/errors/listprovisioninglicensesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddProvisioningLicenseClientError`](./src/openapi/errors/addprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetProvisioningLicenseClientError`](./src/openapi/errors/getprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateProvisioningLicenseClientError`](./src/openapi/errors/updateprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveProvisioningLicenseClientError`](./src/openapi/errors/removeprovisioninglicenseclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetProvisioningLicenseReservationsClientError`](./src/openapi/errors/getprovisioninglicensereservationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningSettingsClientError`](./src/openapi/errors/listprovisioningsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateProvisioningSettingsClientError`](./src/openapi/errors/updateprovisioningsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningSettingsTemplateTypesClientError`](./src/openapi/errors/listprovisioningsettingstemplatetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetReportTypesClientError`](./src/openapi/errors/getreporttypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListReportsClientError`](./src/openapi/errors/listreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RunReportsClientError`](./src/openapi/errors/runreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetReportsClientError`](./src/openapi/errors/getreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveReportsClientError`](./src/openapi/errors/removereportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DownloadReportsClientError`](./src/openapi/errors/downloadreportsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetResourcePoolGroupsClientError`](./src/openapi/errors/getresourcepoolgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateResourcePoolGroupClientError`](./src/openapi/errors/createresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetresourcePoolGroupClientError`](./src/openapi/errors/getresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateResourcePoolGroupClientError`](./src/openapi/errors/updateresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteResourcePoolGroupClientError`](./src/openapi/errors/deleteresourcepoolgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListRolesClientError`](./src/openapi/errors/listrolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddRolesClientError`](./src/openapi/errors/addrolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListRolePersonasClientError`](./src/openapi/errors/listrolepersonasclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateRoleClientError`](./src/openapi/errors/validateroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetRoleClientError`](./src/openapi/errors/getroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleClientError`](./src/openapi/errors/updateroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteRoleClientError`](./src/openapi/errors/deleteroleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleBlueprintAccessClientError`](./src/openapi/errors/updateroleblueprintaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleAppTemplateAccessClientError`](./src/openapi/errors/updateroleapptemplateaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleCatalogItemTypeAccessClientError`](./src/openapi/errors/updaterolecatalogitemtypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleCloudAccessClientError`](./src/openapi/errors/updaterolecloudaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleGroupAccessClientError`](./src/openapi/errors/updaterolegroupaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleInstanceTypeAccessClientError`](./src/openapi/errors/updateroleinstancetypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleClusterTypeAccessClientError`](./src/openapi/errors/updateroleclustertypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRolePermissionClientError`](./src/openapi/errors/updaterolepermissionclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRolePersonaAccessClientError`](./src/openapi/errors/updaterolepersonaaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleReportTypeAccessClientError`](./src/openapi/errors/updaterolereporttypeaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleTaskAccessClientError`](./src/openapi/errors/updateroletaskaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleWorkflowAccessClientError`](./src/openapi/errors/updateroleworkflowaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleVDIPoolAccessClientError`](./src/openapi/errors/updaterolevdipoolaccessclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SearchClientError`](./src/openapi/errors/searchclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityGroupsClientError`](./src/openapi/errors/listsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityGroupsClientError`](./src/openapi/errors/addsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityGroupsClientError`](./src/openapi/errors/getsecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSecurityGroupsClientError`](./src/openapi/errors/updatesecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityGroupsClientError`](./src/openapi/errors/removesecuritygroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityGroupLocationsClientError`](./src/openapi/errors/addsecuritygrouplocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityGroupLocationsClientError`](./src/openapi/errors/removesecuritygrouplocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityGroupRulesClientError`](./src/openapi/errors/listsecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityGroupRulesClientError`](./src/openapi/errors/addsecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityGroupRulesClientError`](./src/openapi/errors/getsecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSecurityGroupRulesClientError`](./src/openapi/errors/updatesecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityGroupRulesClientError`](./src/openapi/errors/removesecuritygrouprulesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityPackagesClientError`](./src/openapi/errors/listsecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityPackagesClientError`](./src/openapi/errors/addsecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityPackagesClientError`](./src/openapi/errors/getsecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSecurityPackagesClientError`](./src/openapi/errors/updatesecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityPackagesClientError`](./src/openapi/errors/removesecuritypackagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityScansClientError`](./src/openapi/errors/listsecurityscansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityScansClientError`](./src/openapi/errors/getsecurityscansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogCartClientError`](./src/openapi/errors/listcatalogcartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCatalogCartClientError`](./src/openapi/errors/deletecatalogcartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogCartItemClientError`](./src/openapi/errors/addcatalogcartitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCatalogCartItemClientError`](./src/openapi/errors/deletecatalogcartitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogCartClientError`](./src/openapi/errors/addcatalogcartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogItemsClientError`](./src/openapi/errors/listcatalogitemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCatalogItemClientError`](./src/openapi/errors/getcatalogitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCatalogItemClientError`](./src/openapi/errors/deletecatalogitemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogOrderClientError`](./src/openapi/errors/addcatalogorderclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogTypesClientError`](./src/openapi/errors/listcatalogtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCatalogTypeClientError`](./src/openapi/errors/getcatalogtypeclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListServicePlansClientError`](./src/openapi/errors/listserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddServicePlansClientError`](./src/openapi/errors/addserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetServicePlansClientError`](./src/openapi/errors/getserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateServicePlansClientError`](./src/openapi/errors/updateserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveServicePlansClientError`](./src/openapi/errors/removeserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ActivateServicePlansClientError`](./src/openapi/errors/activateserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivateServicePlansClientError`](./src/openapi/errors/deactivateserviceplansclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`SetupClientError`](./src/openapi/errors/setupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListCertificatesClientError`](./src/openapi/errors/listcertificatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddCertificateClientError`](./src/openapi/errors/addcertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetCertificateClientError`](./src/openapi/errors/getcertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCertificateClientError`](./src/openapi/errors/updatecertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCertificateClientError`](./src/openapi/errors/deletecertificateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageBucketsClientError`](./src/openapi/errors/liststoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddStorageBucketsClientError`](./src/openapi/errors/addstoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageBucketsClientError`](./src/openapi/errors/getstoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateStorageBucketsClientError`](./src/openapi/errors/updatestoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveStorageBucketsClientError`](./src/openapi/errors/removestoragebucketsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageServerTypesClientError`](./src/openapi/errors/liststorageservertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageServerTypesClientError`](./src/openapi/errors/getstorageservertypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageServersClientError`](./src/openapi/errors/liststorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddStorageServersClientError`](./src/openapi/errors/addstorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageServersClientError`](./src/openapi/errors/getstorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateStorageServersClientError`](./src/openapi/errors/updatestorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveStorageServersClientError`](./src/openapi/errors/removestorageserversclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageVolumeTypesClientError`](./src/openapi/errors/liststoragevolumetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageVolumeTypesClientError`](./src/openapi/errors/getstoragevolumetypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageVolumesClientError`](./src/openapi/errors/liststoragevolumesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddStorageVolumesClientError`](./src/openapi/errors/addstoragevolumesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantsClientError`](./src/openapi/errors/listtenantsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddTenantClientError`](./src/openapi/errors/addtenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantsAvailableRolesClientError`](./src/openapi/errors/listtenantsavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantAvailableRolesClientError`](./src/openapi/errors/listtenantavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantClientError`](./src/openapi/errors/gettenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTenantClientError`](./src/openapi/errors/updatetenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveTenantClientError`](./src/openapi/errors/removetenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantSubtenantGroupsClientError`](./src/openapi/errors/listtenantsubtenantgroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CreateTenantSubtenantGroupClientError`](./src/openapi/errors/createtenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantSubtenantGroupClientError`](./src/openapi/errors/gettenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTenantSubtenantGroupClientError`](./src/openapi/errors/updatetenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveTenantSubtenantGroupClientError`](./src/openapi/errors/removetenantsubtenantgroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTenantSubtenantGroupZonesClientError`](./src/openapi/errors/updatetenantsubtenantgroupzonesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsersTenantClientError`](./src/openapi/errors/listuserstenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddUserTenantClientError`](./src/openapi/errors/addusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserTenantClientError`](./src/openapi/errors/getusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserTenantClientError`](./src/openapi/errors/updateusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserTenantClientError`](./src/openapi/errors/deleteusertenantclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantUsersAvailableRolesClientError`](./src/openapi/errors/listtenantusersavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantUserAvailableRolesClientError`](./src/openapi/errors/listtenantuseravailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantUserPermissionsClientError`](./src/openapi/errors/gettenantuserpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantUserFeaturePermissionsClientError`](./src/openapi/errors/gettenantuserfeaturepermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantSubtenantIdentitySourcesClientError`](./src/openapi/errors/listtenantsubtenantidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddSubtenantIdentitySourcesClientError`](./src/openapi/errors/addsubtenantidentitysourcesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSupportBundlesClientError`](./src/openapi/errors/listsupportbundlesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GenerateSupportBundleClientError`](./src/openapi/errors/generatesupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSupportBundleClientError`](./src/openapi/errors/getsupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSupportBundleClientError`](./src/openapi/errors/removesupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DownloadSupportBundleClientError`](./src/openapi/errors/downloadsupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`CancelSupportBundleClientError`](./src/openapi/errors/cancelsupportbundleclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemsClientError`](./src/openapi/errors/listsystemsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddSystemClientError`](./src/openapi/errors/addsystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddUninitializedSystemClientError`](./src/openapi/errors/adduninitializedsystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetSystemClientError`](./src/openapi/errors/getsystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSystemClientError`](./src/openapi/errors/updatesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSystemClientError`](./src/openapi/errors/removesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateSystemClientError`](./src/openapi/errors/validatesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`InitializeSystemClientError`](./src/openapi/errors/initializesystemclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemComputeServerUpdatesClientError`](./src/openapi/errors/listsystemcomputeserverupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemComputeServerUpdateClientError`](./src/openapi/errors/executesystemcomputeserverupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemStorageServerUpdatesClientError`](./src/openapi/errors/listsystemstorageserverupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemStorageServerUpdateClientError`](./src/openapi/errors/executesystemstorageserverupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemNetworkServerUpdatesClientError`](./src/openapi/errors/listsystemnetworkserverupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemNetworkServerUpdateClientError`](./src/openapi/errors/executesystemnetworkserverupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemClusterUpdatesClientError`](./src/openapi/errors/listsystemclusterupdatesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemClusterUpdateClientError`](./src/openapi/errors/executesystemclusterupdateclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemTypesClientError`](./src/openapi/errors/listsystemtypesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemTypeLayoutsClientError`](./src/openapi/errors/listsystemtypelayoutsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListTokensClientError`](./src/openapi/errors/listtokensclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddTokenClientError`](./src/openapi/errors/addtokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`BulkDeleteTokensClientError`](./src/openapi/errors/bulkdeletetokensclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetTokenClientError`](./src/openapi/errors/gettokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteTokenClientError`](./src/openapi/errors/deletetokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsagesClientError`](./src/openapi/errors/listusagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListUserGroupsClientError`](./src/openapi/errors/listusergroupsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddUserGroupClientError`](./src/openapi/errors/addusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserGroupClientError`](./src/openapi/errors/getusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserGroupClientError`](./src/openapi/errors/updateusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserGroupClientError`](./src/openapi/errors/deleteusergroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListUserSettingsClientError`](./src/openapi/errors/listusersettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsClientError`](./src/openapi/errors/updateusersettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsMultipartClientError`](./src/openapi/errors/updateusersettingsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserSettingsAPIClientsClientError`](./src/openapi/errors/getusersettingsapiclientsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsAvatarClientError`](./src/openapi/errors/updateusersettingsavatarclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserSettingsAvatarClientError`](./src/openapi/errors/deleteusersettingsavatarclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserSettingsAccessTokenClientError`](./src/openapi/errors/deleteusersettingsaccesstokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsDesktopBackgroundClientError`](./src/openapi/errors/updateusersettingsdesktopbackgroundclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserSettingsDesktopBackgroundClientError`](./src/openapi/errors/deleteusersettingsdesktopbackgroundclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsAccessTokenClientError`](./src/openapi/errors/updateusersettingsaccesstokenclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsersClientError`](./src/openapi/errors/listusersclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddUserClientError`](./src/openapi/errors/adduserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserClientError`](./src/openapi/errors/getuserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserClientError`](./src/openapi/errors/updateuserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserClientError`](./src/openapi/errors/deleteuserclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserPermissionsClientError`](./src/openapi/errors/getuserpermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserFeaturePermissionsClientError`](./src/openapi/errors/getuserfeaturepermissionsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListUserAvailableRolesClientError`](./src/openapi/errors/listuseravailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsersAvailableRolesClientError`](./src/openapi/errors/listusersavailablerolesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIAppsClientError`](./src/openapi/errors/listvdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIAppsClientError`](./src/openapi/errors/addvdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIAppsMultipartClientError`](./src/openapi/errors/addvdiappsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIAppsClientError`](./src/openapi/errors/getvdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIAppsClientError`](./src/openapi/errors/updatevdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIAppsMultipartClientError`](./src/openapi/errors/updatevdiappsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVDIAppsClientError`](./src/openapi/errors/removevdiappsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIGatewaysClientError`](./src/openapi/errors/listvdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIGatewaysClientError`](./src/openapi/errors/addvdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIGatewaysClientError`](./src/openapi/errors/getvdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIGatewaysClientError`](./src/openapi/errors/updatevdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVDIGatewaysClientError`](./src/openapi/errors/removevdigatewaysclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIPoolsClientError`](./src/openapi/errors/listvdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIPoolsClientError`](./src/openapi/errors/addvdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIPoolsMultipartClientError`](./src/openapi/errors/addvdipoolsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIPoolsClientError`](./src/openapi/errors/getvdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIPoolsClientError`](./src/openapi/errors/updatevdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIPoolsMultipartClientError`](./src/openapi/errors/updatevdipoolsmultipartclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVDIPoolsClientError`](./src/openapi/errors/removevdipoolsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIAllocationsClientError`](./src/openapi/errors/listvdiallocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIAllocationsClientError`](./src/openapi/errors/getvdiallocationsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListVdiClientError`](./src/openapi/errors/listvdiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetVdiClientError`](./src/openapi/errors/getvdiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddVdiAllocationClientError`](./src/openapi/errors/addvdiallocationclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListWhitelabelSettingsClientError`](./src/openapi/errors/listwhitelabelsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWhitelabelSettingsClientError`](./src/openapi/errors/updatewhitelabelsettingsclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWhitelabelImagesClientError`](./src/openapi/errors/updatewhitelabelimagesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWhitelabelImageClientError`](./src/openapi/errors/getwhitelabelimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveWhitelabelImageClientError`](./src/openapi/errors/removewhitelabelimageclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiAppClientError`](./src/openapi/errors/getwikiappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiAppClientError`](./src/openapi/errors/updatewikiappclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiClusterClientError`](./src/openapi/errors/getwikiclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiClusterClientError`](./src/openapi/errors/updatewikiclusterclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiGroupClientError`](./src/openapi/errors/getwikigroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiGroupClientError`](./src/openapi/errors/updatewikigroupclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiInstanceClientError`](./src/openapi/errors/getwikiinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiInstanceClientError`](./src/openapi/errors/updatewikiinstanceclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiCloudClientError`](./src/openapi/errors/getwikicloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiCloudClientError`](./src/openapi/errors/updatewikicloudclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiCategoriesClientError`](./src/openapi/errors/getwikicategoriesclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`ListWikiClientError`](./src/openapi/errors/listwikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`AddWikiClientError`](./src/openapi/errors/addwikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiClientError`](./src/openapi/errors/getwikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiClientError`](./src/openapi/errors/updatewikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveWikiClientError`](./src/openapi/errors/removewikiclienterror.py): The standard response object that is returned when a request fails to complete successfully. Status code `4XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsInternalServerError`](./src/openapi/errors/getnetworkpoolipsinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPInternalServerError`](./src/openapi/errors/createnetworkpoolipinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPInternalServerError`](./src/openapi/errors/getnetworkpoolipinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPInternalServerError`](./src/openapi/errors/updatenetworkpoolipinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPInternalServerError`](./src/openapi/errors/deletenetworkpoolipinternalservererror.py): Internal Server Error. Status code `500`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIpsServiceUnavailableError`](./src/openapi/errors/getnetworkpoolipsserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolIPServiceUnavailableError`](./src/openapi/errors/createnetworkpoolipserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolIPServiceUnavailableError`](./src/openapi/errors/getnetworkpoolipserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolIPServiceUnavailableError`](./src/openapi/errors/updatenetworkpoolipserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolIPServiceUnavailableError`](./src/openapi/errors/deletenetworkpoolipserviceunavailableerror.py): Service Unavailable. Status code `503`. Applicable to 1 of 1080 methods.*
+* [`ListActivityServerError`](./src/openapi/errors/listactivityservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetAffinityGroupServerError`](./src/openapi/errors/getaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateAffinityGroupServerError`](./src/openapi/errors/updateaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAffinityGroupServerError`](./src/openapi/errors/deleteaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListAffinityGroupViolationsServerError`](./src/openapi/errors/listaffinitygroupviolationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetHostVMGroupServerError`](./src/openapi/errors/gethostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateHostVMGroupServerError`](./src/openapi/errors/updatehostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteHostVMGroupServerError`](./src/openapi/errors/deletehostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListApplianceSettingsServerError`](./src/openapi/errors/listappliancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateApplianceSettingsServerError`](./src/openapi/errors/updateappliancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SetApplianceSettingsMaintenanceModeServerError`](./src/openapi/errors/setappliancesettingsmaintenancemodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ReindexServerError`](./src/openapi/errors/reindexservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListApplianceSettingsZoneTypesServerError`](./src/openapi/errors/listappliancesettingszonetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetApprovalsItemServerError`](./src/openapi/errors/getapprovalsitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateApprovalsItemServerError`](./src/openapi/errors/updateapprovalsitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListApprovalsServerError`](./src/openapi/errors/listapprovalsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetApprovalsServerError`](./src/openapi/errors/getapprovalsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListAppsServerError`](./src/openapi/errors/listappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddAppsServerError`](./src/openapi/errors/addappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetAppServerError`](./src/openapi/errors/getappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateAppServerError`](./src/openapi/errors/updateappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAppServerError`](./src/openapi/errors/deleteappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddAppInstanceServerError`](./src/openapi/errors/addappinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ApplyAppStateServerError`](./src/openapi/errors/applyappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddAppUndoDeleteServerError`](./src/openapi/errors/addappundodeleteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`PrepareAppApplyServerError`](./src/openapi/errors/prepareappapplyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshAppStateServerError`](./src/openapi/errors/refreshappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveAppInstanceServerError`](./src/openapi/errors/removeappinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetAppSecurityGroupsServerError`](./src/openapi/errors/getappsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SetAppSecurityGroupsServerError`](./src/openapi/errors/setappsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetAppStateServerError`](./src/openapi/errors/getappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateAppStateServerError`](./src/openapi/errors/validateappstateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListArchiveBucketsServerError`](./src/openapi/errors/listarchivebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddArchiveBucketServerError`](./src/openapi/errors/addarchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveBucketServerError`](./src/openapi/errors/getarchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateArchiveBucketServerError`](./src/openapi/errors/updatearchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteArchiveBucketServerError`](./src/openapi/errors/deletearchivebucketservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListArchiveFilesServerError`](./src/openapi/errors/listarchivefilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddArchiveFileServerError`](./src/openapi/errors/addarchivefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveFileServerError`](./src/openapi/errors/getarchivefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveFileDetailServerError`](./src/openapi/errors/getarchivefiledetailservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteArchiveFileServerError`](./src/openapi/errors/deletearchivefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchiveFileLinksServerError`](./src/openapi/errors/getarchivefilelinksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddArchiveFileLinkServerError`](./src/openapi/errors/addarchivefilelinkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteArchiveFileLinkServerError`](./src/openapi/errors/deletearchivefilelinkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchivePublicFileServerError`](./src/openapi/errors/getarchivepublicfileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetArchivePublicFileLinkServerError`](./src/openapi/errors/getarchivepublicfilelinkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ResetPasswordServerError`](./src/openapi/errors/resetpasswordservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ForgotPasswordServerError`](./src/openapi/errors/forgotpasswordservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`WhoamiServerError`](./src/openapi/errors/whoamiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetAccessTokenServerError`](./src/openapi/errors/getaccesstokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListExecuteSchedulesServerError`](./src/openapi/errors/listexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddExecuteSchedulesServerError`](./src/openapi/errors/addexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetExecuteSchedulesServerError`](./src/openapi/errors/getexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateExecuteSchedulesServerError`](./src/openapi/errors/updateexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveExecuteSchedulesServerError`](./src/openapi/errors/removeexecuteschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteExecutionRequestServerError`](./src/openapi/errors/executeexecutionrequestservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetExecutionRequestServerError`](./src/openapi/errors/getexecutionrequestservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPowerSchedulesServerError`](./src/openapi/errors/listpowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPowerSchedulesServerError`](./src/openapi/errors/addpowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPowerSchedulesServerError`](./src/openapi/errors/getpowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePowerSchedulesServerError`](./src/openapi/errors/updatepowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePowerSchedulesServerError`](./src/openapi/errors/removepowerschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPowerScheduleInstancesServerError`](./src/openapi/errors/addpowerscheduleinstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPowerScheduleServersServerError`](./src/openapi/errors/addpowerscheduleserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeletePowerScheduleInstancesServerError`](./src/openapi/errors/deletepowerscheduleinstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeletePowerScheduleServersServerError`](./src/openapi/errors/deletepowerscheduleserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListScaleThresholdsServerError`](./src/openapi/errors/listscalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddScaleThresholdsServerError`](./src/openapi/errors/addscalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetScaleThresholdsServerError`](./src/openapi/errors/getscalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateScaleThresholdsServerError`](./src/openapi/errors/updatescalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveScaleThresholdsServerError`](./src/openapi/errors/removescalethresholdsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTasksServerError`](./src/openapi/errors/listtasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddTasksServerError`](./src/openapi/errors/addtasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetTasksServerError`](./src/openapi/errors/gettasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTasksServerError`](./src/openapi/errors/updatetasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveTasksServerError`](./src/openapi/errors/removetasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteTasksServerError`](./src/openapi/errors/executetasksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListWorkflowsServerError`](./src/openapi/errors/listworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddWorkflowsServerError`](./src/openapi/errors/addworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWorkflowsServerError`](./src/openapi/errors/getworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWorkflowsServerError`](./src/openapi/errors/updateworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveWorkflowsServerError`](./src/openapi/errors/removeworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteWorkflowsServerError`](./src/openapi/errors/executeworkflowsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTaskTypesServerError`](./src/openapi/errors/listtasktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetTaskTypesServerError`](./src/openapi/errors/gettasktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupSettingsServerError`](./src/openapi/errors/listbackupsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBackupSettingsServerError`](./src/openapi/errors/updatebackupsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupsServerError`](./src/openapi/errors/listbackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddBackupsServerError`](./src/openapi/errors/addbackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateBackupCreateServerError`](./src/openapi/errors/validatebackupcreateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupsServerError`](./src/openapi/errors/getbackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBackupsServerError`](./src/openapi/errors/updatebackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupsServerError`](./src/openapi/errors/removebackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteBackupsServerError`](./src/openapi/errors/executebackupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupJobsServerError`](./src/openapi/errors/listbackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddBackupJobsServerError`](./src/openapi/errors/addbackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupJobsServerError`](./src/openapi/errors/getbackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBackupJobsServerError`](./src/openapi/errors/updatebackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupJobsServerError`](./src/openapi/errors/removebackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteBackupJobsServerError`](./src/openapi/errors/executebackupjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupResultsServerError`](./src/openapi/errors/listbackupresultsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupResultsServerError`](./src/openapi/errors/getbackupresultsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupResultsServerError`](./src/openapi/errors/removebackupresultsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupRestoresServerError`](./src/openapi/errors/listbackuprestoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteBackupRestoreServerError`](./src/openapi/errors/executebackuprestoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupRestoresServerError`](./src/openapi/errors/getbackuprestoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBackupRestoresServerError`](./src/openapi/errors/removebackuprestoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBackupTypesServerError`](./src/openapi/errors/listbackuptypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBackupTypeServerError`](./src/openapi/errors/getbackuptypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingAccountServerError`](./src/openapi/errors/listbillingaccountservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingAccountServerError`](./src/openapi/errors/getbillingaccountservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingInstancesServerError`](./src/openapi/errors/listbillinginstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingInstancesIdentifierServerError`](./src/openapi/errors/getbillinginstancesidentifierservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingServersServerError`](./src/openapi/errors/listbillingserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingServersIdentifierServerError`](./src/openapi/errors/getbillingserversidentifierservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBillingZoneServerError`](./src/openapi/errors/listbillingzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBillingZoneIdentifierServerError`](./src/openapi/errors/getbillingzoneidentifierservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBlueprintsServerError`](./src/openapi/errors/listblueprintsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddBlueprintServerError`](./src/openapi/errors/addblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBlueprintServerError`](./src/openapi/errors/getblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBlueprintServerError`](./src/openapi/errors/updateblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteBlueprintServerError`](./src/openapi/errors/deleteblueprintservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBlueprintImageServerError`](./src/openapi/errors/updateblueprintimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBlueprintPermissionsServerError`](./src/openapi/errors/updateblueprintpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBudgetsServerError`](./src/openapi/errors/listbudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddBudgetsServerError`](./src/openapi/errors/addbudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBudgetsServerError`](./src/openapi/errors/getbudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBudgetsServerError`](./src/openapi/errors/updatebudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveBudgetsServerError`](./src/openapi/errors/removebudgetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogItemTypesServerError`](./src/openapi/errors/listcatalogitemtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogItemTypeServerError`](./src/openapi/errors/addcatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogItemTypeMultipartServerError`](./src/openapi/errors/addcatalogitemtypemultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCatalogItemTypeServerError`](./src/openapi/errors/getcatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCatalogItemTypeServerError`](./src/openapi/errors/updatecatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCatalogItemTypeMultipartServerError`](./src/openapi/errors/updatecatalogitemtypemultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCatalogItemTypeServerError`](./src/openapi/errors/removecatalogitemtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCatalogItemTypeLogoServerError`](./src/openapi/errors/updatecatalogitemtypelogoservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClientsServerError`](./src/openapi/errors/listclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddClientServerError`](./src/openapi/errors/addclientservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClientsServerError`](./src/openapi/errors/getclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClientsServerError`](./src/openapi/errors/updateclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveClientsServerError`](./src/openapi/errors/removeclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListEmailTemplatesServerError`](./src/openapi/errors/listemailtemplatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddEmailTemplateServerError`](./src/openapi/errors/addemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetEmailTemplateServerError`](./src/openapi/errors/getemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEmailTemplateServerError`](./src/openapi/errors/updateemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteEmailTemplateServerError`](./src/openapi/errors/deleteemailtemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListEmailTemplateTypesServerError`](./src/openapi/errors/listemailtemplatetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListAlertsServerError`](./src/openapi/errors/listalertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddAlertsServerError`](./src/openapi/errors/addalertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetAlertsServerError`](./src/openapi/errors/getalertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateAlertsServerError`](./src/openapi/errors/updatealertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAlertsServerError`](./src/openapi/errors/deletealertsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCheckAppsServerError`](./src/openapi/errors/listcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCheckAppsServerError`](./src/openapi/errors/addcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllCheckAppsServerError`](./src/openapi/errors/updatemuteallcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCheckAppsServerError`](./src/openapi/errors/getcheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCheckAppsServerError`](./src/openapi/errors/updatecheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCheckAppsServerError`](./src/openapi/errors/deletecheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteCheckAppsServerError`](./src/openapi/errors/updatemutecheckappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListChecksServerError`](./src/openapi/errors/listchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddChecksServerError`](./src/openapi/errors/addchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllChecksServerError`](./src/openapi/errors/updatemuteallchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetChecksServerError`](./src/openapi/errors/getchecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateChecksServerError`](./src/openapi/errors/updatechecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteChecksServerError`](./src/openapi/errors/deletechecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteChecksServerError`](./src/openapi/errors/updatemutechecksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCheckTypesServerError`](./src/openapi/errors/listchecktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCheckTypesServerError`](./src/openapi/errors/getchecktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCheckGroupsServerError`](./src/openapi/errors/listcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCheckGroupsServerError`](./src/openapi/errors/addcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCheckGroupsServerError`](./src/openapi/errors/getcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCheckGroupsServerError`](./src/openapi/errors/updatecheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCheckGroupsServerError`](./src/openapi/errors/deletecheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteCheckGroupsServerError`](./src/openapi/errors/updatemutecheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllCheckGroupsServerError`](./src/openapi/errors/updatemuteallcheckgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudTypesServerError`](./src/openapi/errors/listcloudtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudTypesServerError`](./src/openapi/errors/getcloudtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudsServerError`](./src/openapi/errors/listcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCloudsServerError`](./src/openapi/errors/addcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudsServerError`](./src/openapi/errors/getcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudsServerError`](./src/openapi/errors/updatecloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCloudsServerError`](./src/openapi/errors/removecloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudAffinityGroupsServerError`](./src/openapi/errors/listcloudaffinitygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudAffinityGroupServerError`](./src/openapi/errors/savecloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudAffinityGroupServerError`](./src/openapi/errors/getcloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudAffinityGroupServerError`](./src/openapi/errors/updatecloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCloudAffinityGroupServerError`](./src/openapi/errors/deletecloudaffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudAffinityGroupFormOptionsServerError`](./src/openapi/errors/getcloudaffinitygroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudHostVMGroupsServerError`](./src/openapi/errors/listcloudhostvmgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudHostVMGroupServerError`](./src/openapi/errors/savecloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudHostVMGroupServerError`](./src/openapi/errors/getcloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudHostVMGroupServerError`](./src/openapi/errors/updatecloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCloudHostVMGroupServerError`](./src/openapi/errors/deletecloudhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudHostVMGroupFormOptionsServerError`](./src/openapi/errors/getcloudhostvmgroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudDatastoresServerError`](./src/openapi/errors/listclouddatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SaveCloudDatastoreServerError`](./src/openapi/errors/saveclouddatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudDatastoresServerError`](./src/openapi/errors/getclouddatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudDatastoresServerError`](./src/openapi/errors/updateclouddatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudFoldersServerError`](./src/openapi/errors/listcloudfoldersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudFoldersServerError`](./src/openapi/errors/getcloudfoldersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudFoldersServerError`](./src/openapi/errors/updatecloudfoldersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudResourcePoolsServerError`](./src/openapi/errors/listcloudresourcepoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCloudResourcePoolServerError`](./src/openapi/errors/addcloudresourcepoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCloudResourcePoolsServerError`](./src/openapi/errors/getcloudresourcepoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudResourcePoolServerError`](./src/openapi/errors/updatecloudresourcepoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCloudResourcePoolsServerError`](./src/openapi/errors/removecloudresourcepoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshCloudsServerError`](./src/openapi/errors/refreshcloudsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudLogoServerError`](./src/openapi/errors/updatecloudlogoservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCloudSecurityGroupsServerError`](./src/openapi/errors/listcloudsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCloudSecurityGroupsServerError`](./src/openapi/errors/updatecloudsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterLayoutsServerError`](./src/openapi/errors/listclusterlayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterLayoutsServerError`](./src/openapi/errors/addclusterlayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterLayoutServerError`](./src/openapi/errors/getclusterlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterLayoutServerError`](./src/openapi/errors/updateclusterlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterLayoutServerError`](./src/openapi/errors/deleteclusterlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterLayoutCloneServerError`](./src/openapi/errors/addclusterlayoutcloneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterPackagesServerError`](./src/openapi/errors/listclusterpackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterPackageServerError`](./src/openapi/errors/addclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterPackageServerError`](./src/openapi/errors/getclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterPackageServerError`](./src/openapi/errors/updateclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterPackageServerError`](./src/openapi/errors/deleteclusterpackageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterTypesServerError`](./src/openapi/errors/listclustertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClustersServerError`](./src/openapi/errors/listclustersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterServerError`](./src/openapi/errors/addclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterServerError`](./src/openapi/errors/getclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterServerError`](./src/openapi/errors/updateclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterServerError`](./src/openapi/errors/deleteclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterAffinityGroupsServerError`](./src/openapi/errors/listclusteraffinitygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterAffinityGroupServerError`](./src/openapi/errors/saveclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterAffinityGroupServerError`](./src/openapi/errors/getclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterAffinityGroupServerError`](./src/openapi/errors/updateclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterAffinityGroupServerError`](./src/openapi/errors/deleteclusteraffinitygroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterAffinityGroupFormOptionsServerError`](./src/openapi/errors/getclusteraffinitygroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterHostVMGroupsServerError`](./src/openapi/errors/listclusterhostvmgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterHostVMGroupServerError`](./src/openapi/errors/saveclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostVMGroupServerError`](./src/openapi/errors/getclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterHostVMGroupServerError`](./src/openapi/errors/updateclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterHostVMGroupServerError`](./src/openapi/errors/deleteclusterhostvmgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostVMGroupFormOptionsServerError`](./src/openapi/errors/getclusterhostvmgroupformoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterAPIConfigServerError`](./src/openapi/errors/getclusterapiconfigservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ConfigureClusterAutoscalerServerError`](./src/openapi/errors/configureclusterautoscalerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ApplyTemplateServerError`](./src/openapi/errors/applytemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterContainersServerError`](./src/openapi/errors/listclustercontainersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterContainerServerError`](./src/openapi/errors/getclustercontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterContainerServerError`](./src/openapi/errors/deleteclustercontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterContainerServerError`](./src/openapi/errors/restartclustercontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterDatastoresServerError`](./src/openapi/errors/listclusterdatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SaveClusterDatastoreServerError`](./src/openapi/errors/saveclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterDatastoreServerError`](./src/openapi/errors/getclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterDatastoreServerError`](./src/openapi/errors/updateclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterDatastoreServerError`](./src/openapi/errors/deleteclusterdatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterDeploymentsServerError`](./src/openapi/errors/listclusterdeploymentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterDeploymentServerError`](./src/openapi/errors/getclusterdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterDeploymentServerError`](./src/openapi/errors/deleteclusterdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterDeploymentServerError`](./src/openapi/errors/restartclusterdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHistoryServerError`](./src/openapi/errors/getclusterhistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHistoryDetailServerError`](./src/openapi/errors/getclusterhistorydetailservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHistoryEventDetailServerError`](./src/openapi/errors/getclusterhistoryeventdetailservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterJobsServerError`](./src/openapi/errors/listclusterjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterJobServerError`](./src/openapi/errors/getclusterjobservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterJobServerError`](./src/openapi/errors/deleteclusterjobservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterAssignedLayoutServerError`](./src/openapi/errors/updateclusterassignedlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterAvailableUpdatesServerError`](./src/openapi/errors/listclusteravailableupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterVersionServerError`](./src/openapi/errors/updateclusterversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterUpdateExecutionsServerError`](./src/openapi/errors/listclusterupdateexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterUpdateExecutionServerError`](./src/openapi/errors/getclusterupdateexecutionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterMastersServerError`](./src/openapi/errors/getclustermastersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterNamespacesServerError`](./src/openapi/errors/getclusternamespacesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterNamespaceServerError`](./src/openapi/errors/addclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterNamespaceServerError`](./src/openapi/errors/getclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterNamespaceServerError`](./src/openapi/errors/updateclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterNamespaceServerError`](./src/openapi/errors/deleteclusternamespaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterPermissionsServerError`](./src/openapi/errors/updateclusterpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterPodsServerError`](./src/openapi/errors/listclusterpodsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterPodServerError`](./src/openapi/errors/getclusterpodservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterPodServerError`](./src/openapi/errors/restartclusterpodservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddClusterWorkerServerError`](./src/openapi/errors/addclusterworkerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterWorkerServerError`](./src/openapi/errors/deleteclusterworkerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterServicesServerError`](./src/openapi/errors/listclusterservicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterServiceServerError`](./src/openapi/errors/getclusterserviceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterServiceServerError`](./src/openapi/errors/deleteclusterserviceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterStatefulSetsServerError`](./src/openapi/errors/listclusterstatefulsetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterStatefulsetServerError`](./src/openapi/errors/getclusterstatefulsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterStatefulSetServerError`](./src/openapi/errors/deleteclusterstatefulsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RestartClusterStatefulSetServerError`](./src/openapi/errors/restartclusterstatefulsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterUpgradeVersionsServerError`](./src/openapi/errors/getclusterupgradeversionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterUpgradeVersionsServerError`](./src/openapi/errors/updateclusterupgradeversionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterVolumesServerError`](./src/openapi/errors/listclustervolumesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterVolumeServerError`](./src/openapi/errors/getclustervolumeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteClusterVolumeServerError`](./src/openapi/errors/deleteclustervolumeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterReplicasetsServerError`](./src/openapi/errors/listclusterreplicasetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterReplicasetServerError`](./src/openapi/errors/getclusterreplicasetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterDaemonsetsServerError`](./src/openapi/errors/listclusterdaemonsetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterDaemonsetServerError`](./src/openapi/errors/getclusterdaemonsetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterNetworkEndpointsServerError`](./src/openapi/errors/listclusternetworkendpointsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterNetworkEndpoingServerError`](./src/openapi/errors/getclusternetworkendpoingservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterIngressesServerError`](./src/openapi/errors/listclusteringressesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterIngressServerError`](./src/openapi/errors/getclusteringressservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterPoliciesServerError`](./src/openapi/errors/listclusterpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterPolicyServerError`](./src/openapi/errors/getclusterpolicyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterVolumeclaimsServerError`](./src/openapi/errors/listclustervolumeclaimsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterVolumeclaimServerError`](./src/openapi/errors/getclustervolumeclaimservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterConfigmapsServerError`](./src/openapi/errors/listclusterconfigmapsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterConfigmapServerError`](./src/openapi/errors/getclusterconfigmapservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterSecretsServerError`](./src/openapi/errors/listclustersecretsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterSecretServerError`](./src/openapi/errors/getclustersecretservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateClusterWorkerCountServerError`](./src/openapi/errors/updateclusterworkercountservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterWorkersServerError`](./src/openapi/errors/listclusterworkersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshClusterServerError`](./src/openapi/errors/refreshclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListClusterAvailableNicsServerError`](./src/openapi/errors/listclusteravailablenicsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualSwitchesServerError`](./src/openapi/errors/listvirtualswitchesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualSwitchServerError`](./src/openapi/errors/addvirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetVirtualSwitchServerError`](./src/openapi/errors/getvirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVirtualSwitchServerError`](./src/openapi/errors/updatevirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteVirtualSwitchServerError`](./src/openapi/errors/deletevirtualswitchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualSwitchSegmentsServerError`](./src/openapi/errors/listvirtualswitchsegmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualSwitchSegmentServerError`](./src/openapi/errors/addvirtualswitchsegmentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteVirtualSwitchSegmentServerError`](./src/openapi/errors/deletevirtualswitchsegmentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualSwitchUplinksServerError`](./src/openapi/errors/listvirtualswitchuplinksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostProfileServerError`](./src/openapi/errors/getclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AttachClusterHostProfileServerError`](./src/openapi/errors/attachclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetClusterHostProfileComplianceServerError`](./src/openapi/errors/getclusterhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CheckClusterHostProfileComplianceServerError`](./src/openapi/errors/checkclusterhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemediateClusterHostProfileServerError`](./src/openapi/errors/remediateclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DetachClusterHostProfileServerError`](./src/openapi/errors/detachclusterhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListHostProfilesServerError`](./src/openapi/errors/listhostprofilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateHostProfileServerError`](./src/openapi/errors/createhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetHostProfileServerError`](./src/openapi/errors/gethostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateHostProfileServerError`](./src/openapi/errors/updatehostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`PatchHostProfileServerError`](./src/openapi/errors/patchhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteHostProfileServerError`](./src/openapi/errors/deletehostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetServerHostProfileServerError`](./src/openapi/errors/getserverhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExtractServerHostProfileServerError`](./src/openapi/errors/extractserverhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetServerHostProfileComplianceServerError`](./src/openapi/errors/getserverhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CheckServerHostProfileComplianceServerError`](./src/openapi/errors/checkserverhostprofilecomplianceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemediateServerHostProfileServerError`](./src/openapi/errors/remediateserverhostprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListContactsServerError`](./src/openapi/errors/listcontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddContactsServerError`](./src/openapi/errors/addcontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetContactsServerError`](./src/openapi/errors/getcontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateContactsServerError`](./src/openapi/errors/updatecontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteContactsServerError`](./src/openapi/errors/deletecontactsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetContainerServerError`](./src/openapi/errors/getcontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteContainerActionServerError`](./src/openapi/errors/executecontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetContainerActionsServerError`](./src/openapi/errors/getcontaineractionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CloneImageContainerActionServerError`](./src/openapi/errors/cloneimagecontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`EjectContainerActionServerError`](./src/openapi/errors/ejectcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ImportContainerActionServerError`](./src/openapi/errors/importcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RestartContainerActionServerError`](./src/openapi/errors/restartcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`StartContainerActionServerError`](./src/openapi/errors/startcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`StopContainerActionServerError`](./src/openapi/errors/stopcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SuspendContainerActionServerError`](./src/openapi/errors/suspendcontaineractionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ContainersAttachFloatingIPServerError`](./src/openapi/errors/containersattachfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ContainersDetachFloatingIPServerError`](./src/openapi/errors/containersdetachfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCredentialTypesServerError`](./src/openapi/errors/listcredentialtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCredentialTypeServerError`](./src/openapi/errors/getcredentialtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCredentialsServerError`](./src/openapi/errors/listcredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCredentialsServerError`](./src/openapi/errors/addcredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCredentialsServerError`](./src/openapi/errors/getcredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCredentialsServerError`](./src/openapi/errors/updatecredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCredentialsServerError`](./src/openapi/errors/removecredentialsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCypherKeysServerError`](./src/openapi/errors/listcypherkeysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCypherKeyServerError`](./src/openapi/errors/getcypherkeyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCypherKeyServerError`](./src/openapi/errors/addcypherkeyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveCypherServerError`](./src/openapi/errors/removecypherservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListDatastoreTypesServerError`](./src/openapi/errors/listdatastoretypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListDatastoresServerError`](./src/openapi/errors/listdatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SaveDatastoreServerError`](./src/openapi/errors/savedatastoreservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetDatastoresServerError`](./src/openapi/errors/getdatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDatastoresServerError`](./src/openapi/errors/updatedatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDatastoresServerError`](./src/openapi/errors/deletedatastoresservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploymentsServerError`](./src/openapi/errors/listdeploymentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddDeploymentsServerError`](./src/openapi/errors/adddeploymentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetDeploymentServerError`](./src/openapi/errors/getdeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDeploymentServerError`](./src/openapi/errors/updatedeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDeploymentServerError`](./src/openapi/errors/deletedeploymentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploymentVersionsServerError`](./src/openapi/errors/listdeploymentversionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddDeploymentVersionServerError`](./src/openapi/errors/adddeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetDeploymentVersionServerError`](./src/openapi/errors/getdeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDeploymentVersionServerError`](./src/openapi/errors/updatedeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDeploymentVersionServerError`](./src/openapi/errors/deletedeploymentversionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploymentFilesServerError`](./src/openapi/errors/listdeploymentfilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddDeploymentFileServerError`](./src/openapi/errors/adddeploymentfileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteDeploymentFileServerError`](./src/openapi/errors/deletedeploymentfileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListDeploysServerError`](./src/openapi/errors/listdeploysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateDeployServerError`](./src/openapi/errors/updatedeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeletedeployServerError`](./src/openapi/errors/deletedeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RunDeployServerError`](./src/openapi/errors/rundeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceDeploysServerError`](./src/openapi/errors/getinstancedeploysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddInstanceDeployServerError`](./src/openapi/errors/addinstancedeployservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListEnvironmentsServerError`](./src/openapi/errors/listenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddEnvironmentsServerError`](./src/openapi/errors/addenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetEnvironmentsServerError`](./src/openapi/errors/getenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEnvironmentsServerError`](./src/openapi/errors/updateenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteEnvironmentsServerError`](./src/openapi/errors/deleteenvironmentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEnvironmentActivePostServerError`](./src/openapi/errors/updateenvironmentactivepostservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateEnvironmentsActiveServerError`](./src/openapi/errors/updateenvironmentsactiveservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListGroupsServerError`](./src/openapi/errors/listgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddGroupsServerError`](./src/openapi/errors/addgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetGroupsServerError`](./src/openapi/errors/getgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateGroupsServerError`](./src/openapi/errors/updategroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveGroupsServerError`](./src/openapi/errors/removegroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateGroupsZonesServerError`](./src/openapi/errors/updategroupszonesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListGuidancesServerError`](./src/openapi/errors/listguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidancesServerError`](./src/openapi/errors/getguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteGuidancesServerError`](./src/openapi/errors/executeguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`IgnoreGuidancesServerError`](./src/openapi/errors/ignoreguidancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidanceStatsServerError`](./src/openapi/errors/getguidancestatsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidanceTypesServerError`](./src/openapi/errors/getguidancetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetGuidanceSettingsServerError`](./src/openapi/errors/getguidancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateGuidanceSettingsServerError`](./src/openapi/errors/updateguidancesettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListHealthServerError`](./src/openapi/errors/listhealthservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLiveHealthServerError`](./src/openapi/errors/getlivehealthservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListHealthAlarmsServerError`](./src/openapi/errors/listhealthalarmsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AcknowledgeHealthAlarmsServerError`](./src/openapi/errors/acknowledgehealthalarmsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetHealthAlarmsServerError`](./src/openapi/errors/gethealthalarmsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AcknowledgeHealthAlarmServerError`](./src/openapi/errors/acknowledgehealthalarmservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListHealthLogsServerError`](./src/openapi/errors/listhealthlogsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExportHealthLogsServerError`](./src/openapi/errors/exporthealthlogsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListHistoryServerError`](./src/openapi/errors/listhistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetHistoryServerError`](./src/openapi/errors/gethistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RetryProcessServerError`](./src/openapi/errors/retryprocessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CancelProcessServerError`](./src/openapi/errors/cancelprocessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListHostTypesServerError`](./src/openapi/errors/listhosttypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetHostTypeServerError`](./src/openapi/errors/gethosttypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListHostsServerError`](./src/openapi/errors/listhostsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddBaremetalHostServerError`](./src/openapi/errors/addbaremetalhostservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateHostCloudServerError`](./src/openapi/errors/updatehostcloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListServerServicePlansServerError`](./src/openapi/errors/listserverserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListIdentitySourcesServerError`](./src/openapi/errors/listidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddIdentitySourcesServerError`](./src/openapi/errors/addidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetIdentitySourcesServerError`](./src/openapi/errors/getidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIdentitySourcesServerError`](./src/openapi/errors/updateidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveIdentitySourcesServerError`](./src/openapi/errors/removeidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIdentitySourceSubdomainsServerError`](./src/openapi/errors/updateidentitysourcesubdomainsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ActivateIdentitySourceServerError`](./src/openapi/errors/activateidentitysourceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivateIdentitySourceServerError`](./src/openapi/errors/deactivateidentitysourceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListBootScriptsServerError`](./src/openapi/errors/listbootscriptsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddBootScriptServerError`](./src/openapi/errors/addbootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetBootScriptServerError`](./src/openapi/errors/getbootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateBootScriptServerError`](./src/openapi/errors/updatebootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteBootScriptServerError`](./src/openapi/errors/deletebootscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListImageBuildsServerError`](./src/openapi/errors/listimagebuildsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddImageBuildServerError`](./src/openapi/errors/addimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetImageBuildServerError`](./src/openapi/errors/getimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateImageBuildServerError`](./src/openapi/errors/updateimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteImageBuildServerError`](./src/openapi/errors/deleteimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetImageBuildExecutionsServerError`](./src/openapi/errors/getimagebuildexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteImageBuildServerError`](./src/openapi/errors/executeimagebuildservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPreseedScriptsServerError`](./src/openapi/errors/listpreseedscriptsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPreseedScriptServerError`](./src/openapi/errors/addpreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPreseedScriptServerError`](./src/openapi/errors/getpreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePreseedScriptServerError`](./src/openapi/errors/updatepreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeletePreseedScriptServerError`](./src/openapi/errors/deletepreseedscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListIncidentsServerError`](./src/openapi/errors/listincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddIncidentServerError`](./src/openapi/errors/addincidentservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetIncidentsServerError`](./src/openapi/errors/getincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIncidentsServerError`](./src/openapi/errors/updateincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteIncidentsServerError`](./src/openapi/errors/deleteincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteIncidentsServerError`](./src/openapi/errors/updatemuteincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIncidentsReopenServerError`](./src/openapi/errors/updateincidentsreopenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMuteAllIncidentsServerError`](./src/openapi/errors/updatemuteallincidentsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstanceTypesProvisioningServerError`](./src/openapi/errors/listinstancetypesprovisioningservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceTypeProvisioningServerError`](./src/openapi/errors/getinstancetypeprovisioningservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstancesServerError`](./src/openapi/errors/listinstancesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddInstanceServerError`](./src/openapi/errors/addinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceServerError`](./src/openapi/errors/getinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceServerError`](./src/openapi/errors/updateinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteInstanceServerError`](./src/openapi/errors/deleteinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteInstanceActionServerError`](./src/openapi/errors/executeinstanceactionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceActionsServerError`](./src/openapi/errors/getinstanceactionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SetApplyInstanceServerError`](./src/openapi/errors/setapplyinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`BackupInstanceServerError`](./src/openapi/errors/backupinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`BackupsInstanceServerError`](./src/openapi/errors/backupsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CancelExpirationInstanceServerError`](./src/openapi/errors/cancelexpirationinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CancelRemovalInstanceServerError`](./src/openapi/errors/cancelremovalinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CancelShutdownInstanceServerError`](./src/openapi/errors/cancelshutdowninstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CloneImageInstanceServerError`](./src/openapi/errors/cloneimageinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CloneInstanceServerError`](./src/openapi/errors/cloneinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceContainersServerError`](./src/openapi/errors/getinstancecontainersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAllSnapshotsInstanceServerError`](./src/openapi/errors/deleteallsnapshotsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteAllSnapshotsInstanceContainerServerError`](./src/openapi/errors/deleteallsnapshotsinstancecontainerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`EjectInstanceServerError`](./src/openapi/errors/ejectinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetEnvVariablesServerError`](./src/openapi/errors/getenvvariablesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddEnvVariablesServerError`](./src/openapi/errors/addenvvariablesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteEnvVariableServerError`](./src/openapi/errors/deleteenvvariableservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExtendExpirationInstanceServerError`](./src/openapi/errors/extendexpirationinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExtendShutdownInstanceServerError`](./src/openapi/errors/extendshutdowninstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceHistoryServerError`](./src/openapi/errors/getinstancehistoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ImportSnapshotInstanceServerError`](./src/openapi/errors/importsnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`LinkedCloneSnapshotInstanceServerError`](./src/openapi/errors/linkedclonesnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`LockInstanceServerError`](./src/openapi/errors/lockinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceNetworkInterfaceServerError`](./src/openapi/errors/updateinstancenetworkinterfaceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPrepareApplyInstanceServerError`](./src/openapi/errors/getprepareapplyinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshStateInstanceServerError`](./src/openapi/errors/refreshstateinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ResizeInstanceServerError`](./src/openapi/errors/resizeinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RestartInstanceServerError`](./src/openapi/errors/restartinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RevertSnapshotInstanceServerError`](./src/openapi/errors/revertsnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityGroupsInstanceServerError`](./src/openapi/errors/listsecuritygroupsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SetInstanceSecurityGroupsServerError`](./src/openapi/errors/setinstancesecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SnapshotInstanceServerError`](./src/openapi/errors/snapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SnapshotsInstanceServerError`](./src/openapi/errors/snapshotsinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`StartInstanceServerError`](./src/openapi/errors/startinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetStateInstanceServerError`](./src/openapi/errors/getstateinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`StopInstanceServerError`](./src/openapi/errors/stopinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SuspendInstanceServerError`](./src/openapi/errors/suspendinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceThresholdServerError`](./src/openapi/errors/getinstancethresholdservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceThresholdServerError`](./src/openapi/errors/updateinstancethresholdservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceSchedulesServerError`](./src/openapi/errors/getinstanceschedulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateInstanceScheduleServerError`](./src/openapi/errors/createinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceScheduleServerError`](./src/openapi/errors/getinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceScheduleServerError`](./src/openapi/errors/updateinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteInstanceScheduleServerError`](./src/openapi/errors/deleteinstancescheduleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UnlockInstanceServerError`](./src/openapi/errors/unlockinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetValidateApplyInstanceServerError`](./src/openapi/errors/getvalidateapplyinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RunWorkflowInstanceServerError`](./src/openapi/errors/runworkflowinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveInstancesFromControlServerError`](./src/openapi/errors/removeinstancesfromcontrolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstanceServicePlansServerError`](./src/openapi/errors/listinstanceserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceStatsServerError`](./src/openapi/errors/getinstancestatsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSnapshotInstanceServerError`](./src/openapi/errors/getsnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteSnapshotInstanceServerError`](./src/openapi/errors/deletesnapshotinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationTypesServerError`](./src/openapi/errors/listintegrationtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationTypesServerError`](./src/openapi/errors/getintegrationtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationTypeOptionTypesServerError`](./src/openapi/errors/getintegrationtypeoptiontypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationsServerError`](./src/openapi/errors/listintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddIntegrationsServerError`](./src/openapi/errors/addintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationsServerError`](./src/openapi/errors/getintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIntegrationsServerError`](./src/openapi/errors/updateintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveIntegrationsServerError`](./src/openapi/errors/removeintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshIntegrationsServerError`](./src/openapi/errors/refreshintegrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationObjectsServerError`](./src/openapi/errors/listintegrationobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddIntegrationSnowObjectsServerError`](./src/openapi/errors/addintegrationsnowobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationObjectsServerError`](./src/openapi/errors/getintegrationobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveIntegrationObjectsServerError`](./src/openapi/errors/removeintegrationobjectsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListIntegrationInventoryServerError`](./src/openapi/errors/listintegrationinventoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetIntegrationInventoryServerError`](./src/openapi/errors/getintegrationinventoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateIntegrationInventoryServerError`](./src/openapi/errors/updateintegrationinventoryservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListInvoiceLineItemsServerError`](./src/openapi/errors/listinvoicelineitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInvoiceLineItemsServerError`](./src/openapi/errors/getinvoicelineitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListInvoicesServerError`](./src/openapi/errors/listinvoicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInvoicesServerError`](./src/openapi/errors/getinvoicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInvoicesServerError`](./src/openapi/errors/updateinvoicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListJobExecutionsServerError`](./src/openapi/errors/listjobexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetJobExecutionsServerError`](./src/openapi/errors/getjobexecutionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetJobExecutionEventsServerError`](./src/openapi/errors/getjobexecutioneventsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListJobsServerError`](./src/openapi/errors/listjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddJobsServerError`](./src/openapi/errors/addjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetJobsServerError`](./src/openapi/errors/getjobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateJobsServerError`](./src/openapi/errors/updatejobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveJobsServerError`](./src/openapi/errors/removejobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteJobsServerError`](./src/openapi/errors/executejobsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddKeyPairsServerError`](./src/openapi/errors/addkeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GenerateKeyPairsServerError`](./src/openapi/errors/generatekeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetKeyPairsServerError`](./src/openapi/errors/getkeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveKeyPairsServerError`](./src/openapi/errors/removekeypairsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListScriptsServerError`](./src/openapi/errors/listscriptsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddScriptServerError`](./src/openapi/errors/addscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetScriptServerError`](./src/openapi/errors/getscriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateScriptServerError`](./src/openapi/errors/updatescriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteScriptServerError`](./src/openapi/errors/deletescriptservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNodeTypesServerError`](./src/openapi/errors/listnodetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddNodeTypeServerError`](./src/openapi/errors/addnodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNodeTypeServerError`](./src/openapi/errors/getnodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNodeTypeServerError`](./src/openapi/errors/updatenodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNodeTypeServerError`](./src/openapi/errors/deletenodetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListFileTemplatesServerError`](./src/openapi/errors/listfiletemplatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddFileTemplateServerError`](./src/openapi/errors/addfiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetFileTemplateServerError`](./src/openapi/errors/getfiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateFileTemplateServerError`](./src/openapi/errors/updatefiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteFileTemplateServerError`](./src/openapi/errors/deletefiletemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListInstanceTypesServerError`](./src/openapi/errors/listinstancetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddInstanceTypeServerError`](./src/openapi/errors/addinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInstanceTypeServerError`](./src/openapi/errors/getinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceTypeServerError`](./src/openapi/errors/updateinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteInstanceTypeServerError`](./src/openapi/errors/deleteinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLayoutsForInstanceTypeServerError`](./src/openapi/errors/listlayoutsforinstancetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddLayoutServerError`](./src/openapi/errors/addlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SetInstanceTypeFeaturedServerError`](./src/openapi/errors/setinstancetypefeaturedservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateInstanceTypeLogoServerError`](./src/openapi/errors/updateinstancetypelogoservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLayoutsServerError`](./src/openapi/errors/listlayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLayoutServerError`](./src/openapi/errors/getlayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLayoutServerError`](./src/openapi/errors/updatelayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLayoutServerError`](./src/openapi/errors/deletelayoutservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLayoutPermissionsServerError`](./src/openapi/errors/updatelayoutpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionListsServerError`](./src/openapi/errors/listoptionlistsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddOptionListServerError`](./src/openapi/errors/addoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionListServerError`](./src/openapi/errors/getoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOptionListServerError`](./src/openapi/errors/updateoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOptionListServerError`](./src/openapi/errors/deleteoptionlistservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionListItemsServerError`](./src/openapi/errors/getoptionlistitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListInputsServerError`](./src/openapi/errors/listinputsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddOptionTypeServerError`](./src/openapi/errors/addoptiontypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetInputServerError`](./src/openapi/errors/getinputservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOptionTypeServerError`](./src/openapi/errors/updateoptiontypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOptionTypeServerError`](./src/openapi/errors/deleteoptiontypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionFormsServerError`](./src/openapi/errors/listoptionformsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddOptionFormServerError`](./src/openapi/errors/addoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionFormServerError`](./src/openapi/errors/getoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOptionFormServerError`](./src/openapi/errors/updateoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOptionFormServerError`](./src/openapi/errors/deleteoptionformservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSpecTemplatesServerError`](./src/openapi/errors/listspectemplatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddSpecTemplateServerError`](./src/openapi/errors/addspectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSpecTemplateServerError`](./src/openapi/errors/getspectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSpecTemplateServerError`](./src/openapi/errors/updatespectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteSpecTemplateServerError`](./src/openapi/errors/deletespectemplateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityPackageTypesServerError`](./src/openapi/errors/listsecuritypackagetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityPackageTypeServerError`](./src/openapi/errors/getsecuritypackagetypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityScansServerError`](./src/openapi/errors/removesecurityscansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOsTypesServerError`](./src/openapi/errors/listostypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddOsTypesServerError`](./src/openapi/errors/addostypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetOsTypeServerError`](./src/openapi/errors/getostypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateOsTypeServerError`](./src/openapi/errors/updateostypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOsTypeServerError`](./src/openapi/errors/deleteostypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetOsTypeImageServerError`](./src/openapi/errors/getostypeimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteOsTypeImageServerError`](./src/openapi/errors/deleteostypeimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddOsTypeImageServerError`](./src/openapi/errors/addostypeimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualImagesServerError`](./src/openapi/errors/listvirtualimagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualImageServerError`](./src/openapi/errors/addvirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetVirtualImageServerError`](./src/openapi/errors/getvirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVirtualImageServerError`](./src/openapi/errors/updatevirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVirtualImageServerError`](./src/openapi/errors/removevirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ConvertImageServerError`](./src/openapi/errors/convertimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVirtualImageFileServerError`](./src/openapi/errors/removevirtualimagefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVirtualImageLocationsServerError`](./src/openapi/errors/listvirtualimagelocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVirtualImageLocationServerError`](./src/openapi/errors/removevirtualimagelocationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVirtualImageFileServerError`](./src/openapi/errors/addvirtualimagefileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DownloadVirtualImageServerError`](./src/openapi/errors/downloadvirtualimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLicenseServerError`](./src/openapi/errors/getlicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`InstallLicenseServerError`](./src/openapi/errors/installlicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UninstallLicenseServerError`](./src/openapi/errors/uninstalllicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`TestLicenseServerError`](./src/openapi/errors/testlicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerTypesServerError`](./src/openapi/errors/listloadbalancertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerTypeServerError`](./src/openapi/errors/getloadbalancertypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancersServerError`](./src/openapi/errors/listloadbalancersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerServerError`](./src/openapi/errors/createloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerServerError`](./src/openapi/errors/getloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerServerError`](./src/openapi/errors/updateloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerServerError`](./src/openapi/errors/deleteloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerMonitorsServerError`](./src/openapi/errors/listloadbalancermonitorsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerMonitorServerError`](./src/openapi/errors/createloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerMonitorServerError`](./src/openapi/errors/getloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerMonitorServerError`](./src/openapi/errors/updateloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerMonitorServerError`](./src/openapi/errors/deleteloadbalancermonitorservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerPoolsServerError`](./src/openapi/errors/listloadbalancerpoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerPoolServerError`](./src/openapi/errors/createloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerPoolServerError`](./src/openapi/errors/getloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerPoolServerError`](./src/openapi/errors/updateloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerPoolServerError`](./src/openapi/errors/deleteloadbalancerpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerProfilesServerError`](./src/openapi/errors/listloadbalancerprofilesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerProfileServerError`](./src/openapi/errors/createloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerProfileServerError`](./src/openapi/errors/getloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerProfileServerError`](./src/openapi/errors/updateloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerProfileServerError`](./src/openapi/errors/deleteloadbalancerprofileservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshLoadBalancerServerError`](./src/openapi/errors/refreshloadbalancerservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerVirtualServersServerError`](./src/openapi/errors/listloadbalancervirtualserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerVirtualServerServerError`](./src/openapi/errors/createloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerVirtualServerServerError`](./src/openapi/errors/getloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerVirtualServerServerError`](./src/openapi/errors/updateloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerVirtualServerServerError`](./src/openapi/errors/deleteloadbalancervirtualserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLoadBalancerPoolNodesServerError`](./src/openapi/errors/listloadbalancerpoolnodesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateLoadBalancerPoolNodeServerError`](./src/openapi/errors/createloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetLoadBalancerPoolNodeServerError`](./src/openapi/errors/getloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLoadBalancerPoolNodeServerError`](./src/openapi/errors/updateloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLoadBalancerPoolNodeServerError`](./src/openapi/errors/deleteloadbalancerpoolnodeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLogSettingsServerError`](./src/openapi/errors/listlogsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLogSettingsServerError`](./src/openapi/errors/updatelogsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddLogSettingsSyslogRulesServerError`](./src/openapi/errors/addlogsettingssyslogrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLogSettingsSyslogRulesServerError`](./src/openapi/errors/deletelogsettingssyslogrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateLogSettingsIntegrationServerError`](./src/openapi/errors/updatelogsettingsintegrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteLogSettingsIntegrationServerError`](./src/openapi/errors/deletelogsettingsintegrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListLogsServerError`](./src/openapi/errors/listlogsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetMonitoringSettingsServerError`](./src/openapi/errors/getmonitoringsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMonitoringSettingsServerError`](./src/openapi/errors/updatemonitoringsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListMigrationsServerError`](./src/openapi/errors/listmigrationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddMigrationServerError`](./src/openapi/errors/addmigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetMigrationServerError`](./src/openapi/errors/getmigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateMigrationServerError`](./src/openapi/errors/updatemigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteMigrationServerError`](./src/openapi/errors/deletemigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RunMigrationServerError`](./src/openapi/errors/runmigrationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkTypesServerError`](./src/openapi/errors/listnetworktypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkTypeServerError`](./src/openapi/errors/getnetworktypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworksServerError`](./src/openapi/errors/listnetworksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworksServerError`](./src/openapi/errors/createnetworksservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkServerError`](./src/openapi/errors/getnetworkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkServerError`](./src/openapi/errors/updatenetworkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkServerError`](./src/openapi/errors/deletenetworkservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetStaticRoutesServerError`](./src/openapi/errors/getstaticroutesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateStaticRouteServerError`](./src/openapi/errors/createstaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetStaticRouteServerError`](./src/openapi/errors/getstaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateStaticRouteServerError`](./src/openapi/errors/updatestaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteStaticRouteServerError`](./src/openapi/errors/deletestaticrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkSubnetsServerError`](./src/openapi/errors/getnetworksubnetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkGroupsServerError`](./src/openapi/errors/getnetworkgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkGroupServerError`](./src/openapi/errors/createnetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkGroupServerError`](./src/openapi/errors/getnetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkGroupServerError`](./src/openapi/errors/updatenetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkGroupServerError`](./src/openapi/errors/deletenetworkgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkRouterTypesServerError`](./src/openapi/errors/listnetworkroutertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterTypeServerError`](./src/openapi/errors/getnetworkroutertypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersServerError`](./src/openapi/errors/getnetworkroutersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterServerError`](./src/openapi/errors/createnetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterServerError`](./src/openapi/errors/getnetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterServerError`](./src/openapi/errors/updatenetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterServerError`](./src/openapi/errors/deletenetworkrouterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersBgpNeighborsServerError`](./src/openapi/errors/getnetworkroutersbgpneighborsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterBgpNeighborServerError`](./src/openapi/errors/createnetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterBgpNeighborServerError`](./src/openapi/errors/getnetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterBgpNeighborServerError`](./src/openapi/errors/updatenetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterBgpNeighborServerError`](./src/openapi/errors/deletenetworkrouterbgpneighborservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersFirewallRulesServerError`](./src/openapi/errors/getnetworkroutersfirewallrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterFirewallRuleServerError`](./src/openapi/errors/createnetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterFirewallRuleServerError`](./src/openapi/errors/getnetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterFirewallRuleServerError`](./src/openapi/errors/updatenetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterFirewallRuleServerError`](./src/openapi/errors/deletenetworkrouterfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterFirewallRuleGroupsServerError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/createnetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/getnetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/updatenetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterFirewallRuleGroupServerError`](./src/openapi/errors/deletenetworkrouterfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersNatsServerError`](./src/openapi/errors/getnetworkroutersnatsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterNatServerError`](./src/openapi/errors/createnetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterNatServerError`](./src/openapi/errors/getnetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterNatServerError`](./src/openapi/errors/updatenetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterNatServerError`](./src/openapi/errors/deletenetworkrouternatservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkRouterPermissionsServerError`](./src/openapi/errors/updatenetworkrouterpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRoutersRoutesServerError`](./src/openapi/errors/getnetworkroutersroutesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkRouterRouteServerError`](./src/openapi/errors/createnetworkrouterrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkRouterRouteServerError`](./src/openapi/errors/getnetworkrouterrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkRouterRouteServerError`](./src/openapi/errors/deletenetworkrouterrouteservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolsServerError`](./src/openapi/errors/getnetworkpoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolServerError`](./src/openapi/errors/createnetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolServerError`](./src/openapi/errors/getnetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolServerError`](./src/openapi/errors/updatenetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolServerError`](./src/openapi/errors/deletenetworkpoolservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetAllNetworkFloatingIpsServerError`](./src/openapi/errors/getallnetworkfloatingipsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AllocateNetworkFloatingIPServerError`](./src/openapi/errors/allocatenetworkfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFloatingIPServerError`](./src/openapi/errors/getnetworkfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ReleaseNetworkFloatingIPServerError`](./src/openapi/errors/releasenetworkfloatingipservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDomainsServerError`](./src/openapi/errors/getnetworkdomainsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkDomainServerError`](./src/openapi/errors/createnetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDomainServerError`](./src/openapi/errors/getnetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkDomainServerError`](./src/openapi/errors/updatenetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkDomainServerError`](./src/openapi/errors/deletenetworkdomainservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkProxiesServerError`](./src/openapi/errors/getnetworkproxiesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkProxyServerError`](./src/openapi/errors/createnetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkProxyServerError`](./src/openapi/errors/getnetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkProxyServerError`](./src/openapi/errors/updatenetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkProxyServerError`](./src/openapi/errors/deletenetworkproxyservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkServersServerError`](./src/openapi/errors/listnetworkserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkServerServerError`](./src/openapi/errors/createnetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkServerServerError`](./src/openapi/errors/getnetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkServerServerError`](./src/openapi/errors/updatenetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkServerServerError`](./src/openapi/errors/deletenetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RefreshNetworkServerServerError`](./src/openapi/errors/refreshnetworkserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpRelaysServerError`](./src/openapi/errors/getnetworkdhcprelaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkDhcpRelayServerError`](./src/openapi/errors/createnetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpRelayServerError`](./src/openapi/errors/getnetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkDhcpRelayServerError`](./src/openapi/errors/updatenetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkDhcpRelayServerError`](./src/openapi/errors/deletenetworkdhcprelayservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpServersServerError`](./src/openapi/errors/getnetworkdhcpserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkDhcpServerServerError`](./src/openapi/errors/createnetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkDhcpServerServerError`](./src/openapi/errors/getnetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkDhcpServerServerError`](./src/openapi/errors/updatenetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkDhcpServerServerError`](./src/openapi/errors/deletenetworkdhcpserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkEdgeClustersServerError`](./src/openapi/errors/getnetworkedgeclustersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkEdgeClusterServerError`](./src/openapi/errors/getnetworkedgeclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkEdgeClusterServerError`](./src/openapi/errors/updatenetworkedgeclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRulesServerError`](./src/openapi/errors/getnetworkfirewallrulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkFirewallRuleServerError`](./src/openapi/errors/createnetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRuleServerError`](./src/openapi/errors/getnetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkFirewallRuleServerError`](./src/openapi/errors/updatenetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkFirewallRuleServerError`](./src/openapi/errors/deletenetworkfirewallruleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRuleGroupsServerError`](./src/openapi/errors/getnetworkfirewallrulegroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkFirewallRuleGroupServerError`](./src/openapi/errors/createnetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkFirewallRuleGroupServerError`](./src/openapi/errors/getnetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkFirewallRuleGroupServerError`](./src/openapi/errors/updatenetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkFirewallRuleGroupServerError`](./src/openapi/errors/deletenetworkfirewallrulegroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkServerGroupsServerError`](./src/openapi/errors/listnetworkservergroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkServerGroupServerError`](./src/openapi/errors/createnetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkServerGroupServerError`](./src/openapi/errors/getnetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkServerGroupServerError`](./src/openapi/errors/updatenetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkServerGroupServerError`](./src/openapi/errors/deletenetworkservergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkTransportZonesServerError`](./src/openapi/errors/getnetworktransportzonesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkTransportZoneServerError`](./src/openapi/errors/createnetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkTransportZoneServerError`](./src/openapi/errors/getnetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkTransportZoneServerError`](./src/openapi/errors/updatenetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkTransportZoneServerError`](./src/openapi/errors/deletenetworktransportzoneservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkServicesServerError`](./src/openapi/errors/listnetworkservicesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkPoolServersServerError`](./src/openapi/errors/listnetworkpoolserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateNetworkPoolServerServerError`](./src/openapi/errors/createnetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolServerServerError`](./src/openapi/errors/getnetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateNetworkPoolServerServerError`](./src/openapi/errors/updatenetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteNetworkPoolServerServerError`](./src/openapi/errors/deletenetworkpoolserverservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListNetworkPoolServerTypesServerError`](./src/openapi/errors/listnetworkpoolservertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetNetworkPoolServerTypeServerError`](./src/openapi/errors/getnetworkpoolservertypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSubnetTypesServerError`](./src/openapi/errors/listsubnettypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSubnetTypeServerError`](./src/openapi/errors/getsubnettypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSubnetsServerError`](./src/openapi/errors/listsubnetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateSubnetServerError`](./src/openapi/errors/createsubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSubnetServerError`](./src/openapi/errors/getsubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSubnetServerError`](./src/openapi/errors/updatesubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteSubnetServerError`](./src/openapi/errors/deletesubnetservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCodeRepositoriesServerError`](./src/openapi/errors/listcoderepositoriesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetOptionSourceDataServerError`](./src/openapi/errors/getoptionsourcedataservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionValuesServerError`](./src/openapi/errors/listoptionvaluesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionNetworkOptionsServerError`](./src/openapi/errors/listoptionnetworkoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionZoneTypesOptionsServerError`](./src/openapi/errors/listoptionzonetypesoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionAnsibleTowerInventoryOptionsServerError`](./src/openapi/errors/listoptionansibletowerinventoryoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionAnsibleTowerJobTemplateOptionsServerError`](./src/openapi/errors/listoptionansibletowerjobtemplateoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionChefServerOptionsServerError`](./src/openapi/errors/listoptionchefserveroptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListOptionServiceNowWorkflowsOptionsServerError`](./src/openapi/errors/listoptionservicenowworkflowsoptionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`PingServerError`](./src/openapi/errors/pingservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPluginsServerError`](./src/openapi/errors/listpluginsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`PluginCheckUpdatesServerError`](./src/openapi/errors/plugincheckupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UploadPluginServerError`](./src/openapi/errors/uploadpluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPluginServerError`](./src/openapi/errors/getpluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePluginServerError`](./src/openapi/errors/updatepluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePluginServerError`](./src/openapi/errors/removepluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RevertPluginServerError`](./src/openapi/errors/revertpluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpgradePluginServerError`](./src/openapi/errors/upgradepluginservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPoliciesServerError`](./src/openapi/errors/listpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPoliciesServerError`](./src/openapi/errors/addpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPoliciesServerError`](./src/openapi/errors/getpoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePoliciesServerError`](./src/openapi/errors/updatepoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePoliciesServerError`](./src/openapi/errors/removepoliciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPoliciesGroupServerError`](./src/openapi/errors/listpoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPoliciesGroupServerError`](./src/openapi/errors/addpoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPoliciesGroupServerError`](./src/openapi/errors/getpoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePoliciesGroupServerError`](./src/openapi/errors/updatepoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePoliciesGroupServerError`](./src/openapi/errors/removepoliciesgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPoliciesCloudServerError`](./src/openapi/errors/listpoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPoliciesCloudServerError`](./src/openapi/errors/addpoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPoliciesCloudServerError`](./src/openapi/errors/getpoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePoliciesCloudServerError`](./src/openapi/errors/updatepoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemovePoliciesCloudServerError`](./src/openapi/errors/removepoliciescloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPolicyTypesServerError`](./src/openapi/errors/listpolicytypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPolicyTypeServerError`](./src/openapi/errors/getpolicytypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPriceSetsServerError`](./src/openapi/errors/listpricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPriceSetsServerError`](./src/openapi/errors/addpricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPriceSetsServerError`](./src/openapi/errors/getpricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePriceSetsServerError`](./src/openapi/errors/updatepricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivatePriceSetsServerError`](./src/openapi/errors/deactivatepricesetsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPricesServerError`](./src/openapi/errors/listpricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddPricesServerError`](./src/openapi/errors/addpricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListPriceCurrenciesServerError`](./src/openapi/errors/listpricecurrenciesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetPricesServerError`](./src/openapi/errors/getpricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdatePricesServerError`](./src/openapi/errors/updatepricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivatePricesServerError`](./src/openapi/errors/deactivatepricesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisionTypesServerError`](./src/openapi/errors/listprovisiontypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetProvisionTypesServerError`](./src/openapi/errors/getprovisiontypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningLicenseTypesServerError`](./src/openapi/errors/listprovisioninglicensetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningLicensesServerError`](./src/openapi/errors/listprovisioninglicensesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddProvisioningLicenseServerError`](./src/openapi/errors/addprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetProvisioningLicenseServerError`](./src/openapi/errors/getprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateProvisioningLicenseServerError`](./src/openapi/errors/updateprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveProvisioningLicenseServerError`](./src/openapi/errors/removeprovisioninglicenseservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetProvisioningLicenseReservationsServerError`](./src/openapi/errors/getprovisioninglicensereservationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningSettingsServerError`](./src/openapi/errors/listprovisioningsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateProvisioningSettingsServerError`](./src/openapi/errors/updateprovisioningsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListProvisioningSettingsTemplateTypesServerError`](./src/openapi/errors/listprovisioningsettingstemplatetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetReportTypesServerError`](./src/openapi/errors/getreporttypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListReportsServerError`](./src/openapi/errors/listreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RunReportsServerError`](./src/openapi/errors/runreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetReportsServerError`](./src/openapi/errors/getreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveReportsServerError`](./src/openapi/errors/removereportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DownloadReportsServerError`](./src/openapi/errors/downloadreportsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetResourcePoolGroupsServerError`](./src/openapi/errors/getresourcepoolgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateResourcePoolGroupServerError`](./src/openapi/errors/createresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetresourcePoolGroupServerError`](./src/openapi/errors/getresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateResourcePoolGroupServerError`](./src/openapi/errors/updateresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteResourcePoolGroupServerError`](./src/openapi/errors/deleteresourcepoolgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListRolesServerError`](./src/openapi/errors/listrolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddRolesServerError`](./src/openapi/errors/addrolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListRolePersonasServerError`](./src/openapi/errors/listrolepersonasservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateRoleServerError`](./src/openapi/errors/validateroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetRoleServerError`](./src/openapi/errors/getroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleServerError`](./src/openapi/errors/updateroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteRoleServerError`](./src/openapi/errors/deleteroleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleBlueprintAccessServerError`](./src/openapi/errors/updateroleblueprintaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleAppTemplateAccessServerError`](./src/openapi/errors/updateroleapptemplateaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleCatalogItemTypeAccessServerError`](./src/openapi/errors/updaterolecatalogitemtypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleCloudAccessServerError`](./src/openapi/errors/updaterolecloudaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleGroupAccessServerError`](./src/openapi/errors/updaterolegroupaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleInstanceTypeAccessServerError`](./src/openapi/errors/updateroleinstancetypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleClusterTypeAccessServerError`](./src/openapi/errors/updateroleclustertypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRolePermissionServerError`](./src/openapi/errors/updaterolepermissionservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRolePersonaAccessServerError`](./src/openapi/errors/updaterolepersonaaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleReportTypeAccessServerError`](./src/openapi/errors/updaterolereporttypeaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleTaskAccessServerError`](./src/openapi/errors/updateroletaskaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleWorkflowAccessServerError`](./src/openapi/errors/updateroleworkflowaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateRoleVDIPoolAccessServerError`](./src/openapi/errors/updaterolevdipoolaccessservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SearchServerError`](./src/openapi/errors/searchservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityGroupsServerError`](./src/openapi/errors/listsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityGroupsServerError`](./src/openapi/errors/addsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityGroupsServerError`](./src/openapi/errors/getsecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSecurityGroupsServerError`](./src/openapi/errors/updatesecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityGroupsServerError`](./src/openapi/errors/removesecuritygroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityGroupLocationsServerError`](./src/openapi/errors/addsecuritygrouplocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityGroupLocationsServerError`](./src/openapi/errors/removesecuritygrouplocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityGroupRulesServerError`](./src/openapi/errors/listsecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityGroupRulesServerError`](./src/openapi/errors/addsecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityGroupRulesServerError`](./src/openapi/errors/getsecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSecurityGroupRulesServerError`](./src/openapi/errors/updatesecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityGroupRulesServerError`](./src/openapi/errors/removesecuritygrouprulesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityPackagesServerError`](./src/openapi/errors/listsecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddSecurityPackagesServerError`](./src/openapi/errors/addsecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityPackagesServerError`](./src/openapi/errors/getsecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSecurityPackagesServerError`](./src/openapi/errors/updatesecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSecurityPackagesServerError`](./src/openapi/errors/removesecuritypackagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSecurityScansServerError`](./src/openapi/errors/listsecurityscansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSecurityScansServerError`](./src/openapi/errors/getsecurityscansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogCartServerError`](./src/openapi/errors/listcatalogcartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCatalogCartServerError`](./src/openapi/errors/deletecatalogcartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogCartItemServerError`](./src/openapi/errors/addcatalogcartitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCatalogCartItemServerError`](./src/openapi/errors/deletecatalogcartitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogCartServerError`](./src/openapi/errors/addcatalogcartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogItemsServerError`](./src/openapi/errors/listcatalogitemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCatalogItemServerError`](./src/openapi/errors/getcatalogitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCatalogItemServerError`](./src/openapi/errors/deletecatalogitemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCatalogOrderServerError`](./src/openapi/errors/addcatalogorderservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCatalogTypesServerError`](./src/openapi/errors/listcatalogtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCatalogTypeServerError`](./src/openapi/errors/getcatalogtypeservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListServicePlansServerError`](./src/openapi/errors/listserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddServicePlansServerError`](./src/openapi/errors/addserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetServicePlansServerError`](./src/openapi/errors/getserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateServicePlansServerError`](./src/openapi/errors/updateserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveServicePlansServerError`](./src/openapi/errors/removeserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ActivateServicePlansServerError`](./src/openapi/errors/activateserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeactivateServicePlansServerError`](./src/openapi/errors/deactivateserviceplansservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`SetupServerError`](./src/openapi/errors/setupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListCertificatesServerError`](./src/openapi/errors/listcertificatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddCertificateServerError`](./src/openapi/errors/addcertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetCertificateServerError`](./src/openapi/errors/getcertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateCertificateServerError`](./src/openapi/errors/updatecertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteCertificateServerError`](./src/openapi/errors/deletecertificateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageBucketsServerError`](./src/openapi/errors/liststoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddStorageBucketsServerError`](./src/openapi/errors/addstoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageBucketsServerError`](./src/openapi/errors/getstoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateStorageBucketsServerError`](./src/openapi/errors/updatestoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveStorageBucketsServerError`](./src/openapi/errors/removestoragebucketsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageServerTypesServerError`](./src/openapi/errors/liststorageservertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageServerTypesServerError`](./src/openapi/errors/getstorageservertypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageServersServerError`](./src/openapi/errors/liststorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddStorageServersServerError`](./src/openapi/errors/addstorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageServersServerError`](./src/openapi/errors/getstorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateStorageServersServerError`](./src/openapi/errors/updatestorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveStorageServersServerError`](./src/openapi/errors/removestorageserversservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageVolumeTypesServerError`](./src/openapi/errors/liststoragevolumetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetStorageVolumeTypesServerError`](./src/openapi/errors/getstoragevolumetypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListStorageVolumesServerError`](./src/openapi/errors/liststoragevolumesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddStorageVolumesServerError`](./src/openapi/errors/addstoragevolumesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantsServerError`](./src/openapi/errors/listtenantsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddTenantServerError`](./src/openapi/errors/addtenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantsAvailableRolesServerError`](./src/openapi/errors/listtenantsavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantAvailableRolesServerError`](./src/openapi/errors/listtenantavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantServerError`](./src/openapi/errors/gettenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTenantServerError`](./src/openapi/errors/updatetenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveTenantServerError`](./src/openapi/errors/removetenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantSubtenantGroupsServerError`](./src/openapi/errors/listtenantsubtenantgroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CreateTenantSubtenantGroupServerError`](./src/openapi/errors/createtenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantSubtenantGroupServerError`](./src/openapi/errors/gettenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTenantSubtenantGroupServerError`](./src/openapi/errors/updatetenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveTenantSubtenantGroupServerError`](./src/openapi/errors/removetenantsubtenantgroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateTenantSubtenantGroupZonesServerError`](./src/openapi/errors/updatetenantsubtenantgroupzonesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsersTenantServerError`](./src/openapi/errors/listuserstenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddUserTenantServerError`](./src/openapi/errors/addusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserTenantServerError`](./src/openapi/errors/getusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserTenantServerError`](./src/openapi/errors/updateusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserTenantServerError`](./src/openapi/errors/deleteusertenantservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantUsersAvailableRolesServerError`](./src/openapi/errors/listtenantusersavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantUserAvailableRolesServerError`](./src/openapi/errors/listtenantuseravailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantUserPermissionsServerError`](./src/openapi/errors/gettenantuserpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetTenantUserFeaturePermissionsServerError`](./src/openapi/errors/gettenantuserfeaturepermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTenantSubtenantIdentitySourcesServerError`](./src/openapi/errors/listtenantsubtenantidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddSubtenantIdentitySourcesServerError`](./src/openapi/errors/addsubtenantidentitysourcesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSupportBundlesServerError`](./src/openapi/errors/listsupportbundlesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GenerateSupportBundleServerError`](./src/openapi/errors/generatesupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSupportBundleServerError`](./src/openapi/errors/getsupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSupportBundleServerError`](./src/openapi/errors/removesupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DownloadSupportBundleServerError`](./src/openapi/errors/downloadsupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`CancelSupportBundleServerError`](./src/openapi/errors/cancelsupportbundleservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemsServerError`](./src/openapi/errors/listsystemsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddSystemServerError`](./src/openapi/errors/addsystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddUninitializedSystemServerError`](./src/openapi/errors/adduninitializedsystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetSystemServerError`](./src/openapi/errors/getsystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateSystemServerError`](./src/openapi/errors/updatesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveSystemServerError`](./src/openapi/errors/removesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ValidateSystemServerError`](./src/openapi/errors/validatesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`InitializeSystemServerError`](./src/openapi/errors/initializesystemservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemComputeServerUpdatesServerError`](./src/openapi/errors/listsystemcomputeserverupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemComputeServerUpdateServerError`](./src/openapi/errors/executesystemcomputeserverupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemStorageServerUpdatesServerError`](./src/openapi/errors/listsystemstorageserverupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemStorageServerUpdateServerError`](./src/openapi/errors/executesystemstorageserverupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemNetworkServerUpdatesServerError`](./src/openapi/errors/listsystemnetworkserverupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemNetworkServerUpdateServerError`](./src/openapi/errors/executesystemnetworkserverupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemClusterUpdatesServerError`](./src/openapi/errors/listsystemclusterupdatesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ExecuteSystemClusterUpdateServerError`](./src/openapi/errors/executesystemclusterupdateservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemTypesServerError`](./src/openapi/errors/listsystemtypesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListSystemTypeLayoutsServerError`](./src/openapi/errors/listsystemtypelayoutsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListTokensServerError`](./src/openapi/errors/listtokensservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddTokenServerError`](./src/openapi/errors/addtokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`BulkDeleteTokensServerError`](./src/openapi/errors/bulkdeletetokensservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetTokenServerError`](./src/openapi/errors/gettokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteTokenServerError`](./src/openapi/errors/deletetokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsagesServerError`](./src/openapi/errors/listusagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListUserGroupsServerError`](./src/openapi/errors/listusergroupsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddUserGroupServerError`](./src/openapi/errors/addusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserGroupServerError`](./src/openapi/errors/getusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserGroupServerError`](./src/openapi/errors/updateusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserGroupServerError`](./src/openapi/errors/deleteusergroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListUserSettingsServerError`](./src/openapi/errors/listusersettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsServerError`](./src/openapi/errors/updateusersettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsMultipartServerError`](./src/openapi/errors/updateusersettingsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserSettingsAPIClientsServerError`](./src/openapi/errors/getusersettingsapiclientsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsAvatarServerError`](./src/openapi/errors/updateusersettingsavatarservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserSettingsAvatarServerError`](./src/openapi/errors/deleteusersettingsavatarservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserSettingsAccessTokenServerError`](./src/openapi/errors/deleteusersettingsaccesstokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsDesktopBackgroundServerError`](./src/openapi/errors/updateusersettingsdesktopbackgroundservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserSettingsDesktopBackgroundServerError`](./src/openapi/errors/deleteusersettingsdesktopbackgroundservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserSettingsAccessTokenServerError`](./src/openapi/errors/updateusersettingsaccesstokenservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsersServerError`](./src/openapi/errors/listusersservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddUserServerError`](./src/openapi/errors/adduserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserServerError`](./src/openapi/errors/getuserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateUserServerError`](./src/openapi/errors/updateuserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`DeleteUserServerError`](./src/openapi/errors/deleteuserservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserPermissionsServerError`](./src/openapi/errors/getuserpermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetUserFeaturePermissionsServerError`](./src/openapi/errors/getuserfeaturepermissionsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListUserAvailableRolesServerError`](./src/openapi/errors/listuseravailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListUsersAvailableRolesServerError`](./src/openapi/errors/listusersavailablerolesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIAppsServerError`](./src/openapi/errors/listvdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIAppsServerError`](./src/openapi/errors/addvdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIAppsMultipartServerError`](./src/openapi/errors/addvdiappsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIAppsServerError`](./src/openapi/errors/getvdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIAppsServerError`](./src/openapi/errors/updatevdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIAppsMultipartServerError`](./src/openapi/errors/updatevdiappsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVDIAppsServerError`](./src/openapi/errors/removevdiappsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIGatewaysServerError`](./src/openapi/errors/listvdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIGatewaysServerError`](./src/openapi/errors/addvdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIGatewaysServerError`](./src/openapi/errors/getvdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIGatewaysServerError`](./src/openapi/errors/updatevdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVDIGatewaysServerError`](./src/openapi/errors/removevdigatewaysservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIPoolsServerError`](./src/openapi/errors/listvdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIPoolsServerError`](./src/openapi/errors/addvdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVDIPoolsMultipartServerError`](./src/openapi/errors/addvdipoolsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIPoolsServerError`](./src/openapi/errors/getvdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIPoolsServerError`](./src/openapi/errors/updatevdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateVDIPoolsMultipartServerError`](./src/openapi/errors/updatevdipoolsmultipartservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveVDIPoolsServerError`](./src/openapi/errors/removevdipoolsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVDIAllocationsServerError`](./src/openapi/errors/listvdiallocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetVDIAllocationsServerError`](./src/openapi/errors/getvdiallocationsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListVdiServerError`](./src/openapi/errors/listvdiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetVdiServerError`](./src/openapi/errors/getvdiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddVdiAllocationServerError`](./src/openapi/errors/addvdiallocationservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListWhitelabelSettingsServerError`](./src/openapi/errors/listwhitelabelsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWhitelabelSettingsServerError`](./src/openapi/errors/updatewhitelabelsettingsservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWhitelabelImagesServerError`](./src/openapi/errors/updatewhitelabelimagesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWhitelabelImageServerError`](./src/openapi/errors/getwhitelabelimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveWhitelabelImageServerError`](./src/openapi/errors/removewhitelabelimageservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiAppServerError`](./src/openapi/errors/getwikiappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiAppServerError`](./src/openapi/errors/updatewikiappservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiClusterServerError`](./src/openapi/errors/getwikiclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiClusterServerError`](./src/openapi/errors/updatewikiclusterservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiGroupServerError`](./src/openapi/errors/getwikigroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiGroupServerError`](./src/openapi/errors/updatewikigroupservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiInstanceServerError`](./src/openapi/errors/getwikiinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiInstanceServerError`](./src/openapi/errors/updatewikiinstanceservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiCloudServerError`](./src/openapi/errors/getwikicloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiCloudServerError`](./src/openapi/errors/updatewikicloudservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiCategoriesServerError`](./src/openapi/errors/getwikicategoriesservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`ListWikiServerError`](./src/openapi/errors/listwikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`AddWikiServerError`](./src/openapi/errors/addwikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`GetWikiServerError`](./src/openapi/errors/getwikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`UpdateWikiServerError`](./src/openapi/errors/updatewikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
+* [`RemoveWikiServerError`](./src/openapi/errors/removewikiservererror.py): Error Codes. Status code `5XX`. Applicable to 1 of 1080 methods.*
 * [`ResponseValidationError`](./src/openapi/errors/responsevalidationerror.py): Type mismatch between the response data and the expected Pydantic model. Provides access to the Pydantic validation error via the `cause` attribute.
 
 </details>

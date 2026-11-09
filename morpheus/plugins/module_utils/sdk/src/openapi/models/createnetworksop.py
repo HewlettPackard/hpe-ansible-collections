@@ -5,8 +5,8 @@
 from __future__ import annotations
 from openapi.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SENTINEL
 import pydantic
-from pydantic import model_serializer
-from typing import List, Literal, Optional, Union
+from pydantic import ConfigDict, model_serializer
+from typing import Any, Dict, List, Literal, Optional, Union
 from typing_extensions import Annotated, NotRequired, TypeAliasType, TypedDict
 
 
@@ -215,12 +215,149 @@ CreateNetworksVisibility = Literal[
 r"""Visibility, private or public."""
 
 
-class CreateNetworksConfigRequest4TypedDict(TypedDict):
-    r"""Required config options will be in the network type detail API."""
+class NSXTSegmentConfigTypedDict(TypedDict):
+    r"""Configuration of an NSX-T segment (network type `nsxtLogicalSwitch`). Every key is optional. The DHCP keys take effect when `dhcpServer` (IPv4) or `dhcpServerIPv6` (IPv6) is enabled on the network and `subnetIpManagementType` is not `dhcpRelay`."""
+
+    connected_gateway: NotRequired[str]
+    r"""Policy path of the Tier-0 or Tier-1 gateway the segment connects to, for example `/infra/tier-1s/<id>`. When set, the network's own `cidr` (the top-level request field, not a config key) is required; with IPv6 and IPv6 DHCP enabled, its `cidrIPv6` as well."""
+    vlan_i_ds: NotRequired[Nullable[str]]
+    r"""VLAN ids of a VLAN-backed segment, comma-separated."""
+    subnet_ip_management_type: NotRequired[Nullable[str]]
+    r"""How addresses on the subnet are managed: `dhcpLocal`, `dhcpRelay` or `gatewayDhcp` (NSX-T 3.0 and later; `gatewayDhcp` requires `connectedGateway`)."""
+    subnet_ip_server_id: NotRequired[str]
+    r"""The DHCP server (`dhcpLocal`) or relay (`dhcpRelay`) profile, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Sent to NSX-T as given, as the segment's `dhcp_config_path`; nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
+    subnet_dhcp_server_address: NotRequired[str]
+    r"""DHCP server address in CIDR notation. Required for `dhcpLocal` when DHCP is enabled."""
+    dhcp_range: NotRequired[str]
+    r"""DHCP address ranges, comma-separated."""
+    subnet_dhcp_lease_time: NotRequired[str]
+    r"""DHCP lease time in seconds; 86400 when omitted."""
+    subnet_dhcp_server_address_i_pv6: NotRequired[str]
+    r"""IPv6 DHCP server address in CIDR notation. Required for `dhcpLocal` when IPv6 DHCP is enabled."""
+    dhcp_range_i_pv6: NotRequired[str]
+    r"""IPv6 DHCP address ranges, comma-separated."""
+    dhcp_excluded_ranges_i_pv6: NotRequired[str]
+    r"""IPv6 address ranges excluded from DHCP, comma-separated."""
+    subnet_dhcp_lease_time_i_pv6: NotRequired[str]
+    r"""IPv6 DHCP lease time in seconds; 86400 when omitted."""
+    dhcp_preferred_time_i_pv6: NotRequired[str]
+    r"""IPv6 DHCP preferred time in seconds."""
+    dhcp_domain_names_i_pv6: NotRequired[str]
+    r"""Domain names handed out by IPv6 DHCP, comma-separated."""
+    dhcp_sntp_servers_i_pv6: NotRequired[str]
+    r"""SNTP servers handed out by IPv6 DHCP, comma-separated."""
 
 
-class CreateNetworksConfigRequest4(BaseModel):
-    r"""Required config options will be in the network type detail API."""
+class NSXTSegmentConfig(BaseModel):
+    r"""Configuration of an NSX-T segment (network type `nsxtLogicalSwitch`). Every key is optional. The DHCP keys take effect when `dhcpServer` (IPv4) or `dhcpServerIPv6` (IPv6) is enabled on the network and `subnetIpManagementType` is not `dhcpRelay`."""
+
+    connected_gateway: Annotated[
+        Optional[str], pydantic.Field(alias="connectedGateway")
+    ] = None
+    r"""Policy path of the Tier-0 or Tier-1 gateway the segment connects to, for example `/infra/tier-1s/<id>`. When set, the network's own `cidr` (the top-level request field, not a config key) is required; with IPv6 and IPv6 DHCP enabled, its `cidrIPv6` as well."""
+
+    vlan_i_ds: Annotated[OptionalNullable[str], pydantic.Field(alias="vlanIDs")] = UNSET
+    r"""VLAN ids of a VLAN-backed segment, comma-separated."""
+
+    subnet_ip_management_type: Annotated[
+        OptionalNullable[str], pydantic.Field(alias="subnetIpManagementType")
+    ] = UNSET
+    r"""How addresses on the subnet are managed: `dhcpLocal`, `dhcpRelay` or `gatewayDhcp` (NSX-T 3.0 and later; `gatewayDhcp` requires `connectedGateway`)."""
+
+    subnet_ip_server_id: Annotated[
+        Optional[str], pydantic.Field(alias="subnetIpServerId")
+    ] = None
+    r"""The DHCP server (`dhcpLocal`) or relay (`dhcpRelay`) profile, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Sent to NSX-T as given, as the segment's `dhcp_config_path`; nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
+
+    subnet_dhcp_server_address: Annotated[
+        Optional[str], pydantic.Field(alias="subnetDhcpServerAddress")
+    ] = None
+    r"""DHCP server address in CIDR notation. Required for `dhcpLocal` when DHCP is enabled."""
+
+    dhcp_range: Annotated[Optional[str], pydantic.Field(alias="dhcpRange")] = None
+    r"""DHCP address ranges, comma-separated."""
+
+    subnet_dhcp_lease_time: Annotated[
+        Optional[str], pydantic.Field(alias="subnetDhcpLeaseTime")
+    ] = None
+    r"""DHCP lease time in seconds; 86400 when omitted."""
+
+    subnet_dhcp_server_address_i_pv6: Annotated[
+        Optional[str], pydantic.Field(alias="subnetDhcpServerAddressIPv6")
+    ] = None
+    r"""IPv6 DHCP server address in CIDR notation. Required for `dhcpLocal` when IPv6 DHCP is enabled."""
+
+    dhcp_range_i_pv6: Annotated[
+        Optional[str], pydantic.Field(alias="dhcpRangeIPv6")
+    ] = None
+    r"""IPv6 DHCP address ranges, comma-separated."""
+
+    dhcp_excluded_ranges_i_pv6: Annotated[
+        Optional[str], pydantic.Field(alias="dhcpExcludedRangesIPv6")
+    ] = None
+    r"""IPv6 address ranges excluded from DHCP, comma-separated."""
+
+    subnet_dhcp_lease_time_i_pv6: Annotated[
+        Optional[str], pydantic.Field(alias="subnetDhcpLeaseTimeIPv6")
+    ] = None
+    r"""IPv6 DHCP lease time in seconds; 86400 when omitted."""
+
+    dhcp_preferred_time_i_pv6: Annotated[
+        Optional[str], pydantic.Field(alias="dhcpPreferredTimeIPv6")
+    ] = None
+    r"""IPv6 DHCP preferred time in seconds."""
+
+    dhcp_domain_names_i_pv6: Annotated[
+        Optional[str], pydantic.Field(alias="dhcpDomainNamesIPv6")
+    ] = None
+    r"""Domain names handed out by IPv6 DHCP, comma-separated."""
+
+    dhcp_sntp_servers_i_pv6: Annotated[
+        Optional[str], pydantic.Field(alias="dhcpSntpServersIPv6")
+    ] = None
+    r"""SNTP servers handed out by IPv6 DHCP, comma-separated."""
+
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler):
+        optional_fields = set(
+            [
+                "connectedGateway",
+                "vlanIDs",
+                "subnetIpManagementType",
+                "subnetIpServerId",
+                "subnetDhcpServerAddress",
+                "dhcpRange",
+                "subnetDhcpLeaseTime",
+                "subnetDhcpServerAddressIPv6",
+                "dhcpRangeIPv6",
+                "dhcpExcludedRangesIPv6",
+                "subnetDhcpLeaseTimeIPv6",
+                "dhcpPreferredTimeIPv6",
+                "dhcpDomainNamesIPv6",
+                "dhcpSntpServersIPv6",
+            ]
+        )
+        nullable_fields = set(["vlanIDs", "subnetIpManagementType"])
+        serialized = handler(self)
+        m = {}
+
+        for n, f in type(self).model_fields.items():
+            k = f.alias or n
+            val = serialized.get(k, serialized.get(n))
+            is_nullable_and_explicitly_set = (
+                k in nullable_fields
+                and (self.__pydantic_fields_set__.intersection({n}))  # pylint: disable=no-member
+            )
+
+            if val != UNSET_SENTINEL:
+                if (
+                    val is not None
+                    or k not in optional_fields
+                    or is_nullable_and_explicitly_set
+                ):
+                    m[k] = val
+
+        return m
 
 
 CreateNetworksMtu = Literal[
@@ -317,25 +454,27 @@ class CreateNetworksConfigRequest1(BaseModel):
 CreateNetworksConfigUnionTypedDict = TypeAliasType(
     "CreateNetworksConfigUnionTypedDict",
     Union[
-        CreateNetworksConfigRequest4TypedDict,
         CreateNetworksConfigRequest3TypedDict,
         CreateNetworksConfigRequest1TypedDict,
         CreateNetworksConfigRequest2TypedDict,
+        NSXTSegmentConfigTypedDict,
+        Dict[str, Any],
     ],
 )
-r"""Configuration object. Settings vary by type."""
+r"""Configuration object. Settings vary by type: the keys are the network type's config-context option types (see the network type detail API). Typed variants exist for the Azure, AWS, GCP and NSX-T segment types; any other type takes the generic map."""
 
 
 CreateNetworksConfigUnion = TypeAliasType(
     "CreateNetworksConfigUnion",
     Union[
-        CreateNetworksConfigRequest4,
         CreateNetworksConfigRequest3,
         CreateNetworksConfigRequest1,
         CreateNetworksConfigRequest2,
+        NSXTSegmentConfig,
+        Dict[str, Any],
     ],
 )
-r"""Configuration object. Settings vary by type."""
+r"""Configuration object. Settings vary by type: the keys are the network type's config-context option types (see the network type detail API). Typed variants exist for the Azure, AWS, GCP and NSX-T segment types; any other type takes the generic map."""
 
 
 class CreateNetworksTenantRequestTypedDict(TypedDict):
@@ -479,7 +618,7 @@ class CreateNetworksNetworkRequestTypedDict(TypedDict):
     visibility: NotRequired[CreateNetworksVisibility]
     r"""Visibility, private or public."""
     config: NotRequired[CreateNetworksConfigUnionTypedDict]
-    r"""Configuration object. Settings vary by type."""
+    r"""Configuration object. Settings vary by type: the keys are the network type's config-context option types (see the network type detail API). Typed variants exist for the Azure, AWS, GCP and NSX-T segment types; any other type takes the generic map."""
     tenants: NotRequired[List[CreateNetworksTenantRequestTypedDict]]
     r"""Array of tenant account ids that are allowed access"""
     resource_permission: NotRequired[CreateNetworksResourcePermissionRequestTypedDict]
@@ -641,7 +780,7 @@ class CreateNetworksNetworkRequest(BaseModel):
     r"""Visibility, private or public."""
 
     config: Optional[CreateNetworksConfigUnion] = None
-    r"""Configuration object. Settings vary by type."""
+    r"""Configuration object. Settings vary by type: the keys are the network type's config-context option types (see the network type detail API). Typed variants exist for the Azure, AWS, GCP and NSX-T segment types; any other type takes the generic map."""
 
     tenants: Optional[List[CreateNetworksTenantRequest]] = None
     r"""Array of tenant account ids that are allowed access"""
@@ -1054,16 +1193,28 @@ class CreateNetworksZonePoolResponse(BaseModel):
 
 
 class CreateNetworksConfigResponseTypedDict(TypedDict):
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
+
     vlan_i_ds: NotRequired[Nullable[str]]
     connected_gateway: NotRequired[str]
-    subnet_ip_management_type: NotRequired[str]
+    subnet_ip_management_type: NotRequired[Nullable[str]]
+    r"""How addresses on an NSX-T segment's subnet are managed (`dhcpLocal`, `dhcpRelay`, `gatewayDhcp`); null on a segment without DHCP."""
     subnet_ip_server_id: NotRequired[str]
+    r"""The DHCP server or relay profile of an NSX-T segment, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Stored and sent as given: it is the segment's `dhcp_config_path`, and nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
     dhcp_range: NotRequired[str]
     subnet_dhcp_server_address: NotRequired[str]
     subnet_dhcp_lease_time: NotRequired[str]
+    r"""DHCP lease time in seconds."""
 
 
 class CreateNetworksConfigResponse(BaseModel):
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
+
+    model_config = ConfigDict(
+        populate_by_name=True, arbitrary_types_allowed=True, extra="allow"
+    )
+    __pydantic_extra__: Dict[str, Any] = pydantic.Field(init=False)
+
     vlan_i_ds: Annotated[OptionalNullable[str], pydantic.Field(alias="vlanIDs")] = UNSET
 
     connected_gateway: Annotated[
@@ -1071,12 +1222,14 @@ class CreateNetworksConfigResponse(BaseModel):
     ] = None
 
     subnet_ip_management_type: Annotated[
-        Optional[str], pydantic.Field(alias="subnetIpManagementType")
-    ] = None
+        OptionalNullable[str], pydantic.Field(alias="subnetIpManagementType")
+    ] = UNSET
+    r"""How addresses on an NSX-T segment's subnet are managed (`dhcpLocal`, `dhcpRelay`, `gatewayDhcp`); null on a segment without DHCP."""
 
     subnet_ip_server_id: Annotated[
         Optional[str], pydantic.Field(alias="subnetIpServerId")
     ] = None
+    r"""The DHCP server or relay profile of an NSX-T segment, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Stored and sent as given: it is the segment's `dhcp_config_path`, and nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
 
     dhcp_range: Annotated[Optional[str], pydantic.Field(alias="dhcpRange")] = None
 
@@ -1087,6 +1240,15 @@ class CreateNetworksConfigResponse(BaseModel):
     subnet_dhcp_lease_time: Annotated[
         Optional[str], pydantic.Field(alias="subnetDhcpLeaseTime")
     ] = None
+    r"""DHCP lease time in seconds."""
+
+    @property
+    def additional_properties(self):
+        return self.__pydantic_extra__
+
+    @additional_properties.setter
+    def additional_properties(self, value):
+        self.__pydantic_extra__ = value  # pyright: ignore[reportIncompatibleVariableOverride]
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -1101,13 +1263,14 @@ class CreateNetworksConfigResponse(BaseModel):
                 "subnetDhcpLeaseTime",
             ]
         )
-        nullable_fields = set(["vlanIDs"])
+        nullable_fields = set(["vlanIDs", "subnetIpManagementType"])
         serialized = handler(self)
         m = {}
 
         for n, f in type(self).model_fields.items():
             k = f.alias or n
             val = serialized.get(k, serialized.get(n))
+            serialized.pop(k, serialized.pop(n, None))
             is_nullable_and_explicitly_set = (
                 k in nullable_fields
                 and (self.__pydantic_fields_set__.intersection({n}))  # pylint: disable=no-member
@@ -1120,6 +1283,8 @@ class CreateNetworksConfigResponse(BaseModel):
                     or is_nullable_and_explicitly_set
                 ):
                     m[k] = val
+        for k, v in serialized.items():
+            m[k] = v
 
         return m
 
@@ -1293,6 +1458,7 @@ class CreateNetworksNetworkResponseTypedDict(TypedDict):
     zone_pool: NotRequired[Nullable[CreateNetworksZonePoolResponseTypedDict]]
     allow_static_override: NotRequired[bool]
     config: NotRequired[CreateNetworksConfigResponseTypedDict]
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
     tenants: NotRequired[List[CreateNetworksTenantResponseTypedDict]]
     resource_permission: NotRequired[
         Nullable[CreateNetworksResourcePermissionResponseTypedDict]
@@ -1509,6 +1675,7 @@ class CreateNetworksNetworkResponse(BaseModel):
     ] = None
 
     config: Optional[CreateNetworksConfigResponse] = None
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
 
     tenants: Optional[List[CreateNetworksTenantResponse]] = None
 
@@ -1712,6 +1879,10 @@ class CreateNetworksResponse(BaseModel):
         return m
 
 
+try:
+    NSXTSegmentConfig.model_rebuild()
+except NameError:
+    pass
 try:
     CreateNetworksConfigRequest3.model_rebuild()
 except NameError:

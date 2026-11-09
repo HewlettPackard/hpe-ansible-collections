@@ -6,8 +6,8 @@ from __future__ import annotations
 from openapi.types import BaseModel, Nullable, OptionalNullable, UNSET, UNSET_SENTINEL
 from openapi.utils import FieldMetadata, PathParamMetadata, RequestMetadata
 import pydantic
-from pydantic import model_serializer
-from typing import List, Literal, Optional
+from pydantic import ConfigDict, model_serializer
+from typing import Any, Dict, List, Literal, Optional
 from typing_extensions import Annotated, NotRequired, TypedDict
 
 
@@ -195,14 +195,6 @@ UpdateNetworkVisibility = Literal[
 r"""Visibility, private or public."""
 
 
-class UpdateNetworkConfigRequestTypedDict(TypedDict):
-    r"""Configuration object. Settings vary by type."""
-
-
-class UpdateNetworkConfigRequest(BaseModel):
-    r"""Configuration object. Settings vary by type."""
-
-
 class UpdateNetworkTenantRequestTypedDict(TypedDict):
     id: NotRequired[int]
 
@@ -349,8 +341,8 @@ class UpdateNetworkNetworkRequestTypedDict(TypedDict):
     r"""Comma-separated list of ip addresses or name servers to exclude proxy traversal for. Typically locally routable servers are excluded."""
     visibility: NotRequired[UpdateNetworkVisibility]
     r"""Visibility, private or public."""
-    config: NotRequired[UpdateNetworkConfigRequestTypedDict]
-    r"""Configuration object. Settings vary by type."""
+    config: NotRequired[Dict[str, Any]]
+    r"""Configuration object. Settings vary by type: the keys are the network type's config-context option types (see the network type detail API). Merged into the network's existing configuration key by key."""
     tenants: NotRequired[List[UpdateNetworkTenantRequestTypedDict]]
     r"""Array of tenant account ids that are allowed access"""
     resource_permissions: NotRequired[UpdateNetworkResourcePermissionsTypedDict]
@@ -485,8 +477,8 @@ class UpdateNetworkNetworkRequest(BaseModel):
     visibility: Optional[UpdateNetworkVisibility] = "private"
     r"""Visibility, private or public."""
 
-    config: Optional[UpdateNetworkConfigRequest] = None
-    r"""Configuration object. Settings vary by type."""
+    config: Optional[Dict[str, Any]] = None
+    r"""Configuration object. Settings vary by type: the keys are the network type's config-context option types (see the network type detail API). Merged into the network's existing configuration key by key."""
 
     tenants: Optional[List[UpdateNetworkTenantRequest]] = None
     r"""Array of tenant account ids that are allowed access"""
@@ -932,17 +924,29 @@ class UpdateNetworkZonePoolResponse(BaseModel):
         return m
 
 
-class UpdateNetworkConfigResponseTypedDict(TypedDict):
+class UpdateNetworkConfigTypedDict(TypedDict):
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
+
     vlan_i_ds: NotRequired[Nullable[str]]
     connected_gateway: NotRequired[str]
-    subnet_ip_management_type: NotRequired[str]
+    subnet_ip_management_type: NotRequired[Nullable[str]]
+    r"""How addresses on an NSX-T segment's subnet are managed (`dhcpLocal`, `dhcpRelay`, `gatewayDhcp`); null on a segment without DHCP."""
     subnet_ip_server_id: NotRequired[str]
+    r"""The DHCP server or relay profile of an NSX-T segment, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Stored and sent as given: it is the segment's `dhcp_config_path`, and nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
     dhcp_range: NotRequired[str]
     subnet_dhcp_server_address: NotRequired[str]
     subnet_dhcp_lease_time: NotRequired[str]
+    r"""DHCP lease time in seconds."""
 
 
-class UpdateNetworkConfigResponse(BaseModel):
+class UpdateNetworkConfig(BaseModel):
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
+
+    model_config = ConfigDict(
+        populate_by_name=True, arbitrary_types_allowed=True, extra="allow"
+    )
+    __pydantic_extra__: Dict[str, Any] = pydantic.Field(init=False)
+
     vlan_i_ds: Annotated[OptionalNullable[str], pydantic.Field(alias="vlanIDs")] = UNSET
 
     connected_gateway: Annotated[
@@ -950,12 +954,14 @@ class UpdateNetworkConfigResponse(BaseModel):
     ] = None
 
     subnet_ip_management_type: Annotated[
-        Optional[str], pydantic.Field(alias="subnetIpManagementType")
-    ] = None
+        OptionalNullable[str], pydantic.Field(alias="subnetIpManagementType")
+    ] = UNSET
+    r"""How addresses on an NSX-T segment's subnet are managed (`dhcpLocal`, `dhcpRelay`, `gatewayDhcp`); null on a segment without DHCP."""
 
     subnet_ip_server_id: Annotated[
         Optional[str], pydantic.Field(alias="subnetIpServerId")
     ] = None
+    r"""The DHCP server or relay profile of an NSX-T segment, identified by its NSX-T policy path -- the profile's `path`, for example `/infra/dhcp-server-configs/<id>` or `/infra/dhcp-relay-configs/<id>` -- not its NSX-T `id`, despite this key's name. Stored and sent as given: it is the segment's `dhcp_config_path`, and nothing converts an id into a path. The network DHCP server listing returns it as `providerId`."""
 
     dhcp_range: Annotated[Optional[str], pydantic.Field(alias="dhcpRange")] = None
 
@@ -966,6 +972,15 @@ class UpdateNetworkConfigResponse(BaseModel):
     subnet_dhcp_lease_time: Annotated[
         Optional[str], pydantic.Field(alias="subnetDhcpLeaseTime")
     ] = None
+    r"""DHCP lease time in seconds."""
+
+    @property
+    def additional_properties(self):
+        return self.__pydantic_extra__
+
+    @additional_properties.setter
+    def additional_properties(self, value):
+        self.__pydantic_extra__ = value  # pyright: ignore[reportIncompatibleVariableOverride]
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -980,13 +995,14 @@ class UpdateNetworkConfigResponse(BaseModel):
                 "subnetDhcpLeaseTime",
             ]
         )
-        nullable_fields = set(["vlanIDs"])
+        nullable_fields = set(["vlanIDs", "subnetIpManagementType"])
         serialized = handler(self)
         m = {}
 
         for n, f in type(self).model_fields.items():
             k = f.alias or n
             val = serialized.get(k, serialized.get(n))
+            serialized.pop(k, serialized.pop(n, None))
             is_nullable_and_explicitly_set = (
                 k in nullable_fields
                 and (self.__pydantic_fields_set__.intersection({n}))  # pylint: disable=no-member
@@ -999,6 +1015,8 @@ class UpdateNetworkConfigResponse(BaseModel):
                     or is_nullable_and_explicitly_set
                 ):
                     m[k] = val
+        for k, v in serialized.items():
+            m[k] = v
 
         return m
 
@@ -1171,7 +1189,8 @@ class UpdateNetworkNetworkResponseTypedDict(TypedDict):
     appliance_url_proxy_bypass: NotRequired[bool]
     zone_pool: NotRequired[Nullable[UpdateNetworkZonePoolResponseTypedDict]]
     allow_static_override: NotRequired[bool]
-    config: NotRequired[UpdateNetworkConfigResponseTypedDict]
+    config: NotRequired[UpdateNetworkConfigTypedDict]
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
     tenants: NotRequired[List[UpdateNetworkTenantResponseTypedDict]]
     resource_permission: NotRequired[Nullable[UpdateNetworkResourcePermissionTypedDict]]
 
@@ -1385,7 +1404,8 @@ class UpdateNetworkNetworkResponse(BaseModel):
         Optional[bool], pydantic.Field(alias="allowStaticOverride")
     ] = None
 
-    config: Optional[UpdateNetworkConfigResponse] = None
+    config: Optional[UpdateNetworkConfig] = None
+    r"""The network type's configuration, as stored: every key the type's option types read (for example hvmVlanTrunks, resourceGroupId, mtu) and the keys the server adds itself, with secrets masked. The keys below are the ones every network type may carry; the rest vary by type."""
 
     tenants: Optional[List[UpdateNetworkTenantResponse]] = None
 
@@ -1602,7 +1622,7 @@ try:
 except NameError:
     pass
 try:
-    UpdateNetworkConfigResponse.model_rebuild()
+    UpdateNetworkConfig.model_rebuild()
 except NameError:
     pass
 try:

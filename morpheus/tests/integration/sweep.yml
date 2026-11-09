@@ -390,6 +390,32 @@
       register: sweep_group_removal
       ignore_errors: true  # reported at the end
 
+    - name: List network pools carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/networks/pools?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_network_pools
+
+    - name: Select the network pools to remove
+      ansible.builtin.set_fact:
+        sweep_network_pool_ids: >-
+          {{ sweep_network_pools.json.networkPools | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_network_pool_ids | length }} network pool(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_network_pool_ids }}"
+
+    - name: Remove the leftover network pools
+      hpe.morpheus.network_pool:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_network_pool_ids }}"
+      register: sweep_network_pool_removal
+      ignore_errors: true  # reported at the end
+
     # Roles after users: a role still assigned to a user cannot be deleted.
     - name: List roles carrying the test prefix
       ansible.builtin.uri:
@@ -468,6 +494,8 @@
           service_plans: >-
             {{ ((sweep_plans.json.meta | default({})).total | default(0) | int) - (sweep_plans.json.servicePlans | default([]) | length) }}
           groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
+          network_pools: >-
+            {{ ((sweep_network_pools.json.meta | default({})).total | default(0) | int) - (sweep_network_pools.json.networkPools | default([]) | length) }}
           roles: "{{ ((sweep_roles.json.meta | default({})).total | default(0) | int) - (sweep_roles.json.roles | default([]) | length) }}"
         sweep_left_behind:
           users: >-
@@ -499,6 +527,9 @@
                | map(attribute='item') | list }}
           groups: >-
             {{ sweep_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          network_pools: >-
+            {{ sweep_network_pool_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
           roles: >-
             {{ sweep_role_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')

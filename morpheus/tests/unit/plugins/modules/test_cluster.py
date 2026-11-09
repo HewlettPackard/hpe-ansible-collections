@@ -1038,15 +1038,16 @@ class TestSDKContract:
     bypasses drop what the module needs, and the delete operation sends its
     specification's defaults."""
 
-    def test_typed_get_model_drops_the_configuration_map(self):
-        """Why the cluster is read as JSON: GetClusterConfig declares no keys,
-        so the typed GET loses the whole configuration map every comparison
-        reads. When this fails the specification was fixed and the SDK
-        regenerated."""
+    def test_typed_get_model_keeps_the_configuration_map(self):
+        """The cluster is still read as JSON (request_json) from when
+        GetClusterConfig declared no keys and the typed GET lost the whole
+        configuration map. The specification now declares the configuration a
+        free-form map and the regenerated model keeps every key, so the typed
+        read is available to the module; this pins that it stays so."""
         response = models.GetClusterResponse.model_validate({"cluster": payloads.cluster()})
 
         assert response.cluster is not None and response.cluster.config is not None
-        assert response.cluster.config.model_dump(by_alias=True) == {}
+        assert dict(response.cluster.config) == payloads.cluster()["config"]
 
     def test_typed_create_model_rejects_and_drops_what_the_api_takes(self):
         """Why the create body is sent through request_json(): the request

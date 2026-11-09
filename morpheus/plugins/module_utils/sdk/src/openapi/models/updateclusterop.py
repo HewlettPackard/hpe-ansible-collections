@@ -45,7 +45,7 @@ UpdateClusterDynamicPlacementMode = Literal[
 r"""Dynamic Placement"""
 
 
-class UpdateClusterConfigRequestTypedDict(TypedDict):
+class UpdateClusterConfigTypedDict(TypedDict):
     r"""Configuration object with parameters that vary by `type`. Only the specified config properties will be updated, other existing config properties will be left unchanged."""
 
     dynamic_placement_mode: NotRequired[UpdateClusterDynamicPlacementMode]
@@ -56,7 +56,7 @@ class UpdateClusterConfigRequestTypedDict(TypedDict):
     r"""When enabled, Morpheus automatically sizes maintenance mode migration concurrency based on available bandwidth and VM count, using Migration Concurrency (if set) as an upper bound. When disabled, Migration Concurrency runs as a fixed number of parallel migrations at all times."""
 
 
-class UpdateClusterConfigRequest(BaseModel):
+class UpdateClusterConfig(BaseModel):
     r"""Configuration object with parameters that vary by `type`. Only the specified config properties will be updated, other existing config properties will be left unchanged."""
 
     model_config = ConfigDict(
@@ -139,7 +139,7 @@ class UpdateClusterClusterRequestTypedDict(TypedDict):
     r"""Cluster CPU placement mode"""
     integrations: NotRequired[List[UpdateClusterIntegrationRequestTypedDict]]
     r"""Cluster integrations"""
-    config: NotRequired[UpdateClusterConfigRequestTypedDict]
+    config: NotRequired[UpdateClusterConfigTypedDict]
     r"""Configuration object with parameters that vary by `type`. Only the specified config properties will be updated, other existing config properties will be left unchanged."""
 
 
@@ -184,7 +184,7 @@ class UpdateClusterClusterRequest(BaseModel):
     integrations: Optional[List[UpdateClusterIntegrationRequest]] = None
     r"""Cluster integrations"""
 
-    config: Optional[UpdateClusterConfigRequest] = None
+    config: Optional[UpdateClusterConfig] = None
     r"""Configuration object with parameters that vary by `type`. Only the specified config properties will be updated, other existing config properties will be left unchanged."""
 
     @model_serializer(mode="wrap")
@@ -829,14 +829,6 @@ class UpdateClusterPermissions(BaseModel):
         return m
 
 
-class UpdateClusterConfigResponseTypedDict(TypedDict):
-    pass
-
-
-class UpdateClusterConfigResponse(BaseModel):
-    pass
-
-
 class UpdateClusterClusterResponseTypedDict(TypedDict):
     id: NotRequired[int]
     uuid: NotRequired[str]
@@ -907,7 +899,8 @@ class UpdateClusterClusterResponseTypedDict(TypedDict):
     workers_count: NotRequired[int]
     services_count: NotRequired[int]
     permissions: NotRequired[UpdateClusterPermissionsTypedDict]
-    config: NotRequired[UpdateClusterConfigResponseTypedDict]
+    config: NotRequired[Dict[str, Any]]
+    r"""The cluster's configuration, as stored: the keys the cluster's layout and cloud type read (for example cpuArch, cpuModel, dynamicPlacementMode and powerPolicy on an HVM cluster) and the keys the server adds itself. The keys vary by layout, so none is listed."""
 
 
 class UpdateClusterClusterResponse(BaseModel):
@@ -1123,7 +1116,8 @@ class UpdateClusterClusterResponse(BaseModel):
 
     permissions: Optional[UpdateClusterPermissions] = None
 
-    config: Optional[UpdateClusterConfigResponse] = None
+    config: Optional[Dict[str, Any]] = None
+    r"""The cluster's configuration, as stored: the keys the cluster's layout and cloud type read (for example cpuArch, cpuModel, dynamicPlacementMode and powerPolicy on an HVM cluster) and the keys the server adds itself. The keys vary by layout, so none is listed."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -1287,7 +1281,7 @@ class UpdateClusterResponse(BaseModel):
 
 
 try:
-    UpdateClusterConfigRequest.model_rebuild()
+    UpdateClusterConfig.model_rebuild()
 except NameError:
     pass
 try:
