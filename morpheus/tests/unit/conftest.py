@@ -44,6 +44,7 @@ from openapi.library import Library
 from openapi.license_sdk import LicenseSDK
 from openapi.plugins import Plugins
 from openapi.roles import Roles
+from openapi.tenants import Tenants
 from openapi.users import Users
 
 from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus as morpheus_utils
@@ -95,6 +96,7 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     client.appliance_settings = mock.create_autospec(ApplianceSettingsSDK, instance=True)
     client.license = mock.create_autospec(LicenseSDK, instance=True)
     client.plugins = mock.create_autospec(Plugins, instance=True)
+    client.tenants = mock.create_autospec(Tenants, instance=True)
     client.authentication = mock.create_autospec(Authentication, instance=True)
 
     constructor = mock.MagicMock(name="openapi.SDK", return_value=client)

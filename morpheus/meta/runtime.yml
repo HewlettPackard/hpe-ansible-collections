@@ -23,4 +23,5 @@ action_groups:
     - plugin
     - role
     - setting_appliance
+    - tenant_info
     - user

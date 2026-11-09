@@ -71,6 +71,7 @@
 - name: Record the tenant and the appliance version
   ansible.builtin.set_fact:
     morpheus_test_tenant_id: "{{ morpheus_whoami.json.user.accountId | int }}"
+    morpheus_test_tenant_name: "{{ morpheus_whoami.json.user.account.name }}"
     # Only the master tenant may create public clouds (MORPH-16419).
     morpheus_test_is_master: "{{ morpheus_whoami.json.isMasterAccount | default(false) | bool }}"
     # For the steps that need a minimum Morpheus version, compared with the

@@ -721,3 +721,41 @@ def cloud_affinity_group(**overrides: Any) -> Dict[str, Any]:
 def cloud_affinity_group_listing(*groups: Dict[str, Any]) -> Dict[str, Any]:
     """The JSON of GET /api/zones/{zoneId}/affinity-groups listing ``groups`` (built with ``cloud_affinity_group()``)."""
     return {"affinityGroups": list(groups), "meta": {"size": len(groups), "total": len(groups), "offset": 0, "max": 100}}
+
+
+# A tenant as GET /api/accounts/{id} returns it; overrides use the same camelCase keys.
+TENANT: Dict[str, Any] = {
+    "id": 2,
+    "name": "Zodiac",
+    "description": "A sub-tenant",
+    "subdomain": "zodiac",
+    "currency": "USD",
+    "externalId": "ext-2",
+    "customerNumber": "cust-2",
+    "accountNumber": "acct-2",
+    "accountName": "Zodiac Billing",
+    "active": True,
+    "master": False,
+    "parent": {"id": 1, "name": "Master Tenant", "subdomain": "master"},
+    "role": {"id": 3, "name": "Tenant Admin", "authority": "Tenant Admin", "description": None},
+    "stats": {"instanceCount": 4, "userCount": 2},
+    "dateCreated": "2025-10-31T17:47:38Z",
+    "lastUpdated": "2025-11-01T08:00:00Z",
+}
+
+
+def tenant(**overrides: Any) -> Dict[str, Any]:
+    """A tenant object as the API returns it, with ``overrides`` applied."""
+    return {**TENANT, **overrides}
+
+
+def get_tenant(**overrides: Any) -> models.GetTenantResponse:
+    """The response of GET /api/accounts/{id}."""
+    return models.GetTenantResponse.model_validate({"account": tenant(**overrides)})
+
+
+def list_tenants(*tenants: Dict[str, Any]) -> models.ListTenantsResponse:
+    """The response of GET /api/accounts listing ``tenants`` (built with ``tenant()``)."""
+    return models.ListTenantsResponse.model_validate(
+        {"accounts": list(tenants), "meta": {"size": len(tenants), "total": len(tenants), "offset": 0, "max": 100}}
+    )
