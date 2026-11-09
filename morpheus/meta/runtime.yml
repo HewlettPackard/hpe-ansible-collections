@@ -21,6 +21,7 @@ action_groups:
     - group
     - group_info
     - image
+    - image_info
     - instance
     - license
     - network_info

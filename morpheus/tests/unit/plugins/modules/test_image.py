@@ -170,6 +170,27 @@ def test_labels_compare_case_insensitively():
     assert not image_module.same_value("labels", ["a", "b"], ["a"])
 
 
+def mapped(**overrides):
+    api_image = payloads.get_virtual_image(**overrides).virtual_image
+    assert api_image is not None
+    return image_module.image_from_api(api_image)
+
+
+def test_config_azure_follows_the_provider_rule():
+    """The provider's image resource and data source agree, and so do image and image_info:
+    the object for an azure-reference image (its keys null when the API's config is not the
+    Azure variant), null for any other type."""
+    assert mapped(imageType="qcow2").config_azure is None
+
+    full = mapped(imageType="azure-reference", config={"publisher": "Canonical", "offer": "ubuntu", "sku": "22_04-lts", "version": "latest"})
+    assert full.config_azure is not None
+    assert full.config_azure.to_dict(omit_none=False) == {"publisher": "Canonical", "offer": "ubuntu", "sku": "22_04-lts", "version": "latest"}
+
+    bare = mapped(imageType="azure-reference", config={})
+    assert bare.config_azure is not None
+    assert bare.config_azure.to_dict(omit_none=False) == {"publisher": None, "offer": None, "sku": None, "version": None}
+
+
 def test_name_lookup_pins_filter_type_user(sdk, run_module):
     """The name lookup matches among the user-uploaded images the caller can see.
 

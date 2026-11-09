@@ -319,6 +319,8 @@ import time
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, unset_to_none
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import flag
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_image import GB, azure_config, bytes_to_gb
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import image_gen as schema
 
 if TYPE_CHECKING:
@@ -327,8 +329,6 @@ if TYPE_CHECKING:
     from openapi.library import Library
 
 ImageModel = schema.ImageModel
-
-GB = 1024 * 1024 * 1024
 
 # The provider's conventions (create.go, delete.go): poll every 5 seconds for
 # up to 45 minutes.
@@ -466,11 +466,6 @@ def check_constraints(params: Dict[str, Any], constraints: Dict[str, Dict[str, A
     return problems
 
 
-def bytes_to_gb(value: Any) -> Optional[int]:
-    value = unset_to_none(value)
-    return None if value is None else int(value) // GB
-
-
 def normalize_desired(desired: ImageModel) -> ImageModel:
     """Turn the playbook's clear values into None and sort the tenant ids."""
     for name, clear in CLEAR_VALUES.items():
@@ -571,15 +566,8 @@ def image_from_api(api: sdk_models.GetVirtualImageVirtualImage, labels_as: Optio
     os_type = unset_to_none(api.os_type)
     storage = unset_to_none(api.storage_provider)
 
-    config_azure = None
-    cfg = api.config
-    if api.image_type == "azure-reference" and cfg is not None and hasattr(cfg, "publisher"):
-        config_azure = schema.ImageConfigAzureModel(
-            offer=getattr(cfg, "offer", None),
-            publisher=getattr(cfg, "publisher", None),
-            sku=getattr(cfg, "sku", None),
-            version=getattr(cfg, "version", None),
-        )
+    azure = azure_config(api.image_type, api.config)
+    config_azure = schema.ImageConfigAzureModel(**azure) if azure is not None else None
 
     labels = list(api.labels or [])
     if labels_as:
@@ -592,13 +580,13 @@ def image_from_api(api: sdk_models.GetVirtualImageVirtualImage, labels_as: Optio
         description=unset_to_none(api.description),
         image_type=api.image_type,
         labels=labels,
-        auto_join_domain=api.is_auto_join_domain,
-        cloud_init=api.is_cloud_init,
+        auto_join_domain=flag(api.is_auto_join_domain),
+        cloud_init=flag(api.is_cloud_init),
         config_azure=config_azure,
         external_id=unset_to_none(api.external_id),
-        fips_enabled=api.fips_enabled,
-        force_customization=api.is_force_customization,
-        install_agent=api.install_agent,
+        fips_enabled=flag(api.fips_enabled),
+        force_customization=flag(api.is_force_customization),
+        install_agent=flag(api.install_agent),
         min_disk=bytes_to_gb(api.min_disk),
         min_ram=bytes_to_gb(api.min_ram),
         os_type_id=os_type.id if os_type is not None else None,
@@ -606,16 +594,16 @@ def image_from_api(api: sdk_models.GetVirtualImageVirtualImage, labels_as: Optio
         raw_size=unset_to_none(api.raw_size),
         ssh_username=unset_to_none(api.ssh_username),
         storage_provider_id=storage.id if storage is not None else None,
-        sysprep=api.is_sysprep,
-        system_image=api.system_image,
+        sysprep=flag(api.is_sysprep),
+        system_image=flag(api.system_image),
         tags=[schema.ImageTagsModel(name=t.name, value=t.value) for t in api.tags or []],
         tenant_ids=sorted(a.id for a in api.accounts or [] if a.id is not None),
-        trial_version=api.trial_version,
-        uefi=unset_to_none(api.uefi),
+        trial_version=flag(api.trial_version),
+        uefi=flag(unset_to_none(api.uefi)),
         user_data=unset_to_none(api.user_data),
-        virtio_supported=api.virtio_supported,
+        virtio_supported=flag(api.virtio_supported),
         visibility=api.visibility,
-        vm_tools_installed=api.vm_tools_installed,
+        vm_tools_installed=flag(api.vm_tools_installed),
     )
 
 
@@ -914,8 +902,13 @@ class ImageManager:
         for name in LIST_FIELDS:
             if getattr(after, name) is None:
                 setattr(after, name, [])
+        # What the read-back reports (image_from_api): the object for an
+        # azure-reference image, its keys null when none were given; null
+        # for any other type.
         if after.image_type != "azure-reference":
             after.config_azure = None
+        elif after.config_azure is None:
+            after.config_azure = schema.ImageConfigAzureModel()
         diff = {"before": None, "after": image_result(after)}
 
         if self.module.check_mode:

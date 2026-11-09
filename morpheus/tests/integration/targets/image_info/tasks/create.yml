@@ -1,0 +1,105 @@
+---
+# TestAccMorpheusImageDatasource: one image (the provider's example template:
+# qcow2 from the Alpine URL, on the discovered bucket and linux OS type) looked
+# up by id, by name and by name + image_type. Downloads the image; expect
+# minutes.
+
+- name: Create the image to look up
+  hpe.morpheus.image:
+    name: "{{ image_info_name }}"
+    description: this is an example image
+    labels:
+      - ansible-image-info
+    image_type: qcow2
+    url: "{{ image_info_url }}"
+    storage_provider_id: "{{ image_info_bucket_id | int }}"
+    os_type_id: "{{ image_info_os_type_id | int }}"
+    ssh_username: alpine
+    min_ram: 1
+    min_disk: 20
+    cloud_init: true
+    trial_version: true
+    virtio_supported: true
+    user_data: |-
+      #!/bin/sh
+      apk add --no-cache bash
+    visibility: "{{ image_info_visibility }}"
+  register: image_info_created
+
+- name: Look up the image by id
+  hpe.morpheus.image_info:
+    id: "{{ image_info_created.image.id }}"
+  register: image_info_by_id
+
+- name: Look up the image by name
+  hpe.morpheus.image_info:
+    name: "{{ image_info_name }}"
+  register: image_info_by_name
+
+- name: Look up the image by name and image_type
+  hpe.morpheus.image_info:
+    name: "{{ image_info_name }}"
+    image_type: qcow2
+  register: image_info_by_name_type
+
+- name: Look up the image by id in check mode (the lookup still runs)
+  hpe.morpheus.image_info:
+    id: "{{ image_info_created.image.id }}"
+  check_mode: true
+  register: image_info_check
+
+- name: Verify the three lookups (the provider's checks)
+  ansible.builtin.assert:
+    that:
+      - image_info_by_id is not changed
+      - image_info_by_name is not changed
+      - image_info_by_name_type is not changed
+      - image_info_check is not changed
+      - image_info_by_id.image.name == image_info_name
+      - image_info_by_id.image.image_type == 'qcow2'
+      - image_info_by_name.image == image_info_by_id.image
+      - image_info_by_name_type.image == image_info_by_id.image
+      - image_info_check.image == image_info_by_id.image
+
+- name: Verify every returned attribute against the created image
+  vars:
+    found: "{{ image_info_by_id.image }}"
+    made: "{{ image_info_created.image }}"
+  ansible.builtin.assert:
+    that:
+      - found.id == made.id
+      - found.description == 'this is an example image'
+      - found.labels == ['ansible-image-info']
+      - found.os_type_id == image_info_os_type_id | int
+      - found.storage_provider_id == image_info_bucket_id | int
+      - found.ssh_username == 'alpine'
+      - found.min_ram == 1
+      - found.min_disk == 20
+      - found.cloud_init == true
+      - found.trial_version == true
+      - found.virtio_supported == true
+      - found.user_data == "#!/bin/sh\napk add --no-cache bash"
+      - found.visibility == image_info_visibility
+      - found.config_azure is none
+      - found.status == 'Active'
+      - found.raw_size is number
+      - found.tags == []
+      - found.tenants is sequence
+      - found.user_uploaded is boolean
+      - found.system_image == false
+
+# Every attribute both modules report agrees. The resource reports a few the
+# lookup cannot (url is a create-only argument the API never returns) and the
+# tenants differently (tenant_ids vs tenants objects), so the comparison is
+# over the keys they share.
+- name: Verify the resource module and the lookup report the image alike
+  vars:
+    found: "{{ image_info_by_id.image }}"
+    made: "{{ image_info_created.image }}"
+    shared: "{{ made.keys() | list | intersect(found.keys() | list) | difference(['tenant_ids']) }}"
+    made_shared: "{{ made | dict2items | selectattr('key', 'in', shared) | items2dict }}"
+    found_shared: "{{ found | dict2items | selectattr('key', 'in', shared) | items2dict }}"
+  ansible.builtin.assert:
+    that:
+      - made_shared == found_shared
+    fail_msg: "image reports {{ made_shared }} but image_info reports {{ found_shared }}"

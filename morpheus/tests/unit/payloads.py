@@ -340,6 +340,11 @@ def virtual_image(**overrides: Any) -> Dict[str, Any]:
     return {**VIRTUAL_IMAGE, **overrides}
 
 
+def get_virtual_image(**overrides: Any) -> models.GetVirtualImageResponse:
+    """The response of GET /api/virtual-images/{id} (``overrides`` as for ``virtual_image()``)."""
+    return models.GetVirtualImageResponse.model_validate({"virtualImage": virtual_image(**overrides)})
+
+
 def list_virtual_images(*images: Dict[str, Any]) -> models.ListVirtualImagesResponse:
     """The response of GET /api/virtual-images listing ``images`` (built with ``virtual_image()``)."""
     return models.ListVirtualImagesResponse.model_validate(
