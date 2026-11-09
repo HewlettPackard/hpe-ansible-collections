@@ -43,6 +43,7 @@ from openapi import errors as sdk_errors
 from openapi import models
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_role import response_attr
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import role_gen
 from ansible_collections.hpe.morpheus.plugins.modules import role as role_module
 from ansible_collections.hpe.morpheus.tests.unit import payloads
@@ -214,7 +215,7 @@ def test_wire_keys_match_the_sdk_models():
     create_keys = {f.alias or n for n, f in models.AddRolesRoleRequest.model_fields.items()}
 
     for item in [*role_module.DEFAULT_ACCESS_FIELDS, *role_module.PERMISSION_LISTS]:
-        assert role_module.response_attr(item.key) in response_fields, item.key
+        assert response_attr(item.key) in response_fields, item.key
         assert item.key in update_keys, item.key
         assert item.key in create_keys, item.key
 

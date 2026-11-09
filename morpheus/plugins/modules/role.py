@@ -573,11 +573,25 @@ role:
 '''
 
 import copy
-import re
-from dataclasses import dataclass, fields
+from dataclasses import fields
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, cast
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, unset_to_none
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_role import (
+    DEFAULT_ACCESS,
+    DEFAULT_ACCESS_FIELDS,
+    ROLE_TYPE_USER,
+    PermissionList,
+    api_role_type,
+    blank_to_none,
+    entry_selector,
+    module_role_type,
+    permission_lists,
+    permissions_from_api,
+    read_role,
+    sort_entries,
+    tenant_copies_from_api,
+)
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import role_gen as schema
 
 if TYPE_CHECKING:
@@ -589,29 +603,16 @@ if TYPE_CHECKING:
 
 RoleModel = schema.RoleModel
 PermissionsModel = schema.RolePermissionsModel
-TenantCopyModel = schema.RoleTenantCopiesModel
-
-# Role types. The API calls a tenant role an "account" role; the module (like
-# the Terraform provider) uses the newer name.
-ROLE_TYPE_USER = "user"
-ROLE_TYPE_TENANT = "tenant"
-ROLE_TYPE_TENANT_API = "account"
-
-# A resource permission entry at this access level inherits the role's
-# default access level for its kind; the API drops the entry and never
-# reports one with it.
-DEFAULT_ACCESS = "default"
-
-# The legacy default access level older roles may still carry; the API
-# treats it as "none" under the current permissions model (as the Terraform
-# provider does on import).
-LEGACY_CUSTOM_ACCESS = "custom"
 
 # The permission list whose entries the appliance only honours, and only
 # reports, for clouds of this visibility (see RoleManager's cloud
 # permissions section).
 CLOUD_PERMISSIONS = "cloud_permissions"
 CLOUD_VISIBILITY_PUBLIC = "public"
+
+# The permission list table bound to this module's generated models (the
+# table itself is shared with role_info in module_utils/morpheus_role.py).
+PERMISSION_LISTS = permission_lists(schema)
 
 # Top-level attributes compared against the existing role to decide whether
 # a PUT is needed, in the order they are reported in --diff output.
@@ -677,94 +678,13 @@ TERMINAL_ACCESS_CODE = "terminal-access"
 TERMINAL_ACCESS_ALIASES = {"yes": "full", "no": "none"}
 
 
-@dataclass(frozen=True)
-class DefaultAccess:
-    """A permissions.default_*_access sub-option: the default access level of one resource kind.
-
-    ``key`` is the wire key, the same in the request body and the GET
-    response. ``role_type`` is the only role type that takes it, or None when
-    both do.
-    """
-
-    name: str
-    key: str
-    role_type: Optional[str] = None
-
-
-DEFAULT_ACCESS_FIELDS = [
-    DefaultAccess("default_blueprint_access", "globalAppTemplateAccess"),
-    DefaultAccess("default_catalog_item_type_access", "globalCatalogItemTypeAccess"),
-    DefaultAccess("default_cloud_access", "globalZoneAccess", ROLE_TYPE_TENANT),
-    DefaultAccess("default_group_access", "globalSiteAccess", ROLE_TYPE_USER),
-    DefaultAccess("default_instance_type_access", "globalInstanceTypeAccess"),
-    DefaultAccess("default_persona_access", "globalPersonaAccess"),
-    DefaultAccess("default_report_type_access", "globalReportTypeAccess"),
-    DefaultAccess("default_task_access", "globalTaskAccess"),
-    DefaultAccess("default_vdi_pool_access", "globalVdiPoolAccess"),
-    DefaultAccess("default_workflow_access", "globalTaskSetAccess"),
-]
-
-
-@dataclass(frozen=True)
-class PermissionList:
-    """A permissions.*_permissions sub-option: per-entry access levels for one resource kind.
-
-    ``key`` is the wire key (request body and GET response alike), ``selector``
-    the entry attribute that identifies an entry on the wire and in the
-    playbook (``id`` or ``code``), ``model`` the generated entry model.
-    Feature permissions differ from the resource kinds: the GET reports every
-    one with its access level, and there is no "default" to fall back to.
-    """
-
-    name: str
-    key: str
-    selector: str
-    model: Any
-    features: bool = False
-    role_type: Optional[str] = None
-
-
-PERMISSION_LISTS = [
-    PermissionList("blueprint_permissions", "appTemplatePermissions", "id", schema.RolePermissionsBlueprintPermissionsModel),
-    PermissionList("catalog_item_type_permissions", "catalogItemTypePermissions", "id", schema.RolePermissionsCatalogItemTypePermissionsModel),
-    PermissionList("cloud_permissions", "zones", "id", schema.RolePermissionsCloudPermissionsModel, role_type=ROLE_TYPE_TENANT),
-    PermissionList("feature_permissions", "featurePermissions", "code", schema.RolePermissionsFeaturePermissionsModel, features=True),
-    PermissionList("group_permissions", "sites", "id", schema.RolePermissionsGroupPermissionsModel, role_type=ROLE_TYPE_USER),
-    PermissionList("instance_type_permissions", "instanceTypePermissions", "id", schema.RolePermissionsInstanceTypePermissionsModel),
-    PermissionList("persona_permissions", "personaPermissions", "code", schema.RolePermissionsPersonaPermissionsModel),
-    PermissionList("report_type_permissions", "reportTypePermissions", "code", schema.RolePermissionsReportTypePermissionsModel),
-    PermissionList("task_permissions", "taskPermissions", "id", schema.RolePermissionsTaskPermissionsModel),
-    PermissionList("vdi_pool_permissions", "vdiPoolPermissions", "id", schema.RolePermissionsVdiPoolPermissionsModel),
-    PermissionList("workflow_permissions", "taskSetPermissions", "id", schema.RolePermissionsWorkflowPermissionsModel),
-]
-
 # An entry's identifier and the access level it must have.
 Change = Tuple[Any, str]
-
-
-def response_attr(key: str) -> str:
-    """The SDK response attribute for a wire key: globalSiteAccess -> global_site_access."""
-    return re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower()
 
 
 def is_set(value: Any) -> bool:
     """True when the playbook supplied the argument (an empty string or list counts as supplied)."""
     return value is not None
-
-
-def blank_to_none(value: Any) -> Any:
-    """A cleared string the appliance may store as "" reads as unset."""
-    return None if value == "" else value
-
-
-def api_role_type(role_type: str) -> str:
-    """The wire form of a role type."""
-    return ROLE_TYPE_TENANT_API if role_type == ROLE_TYPE_TENANT else role_type
-
-
-def module_role_type(role_type: Optional[str]) -> Optional[str]:
-    """The module's form of a role type the API reported."""
-    return ROLE_TYPE_TENANT if role_type == ROLE_TYPE_TENANT_API else role_type
 
 
 def normalize_access(plist: PermissionList, selector: Any, access: Optional[str]) -> Optional[str]:
@@ -773,26 +693,6 @@ def normalize_access(plist: PermissionList, selector: Any, access: Optional[str]
         return TERMINAL_ACCESS_ALIASES[access]
 
     return access
-
-
-def normalize_default_access(access: Optional[str]) -> Optional[str]:
-    return "none" if access == LEGACY_CUSTOM_ACCESS else access
-
-
-def entry_selector(plist: PermissionList, entry: Any) -> Any:
-    return getattr(entry, plist.selector)
-
-
-def sort_entries(plist: PermissionList, entries: List[Any]) -> List[Any]:
-    """Entries in a stable order (by id or code) so results and diffs do not churn."""
-    return sorted(entries, key=lambda entry: (entry_selector(plist, entry) is None, entry_selector(plist, entry)))
-
-
-def entry_from_api(plist: PermissionList, api_entry: Any) -> Any:
-    """One GET entry as the generated entry model: every attribute the model has that the API reports."""
-    data = {field.name: unset_to_none(getattr(api_entry, field.name, None)) for field in fields(plist.model)}
-
-    return plist.model.from_dict(data)
 
 
 def list_changes(plist: PermissionList, desired: List[Any], current: List[Any]) -> List[Change]:
@@ -854,17 +754,6 @@ def role_from_api(api: sdk_models.GetRoleResponse, api_role: sdk_models.GetRoleR
     """
     persona = unset_to_none(api_role.default_persona)
 
-    permissions = PermissionsModel()
-
-    for default in DEFAULT_ACCESS_FIELDS:
-        setattr(permissions, default.name, normalize_default_access(unset_to_none(getattr(api, response_attr(default.key)))))
-
-    for plist in PERMISSION_LISTS:
-        api_entries = cast(Optional[List[Any]], unset_to_none(getattr(api, response_attr(plist.key)))) or []
-        setattr(permissions, plist.name, sort_entries(plist, [entry_from_api(plist, entry) for entry in api_entries]))
-
-    api_copies = unset_to_none(api_role.tenant_copies) or []
-
     return RoleModel(
         id=api_role.id,
         name=api_role.authority if api_role.authority is not None else api_role.name,
@@ -874,12 +763,8 @@ def role_from_api(api: sdk_models.GetRoleResponse, api_role: sdk_models.GetRoleR
         multitenant=unset_to_none(api_role.multitenant),
         multitenant_locked=unset_to_none(api_role.multitenant_locked),
         role_type=module_role_type(unset_to_none(api_role.role_type)),
-        permissions=permissions,
-        # Reported for a multitenant master role on 9.0.2 and later; an
-        # empty list otherwise, so the result always has the same shape.
-        tenant_copies=[
-            TenantCopyModel(diverged=unset_to_none(c.diverged), role_id=unset_to_none(c.role_id), tenant_id=unset_to_none(c.tenant_id)) for c in api_copies
-        ],
+        permissions=permissions_from_api(api, schema, PERMISSION_LISTS),
+        tenant_copies=tenant_copies_from_api(api_role, schema),
     )
 
 
@@ -968,9 +853,12 @@ class RoleManager:
 
         return self.find_by_name(self.params["name"])
 
+    # Both reads go through read_role(), which pages the tenant copies the
+    # show API would otherwise truncate to its first ten.
+
     def find_by_id(self, role_id: int) -> Optional[RoleModel]:
         try:
-            response = self.roles.get_role(id=role_id)
+            response = read_role(self.roles, role_id)
         except Exception as err:  # noqa: BLE001 - anything but a 404 is re-raised through api_call
             if self.module.is_not_found(err):
                 return None
@@ -983,7 +871,7 @@ class RoleManager:
     def get(self, role_id: int) -> RoleModel:
         """The role for an id that is known to exist."""
         with self.module.api_call("reading role %s" % role_id):
-            response = self.roles.get_role(id=role_id)
+            response = read_role(self.roles, role_id)
 
         return self.role_object(response, role_id)
 

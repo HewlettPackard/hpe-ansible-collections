@@ -1,0 +1,133 @@
+---
+# The fixtures the lookups read: the user and tenant roles of
+# TestAccMorpheusFindRoleVerifyAttributes (every attribute the data source
+# checks) and, as the master tenant, the multitenant role of
+# TestAccMorpheusFindRoleTenantCopies.
+
+- name: Create a user role with every attribute
+  hpe.morpheus.role:
+    name: "{{ role_info_user_name }}"
+    default_persona_code: standard
+    description: test
+    landing_url: https://test.morpheus.com
+    multitenant: false
+    multitenant_locked: false
+    role_type: user
+    permissions:
+      feature_permissions:
+        - code: activity
+          access: read
+      default_blueprint_access: full
+  register: role_info_user
+
+- name: Create a tenant role with every attribute
+  hpe.morpheus.role:
+    name: "{{ role_info_tenant_name }}"
+    default_persona_code: standard
+    description: test
+    landing_url: https://test.morpheus.com
+    role_type: tenant
+    permissions:
+      feature_permissions:
+        - code: activity
+          access: read
+      default_blueprint_access: full
+  register: role_info_tenant
+
+- name: Create a multitenant user role (master tenant only)
+  hpe.morpheus.role:
+    name: "{{ role_info_mt_name }}"
+    role_type: user
+    multitenant: true
+  register: role_info_mt
+  when: morpheus_test_is_master | bool
+
+# TestAccMorpheusFindRoleById: the role is found by id, with its name.
+- name: TestAccMorpheusFindRoleById
+  block:
+    - name: Look up the user role by id
+      hpe.morpheus.role_info:
+        id: "{{ role_info_user.role.id }}"
+      register: role_info_by_id
+
+    - name: Verify the role found by id
+      ansible.builtin.assert:
+        that:
+          - role_info_by_id is not changed
+          - role_info_by_id.role.id == role_info_user.role.id
+          - role_info_by_id.role.name == role_info_user_name
+
+# TestAccMorpheusFindRoleByName: the same role is found by name. The API
+# matches the name case-insensitively, so a differently cased name finds it
+# too (the role module selects a role the same way).
+- name: TestAccMorpheusFindRoleByName
+  block:
+    - name: Look up the user role by name
+      hpe.morpheus.role_info:
+        name: "{{ role_info_user_name }}"
+      register: role_info_by_name
+
+    - name: Look up the user role by its name in upper case
+      hpe.morpheus.role_info:
+        name: "{{ role_info_user_name | upper }}"
+      register: role_info_by_upper_name
+
+    - name: Verify the role found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - role_info_by_name is not changed
+          - role_info_by_name.role == role_info_by_id.role
+          - role_info_by_upper_name.role == role_info_by_id.role
+
+# TestAccMorpheusFindRoleVerifyAttributes: every attribute of the user and
+# the tenant role, as the data source checks them, and the permissions as
+# hpe.morpheus.role reports them (the two share the read-side mapping).
+- name: TestAccMorpheusFindRoleVerifyAttributes
+  block:
+    - name: Look up the tenant role by name
+      hpe.morpheus.role_info:
+        name: "{{ role_info_tenant_name }}"
+      register: role_info_tenant_found
+
+    - name: Verify every attribute of both roles
+      ansible.builtin.assert:
+        that:
+          - item.found.role.id == item.created.role.id
+          - item.found.role.name == item.name
+          - item.found.role.description == 'test'
+          # The persona's id differs across appliances; its code and name do not.
+          - item.found.role.default_persona.id is number
+          - item.found.role.default_persona.code == 'standard'
+          - item.found.role.default_persona.name == 'Standard'
+          - item.found.role.landing_url == 'https://test.morpheus.com'
+          - item.found.role.multitenant == false
+          - item.found.role.multitenant_locked == false
+          - item.found.role.role_type == item.role_type
+          - item.found.role.permissions.feature_permissions | selectattr('code', 'equalto', 'activity') | map(attribute='access') | first == 'read'
+          - item.found.role.permissions.default_blueprint_access == 'full'
+          - item.found.role.tenant_copies == []
+          - item.found.role.permissions == item.created.role.permissions
+          - item.found.role.default_persona.code == item.created.role.default_persona_code
+      loop:
+        - {name: "{{ role_info_user_name }}", role_type: user, found: "{{ role_info_by_id }}", created: "{{ role_info_user }}"}
+        - {name: "{{ role_info_tenant_name }}", role_type: tenant, found: "{{ role_info_tenant_found }}", created: "{{ role_info_tenant }}"}
+      loop_control:
+        label: "{{ item.name }}"
+
+# TestAccMorpheusFindRoleTenantCopies: a multitenant master role reports its
+# tenant copies as a (possibly empty) list.
+- name: TestAccMorpheusFindRoleTenantCopies
+  when: morpheus_test_is_master | bool
+  block:
+    - name: Look up the multitenant role by name
+      hpe.morpheus.role_info:
+        name: "{{ role_info_mt_name }}"
+      register: role_info_mt_found
+
+    - name: Verify the multitenant role reports its tenant copies as a list
+      ansible.builtin.assert:
+        that:
+          - role_info_mt_found.role.multitenant == true
+          - role_info_mt_found.role.tenant_copies is sequence
+          - role_info_mt_found.role.tenant_copies is not string
+          - role_info_mt_found.role.tenant_copies == role_info_mt.role.tenant_copies

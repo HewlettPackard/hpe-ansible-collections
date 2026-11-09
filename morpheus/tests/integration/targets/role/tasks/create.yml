@@ -161,6 +161,30 @@
       - by_name is not changed
       - by_name.role.id == test_role_id | int
 
+# Cross-module consistency (not a TestAcc mapping): hpe.morpheus.role_info
+# reports the role exactly as hpe.morpheus.role does; the two share the
+# read-side mapping in module_utils/morpheus_role.py.
+
+- name: Read the role with role_info by id
+  hpe.morpheus.role_info:
+    id: "{{ test_role_id }}"
+  register: role_test_info
+
+- name: Verify role_info agrees with the role module
+  ansible.builtin.assert:
+    that:
+      - role_test_info is not changed
+      - role_test_info.role.id == created.role.id
+      - role_test_info.role.name == created.role.name
+      - role_test_info.role.description == created.role.description
+      - role_test_info.role.landing_url == created.role.landing_url
+      - role_test_info.role.multitenant == created.role.multitenant
+      - role_test_info.role.multitenant_locked == created.role.multitenant_locked
+      - role_test_info.role.role_type == created.role.role_type
+      - role_test_info.role.permissions == created.role.permissions
+      - role_test_info.role.tenant_copies == created.role.tenant_copies
+      - role_test_info.role.default_persona.code == created.role.default_persona_code
+
 # TestAccMorpheusRoleResourceUserRequiredAttrsOk: only the name, API
 # defaults for the rest (CREATE_DEFAULTS: role_type user, multitenant false).
 

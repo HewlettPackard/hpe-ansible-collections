@@ -81,6 +81,11 @@ Set them once for a play with the collection's action group:
         cloud_ids:
           - 1
 
+    - name: Look up the operators role
+      hpe.morpheus.role_info:
+        name: operators
+      register: operators
+
     - name: Ensure an operator user exists
       hpe.morpheus.user:
         username: jdoe
@@ -88,7 +93,7 @@ Set them once for a play with the collection's action group:
         password: "{{ jdoe_initial_password }}"
         require_password_change: true
         role_ids:
-          - 3
+          - "{{ operators.role.id }}"
 ```
 
 ## Looking things up

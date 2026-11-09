@@ -20,6 +20,10 @@
 #   TestAccMorpheusRoleResourceTenantCopiesOk             -> create.yml (tenant_copies is a list)
 #   sweeper (TestAccMorpheus* prefix)                     -> the always: block below
 #
+# create.yml also reads the full-attribute role back with hpe.morpheus.role_info
+# and asserts both modules report it identically (a cross-module consistency
+# check, not a TestAcc mapping; role_info's own target is targets/role_info).
+#
 # The provider creates a blueprint, task and workflow to permission; this
 # target only uses what the appliance already has (a group, a public cloud,
 # an instance type, a report type) and skips the matching steps when one is
@@ -147,6 +151,7 @@
 - name: Run the selected phases of the role module tests
   module_defaults:
     hpe.morpheus.role: "{{ morpheus_auth }}"
+    hpe.morpheus.role_info: "{{ morpheus_auth }}"
   # The API tracing switches, when `make integration` was run with them.
   environment: "{{ morpheus_test_environment }}"
   block:
