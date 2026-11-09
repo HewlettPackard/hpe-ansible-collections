@@ -38,6 +38,7 @@ from ansible.module_utils.testing import patch_module_args
 from openapi.appliance_settings_sdk import ApplianceSettingsSDK
 from openapi.authentication import Authentication
 from openapi.clouds import Clouds
+from openapi.cluster_layouts import ClusterLayouts
 from openapi.clusters import Clusters
 from openapi.groups import Groups
 from openapi.library import Library
@@ -97,6 +98,7 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     client.license = mock.create_autospec(LicenseSDK, instance=True)
     client.plugins = mock.create_autospec(Plugins, instance=True)
     client.tenants = mock.create_autospec(Tenants, instance=True)
+    client.cluster_layouts = mock.create_autospec(ClusterLayouts, instance=True)
     client.authentication = mock.create_autospec(Authentication, instance=True)
 
     constructor = mock.MagicMock(name="openapi.SDK", return_value=client)

@@ -759,3 +759,45 @@ def list_tenants(*tenants: Dict[str, Any]) -> models.ListTenantsResponse:
     return models.ListTenantsResponse.model_validate(
         {"accounts": list(tenants), "meta": {"size": len(tenants), "total": len(tenants), "offset": 0, "max": 100}}
     )
+
+
+# A cluster layout as GET /api/library/cluster-layouts/{id} returns it; every
+# attribute the module maps is set. Overrides use the same camelCase keys.
+CLUSTER_LAYOUT: Dict[str, Any] = {
+    "id": 449,
+    "name": "HVM 1.3 Cluster on HVM/Ubuntu 24.04",
+    "code": "mvm-1.3-ubuntu-24.04-cluster",
+    "description": "An HVM cluster layout",
+    "internalId": "internal-449",
+    "clusterVersion": "1.3",
+    "computeVersion": "24.04",
+    "creatable": True,
+    "enabled": True,
+    "hasAutoScale": False,
+    "hasConfig": True,
+    "hasSettings": False,
+    "installContainerRuntime": False,
+    "memoryRequirement": 1073741824,
+    "serverCount": 3,
+    "sortOrder": 10,
+    "labels": ["zeta", "alpha"],
+    "dateCreated": "2025-10-31T17:47:38Z",
+    "lastUpdated": "2025-11-01T08:00:00Z",
+}
+
+
+def cluster_layout(**overrides: Any) -> Dict[str, Any]:
+    """A cluster layout object as the API returns it, with ``overrides`` applied."""
+    return {**CLUSTER_LAYOUT, **overrides}
+
+
+def get_cluster_layout(**overrides: Any) -> models.GetClusterLayoutResponse:
+    """The response of GET /api/library/cluster-layouts/{id}."""
+    return models.GetClusterLayoutResponse.model_validate({"layout": cluster_layout(**overrides)})
+
+
+def list_cluster_layouts(*layouts: Dict[str, Any]) -> models.ListClusterLayoutsResponse:
+    """The response of GET /api/library/cluster-layouts listing ``layouts`` (built with ``cluster_layout()``)."""
+    return models.ListClusterLayoutsResponse.model_validate(
+        {"layouts": list(layouts), "meta": {"size": len(layouts), "total": len(layouts), "offset": 0, "max": 100}}
+    )
