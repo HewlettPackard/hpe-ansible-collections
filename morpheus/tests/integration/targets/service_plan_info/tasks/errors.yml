@@ -1,0 +1,60 @@
+---
+# TestAccMorpheusFindServicePlanNoPlanFound: an unknown name (with the
+# provider's provision type, arm) fails; an unknown id fails too.
+- name: TestAccMorpheusFindServicePlanNoPlanFound
+  block:
+    - name: Look up a service plan name that does not exist
+      hpe.morpheus.service_plan_info:
+        name: "{{ service_plan_info_name_missing }}"
+        provision_type_code: arm
+      register: service_plan_info_missing_name
+      ignore_errors: true
+
+    - name: Verify an unknown name fails
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_missing_name is failed
+          - "'no service plan found' in service_plan_info_missing_name.msg"
+
+    - name: Look up a service plan id that does not exist
+      hpe.morpheus.service_plan_info:
+        id: 999999999
+      register: service_plan_info_missing_id
+      ignore_errors: true
+
+    - name: Verify an unknown id fails
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_missing_id is failed
+          - "'no service plan found with id 999999999' in service_plan_info_missing_id.msg"
+
+    - name: Look up a provision type code that does not exist
+      hpe.morpheus.service_plan_info:
+        name: "{{ service_plan_info_fixture_name }}"
+        provision_type_code: "{{ service_plan_info_name_missing }}"
+      register: service_plan_info_missing_type
+      ignore_errors: true
+
+    - name: Verify an unknown provision type fails
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_missing_type is failed
+          - "'provision type with code' in service_plan_info_missing_type.msg"
+          - "'not found' in service_plan_info_missing_type.msg"
+
+# The cloud_id example: the fixture plan with a cloud it is not available in.
+- name: Look up the service plan in a cloud it is not available in
+  block:
+    - name: Look up the service plan with the wrong cloud
+      hpe.morpheus.service_plan_info:
+        name: "{{ service_plan_info_fixture_name }}"
+        provision_type_code: "{{ service_plan_info_fixture_type }}"
+        cloud_id: "{{ service_plan_info_other_cloud_id }}"
+      register: service_plan_info_wrong_cloud
+      ignore_errors: true
+
+    - name: Verify the wrong cloud fails
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_wrong_cloud is failed
+          - "'no service plan found' in service_plan_info_wrong_cloud.msg"

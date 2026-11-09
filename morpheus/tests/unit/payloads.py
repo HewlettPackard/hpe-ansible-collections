@@ -783,10 +783,10 @@ def get_service_plan(**overrides: Any) -> models.GetServicePlansResponse:
     return models.GetServicePlansResponse.model_validate({"servicePlan": service_plan(**overrides)})
 
 
-def list_service_plans(*plans: Dict[str, Any]) -> models.ListServicePlansResponse:
-    """The response of GET /api/service-plans listing ``plans`` (built with ``service_plan()``)."""
+def list_service_plans(*plans: Dict[str, Any], total: Optional[int] = None) -> models.ListServicePlansResponse:
+    """The response of GET /api/service-plans listing ``plans`` (built with ``service_plan()``); ``total`` overrides meta.total."""
     return models.ListServicePlansResponse.model_validate(
-        {"servicePlans": list(plans), "meta": {"size": len(plans), "total": len(plans), "offset": 0, "max": 100}}
+        {"servicePlans": list(plans), "meta": {"size": len(plans), "total": len(plans) if total is None else total, "offset": 0, "max": 100}}
     )
 
 

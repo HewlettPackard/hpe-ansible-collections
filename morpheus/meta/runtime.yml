@@ -27,6 +27,7 @@ action_groups:
     - role
     - role_info
     - service_plan
+    - service_plan_info
     - setting_appliance
     - tenant_info
     - user
