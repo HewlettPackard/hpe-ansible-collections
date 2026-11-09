@@ -1,0 +1,164 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the cluster
+# looked up is discovered from the appliance (the provider hardcodes cluster 1).
+
+- name: List every cluster
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cluster_info_listed
+
+- name: Verify the list fits one page
+  ansible.builtin.assert:
+    that:
+      - cluster_info_listed.json.meta.total <= cluster_info_listed.json.clusters | length
+
+- name: Count the clusters by name (case-insensitively, as the lookup matches)
+  ansible.builtin.set_fact:
+    cluster_info_names: "{{ cluster_info_listed.json.clusters | map(attribute='name') | map('lower') | list }}"
+
+# Plain Jinja (no collection dependency).
+- name: Pick the clusters whose name is unique and is not a test leftover
+  ansible.builtin.set_fact:
+    cluster_info_candidates: >-
+      {%- set ns = namespace(found=[]) -%}
+      {%- for c in cluster_info_listed.json.clusters -%}
+      {%- if cluster_info_names | select('equalto', c.name | lower) | list | length == 1
+            and c.name is not match('TestAcc')
+            and c.name is not match(morpheus_test_prefix | regex_escape) -%}
+      {%- set ns.found = ns.found + [c] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.found }}
+
+- name: Fail when no cluster qualifies as the fixture
+  ansible.builtin.fail:
+    msg: >-
+      No cluster on the appliance has a unique name that is not a test
+      leftover; the target needs one to look up.
+  when: cluster_info_candidates | length == 0
+
+# The provider's checks of config.cpuArch & co. only hold for an HVM cluster:
+# prefer one, fall back to any cluster (and skip those checks).
+- name: Record the fixture
+  ansible.builtin.set_fact:
+    cluster_info_fixture: "{{ (cluster_info_hvm + cluster_info_candidates) | first }}"
+  vars:
+    cluster_info_hvm: "{{ cluster_info_candidates | selectattr('type.name', 'defined') | selectattr('type.name', 'equalto', 'HVM') | list }}"
+
+- name: Read the fixture as the API reports it
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ cluster_info_fixture.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cluster_info_raw
+
+- name: Record the raw cluster
+  ansible.builtin.set_fact:
+    cluster_info_api: "{{ cluster_info_raw.json.cluster }}"
+    cluster_info_is_hvm: "{{ (cluster_info_raw.json.cluster.type.name | default('')) == 'HVM' }}"
+    # Attributes the appliance refreshes on its own between two reads.
+    cluster_info_volatile:
+      - last_sync
+      - last_sync_duration
+      - last_updated
+      - next_run_date
+      - status
+      - status_date
+      - status_message
+      - worker_stats
+
+# TestAccMorpheusFindClusterById: the cluster is found by id and its
+# attributes are reported as the API reports them.
+- name: TestAccMorpheusFindClusterById
+  block:
+    - name: Look up the cluster by id
+      hpe.morpheus.cluster_info:
+        id: "{{ cluster_info_fixture.id }}"
+      register: cluster_info_by_id
+
+    - name: Verify the cluster found by id
+      ansible.builtin.assert:
+        that:
+          - cluster_info_by_id is not changed
+          - c.id == cluster_info_api.id
+          - c.name == cluster_info_api.name
+          - c.uuid == cluster_info_api.uuid
+          - c.visibility == cluster_info_api.visibility
+          - c.enabled == cluster_info_api.enabled
+          - c.managed == cluster_info_api.managed
+          - c.date_created == cluster_info_api.dateCreated
+          - c.labels == (cluster_info_api.labels | default([]) | sort)
+          - c.cloud.id == cluster_info_api.zone.id
+          - c.cloud.name == cluster_info_api.zone.name
+          - c.cloud.cloud_type.id == cluster_info_api.zone.zoneType.id
+          - c.group.id == cluster_info_api.site.id
+          - c.group.name == cluster_info_api.site.name
+          - c.layout.id == cluster_info_api.layout.id
+          - c.layout.name == cluster_info_api.layout.name
+          - c.layout.provision_type_code == cluster_info_api.layout.provisionTypeCode
+          - c.type.id == cluster_info_api.type.id
+          - c.type.name == cluster_info_api.type.name
+          - c.owner.id == cluster_info_api.owner.id
+          - c.created_by.id == cluster_info_api.createdBy.id
+          - c.config == cluster_info_api.config
+          - c.servers | map(attribute='id') | sort == cluster_info_api.servers | default([]) | map(attribute='id') | sort
+          - c.integrations == cluster_info_api.integrations
+          - c.tenants == cluster_info_api.accounts
+          - c.permissions.resource_permissions.all == cluster_info_api.permissions.resourcePermissions.all
+          - c.permissions.resource_permissions.tenant.id == cluster_info_api.permissions.resourcePermissions.account.id
+          - c.permissions.resource_pool.id == cluster_info_api.permissions.resourcePool.id
+          - c.permissions.resource_pool.name == cluster_info_api.permissions.resourcePool.name
+          - c.service_password == cluster_info_api.servicePassword
+          - c.service_token == cluster_info_api.serviceToken
+      vars:
+        c: "{{ cluster_info_by_id.cluster }}"
+
+    - name: Verify the HVM configuration the provider checks (HVM clusters only)
+      ansible.builtin.assert:
+        that:
+          - c.config.cpuArch is string and c.config.cpuArch | length > 0
+          - c.config.cpuModel is string and c.config.cpuModel | length > 0
+          - c.config.dynamicPlacementMode is string and c.config.dynamicPlacementMode | length > 0
+          - c.config.powerPolicy is string and c.config.powerPolicy | length > 0
+      vars:
+        c: "{{ cluster_info_by_id.cluster }}"
+      when: cluster_info_is_hvm | bool
+
+# TestAccMorpheusFindClusterByName: the same cluster is found by name.
+- name: TestAccMorpheusFindClusterByName
+  block:
+    - name: Look up the cluster by name
+      hpe.morpheus.cluster_info:
+        name: "{{ cluster_info_fixture.name }}"
+      register: cluster_info_by_name
+
+    - name: Verify the cluster found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - cluster_info_by_name is not changed
+          - (cluster_info_by_name.cluster | dict2items | rejectattr('key', 'in', cluster_info_volatile) | items2dict)
+            == (cluster_info_by_id.cluster | dict2items | rejectattr('key', 'in', cluster_info_volatile) | items2dict)
+
+# TestAccMorpheusFindClusterByNameCaseInsensitive: the name in another case
+# finds the same cluster.
+- name: TestAccMorpheusFindClusterByNameCaseInsensitive
+  block:
+    - name: Look up the cluster by its name in another case
+      hpe.morpheus.cluster_info:
+        name: "{{ cluster_info_other_case }}"
+      vars:
+        cluster_info_other_case: >-
+          {{ cluster_info_fixture.name | upper if cluster_info_fixture.name != cluster_info_fixture.name | upper
+             else cluster_info_fixture.name | lower }}
+      register: cluster_info_by_case
+
+    - name: Verify the cluster found is the one found by id
+      ansible.builtin.assert:
+        that:
+          - cluster_info_by_case is not changed
+          - cluster_info_by_case.cluster.id == cluster_info_by_id.cluster.id
+          - cluster_info_by_case.cluster.name == cluster_info_fixture.name

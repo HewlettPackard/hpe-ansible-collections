@@ -1,0 +1,47 @@
+---
+# Integration tests for hpe.morpheus.cluster_info, harvested from the Terraform
+# provider's acceptance tests for the hpe_morpheus_cluster data source
+# (terraform-provider-hpe/morpheus/framework/datasources/cluster/datasource_test.go):
+#
+#   TestAccMorpheusFindClusterById                (:35-82)   -> create.yml (a discovered cluster by id, every
+#                                                               attribute against a raw GET; the four config.*
+#                                                               checks only when the cluster is an HVM one)
+#   TestAccMorpheusFindClusterByName              (:83-135)  -> create.yml (the same cluster by name, equal to
+#                                                               the by-id result, incl. permissions.resource_pool)
+#   TestAccMorpheusFindClusterByNameCaseInsensitive (:136-172) -> create.yml (the name in swapped case)
+#   TestAccMorpheusFindClusterNotFound            (:173-207) -> errors.yml (an unknown name and an unknown id fail)
+#   TestAccMorpheusFindClusterNoSearchAttrs       (:208-240) -> unit test (refused before any API call):
+#                                                               test_cluster_info.py::test_no_selector_is_refused_before_any_call
+#   TestAccMorpheusFindClusterBothSearchAttrs     (:241-271) -> unit test (refused before any API call):
+#                                                               test_cluster_info.py::test_id_and_name_are_refused_before_any_call
+#
+# The provider's tests hardcode cluster 1 ("Duck"); this target discovers a
+# cluster on the appliance instead and creates nothing, so it has no cleanup
+# and registers nothing in sweep.yml.
+#
+# Needs a live appliance with at least one cluster; see
+# tests/integration/integration_config.yml.template.
+#
+# Knobs: morpheus_test_phases selects the phases (default: create, errors;
+# create always runs: it discovers the fixture). morpheus_test_keep has
+# nothing to keep.
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    cluster_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the cluster_info module tests
+  module_defaults:
+    hpe.morpheus.cluster_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cluster_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

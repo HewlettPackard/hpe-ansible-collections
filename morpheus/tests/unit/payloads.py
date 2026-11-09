@@ -455,10 +455,10 @@ def cluster(**overrides: Any) -> Dict[str, Any]:
     return {**CLUSTER, **overrides}
 
 
-def list_clusters(*clusters: Dict[str, Any]) -> models.ListClustersResponse:
-    """The response of GET /api/clusters listing ``clusters`` (built with ``cluster()``)."""
+def list_clusters(*clusters: Dict[str, Any], total: Optional[int] = None) -> models.ListClustersResponse:
+    """The response of GET /api/clusters listing ``clusters`` (built with ``cluster()``); ``total`` overrides meta.total."""
     return models.ListClustersResponse.model_validate(
-        {"clusters": list(clusters), "meta": {"size": len(clusters), "total": len(clusters), "offset": 0, "max": 100}}
+        {"clusters": list(clusters), "meta": {"size": len(clusters), "total": len(clusters) if total is None else total, "offset": 0, "max": 100}}
     )
 
 

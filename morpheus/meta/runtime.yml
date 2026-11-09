@@ -15,6 +15,7 @@ action_groups:
     - cluster
     - cluster_affinity_group
     - cluster_affinity_group_member
+    - cluster_info
     - cluster_layout_info
     - compute_server_info
     - group
