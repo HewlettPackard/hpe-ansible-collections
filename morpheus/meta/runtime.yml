@@ -33,3 +33,4 @@ action_groups:
     - setting_appliance
     - tenant_info
     - user
+    - whoami_info

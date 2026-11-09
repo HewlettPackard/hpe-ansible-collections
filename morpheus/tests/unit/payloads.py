@@ -26,6 +26,18 @@ from openapi import models
 TOKEN = "test-token"
 BASE_URL = "https://morpheus.test"
 
+# The value of an override that leaves its key out of the response entirely,
+# as the appliance does for some fields (whoami writes isMasterAccount only
+# when it is true), rather than writing null: ``whoami(isMasterAccount=ABSENT)``.
+# The SDK parses a key that is left out as Unset, an explicit null as None.
+ABSENT: Any = object()
+
+
+def without_absent(mapping: Dict[str, Any]) -> Dict[str, Any]:
+    """``mapping`` without the keys whose value is ABSENT."""
+    return {key: value for key, value in mapping.items() if value is not ABSENT}
+
+
 # A user as GET /api/users/{id} returns it; overrides use the same camelCase keys.
 USER: Dict[str, Any] = {
     "id": 100,
@@ -216,14 +228,61 @@ def get_cloud(cloud_id: int, visibility: str = "public", **overrides: Any) -> mo
     return models.GetCloudsResponse.model_validate({"zone": zone})
 
 
-def whoami(is_master_account: bool = True, build_version: Optional[str] = None) -> models.WhoamiResponse:
-    """The response of GET /api/whoami, as far as the modules read it; ``build_version`` fills ``appliance.buildVersion``."""
-    body: Dict[str, Any] = {"user": {"id": 1, "accountId": 1, "username": "admin"}, "isMasterAccount": is_master_account}
+WHOAMI_USER: Dict[str, Any] = {
+    "id": 1,
+    "accountId": 1,
+    "username": "admin",
+    "displayName": "Admin",
+    "email": "admin@example.com",
+    "firstName": "Ad",
+    "lastName": "Min",
+    "enabled": True,
+    "receiveNotifications": True,
+    "isUsing2FA": False,
+    "accountExpired": False,
+    "accountLocked": False,
+    "passwordExpired": False,
+    "loginCount": 5,
+    "loginAttempts": 0,
+    "lastLoginDate": "2026-10-07T00:00:00Z",
+    "roles": [{"id": 1, "name": "System Admin", "authority": "System Admin", "description": None}],
+    "account": {"id": 1, "name": "root"},
+    "linuxUsername": "admin",
+    "linuxPassword": "************",
+    "linuxKeyPairId": 3,
+    "windowsUsername": "Administrator",
+    "windowsPassword": "************",
+    "defaultPersona": {"id": 1, "code": "standard", "name": "Standard"},
+    "dateCreated": "2026-01-01T00:00:00Z",
+    "lastUpdated": "2026-10-07T00:00:00Z",
+}
+
+
+def whoami(is_master_account: bool = True, build_version: Optional[str] = None, **overrides: Any) -> models.WhoamiResponse:
+    """The response of GET /api/whoami.
+
+    ``build_version`` fills ``appliance.buildVersion``; left None, the response
+    carries no ``appliance`` at all, as from an appliance that does not report
+    its version (what the version gates' tests rely on). Overrides replace
+    top-level camelCase keys: ``user=None`` writes a null user, and ABSENT as
+    a value -- at the top level or in a ``user`` mapping -- leaves the key out
+    of the response, as the view does for a false ``isMasterAccount``.
+    """
+    body: Dict[str, Any] = {
+        "user": dict(WHOAMI_USER),
+        "isMasterAccount": is_master_account,
+        "permissions": [{"name": "Admin: Roles", "code": "admin-roles", "access": "full"}],
+    }
 
     if build_version is not None:
         body["appliance"] = {"buildVersion": build_version}
 
-    return models.WhoamiResponse.model_validate(body)
+    body.update(overrides)
+
+    if isinstance(body.get("user"), dict):
+        body["user"] = without_absent(body["user"])
+
+    return models.WhoamiResponse.model_validate(without_absent(body))
 
 
 def get_network(network_id: int, cloud_id: int = 1, **overrides: Any) -> models.GetNetworkResponse:

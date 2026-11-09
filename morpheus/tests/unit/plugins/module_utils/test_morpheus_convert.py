@@ -9,8 +9,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from openapi.types import UNSET
 
-from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import is_secret_key, to_bool, to_onoff, to_rfc3339
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import flag, is_secret_key, to_bool, to_onoff, to_rfc3339
 
 
 @pytest.mark.parametrize(
@@ -56,3 +57,8 @@ def test_is_secret_key(key, expected):
 )
 def test_to_rfc3339(value, expected):
     assert to_rfc3339(value) == expected
+
+
+@pytest.mark.parametrize("value, expected", [(True, True), (False, False), (None, False), (UNSET, False), ("true", False), (1, False)])
+def test_flag_is_true_only_when_the_api_says_so(value, expected):
+    assert flag(value) is expected

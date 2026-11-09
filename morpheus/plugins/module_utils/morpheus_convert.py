@@ -39,6 +39,20 @@ def to_rfc3339(value: Optional[datetime]) -> Optional[str]:
     return value.strftime(RFC3339)
 
 
+def flag(value: Any) -> bool:
+    """A boolean the API reports, as a module returns it: true or false, never null.
+
+    The appliance leaves a false boolean out of some responses (whoami writes
+    ``isMasterAccount`` only when it is true) and writes ``null`` for an unset
+    one in others; both mean false. The provider reports every boolean as
+    true or false for the same reason, and the modules follow it, so a
+    playbook can compare ``== false`` and a resource module never sees a
+    change between an absent boolean and an explicit false. The SDK's Unset
+    marker is false too.
+    """
+    return value is True
+
+
 def to_bool(value: Any) -> Optional[bool]:
     """A configuration-map boolean: Morpheus stores "on"/"off" (or a real boolean).
 
