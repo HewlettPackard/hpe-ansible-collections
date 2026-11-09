@@ -894,3 +894,53 @@ def list_cluster_layouts(*layouts: Dict[str, Any]) -> models.ListClusterLayoutsR
     return models.ListClusterLayoutsResponse.model_validate(
         {"layouts": list(layouts), "meta": {"size": len(layouts), "total": len(layouts), "offset": 0, "max": 100}}
     )
+
+
+# A compute server as GET /api/servers/{id} returns it (the "server" object),
+# every attribute the module maps set; overrides use the same camelCase keys.
+COMPUTE_SERVER: Dict[str, Any] = {
+    "id": 42,
+    "uuid": "6a2b1c9e-0d3f-4e5a-8b7c-1d2e3f4a5b6c",
+    "externalId": "vm-1042",
+    "internalId": "i-42",
+    "name": "web-01",
+    "hostname": "web-01.example.com",
+    "description": "a web server",
+    "parentServer": {"id": 7, "name": "hvm-host-01"},
+    "zone": {"id": 3, "name": "dublin"},
+    "zoneId": 3,
+    "siteId": 2,
+    "plan": {"id": 11, "code": "small", "name": "Small"},
+    "computeServerType": {"id": 5, "code": "mvmVm", "name": "HVM Instance", "managed": True},
+    "instance": {"id": 99},
+    "visibility": "private",
+    "externalIp": "203.0.113.10",
+    "internalIp": "10.0.0.10",
+    "platform": "linux",
+    "status": "provisioned",
+    "powerState": "on",
+    "agentInstalled": True,
+    "guestAgentStatus": "connected",
+    "maxMemory": 4294967296,
+    "maxStorage": 42949672960,
+    "labels": ["zeta", "alpha"],
+}
+
+
+def compute_server(**overrides: Any) -> Dict[str, Any]:
+    """A compute server object as the API returns it, with ``overrides`` applied."""
+    return {**COMPUTE_SERVER, **overrides}
+
+
+def list_hosts(*servers: Dict[str, Any]) -> models.ListHostsResponse:
+    """The response of GET /api/servers listing ``servers`` (built with ``compute_server()``)."""
+    return models.ListHostsResponse.model_validate(
+        {"servers": list(servers), "meta": {"size": len(servers), "total": len(servers), "offset": 0, "max": 100}}
+    )
+
+
+def raw_error(status_code: int, method: str = "GET", path: str = "/") -> sdk_errors.SDKError:
+    """The plain SDKError ``MorpheusModule.request_json()`` raises for a 4XX/5XX answer."""
+    response = httpx.Response(status_code, json={"success": False}, request=httpx.Request(method, BASE_URL + path))
+
+    return sdk_errors.SDKError(response.reason_phrase or "HTTP %d" % status_code, response)

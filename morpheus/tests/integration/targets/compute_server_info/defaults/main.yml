@@ -1,0 +1,8 @@
+---
+# Phases of the compute_server_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. A lookup has no check_mode,
+# update or absent phase.
+compute_server_info_test_all_phases:
+  - create
+  - errors

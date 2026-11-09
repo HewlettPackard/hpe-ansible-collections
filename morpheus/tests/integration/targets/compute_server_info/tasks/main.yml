@@ -1,0 +1,61 @@
+---
+# Integration tests for hpe.morpheus.compute_server_info, harvested from the
+# Terraform provider's acceptance tests for the hpe_morpheus_compute_server
+# data source
+# (terraform-provider-hpe/morpheus/framework/datasources/computeserver/datasource_test.go):
+#
+#   TestAccMorpheusFindComputeServerByName        (:24)  -> create.yml (a discovered server by name)
+#   TestAccMorpheusFindComputeServerById          (:63)  -> create.yml (the same server by id)
+#   TestAccMorpheusFindComputeServerNotFound      (:102) -> errors.yml (an unknown name fails)
+#   TestAccMorpheusFindComputeServerNoSearchAttrs (:134) -> unit test (refused before any API call):
+#                                                           test_compute_server_info.py::test_no_selector_is_refused_before_any_call
+#
+# Beyond the provider's coverage (not harvested from it): errors.yml also
+# looks up a name several servers share, when the appliance has one, and
+# expects the "multiple compute servers were returned" failure with the ids.
+#
+# The provider takes its fixture from TF_VAR_testacc_morpheus_compute_server_name
+# (testhelpers.ComputeServerName, morpheus/testhelpers/config.go).
+# Nothing on an appliance guarantees a server with a given name and no module
+# creates one cheaply, so create.yml discovers one instead: the first server
+# (host or VM) whose name is unique on the appliance and is not a test
+# leftover. When the appliance has none, the lookups by id and by name are
+# skipped with a message and errors.yml still runs (the unknown name needs no
+# fixture). The discovery reads one page of 1000 servers (stats=false, since
+# the listing otherwise computes usage stats for each) and the target fails on
+# an appliance with more. The by-id result is compared attribute by attribute
+# with a raw read taken just before it -- one call apart, so a server whose
+# state moves in between fails the step -- and the by-name result with the
+# by-id one on identity and placement only, since status, power state,
+# addresses and agent state can move between two live reads. The target makes
+# no change at all, so there is no always: cleanup and nothing for
+# morpheus_test_keep to keep.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=...`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors.
+#                         create always runs: it discovers the fixture and
+#                         the shared names that errors.yml looks up, so
+#                         PHASES=errors still runs create first.
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    compute_server_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the compute_server_info module tests
+  module_defaults:
+    hpe.morpheus.compute_server_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ compute_server_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

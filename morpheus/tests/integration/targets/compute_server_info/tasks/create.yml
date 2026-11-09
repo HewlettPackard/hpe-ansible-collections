@@ -1,0 +1,164 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the server
+# looked up is discovered from the appliance.
+
+- name: List every compute server
+  ansible.builtin.uri:
+    # stats=false: the listing otherwise computes usage stats for every
+    # server it returns (ServersController.index), slow for up to 1000.
+    url: "{{ morpheus_api_url }}/api/servers?max=1000&stats=false"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    timeout: 120
+  register: compute_server_info_listed
+
+- name: Verify the list fits one page
+  ansible.builtin.assert:
+    that:
+      - compute_server_info_listed.json.meta.total <= compute_server_info_listed.json.servers | length
+
+- name: Count the servers by name
+  ansible.builtin.set_fact:
+    # Servers without a name cannot be looked up by name; leave them out.
+    compute_server_info_named: "{{ compute_server_info_listed.json.servers | selectattr('name', 'string') | list }}"
+
+- name: Fold the names
+  ansible.builtin.set_fact:
+    compute_server_info_names: "{{ compute_server_info_named | map(attribute='name') | list }}"
+    # The module matches names case-insensitively, so two servers whose names
+    # differ only in case are one name to it: uniqueness is counted on the
+    # lowercased names.
+    compute_server_info_names_folded: "{{ compute_server_info_named | map(attribute='name') | map('lower') | list }}"
+
+- name: Pick a server whose name is unique and is not a test leftover
+  ansible.builtin.set_fact:
+    compute_server_info_candidates: >-
+      {{ compute_server_info_named
+         | selectattr('name', 'in', compute_server_info_unique_names)
+         | rejectattr('name', 'search', 'TestAcc')
+         | rejectattr('name', 'search', morpheus_test_prefix | regex_escape)
+         | list }}
+    # One spelling per name several servers share (case-insensitively), for
+    # the errors phase.
+    compute_server_info_duplicate_names: >-
+      {{ compute_server_info_names
+         | reject('in', compute_server_info_unique_names)
+         | unique(case_sensitive=False)
+         | list }}
+  vars:
+    # Plain Jinja (no collection dependency): the names whose lowercased
+    # form is listed exactly once.
+    compute_server_info_unique_names: >-
+      {%- set ns = namespace(unique=[]) -%}
+      {%- for n in compute_server_info_names -%}
+      {%- if compute_server_info_names_folded | select('equalto', n | lower) | list | length == 1 -%}
+      {%- set ns.unique = ns.unique + [n] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.unique }}
+
+- name: Say when the lookups by id and by name are skipped
+  when: compute_server_info_candidates | length == 0
+  ansible.builtin.debug:
+    msg: >-
+      No compute server on the appliance has a unique name that is not a
+      test leftover; the lookups by id and by name are skipped. errors.yml
+      still runs: the unknown name needs no fixture, and the shared-name
+      step decides for itself.
+
+# Everything from here needs the fixture; without one the phase is done.
+- name: Look the fixture up by id and by name
+  when: compute_server_info_candidates | length > 0
+  block:
+    - name: Read the fixture as the API reports it
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/servers/{{ compute_server_info_candidates[0].id }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: compute_server_info_raw
+
+    - name: Record the fixture
+      ansible.builtin.set_fact:
+        compute_server_info_fixture: "{{ compute_server_info_raw.json.server }}"
+
+    # TestAccMorpheusFindComputeServerById: the server is found by id and its
+    # attributes are reported as the API reports them.
+    - name: TestAccMorpheusFindComputeServerById
+      vars:
+        raw: "{{ compute_server_info_fixture }}"
+        found: "{{ compute_server_info_by_id.compute_server }}"
+      block:
+        - name: Look up the compute server by id
+          hpe.morpheus.compute_server_info:
+            id: "{{ compute_server_info_fixture.id }}"
+          register: compute_server_info_by_id
+
+        - name: Verify the compute server found by id
+          ansible.builtin.assert:
+            that:
+              - compute_server_info_by_id is not changed
+              - found.id == raw.id | default(none)
+              - found.name == raw.name | default(none)
+              - found.uuid == raw.uuid | default(none)
+              - found.hostname == (raw.hostname | default(none) or none)
+              - found.status == (raw.status | default(none) or none)
+              - found.power_state == (raw.powerState | default(none) or none)
+              - found.platform == (raw.platform | default(none) or none)
+              - found.visibility == (raw.visibility | default(none) or none)
+              - found.external_ip == (raw.externalIp | default(none) or none)
+              - found.internal_ip == (raw.internalIp | default(none) or none)
+              - found.external_id == (raw.externalId | default(none) or none)
+              - found.internal_id == (raw.internalId | default(none) or none)
+              - found.description == (raw.description | default(none) or none)
+              - found.guest_agent_status == (raw.guestAgentStatus | default(none) or none)
+              - found.agent_installed == raw.agentInstalled | default(none)
+              - found.max_memory == raw.maxMemory | default(none)
+              - found.max_storage == raw.maxStorage | default(none)
+              - found.cloud_id == raw.zoneId | default(none)
+              - found.cloud_name == ((raw.zone | default(none) or {}).name | default(none) or none)
+              - found.group_id == raw.siteId | default(none)
+              - found.compute_server_type_id == ((raw.computeServerType | default(none) or {}).id | default(none))
+              - found.compute_server_type_code == ((raw.computeServerType | default(none) or {}).code | default(none) or none)
+              - found.compute_server_type_name == ((raw.computeServerType | default(none) or {}).name | default(none) or none)
+              - found.compute_server_type_managed == ((raw.computeServerType | default(none) or {}).managed | default(none))
+              - found.plan_id == ((raw.plan | default(none) or {}).id | default(none))
+              - found.plan_code == ((raw.plan | default(none) or {}).code | default(none) or none)
+              - found.plan_name == ((raw.plan | default(none) or {}).name | default(none) or none)
+              - found.parent_host_id == ((raw.parentServer | default(none) or {}).id | default(none))
+              - found.parent_host_name == ((raw.parentServer | default(none) or {}).name | default(none) or none)
+              - found.instance_id == ((raw.instance | default(none) or {}).id | default(none))
+              - found.labels == (raw.labels | default(none) or []) | sort
+
+    # TestAccMorpheusFindComputeServerByName: the same server is found by name.
+    - name: TestAccMorpheusFindComputeServerByName
+      block:
+        - name: Look up the compute server by name
+          hpe.morpheus.compute_server_info:
+            name: "{{ compute_server_info_fixture.name }}"
+          register: compute_server_info_by_name
+
+        # The identity and placement of the server, not the whole object: its
+        # status, power state, addresses and agent state can move between two
+        # live reads (agent check-ins, inventory sync, a VM mid-provision).
+        - name: Verify the compute server found by name is the one found by id
+          vars:
+            by_name: "{{ compute_server_info_by_name.compute_server }}"
+            by_id: "{{ compute_server_info_by_id.compute_server }}"
+          ansible.builtin.assert:
+            that:
+              - compute_server_info_by_name is not changed
+              - by_name.id == compute_server_info_fixture.id
+              - by_name.name == compute_server_info_fixture.name
+              - by_name.uuid == by_id.uuid
+              - by_name.cloud_id == by_id.cloud_id
+              - by_name.cloud_name == by_id.cloud_name
+              - by_name.group_id == by_id.group_id
+              - by_name.compute_server_type_id == by_id.compute_server_type_id
+              - by_name.compute_server_type_code == by_id.compute_server_type_code
+              - by_name.compute_server_type_name == by_id.compute_server_type_name
+              - by_name.compute_server_type_managed == by_id.compute_server_type_managed
+              - by_name.plan_id == by_id.plan_id
+              - by_name.plan_code == by_id.plan_code
+              - by_name.plan_name == by_id.plan_name
