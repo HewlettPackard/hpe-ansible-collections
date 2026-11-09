@@ -1,0 +1,29 @@
+---
+# Resolve one fixture object by name against the API into the fact named by
+# lookup_fact (as the cloud_affinity_group target's lookup.yml). Fails
+# unless exactly one object of that name is listed.
+
+- name: Look up the {{ lookup_what }} named {{ lookup_name }}
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}{{ lookup_path }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cloud_affinity_group_info_lookup_response
+
+- name: Keep the exact matches
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_lookup_matches: >-
+      {{ (cloud_affinity_group_info_lookup_response.json[lookup_key] | default([])) | selectattr('name', 'equalto', lookup_name) | list }}
+
+- name: Check that exactly one {{ lookup_what }} matches
+  ansible.builtin.assert:
+    that:
+      - cloud_affinity_group_info_lookup_matches | length == 1
+    fail_msg: >-
+      Expected exactly one {{ lookup_what }} named {{ lookup_name | quote }} at {{ lookup_path }};
+      found {{ cloud_affinity_group_info_lookup_matches | map(attribute='id') | list }}.
+
+- name: Record the {{ lookup_what }}
+  ansible.builtin.set_fact:
+    "{{ lookup_fact }}": "{{ cloud_affinity_group_info_lookup_matches | first }}"

@@ -1,0 +1,91 @@
+---
+# TestAccMorpheusFindCloudAffinityGroupByName / ById: a group made with the
+# resource module on the fixture cloud and pool, looked up by name and by
+# id, every returned attribute asserted against the raw GET.
+
+- name: Create the group to look up
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+    name: "{{ cloud_affinity_group_info_name }}"
+    affinity_type: KEEP_TOGETHER
+    pool_id: "{{ cloud_affinity_group_info_pool_id }}"
+    server_ids: "{{ cloud_affinity_group_info_server_ids if cloud_affinity_group_info_server_ids | length > 0 else omit }}"
+  register: cloud_affinity_group_info_created
+
+- name: Record the group for the cleanup
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_ids: "{{ [cloud_affinity_group_info_created.cloud_affinity_group.id] }}"
+
+- name: Read the group raw from the API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones/{{ cloud_affinity_group_info_cloud_id }}/affinity-groups/{{ cloud_affinity_group_info_ids[0] }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cloud_affinity_group_info_raw
+
+- name: Look up the group by name
+  hpe.morpheus.cloud_affinity_group_info:
+    cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+    name: "{{ cloud_affinity_group_info_name }}"
+  register: cloud_affinity_group_info_by_name
+
+- name: Verify every attribute of the name lookup
+  vars:
+    found: "{{ cloud_affinity_group_info_by_name.cloud_affinity_group }}"
+    raw: "{{ cloud_affinity_group_info_raw.json.affinityGroup }}"
+    created: "{{ cloud_affinity_group_info_created.cloud_affinity_group }}"
+  ansible.builtin.assert:
+    that:
+      - cloud_affinity_group_info_by_name is not changed
+      - found.id == created.id
+      - found.cloud_id == cloud_affinity_group_info_cloud_id | int
+      - found.name == cloud_affinity_group_info_name
+      - found.affinity_type == 'KEEP_TOGETHER'
+      - found.active == true
+      - found.visibility == 'private'
+      - found.source == 'user'
+      - found.pool.id == cloud_affinity_group_info_pool_id | int
+      - found.ref_type == raw.refType
+      - found.ref_id == raw.refId
+      - found.servers == cloud_affinity_group_info_server_ids
+      - found.owner.id == raw.owner.id
+      - found.tenant_ids == (raw.tenants | default([], true) | map(attribute='id') | sort)
+      # A group created without permissions has none: the API reports
+      # resourcePermissions as null and so does the module. Reading .all on
+      # a null is an error under Ansible's strict templating, not a false.
+      - >-
+        (raw.resourcePermissions is none and found.resource_permissions is none)
+        or (found.resource_permissions.all == raw.resourcePermissions.all
+            and (found.resource_permissions.groups | map(attribute='id') | list)
+                == (raw.resourcePermissions.sites | default([], true) | map(attribute='id') | sort))
+      - found.host_group is none
+      - found.vm_group is none
+      # The resource module reports the same group.
+      - found.resource_permissions == created.resource_permissions
+      - found.owner == created.owner
+
+- name: Look up the group by id
+  hpe.morpheus.cloud_affinity_group_info:
+    cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+    id: "{{ cloud_affinity_group_info_ids[0] }}"
+  register: cloud_affinity_group_info_by_id
+
+- name: Verify the id lookup returns the same group
+  ansible.builtin.assert:
+    that:
+      - cloud_affinity_group_info_by_id is not changed
+      - cloud_affinity_group_info_by_id.cloud_affinity_group == cloud_affinity_group_info_by_name.cloud_affinity_group
+
+- name: Look up the group by name in check mode
+  hpe.morpheus.cloud_affinity_group_info:
+    cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+    name: "{{ cloud_affinity_group_info_name }}"
+  check_mode: true
+  register: cloud_affinity_group_info_check
+
+- name: Verify the lookup still runs in check mode
+  ansible.builtin.assert:
+    that:
+      - cloud_affinity_group_info_check is not changed
+      - cloud_affinity_group_info_check.cloud_affinity_group.id == cloud_affinity_group_info_ids[0]

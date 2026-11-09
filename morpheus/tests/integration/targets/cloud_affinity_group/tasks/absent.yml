@@ -1,7 +1,8 @@
 ---
-# Deletion (Terraform's destroy step) with check mode and idempotency, and
-# the data source's TestAccMorpheusFindCloudAffinityGroupNotFound: a name
-# that no longer exists is no group, not an error.
+# Deletion (Terraform's destroy step) with check mode and idempotency: a name
+# that no longer exists is no group for state=absent, not an error. (The data
+# source's TestAccMorpheusFindCloudAffinityGroupNotFound, where a missing
+# name IS an error, is the cloud_affinity_group_info target's errors.yml.)
 
 - name: Predict the deletion in check mode
   hpe.morpheus.cloud_affinity_group:

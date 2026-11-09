@@ -79,10 +79,16 @@ def add_user(**overrides: Any) -> models.AddUserResponse:
     return models.AddUserResponse.model_validate({"success": True, "user": user(**overrides)})
 
 
-def http_error(status: int, path: str, method: str = "GET") -> sdk_errors.SDKError:
-    """The SDKError request_json() raises for an HTTP failure of ``method`` ``path`` (a plain one, no operation model behind it)."""
+def http_error(status: int, path: str, method: str = "GET", msg: Optional[str] = None) -> sdk_errors.SDKError:
+    """The SDKError request_json() raises for an HTTP failure of ``method`` ``path`` (a plain one, no operation model behind it).
+
+    ``msg`` is the appliance's message in the body, for a test that tells
+    answers apart by it; by default a placeholder naming the status.
+    """
     response = httpx.Response(
-        status, json={"success": False, "msg": "the appliance says %d" % status}, request=httpx.Request(method, BASE_URL + path)
+        status,
+        json={"success": False, "msg": msg if msg is not None else "the appliance says %d" % status},
+        request=httpx.Request(method, BASE_URL + path),
     )
 
     return sdk_errors.SDKError(response.reason_phrase, response)

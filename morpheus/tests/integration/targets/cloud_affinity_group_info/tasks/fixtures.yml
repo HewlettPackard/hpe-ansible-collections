@@ -1,0 +1,59 @@
+---
+# Resolve the fixture's names to ids, as the cloud_affinity_group target's
+# fixtures.yml does (the provider's tests take them by id).
+
+- name: Look up the cloud
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cloud
+    lookup_path: "/api/zones?name={{ morpheus_test_affinity_cloud_name | urlencode }}&max=100"
+    lookup_key: zones
+    lookup_name: "{{ morpheus_test_affinity_cloud_name }}"
+    lookup_fact: cloud_affinity_group_info_cloud
+
+- name: List the cloud's resource pools
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones/{{ cloud_affinity_group_info_cloud.id }}/resource-pools?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cloud_affinity_group_info_pools
+
+- name: Keep the resource pools of that name and type Cluster
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_pool_matches: >-
+      {{ (cloud_affinity_group_info_pools.json.resourcePools | default([]))
+         | selectattr('name', 'equalto', morpheus_test_affinity_pool_name)
+         | selectattr('type', 'defined') | selectattr('type', 'equalto', 'Cluster') | list }}
+
+- name: Check that exactly one resource pool matches
+  ansible.builtin.assert:
+    that:
+      - cloud_affinity_group_info_pool_matches | length == 1
+    fail_msg: >-
+      Expected exactly one resource pool named {{ morpheus_test_affinity_pool_name | quote }} of type Cluster
+      on cloud {{ morpheus_test_affinity_cloud_name | quote }}.
+
+- name: Record the cloud and the pool
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_cloud_id: "{{ cloud_affinity_group_info_cloud.id | int }}"
+    cloud_affinity_group_info_pool_id: "{{ (cloud_affinity_group_info_pool_matches | first).id | int }}"
+    cloud_affinity_group_info_server_names: >-
+      {{ morpheus_test_affinity_cloud_server_names.split(',') | map('trim') | reject('equalto', '') | list }}
+
+# Only the first server is used: the group holds it, as Morpheus 9.1
+# refuses a group with no members.
+- name: Look up the first server
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: compute server
+    lookup_path: "/api/servers?name={{ cloud_affinity_group_info_server_names[0] | urlencode }}&max=100"
+    lookup_key: servers
+    lookup_name: "{{ cloud_affinity_group_info_server_names[0] }}"
+    lookup_fact: cloud_affinity_group_info_server
+  when: cloud_affinity_group_info_server_names | length > 0
+
+- name: Record the members
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_server_ids: >-
+      {{ [cloud_affinity_group_info_server.id | int] if cloud_affinity_group_info_server_names | length > 0 else [] }}

@@ -1,0 +1,116 @@
+---
+# Integration tests for hpe.morpheus.cloud_affinity_group_info, harvested from
+# the Terraform provider's acceptance tests for the
+# hpe_morpheus_cloud_affinity_group data source
+# (terraform-provider-hpe/morpheus/framework/datasources/cloudaffinitygroup/datasource_test.go):
+#
+#   TestAccMorpheusFindCloudAffinityGroupByName        (:26)  -> create.yml (create a group on the fixture
+#                                                                cloud and pool, look it up by name +
+#                                                                cloud_id, assert every attribute)
+#   TestAccMorpheusFindCloudAffinityGroupById          (:75)  -> create.yml (the same group by id + cloud_id)
+#   TestAccMorpheusFindCloudAffinityGroupNotFound      (:124) -> errors.yml (an unknown name on the cloud fails
+#                                                                with "no cloud affinity group found")
+#   TestAccMorpheusFindCloudAffinityGroupNoSearchAttrs (:159) -> unit test (refused before any API call):
+#                                                                test_cloud_affinity_group_info.py::
+#                                                                test_cloud_id_alone_is_refused_before_any_call
+#   sweeper (TestAcc* prefix)                                 -> the always: block below; cloud affinity
+#                                                                groups are already in tests/integration/sweep.yml
+#
+# Beyond the provider's tests: errors.yml makes a second group of the same
+# name (names are not unique since Morpheus 8.0.10) and expects "multiple
+# cloud affinity groups were returned" with both ids, then deletes it.
+#
+# The provider's TestUnitAffinityGroupAsStateResourcePermissionGroups
+# (datasource_internal_test.go) pins the permission groups' mapping (and a
+# Terraform set element type, which has no analogue): the unit test
+# test_every_computed_field_is_returned pins the same mapping, the raw
+# sites -> {id, default}, and create.yml asserts the permissions against the
+# raw GET.
+#
+# Needs a live appliance and the fixture of defaults/main.yml.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the group)
+#   morpheus_test_keep    true leaves the groups on the appliance (skips the
+#                         cleanup below)
+
+- name: Find the unset fixture variables
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_missing_fixture: >-
+      {{ {
+           'morpheus_test_affinity_cloud_name': morpheus_test_affinity_cloud_name,
+           'morpheus_test_affinity_pool_name': morpheus_test_affinity_pool_name,
+         } | dict2items | selectattr('value', 'equalto', '') | map(attribute='key') | list }}
+
+- name: Skip the target without the cloud fixture
+  when: cloud_affinity_group_info_missing_fixture | length > 0
+  block:
+    - name: Report the missing cloud fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: the cloud_affinity_group_info target puts its groups on an existing VMware cloud and resource pool, and
+          {{ cloud_affinity_group_info_missing_fixture | join(', ') }}
+          {{ 'is' if cloud_affinity_group_info_missing_fixture | length == 1 else 'are' }}
+          not set (MORPHEUS_TEST_AFFINITY_CLOUD_NAME, MORPHEUS_TEST_AFFINITY_POOL_NAME; see the target's defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test names
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_name: "{{ morpheus_test_prefix }}-ag-{{ morpheus_test_run_id }}"
+    cloud_affinity_group_info_name_missing: "{{ morpheus_test_prefix }}-ag-missing-{{ morpheus_test_run_id }}"
+
+- name: Resolve the fixture
+  ansible.builtin.include_tasks: fixtures.yml
+
+# Morpheus 9.1 refuses to create an affinity group with no members.
+- name: Skip the target without a server on an appliance that requires one
+  when:
+    - cloud_affinity_group_info_server_ids | length == 0
+    - (morpheus_whoami.json.appliance.buildVersion | default('') | regex_search('^[0-9]+([.][0-9]+)+') or '0') is version('9.1', '>=')
+  block:
+    - name: Report the missing server fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: Morpheus {{ morpheus_whoami.json.appliance.buildVersion }} refuses an affinity group with no members, and
+          morpheus_test_affinity_cloud_server_names names none (MORPHEUS_TEST_AFFINITY_CLOUD_SERVER_NAMES).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Run the selected phases of the cloud_affinity_group_info module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cloud_affinity_group_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - >-
+            affinity group(s) {{ cloud_affinity_group_info_name }} (ids
+            {{ cloud_affinity_group_info_ids | default(['not created']) | join(', ') }}) on cloud {{ cloud_affinity_group_info_cloud_id }}
+      when: morpheus_test_keep | bool
+
+    - name: Remove every affinity group this run created
+      hpe.morpheus.cloud_affinity_group:
+        cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ cloud_affinity_group_info_ids | default([]) }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

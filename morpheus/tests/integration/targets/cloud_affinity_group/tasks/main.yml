@@ -34,8 +34,11 @@
 #   TestAccMorpheusFindCloudAffinityGroupByName / ById
 #                                     -> create.yml: the reads by name and by id
 #   TestAccMorpheusFindCloudAffinityGroupNotFound
-#                                     -> absent.yml: a name that no longer exists is no
-#                                        group, not an error
+#                                     -> targets/cloud_affinity_group_info/tasks/errors.yml:
+#                                        the lookup fails with "no cloud affinity group
+#                                        found", as the provider's data source does (absent.yml
+#                                        checks something else: a name that no longer exists
+#                                        is no group for state=absent, not an error)
 #   TestAccMorpheusFindCloudAffinityGroupNoSearchAttrs
 #                                     -> errors.yml: neither id nor name is refused
 # resource_test.go (the member)

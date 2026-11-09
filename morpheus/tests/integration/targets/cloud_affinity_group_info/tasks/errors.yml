@@ -1,0 +1,63 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# TestAccMorpheusFindCloudAffinityGroupNotFound: a name no group on the
+# cloud has fails the lookup.
+- name: Look up a group that does not exist
+  hpe.morpheus.cloud_affinity_group_info:
+    cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+    name: "{{ cloud_affinity_group_info_name_missing }}"
+  register: cloud_affinity_group_info_missing
+  failed_when: "'no cloud affinity group found' not in (cloud_affinity_group_info_missing.msg | default(''))"
+
+# Beyond the provider: names are not unique since Morpheus 8.0.10, so a
+# second group of the same name makes the name lookup ambiguous; it fails
+# listing both ids. The resource module would find the first group by name
+# rather than create another, so the namesake is created raw.
+- name: Create a second group of the same name
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones/{{ cloud_affinity_group_info_cloud_id }}/affinity-groups"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    body_format: json
+    body:
+      affinityGroup: >-
+        {{ {'name': cloud_affinity_group_info_name, 'affinityType': 'KEEP_TOGETHER', 'active': true, 'visibility': 'private',
+            'pool': {'id': cloud_affinity_group_info_pool_id | int}}
+           | combine({'servers': cloud_affinity_group_info_server_ids} if cloud_affinity_group_info_server_ids | length > 0 else {}) }}
+  register: cloud_affinity_group_info_namesake
+
+- name: Record the namesake for the cleanup
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_ids: "{{ cloud_affinity_group_info_ids + [cloud_affinity_group_info_namesake.json.affinityGroup.id] }}"
+
+- name: Look up the ambiguous name
+  hpe.morpheus.cloud_affinity_group_info:
+    cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+    name: "{{ cloud_affinity_group_info_name }}"
+  register: cloud_affinity_group_info_ambiguous
+  failed_when: "'multiple cloud affinity groups were returned' not in (cloud_affinity_group_info_ambiguous.msg | default(''))"
+
+- name: Verify both ids are listed
+  ansible.builtin.assert:
+    that:
+      - (cloud_affinity_group_info_ambiguous.ids | sort) == (cloud_affinity_group_info_ids | map('int') | sort)
+
+- name: Delete the namesake
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ cloud_affinity_group_info_cloud_id }}"
+    id: "{{ cloud_affinity_group_info_ids[1] }}"
+    state: absent
+  register: cloud_affinity_group_info_namesake_deleted
+
+- name: Verify the namesake was deleted
+  ansible.builtin.assert:
+    that:
+      - cloud_affinity_group_info_namesake_deleted is changed
+
+- name: Forget the deleted namesake
+  ansible.builtin.set_fact:
+    cloud_affinity_group_info_ids: "{{ cloud_affinity_group_info_ids[:1] }}"
