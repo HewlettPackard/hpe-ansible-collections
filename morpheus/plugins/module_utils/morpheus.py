@@ -22,7 +22,7 @@ import time
 import traceback
 from contextlib import contextmanager
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any, Callable, Dict, Generator, List, NoReturn, Optional, Tuple, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Callable, Dict, Generator, List, Mapping, NoReturn, Optional, Sequence, Tuple, TypeVar, Union, cast
 from urllib.parse import urlencode, urlsplit
 
 from ansible.module_utils.basic import AnsibleModule, env_fallback, missing_required_lib
@@ -861,17 +861,20 @@ class MorpheusModule(AnsibleModule):
         method: str,
         path: str,
         body: Optional[Dict[str, Any]] = None,
-        query: Optional[Dict[str, Any]] = None,
+        query: Optional[Union[Mapping[str, Any], Sequence[Tuple[str, Any]]]] = None,
     ) -> Any:
         """Send a JSON request through the SDK's transport; return the decoded response body.
 
         ``query`` is the query string as a mapping (a list value repeats the
-        parameter). It must not be written into ``path``: the SDK builds the
-        request with an explicit (empty) ``params``, and httpx 0.28 then
-        replaces the URL's own query with it, silently dropping ``?name=x``.
-        The query therefore goes into a full URL passed as the builder's
-        ``url_override``, the one route on which the SDK re-parses the query
-        and keeps it.
+        parameter) or, where the order matters, as a sequence of ``(key,
+        value)`` pairs sent in the order given; either is percent-encoded with
+        ``urlencode``, so ``config[zoneId]`` goes out as ``config%5BzoneId%5D``
+        (Morpheus rejects raw brackets). It must not be written into ``path``:
+        the SDK builds the request with an explicit (empty) ``params``, and
+        httpx 0.28 then replaces the URL's own query with it, silently dropping
+        ``?name=x``. The query therefore goes into a full URL passed as the
+        builder's ``url_override``, the one route on which the SDK re-parses
+        the query and keeps it.
 
         For the operations whose generated request models cannot carry the
         payload. The cloud zone body is the case in point: its typed config

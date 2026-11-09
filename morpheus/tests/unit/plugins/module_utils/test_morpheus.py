@@ -393,6 +393,28 @@ def test_request_json_query_reaches_the_wire():
     assert seen[0].headers["authorization"] == "Bearer t"
 
 
+def test_request_json_query_pairs_are_percent_encoded_in_the_order_given():
+    """A query given as (key, value) pairs goes out in that order, percent-encoded:
+    option_source_value_info relies on it, as Morpheus rejects raw brackets in
+    ``config[<key>]`` and some sources read their parameters in order."""
+    seen: List[httpx.Request] = []
+    module = request_json_module(seen)
+
+    module.request_json("GET", "/api/options/zonePools", query=[("config[zoneId]", "1"), ("phrase", "a b"), ("zoneId", "1")])
+
+    assert seen[0].url.raw_path == b"/api/options/zonePools?config%5BzoneId%5D=1&phrase=a+b&zoneId=1"
+
+
+@pytest.mark.parametrize("query", [None, {}, []], ids=["omitted", "empty-mapping", "empty-pairs"])
+def test_request_json_without_a_query_sends_the_bare_path(query):
+    seen: List[httpx.Request] = []
+    module = request_json_module(seen)
+
+    module.request_json("GET", "/api/options/zonePools", query=query)
+
+    assert seen[0].url.raw_path == b"/api/options/zonePools"
+
+
 @pytest.mark.parametrize("options", [{"server_url": "https://morpheus.test/"}, {"server_url": "https://morpheus.test"}, {}], ids=["slash", "bare", "default"])
 def test_request_json_base_url_is_the_one_the_generated_operations_use(options):
     """request_json() builds the server URL from the SDK's public configuration
