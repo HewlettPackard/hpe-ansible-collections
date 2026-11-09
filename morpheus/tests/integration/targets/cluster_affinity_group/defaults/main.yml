@@ -2,11 +2,13 @@
 # Phases of the cluster_affinity_group target in the order they must run;
 # morpheus_test_phases (setup_morpheus defaults, overridable from
 # integration_config.yml) selects a subset. Every phase after create works
-# on the group create makes.
+# on the group create makes. members, the cluster_affinity_group_member
+# module's phase, runs whenever update runs, and whenever it is named.
 cluster_affinity_group_test_all_phases:
   - create
   - check_mode
   - update
+  - members
   - errors
   - absent
 

@@ -188,10 +188,11 @@
         or (sweep_user_group_removal.status | default(-1) == 200 and not (sweep_user_group_removal.json.success | default(true)))
       ignore_errors: true  # reported at the end
 
-    # Affinity groups before clusters: they have no listing of their own, so
-    # every cluster's are read. (A cluster the tests built is deleted below
-    # with its groups; the fixture cluster of the cluster_affinity_group
-    # target stays, so its leftovers are what this finds.)
+    # Affinity groups before clusters (and clouds): they have no listing of
+    # their own, so every cluster's and every cloud's are read. (A cluster or
+    # cloud the tests built is deleted below with its groups; the fixture
+    # cluster and cloud of the affinity group targets stay, so their
+    # leftovers are what this finds.)
     - name: List the clusters
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/clusters?max=1000"
@@ -217,7 +218,7 @@
         label: "{{ item.name }} ({{ item.id }})"
       register: sweep_affinity_listings
 
-    - name: Select the affinity groups to remove
+    - name: Select the cluster affinity groups to remove
       ansible.builtin.set_fact:
         sweep_affinity_groups: >-
           {{ sweep_affinity_groups | default([])
@@ -232,10 +233,10 @@
     - name: Report what will be removed
       ansible.builtin.debug:
         msg: >-
-          Removing {{ sweep_affinity_groups | default([]) | length }} affinity group(s) matching '{{ morpheus_test_prefix }}-*':
+          Removing {{ sweep_affinity_groups | default([]) | length }} cluster affinity group(s) matching '{{ morpheus_test_prefix }}-*':
           {{ sweep_affinity_groups | default([]) | map(attribute='id') | list }}
 
-    - name: Remove the leftover affinity groups
+    - name: Remove the leftover cluster affinity groups
       hpe.morpheus.cluster_affinity_group:
         cluster_id: "{{ item.cluster_id }}"
         id: "{{ item.id }}"
@@ -244,6 +245,57 @@
       loop_control:
         label: "{{ item.name }} ({{ item.id }} on cluster {{ item.cluster_id }})"
       register: sweep_affinity_group_removal
+      ignore_errors: true  # reported at the end
+
+    - name: List the clouds
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/zones?max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_all_zones
+
+    - name: List the affinity groups of each cloud
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/zones/{{ item.id }}/affinity-groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # A cloud type without affinity groups answers 404 (or 400), and a
+        # cloud the token may not read 403: passed over, as the clusters are.
+        status_code: [200, 400, 403, 404]
+      loop: "{{ sweep_all_zones.json.zones | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      register: sweep_cloud_affinity_listings
+
+    - name: Select the cloud affinity groups to remove
+      ansible.builtin.set_fact:
+        sweep_cloud_affinity_groups: >-
+          {{ sweep_cloud_affinity_groups | default([])
+             + (item.json.affinityGroups | default([])
+                | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+                | map('combine', {'cloud_id': item.item.id}) | list) }}
+      loop: "{{ sweep_cloud_affinity_listings.results }}"
+      loop_control:
+        label: "{{ item.item.name }} ({{ item.item.id }})"
+      when: item.status == 200
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_cloud_affinity_groups | default([]) | length }} cloud affinity group(s) matching '{{ morpheus_test_prefix }}-*':
+          {{ sweep_cloud_affinity_groups | default([]) | map(attribute='id') | list }}
+
+    - name: Remove the leftover cloud affinity groups
+      hpe.morpheus.cloud_affinity_group:
+        cloud_id: "{{ item.cloud_id }}"
+        id: "{{ item.id }}"
+        state: absent
+      loop: "{{ sweep_cloud_affinity_groups | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }} on cloud {{ item.cloud_id }})"
+      register: sweep_cloud_affinity_group_removal
       ignore_errors: true  # reported at the end
 
     # Clusters before groups: a group that still holds a cluster cannot be
@@ -372,6 +424,13 @@
                 | map(attribute='json.meta.total', default=0) | map('int') | sum)
                - (sweep_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
                   | map(attribute='json.affinityGroups', default=[]) | map('length') | sum) }}
+          cloud_affinity_group_clouds: >-
+            {{ ((sweep_all_zones.json.meta | default({})).total | default(0) | int) - (sweep_all_zones.json.zones | default([]) | length) }}
+          cloud_affinity_groups: >-
+            {{ (sweep_cloud_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                | map(attribute='json.meta.total', default=0) | map('int') | sum)
+               - (sweep_cloud_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                  | map(attribute='json.affinityGroups', default=[]) | map('length') | sum) }}
           clusters: >-
             {{ ((sweep_clusters.json.meta | default({})).total | default(0) | int) - (sweep_clusters.json.clusters | default([]) | length) }}
           groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
@@ -394,6 +453,9 @@
                | map(attribute='item') | list }}
           affinity_groups: >-
             {{ sweep_affinity_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item.id') | list }}
+          cloud_affinity_groups: >-
+            {{ sweep_cloud_affinity_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item.id') | list }}
           clusters: >-
             {{ sweep_cluster_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')

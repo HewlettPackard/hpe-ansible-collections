@@ -1,0 +1,187 @@
+---
+# The members of the group, through hpe.morpheus.cloud_affinity_group_member.
+# TestAccMorpheusCloudAffinityGroupMember: a server put into the group,
+# the API showing it there, the task applied again without effect, the
+# server taken out and taken out again. TestAccMorpheusCloudAffinityGroupMemberCoexists:
+# a second server that joined out of band -- as an instance provisioned
+# into the group would -- survives the member task's re-application, and
+# the group's own update beside it. Beyond the provider's tests: check
+# mode, two servers in one task, and one of two taken out alone.
+#
+# Needs the fixture's servers (see defaults/main.yml): one for the
+# lifecycle, two for the rest.
+
+- name: Note why the member steps are skipped
+  ansible.builtin.debug:
+    msg: "No compute server is named in morpheus_test_affinity_cloud_server_names; the member steps are skipped."
+  when: cloud_affinity_server_ids | length == 0
+
+- name: Exercise one member
+  when: cloud_affinity_server_ids | length > 0
+  vars:
+    cloud_affinity_group_path: "{{ morpheus_api_url }}/api/zones/{{ affinity_cloud_id }}/affinity-groups/{{ cloud_affinity_group_id }}"
+  block:
+    # Start from a group holding the first server alone: create.yml built it
+    # that way, and update.yml's membership steps may have added the second.
+    - name: Take every other fixture server out
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[1:] }}"
+        state: absent
+      when: cloud_affinity_server_ids | length > 1
+
+    - name: Predict taking the first server out, in check mode
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+        state: absent
+      check_mode: true
+      diff: true
+      register: removal_predicted
+
+    - name: Read the membership after the prediction
+      hpe.morpheus.cloud_affinity_group:
+        cloud_id: "{{ affinity_cloud_id }}"
+        id: "{{ cloud_affinity_group_id }}"
+      register: after_prediction
+
+    - name: Verify the removal was predicted but not performed
+      ansible.builtin.assert:
+        that:
+          - removal_predicted is changed
+          - removal_predicted.cloud_affinity_group.servers == []
+          - removal_predicted.diff.before.servers == cloud_affinity_server_ids[:1]
+          - cloud_affinity_server_ids[0] in after_prediction.cloud_affinity_group.servers
+
+    - name: Take the first server out
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+        state: absent
+      register: removed
+
+    - name: Take it out again
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+        state: absent
+      register: removed_again
+
+    - name: Put the first server back, by the group's name
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_name: "{{ cloud_affinity_group_current_name }}"
+        server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+      register: added
+
+    - name: Put it back again
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_name: "{{ cloud_affinity_group_current_name }}"
+        server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+      register: added_again
+
+    # As the provider's checkMemberPresent: the API, not the module, says who is in the group.
+    - name: Read the membership as the API reports it
+      ansible.builtin.uri:
+        url: "{{ cloud_affinity_group_path }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: lifecycle_detail
+
+    - name: Verify the lifecycle of one member
+      ansible.builtin.assert:
+        that:
+          - removed is changed
+          - removed.cloud_affinity_group.id == cloud_affinity_group_id | int
+          - cloud_affinity_server_ids[0] not in removed.cloud_affinity_group.servers
+          - removed.diff.before.servers == cloud_affinity_server_ids[:1]
+          - removed_again is not changed
+          - added is changed
+          - added.cloud_affinity_group.servers == cloud_affinity_server_ids[:1]
+          - added.warnings is not defined
+          - added_again is not changed
+          - lifecycle_detail.json.affinityGroup.servers | map(attribute='id') | list == cloud_affinity_server_ids[:1]
+
+- name: Exercise two members
+  when: cloud_affinity_server_ids | length > 1
+  vars:
+    cloud_affinity_group_path: "{{ morpheus_api_url }}/api/zones/{{ affinity_cloud_id }}/affinity-groups/{{ cloud_affinity_group_id }}"
+  block:
+    # The second server joins out of band -- the whole list written back
+    # through the API, as the provider's joinOutOfBand does, and as an
+    # instance provisioned into the group would (see out_of_band.yml).
+    - name: Join the second server out of band
+      ansible.builtin.include_tasks: out_of_band.yml
+      vars:
+        out_of_band_servers: "{{ cloud_affinity_server_ids[:2] }}"
+
+    - name: Apply the first server's membership again
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+      register: coexists
+
+    - name: Read the membership as the API reports it
+      ansible.builtin.uri:
+        url: "{{ cloud_affinity_group_path }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: coexists_detail
+
+    - name: Verify the member that joined out of band survived
+      ansible.builtin.assert:
+        that:
+          - coexists is not changed
+          - coexists.cloud_affinity_group.servers == cloud_affinity_server_ids[:2] | sort
+          - coexists_detail.json.affinityGroup.servers | map(attribute='id') | sort == cloud_affinity_server_ids[:2] | sort
+
+    - name: Take the second server out alone
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[1:2] }}"
+        state: absent
+      register: second_removed
+
+    - name: Put both servers in with one task
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[:2] | reverse | list }}"
+      register: both_added
+
+    - name: Take both out with one task
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[:2] }}"
+        state: absent
+      register: both_removed
+
+    - name: Put the first server back for the later phases
+      hpe.morpheus.cloud_affinity_group_member:
+        cloud_id: "{{ affinity_cloud_id }}"
+        affinity_group_id: "{{ cloud_affinity_group_id }}"
+        server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+      register: first_restored
+
+    - name: Verify several members are managed at once, the others untouched
+      ansible.builtin.assert:
+        that:
+          - second_removed is changed
+          - second_removed.cloud_affinity_group.servers == cloud_affinity_server_ids[:1]
+          - both_added is changed
+          - both_added.cloud_affinity_group.servers == cloud_affinity_server_ids[:2] | sort
+          - both_added.diff.before.servers == cloud_affinity_server_ids[:1]
+          - both_removed is changed
+          - both_removed.cloud_affinity_group.servers == []
+          - first_restored is changed
+          - first_restored.cloud_affinity_group.servers == cloud_affinity_server_ids[:1]

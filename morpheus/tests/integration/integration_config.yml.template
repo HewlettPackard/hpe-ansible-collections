@@ -67,6 +67,16 @@ morpheus_test_capabilities: [all]
 # morpheus_test_capabilities: [all, affinity_group].
 # morpheus_test_affinity_cluster_name: zodiac-hvm
 # morpheus_test_affinity_server_names: web-1,web-2      # optional before Morpheus 9.1, which needs one; with two, one joins the group out of band
+# Optional: the existing VMware cloud the cloud_affinity_group target puts
+# its affinity groups on, a resource pool of type Cluster on it (Morpheus
+# requires one for a cloud's group), and compute servers on it for the
+# membership steps (`make integration` fills them in from
+# MORPHEUS_TEST_AFFINITY_CLOUD_NAME, _POOL_NAME, _CLOUD_SERVER_NAMES). Unset,
+# the target skips. It needs the capabilities "vmware" and "affinity_group",
+# as the provider's tests do: morpheus_test_capabilities: [all, vmware, affinity_group].
+# morpheus_test_affinity_cloud_name: vcenter
+# morpheus_test_affinity_pool_name: Cluster01
+# morpheus_test_affinity_cloud_server_names: db-1,db-2  # optional before Morpheus 9.1, as above
 # Optional: the plugin target installs plugins appliance-wide, so it needs the
 # capability "plugins": morpheus_test_capabilities: [all, plugins]. Never run it
 # alongside the provider's plugin acceptance tests (same skeleton plugin code).

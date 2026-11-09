@@ -1,0 +1,39 @@
+---
+# Phases of the cloud_affinity_group target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. Every phase after create works
+# on the group create makes. members, the cloud_affinity_group_member
+# module's phase, runs whenever update runs, and whenever it is named.
+cloud_affinity_group_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - members
+  - errors
+  - absent
+
+# The fixture, by name: an existing VMware (or VMware Cloud on AWS, or
+# MacStadium) cloud to put the affinity group on, a resource pool of type
+# Cluster on it -- Morpheus requires one for a cloud's group, the DRS rule
+# being created on that cluster -- and compute servers (guest virtual
+# machines, not the hypervisor hosts) to make members of it. The provider's
+# tests take the same by id (TF_VAR_testacc_morpheus_affinity_cloud_id,
+# _affinity_pool_id and _affinity_member_server_id[_2]); `make integration`
+# writes these in from MORPHEUS_TEST_AFFINITY_CLOUD_NAME, _POOL_NAME and
+# _CLOUD_SERVER_NAMES. There are no defaults, for the reason the provider's
+# variables have none: a guessed name turns a target that should skip into
+# one that fails against the API.
+#
+# Required (unset: the target is skipped, naming the variable).
+morpheus_test_affinity_cloud_name: ""   # the cloud; its affinity groups are what the target creates
+morpheus_test_affinity_pool_name: ""    # a resource pool of type Cluster on that cloud
+# Comma-separated names of compute servers on that cloud. Optional before
+# Morpheus 9.1: with none, the membership steps are skipped; with one, the
+# group is created holding it and server_ids is exercised; with two, the
+# second joins the group out of band, as an instance provisioned into it
+# would, and must survive the group's updates. Morpheus 9.1 refuses to
+# create an affinity group with no members, so from there one server is
+# required, and the target skips without it (tasks/main.yml). (A VMware DRS
+# rule needs two virtual machines; a group with fewer records a rule
+# vCenter rejects, which the membership steps do not mind.)
+morpheus_test_affinity_cloud_server_names: ""

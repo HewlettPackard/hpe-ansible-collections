@@ -5,8 +5,10 @@
 # TestAccMorpheusClusterAffinityGroupResourceRequiresReplace: a changed
 # affinity_type; the provider replaces the group, the module refuses it,
 # leaving the group as it is. TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs:
-# neither id nor name. Beyond the provider's tests: the create-time
-# requirements, the cluster, an id that does not exist.
+# neither id nor name. TestAccMorpheusClusterAffinityGroupMemberInvalidParent,
+# at the end: a member of a group that does not exist. Beyond the provider's
+# tests: the create-time requirements, the cluster, an id that does not
+# exist, a membership with no server.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -145,3 +147,87 @@
       - ghost_server.unreadable_server_ids == [2147483647]
       - post_refusal is not changed
       - post_refusal.cluster_affinity_group == pre_refusal.cluster_affinity_group
+
+# TestAccMorpheusClusterAffinityGroupMemberInvalidParent: a group that does
+# not exist fails an add (the provider's "cluster or affinity group not
+# found", MORPH-16734) rather than succeed with nothing done, and so does a
+# cluster that does not exist; for a removal there is nothing to take out.
+# The server id is a literal, as the provider's: no server is touched.
+
+- name: Try to put a server into an affinity group that does not exist
+  hpe.morpheus.cluster_affinity_group_member:
+    cluster_id: "{{ affinity_cluster_id }}"
+    affinity_group_id: 999999999
+    server_ids: [1]
+  register: member_no_group
+  failed_when: "member_no_group.msg | default('') is not search('has no affinity group 999999999; the servers cannot be put into it')"
+
+- name: Try to put a server into an affinity group of a cluster that does not exist
+  hpe.morpheus.cluster_affinity_group_member:
+    cluster_id: 2147483647
+    affinity_group_id: "{{ affinity_group_id }}"
+    server_ids: [1]
+  register: member_no_cluster
+  failed_when: "member_no_cluster.msg | default('') is not search('cluster 2147483647 has no affinity group')"
+
+- name: Try to put a server into an affinity group by a name that does not exist
+  hpe.morpheus.cluster_affinity_group_member:
+    cluster_id: "{{ affinity_cluster_id }}"
+    affinity_group_name: "{{ affinity_group_name_ghost }}"
+    server_ids: [1]
+  register: member_ghost_name
+  failed_when: "member_ghost_name.msg | default('') is not search('has no affinity group .*; the servers cannot be put into it')"
+
+# The member module reads every server its PUT would carry first, as the
+# group module does: an id that does not exist is refused with nothing
+# sent, the group's members as they were.
+- name: Try to put a server that does not exist into the group
+  hpe.morpheus.cluster_affinity_group_member:
+    cluster_id: "{{ affinity_cluster_id }}"
+    affinity_group_id: "{{ affinity_group_id }}"
+    server_ids: [2147483647]
+  register: member_ghost_server
+  failed_when: "member_ghost_server.msg | default('') is not search('server\\(s\\) 2147483647 do not exist, or this user cannot see them')"
+
+- name: Try to put a server of another cloud into the group
+  hpe.morpheus.cluster_affinity_group_member:
+    cluster_id: "{{ affinity_cluster_id }}"
+    affinity_group_id: "{{ affinity_group_id }}"
+    server_ids: ["{{ foreign_server_ids[0] }}"]
+  register: member_foreign_server
+  failed_when: "member_foreign_server.msg | default('') is not search('are not on cluster ' ~ affinity_cluster_id ~ '|do not exist, or this user cannot see them')"
+  when: foreign_server_ids | length > 0
+
+- name: Read the group after the refused membership
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ affinity_group_id }}"
+  register: post_member_refusal
+
+- name: Verify the refused membership left the group untouched
+  ansible.builtin.assert:
+    that:
+      - member_ghost_server.unreadable_server_ids == [2147483647]
+      - post_member_refusal.cluster_affinity_group.servers == pre_refusal.cluster_affinity_group.servers
+
+- name: Take a server out of an affinity group that does not exist
+  hpe.morpheus.cluster_affinity_group_member:
+    cluster_id: "{{ affinity_cluster_id }}"
+    affinity_group_id: 999999999
+    server_ids: [1]
+    state: absent
+  register: member_no_group_absent
+
+- name: Try to manage a membership without naming a server
+  hpe.morpheus.cluster_affinity_group_member:
+    cluster_id: "{{ affinity_cluster_id }}"
+    affinity_group_id: "{{ affinity_group_id }}"
+    server_ids: []
+  register: member_no_server
+  failed_when: "member_no_server.msg | default('') is not search('server_ids must list at least one server')"
+
+- name: Verify a missing group satisfies a removal
+  ansible.builtin.assert:
+    that:
+      - member_no_group_absent is not changed
+      - member_no_group_absent.cluster_affinity_group is none

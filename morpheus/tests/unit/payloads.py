@@ -702,3 +702,22 @@ def license_report(*installed: Dict[str, Any]) -> Dict[str, Any]:
         report["limitReached"] = False
 
     return report
+
+
+# -- cloud affinity group -----------------------------------------------------
+#
+# The same object under /api/zones/{zoneId}/affinity-groups, which the cloud
+# scope reads and writes as raw JSON (see CloudAffinityGroups): plain dicts
+# shaped like the appliance's. A cloud's group carries the pool it was
+# scoped to (Morpheus takes it; a cluster's is assigned) and the cloud as
+# refType/refId.
+
+
+def cloud_affinity_group(**overrides: Any) -> Dict[str, Any]:
+    """A cloud affinity group as the API returns it, with ``overrides`` applied."""
+    return {**AFFINITY_GROUP, "id": 6045, "name": "db-tier", "refType": "ComputeZone", "refId": 2, "pool": {"id": 15}, **overrides}
+
+
+def cloud_affinity_group_listing(*groups: Dict[str, Any]) -> Dict[str, Any]:
+    """The JSON of GET /api/zones/{zoneId}/affinity-groups listing ``groups`` (built with ``cloud_affinity_group()``)."""
+    return {"affinityGroups": list(groups), "meta": {"size": len(groups), "total": len(groups), "offset": 0, "max": 100}}

@@ -267,6 +267,33 @@ def test_a_create_the_api_accepted_but_did_not_keep_fails_the_task(sdk, run_modu
     assert result["cluster_affinity_group"]["affinity_type"] == "KEEP_SEPARATE"
 
 
+def test_a_group_read_without_its_membership_is_refused(sdk, run_module):
+    """As the cloud scope's: the SDK's model leaves servers None when the
+    response has no list, which the module must not take for an empty
+    membership."""
+    without = {key: value for key, value in payloads.affinity_group().items() if key != "servers"}
+    sdk.clusters.get_cluster_affinity_group.return_value = sdk_models.GetClusterAffinityGroupResponse.model_validate({"affinityGroup": without})
+
+    result = run_module(module.main, {**BY_ID, "name": "web-tier-eu"})
+
+    assert result["failed"] is True
+    assert result["msg"] == "reading cluster affinity group 6221: the API reported the affinity group without its membership (servers); nothing was changed"
+    nothing_written(sdk)
+
+
+def test_a_create_without_an_id_fails_with_the_response(sdk, run_module):
+    """As the cloud scope's: the failure carries what the API answered."""
+    sdk.clusters.list_cluster_affinity_groups.return_value = payloads.list_cluster_affinity_groups()
+    sdk.clusters.save_cluster_affinity_group.return_value = sdk_models.SaveClusterAffinityGroupResponse.model_validate({"success": True})
+
+    result = run_module(module.main, {**BY_NAME, "affinity_type": "KEEP_TOGETHER"})
+
+    assert result["failed"] is True
+    assert result["msg"] == "creating cluster affinity group 'web-tier': the API returned no affinity group id"
+    assert result["response"] == {"success": True}
+    sdk.clusters.get_cluster_affinity_group.assert_not_called()
+
+
 def test_create_requires_an_affinity_type(sdk, run_module):
     """The spec leaves affinity_type optional and the API's default is not
     documented; the module asks for it rather than create a rule of a type

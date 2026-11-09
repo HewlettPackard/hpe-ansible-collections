@@ -1,0 +1,61 @@
+---
+# TestAccMorpheusCloudAffinityGroupResourceUpdateOk, the plan step: the
+# rename predicted in check mode without touching the appliance. Beyond it,
+# each other change the module makes in place, predicted the same way.
+
+- name: Build the list of single changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes: >-
+      {{ [{'name': cloud_affinity_group_name_renamed}, {'active': false}, {'visibility': 'public'}]
+         + ([{'server_ids': cloud_affinity_server_ids[:2]}] if cloud_affinity_server_ids | length > 1 else []) }}
+
+- name: Predict each single change in check mode
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [cloud_affinity_group_name]
+      - predicted.results[0].cloud_affinity_group.name == cloud_affinity_group_name_renamed
+      - predicted.results[1].cloud_affinity_group.active == false
+      - predicted.results[2].cloud_affinity_group.visibility == 'public'
+
+- name: Verify the membership change was predicted as an addition
+  ansible.builtin.assert:
+    that:
+      - predicted.results[3].cloud_affinity_group.servers == cloud_affinity_server_ids[:2] | sort
+      - predicted.results[3].diff.before.servers == cloud_affinity_server_ids[:1]
+  when: cloud_affinity_server_ids | length > 1
+
+- name: Offer the current state again
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+    name: "{{ cloud_affinity_group_name }}"
+    affinity_type: KEEP_TOGETHER
+    active: true
+    visibility: private
+    server_ids: "{{ cloud_affinity_server_ids[:1] }}"
+  check_mode: true
+  register: unchanged_predicted
+
+- name: Read the group back after the check-mode runs
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - unchanged_predicted is not changed
+      - after_check_mode is not changed
+      - after_check_mode.cloud_affinity_group == cloud_affinity_group_created

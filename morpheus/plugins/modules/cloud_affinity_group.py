@@ -1,0 +1,379 @@
+#!/usr/bin/python
+# -*- coding: utf-8 -*-
+# (C) Copyright 2026 Hewlett Packard Enterprise Development LP
+# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+from __future__ import annotations
+
+DOCUMENTATION = r'''
+---
+module: cloud_affinity_group
+short_description: Manage Morpheus cloud affinity groups
+version_added: 0.1.0
+description:
+  - Create, update or delete an affinity group of a cloud in HPE Morpheus.
+    An affinity group is a placement rule for the virtual machines in it,
+    keeping them on the same host (C(KEEP_TOGETHER)) or on different hosts
+    (C(KEEP_SEPARATE)); on VMware it is a DRS rule of the resource pool the
+    group is scoped to.
+  - An existing group is located by O(id) when given, otherwise by O(name)
+    within the cloud (matched case-insensitively). Morpheus does not keep
+    the names of a cloud's groups unique, so several matches fail the task,
+    naming their ids. O(cloud_id) is always needed, a group's API living
+    under its cloud.
+  - Creating a group requires O(cloud_id), O(name), O(affinity_type) and
+    O(pool_id); updating or deleting one needs O(id) or O(name) beside
+    O(cloud_id). To rename a group select it by O(id); selecting it by the
+    old O(name) creates a second group.
+  - Arguments that are omitted leave the corresponding attribute unchanged.
+  - O(server_ids) lists the compute servers the group must hold. Servers it
+    holds beyond those are left in place, so the module never removes a
+    member - an instance provisioned into the group, or a server added with
+    M(hpe.morpheus.cloud_affinity_group_member), stays. Remove a member
+    with that module and V(state=absent).
+  - O(affinity_type) and O(pool_id) are set when the group is created.
+    Morpheus ignores a changed type on update, and the module does not
+    delete and recreate the group, so a different value fails the task with
+    nothing changed; remove the group and create it again to change them.
+author:
+  - Hewlett Packard Enterprise (@HPE)
+extends_documentation_fragment:
+  - hpe.morpheus.morpheus
+  - hpe.morpheus.cloud_affinity_group_gen
+options:
+  server_ids:
+    description:
+      - The compute servers the group must hold, by id. A compute server is
+        the machine record behind an instance - a guest virtual machine -
+        not the hypervisor host it runs on.
+      - Servers the group holds beyond these are kept; see the description.
+      - Omitted, the membership is left as it is.
+    type: list
+    elements: int
+attributes:
+  check_mode:
+    description: Can run in check_mode and return changed status prediction without modifying target.
+    support: full
+  diff_mode:
+    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    support: full
+notes:
+  - The option documentation in the C(hpe.morpheus.cloud_affinity_group_gen)
+    fragment and the RETURN block are generated from the Morpheus OpenAPI
+    specification.
+  - Affinity groups need Morpheus 8.0.10 or later. The module reads the
+    appliance version and fails before changing anything on an older one;
+    when the version cannot be read the check is skipped and the API's own
+    answer stands.
+  - Morpheus enables cloud affinity groups on the VMware, VMware Cloud on
+    AWS and MacStadium cloud types. For an HVM cluster use
+    M(hpe.morpheus.cluster_affinity_group).
+  - O(pool_id) must be a resource pool of the cloud of type Cluster, the
+    DRS rule being created on that cluster. VMware refuses a group without
+    one ("No pool specified for affinity group"), and Morpheus checks
+    neither the pool's cloud nor its type - a wrong one fails at vCenter
+    with a message that does not name it - so the module does, before it
+    creates the group. Of a server a write carries it checks the cloud, not
+    the pool, since a virtual machine's own pool may be a child pool under
+    the cluster; list servers of that cluster only, as Morpheus does not
+    check that either. A VMware DRS rule needs two virtual machines,
+    so a group with one member records a rule vCenter rejects; an instance
+    provisioned into such a group fails at power on.
+  - An omitted O(active) creates an active group. The API treats a missing
+    value as false on create and would make the group inactive, so the
+    module always sends one there; an update leaves alone what it does not
+    carry. On VMware the DRS rule is made before Morpheus records the flag,
+    so a group created with V(active=false) has an enabled rule in vCenter
+    while Morpheus reports it inactive, and a later task setting
+    V(active=false) finds nothing to change. Create the group active and
+    disable it in a later task.
+  - Tenant permissions (the API's C(tenants)) are not supported;
+    O(resource_permissions), the sites block, is. On Morpheus 9.0.x the API
+    refuses tenant permissions on an affinity group and, once it has been
+    sent them, answers every read of that group with an error (MORPH-15806,
+    fixed in 9.1.2). Such a group is read from the cloud's listing instead,
+    which does not carry its resource permissions; the module warns, and
+    sends them only when the task gives them whole - both
+    O(resource_permissions.all) and O(resource_permissions.groups) - since
+    there is nothing to merge a part with. A write of such a group is
+    applied and then answered with the same error; the module reads the
+    group back and reports what took, with a warning - except the resource
+    permissions, which the listing does not carry, so whether they took is
+    said to be unknown.
+  - Whether O(resource_permissions) itself puts a group into that state on
+    Morpheus 9.0.x - the server code suggests it does - has not yet been
+    checked against an appliance; until it has, the option is sent there at
+    the user's risk.
+  - A group that cloud sync discovered (RV(cloud_affinity_group.source) is
+    C(sync)) is a DRS rule the cloud owns and rewrites on every sync. The
+    module reads it but neither changes nor deletes it. Sync also matches a
+    group the module made to its rule in vCenter and takes the rule's type,
+    active flag and members from there, so a change made in vCenter comes
+    back to Morpheus on the next sync; the module's next run re-applies
+    what the task sets, and re-adds a server in O(server_ids) the rule
+    lost. Nor does the module write a combined VM-to-Host rule of Morpheus
+    9.1 (RV(cloud_affinity_group.host_group) and
+    RV(cloud_affinity_group.vm_group) set), whose membership is the two
+    groups' and not a server list; a task that would change one fails.
+'''
+
+EXAMPLES = r'''
+- name: Keep the database tier's virtual machines apart
+  hpe.morpheus.cloud_affinity_group:
+    api_url: https://morpheus.example.com
+    api_token: "{{ morpheus_token }}"
+    cloud_id: 2
+    name: db-tier
+    affinity_type: KEEP_SEPARATE
+    pool_id: 15
+    server_ids:
+      - 572255
+      - 572256
+
+- name: Suspend a rule without removing it
+  hpe.morpheus.cloud_affinity_group:
+    api_url: https://morpheus.example.com
+    api_token: "{{ morpheus_token }}"
+    cloud_id: 2
+    name: db-tier
+    active: false
+
+- name: Remove a group by id
+  hpe.morpheus.cloud_affinity_group:
+    api_url: https://morpheus.example.com
+    api_username: admin
+    api_password: "{{ morpheus_admin_password }}"
+    cloud_id: 2
+    id: 6045
+    state: absent
+'''
+
+# Generated from the Morpheus OpenAPI specification; identical to
+# schemas.cloud_affinity_group_gen.RETURN_DOC (a unit test keeps them in
+# step). ansible-doc only reads string literals, so it cannot be referenced
+# from the schema.
+RETURN = r'''
+cloud_affinity_group:
+  description:
+    - The cloud_affinity_group object.
+  returned: success; null when state=absent and the object did not exist
+  type: dict
+  contains:
+    active:
+      description:
+        - Whether the affinity group is active.
+      returned: success
+      type: bool
+    affinity_type:
+      description:
+        - The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE.
+      returned: success
+      type: str
+    cloud_id:
+      description:
+        - The ID of the cloud.
+      returned: success
+      type: int
+    host_group:
+      description:
+        - >-
+          The Host Group side of a combined VM-to-Host rule. Must be sent together with `vmGroup`,
+          and `servers` must be empty.
+      returned: success
+      type: dict
+      contains:
+        id:
+          description:
+            - No description available.
+          returned: success
+          type: int
+        name:
+          description:
+            - No description available.
+          returned: success
+          type: str
+    id:
+      description:
+        - The ID of the cloud affinity group.
+      returned: success
+      type: int
+    name:
+      description:
+        - The name of the affinity group.
+      returned: success
+      type: str
+    owner:
+      description:
+        - Owning tenant account
+      returned: success
+      type: dict
+      contains:
+        id:
+          description:
+            - No description available.
+          returned: success
+          type: int
+    pool_id:
+      description:
+        - The ID of the resource pool to scope the affinity group to.
+      returned: success
+      type: int
+    resource_permissions:
+      description:
+        - Resource permissions for group access.
+      returned: success
+      type: dict
+      contains:
+        all:
+          description:
+            - Pass true to allow access to all groups.
+          returned: success
+          type: bool
+        groups:
+          description:
+            - Set of groups allowed access.
+          returned: success
+          type: list
+          elements: dict
+          contains:
+            default:
+              description:
+                - Whether this is the default group.
+              returned: success
+              type: bool
+            id:
+              description:
+                - Group ID.
+              returned: success
+              type: int
+    servers:
+      description:
+        - >-
+          The compute servers currently in this affinity group, reported by the API. Read-only:
+          membership is managed with hpe_morpheus_cloud_affinity_group_member, one resource per
+          member, so that servers added by other means -- an instance provisioned into the group, or
+          a node added to one -- are not evicted.
+      returned: success
+      type: list
+      elements: int
+    source:
+      description:
+        - The source of the affinity group (e.g. user, sync).
+      returned: success
+      type: str
+    visibility:
+      description:
+        - The visibility of the affinity group (public or private).
+      returned: success
+      type: str
+    vm_group:
+      description:
+        - >-
+          The VM Group side of a combined VM-to-Host rule. Must be sent together with `hostGroup`,
+          and `servers` must be empty. Send `null` for both group fields to clear a combined rule.
+      returned: success
+      type: dict
+      contains:
+        id:
+          description:
+            - No description available.
+          returned: success
+          type: int
+        name:
+          description:
+            - No description available.
+          returned: success
+          type: str
+'''
+
+from typing import Dict
+
+from ansible_collections.hpe.morpheus.plugins.module_utils.affinity import AffinityGroupManager, CloudAffinityGroups, nullable
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
+from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import cloud_affinity_group_gen as schema
+
+# -- classification of the generated root options ----------------------------
+#
+# Every generated root option is in exactly one of these (held against the
+# schema by test_every_argument_is_classified), so a regenerated schema with
+# a new attribute fails the unit tests until a human decides how it is
+# managed. The policy itself is module_utils/affinity.py's, shared with the
+# cluster module.
+
+# Sent with PUT /api/zones/{zoneId}/affinity-groups/{id}; compared with what
+# the appliance reports.
+UPDATABLE_FIELDS = ["name", "active", "visibility", "resource_permissions"]
+
+# Set when the group is created. Morpheus ignores a change on update, and
+# the module does not delete and recreate the group: a differing value is
+# refused, nothing sent. The pool is the cloud's own: Morpheus takes it for
+# a cloud's group and assigns it for a cluster's.
+CREATE_TIME_FIELDS = ["affinity_type", "pool_id"]
+
+# Generated root options that are not attributes of the group.
+NOT_UPDATABLE: Dict[str, str] = {
+    "cloud_id": "the cloud the group belongs to: selects the API path, never sent",
+}
+
+# The module's own option, beside the generated ones: the servers the group
+# must hold. Compared as a subset of the membership, never the whole of it.
+MEMBER_FIELDS = ["server_ids"]
+
+# Sent with every PUT, changed or not, as the cluster scope's is: its SDK
+# update model fills in visibility=private when it is left out (see
+# TestSDKContract), which would silently change the group; the raw body of
+# this scope sends the same so that both scopes' PUTs say what the group is.
+# The API leaves alone what a PUT does not carry (a missing active counts as
+# false on create only), so nothing else the task does not change is sent.
+ALWAYS_SENT = ["visibility"]
+
+
+class CloudAffinityGroupManager(AffinityGroupManager):
+    feature = "cloud affinity groups"
+    updatable_fields = UPDATABLE_FIELDS
+    create_time_fields = CREATE_TIME_FIELDS
+    # The pool is the cluster the DRS rule is made on: VMware refuses a group
+    # without one ("No pool specified for affinity group"), and Morpheus
+    # checks neither that the pool is the cloud's nor that it is a cluster --
+    # a wrong one fails at vCenter with a message that does not name it.
+    create_also_required = ["affinity_type", "pool_id"]
+
+    def check_create(self, what: str) -> None:
+        """Fail before a create whose pool is not a resource pool of the cloud of type Cluster."""
+        pool_id = self.desired.pool_id
+
+        try:
+            pool = self.module.sdk.clouds.get_cloud_resource_pools(zone_id=self.groups.parent_id, id=pool_id).resource_pool
+        except Exception as err:  # noqa: BLE001 - a 404 names the pool; the rest is re-raised through api_call
+            if self.module.is_not_found(err):
+                self.module.fail_json(msg="%s: cloud %s has no resource pool %s; nothing was sent" % (what, self.groups.parent_id, pool_id))
+
+            with self.module.api_call("%s: reading resource pool %s" % (what, pool_id)):
+                raise
+
+        pool_type = None if pool is None else nullable(pool.type)
+
+        if pool_type != "Cluster":
+            self.module.fail_json(
+                msg="%s: resource pool %s (%r) is of type %r, not Cluster; a cloud affinity group is a DRS rule of a cluster. Nothing was sent"
+                % (what, pool_id, None if pool is None else nullable(pool.name), pool_type)
+            )
+
+
+def main() -> None:
+    module = MorpheusModule(
+        schema,
+        extra_argument_spec={"server_ids": {"type": "list", "elements": "int"}},
+        required_one_of=[["id", "name"]],
+        required_by={"id": ["cloud_id"], "name": ["cloud_id"]},
+        supports_check_mode=True,
+    )
+
+    manager = CloudAffinityGroupManager(module, CloudAffinityGroups(module, module.params["cloud_id"]))
+
+    module.exit_json(**manager.run())
+
+
+if __name__ == "__main__":
+    main()

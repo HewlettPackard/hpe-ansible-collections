@@ -9,8 +9,11 @@ requires_ansible: ">=2.21.0"
 action_groups:
   morpheus:
     - cloud
+    - cloud_affinity_group
+    - cloud_affinity_group_member
     - cluster
     - cluster_affinity_group
+    - cluster_affinity_group_member
     - group
     - image
     - instance

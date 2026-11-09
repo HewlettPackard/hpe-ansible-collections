@@ -48,6 +48,12 @@
 #                                  comma-separated names of compute servers on that cluster for the
 #                                  membership steps (optional before Morpheus 9.1, which refuses a group
 #                                  with no members; see the target's defaults/main.yml)
+#   MORPHEUS_TEST_AFFINITY_CLOUD_NAME, _POOL_NAME   (the provider: TF_VAR_testacc_morpheus_affinity_cloud_id, _pool_id)
+#                                  the existing VMware cloud the cloud_affinity_group target puts its
+#                                  groups on and a resource pool of type Cluster on it, by name (either
+#                                  unset: the target skips)
+#   MORPHEUS_TEST_AFFINITY_CLOUD_SERVER_NAMES   comma-separated names of compute servers on that cloud for
+#                                  the membership steps (optional before Morpheus 9.1, as above)
 #   MORPHEUS_API_HTTPTRACE         passed through to the modules as exported: API request/response
 #   MORPHEUS_API_HTTPTRACE_SHOW_SECRETS   tracing (on whenever set, as the provider), its redaction
 #   MORPHEUS_API_HTTPTRACE_PRETTY_PRINT   switch, and indented JSON bodies (on whenever set)
@@ -172,12 +178,13 @@ cluster_fixture() {
   done
 }
 
-# The fixture of the cluster_affinity_group target, the same way. The
-# provider's tests take the cluster and the servers by id; names resolve on
-# any appliance, so there is no fallback to its TF_VAR_* ids.
+# The fixtures of the cluster_affinity_group and cloud_affinity_group
+# targets, the same way. The provider's tests take the cluster, the cloud,
+# the pool and the servers by id; names resolve on any appliance, so there
+# is no fallback to its TF_VAR_* ids.
 affinity_fixture() {
   local name variable
-  for name in cluster_name server_names; do
+  for name in cluster_name server_names cloud_name pool_name cloud_server_names; do
     variable=MORPHEUS_TEST_AFFINITY_$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')
     if [[ -n ${!variable:-} ]]; then
       echo "morpheus_test_affinity_$name: $(yaml "${!variable}")"

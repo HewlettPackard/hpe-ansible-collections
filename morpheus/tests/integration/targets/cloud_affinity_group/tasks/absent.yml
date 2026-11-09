@@ -1,0 +1,93 @@
+---
+# Deletion (Terraform's destroy step) with check mode and idempotency, and
+# the data source's TestAccMorpheusFindCloudAffinityGroupNotFound: a name
+# that no longer exists is no group, not an error.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.cloud_affinity_group.id == cloud_affinity_group_id | int
+      - delete_predicted.diff.after is none
+
+- name: Confirm the group still exists
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+  register: still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - still_there is not changed
+      - still_there.cloud_affinity_group.id == cloud_affinity_group_id | int
+
+- name: Refuse to delete when a create-time attribute does not match
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_current_name }}"
+    affinity_type: KEEP_SEPARATE
+    state: absent
+  register: mismatched_delete
+  failed_when: "mismatched_delete.msg | default('') is not search('does not match the task .* it was not deleted')"
+
+- name: Delete the group by name
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_current_name }}"
+    state: absent
+  register: deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.cloud_affinity_group.id == cloud_affinity_group_id | int
+      - deleted.diff.before.name == cloud_affinity_group_current_name
+      - deleted.diff.after is none
+
+- name: Confirm Morpheus has removed the group
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones/{{ affinity_cloud_id }}/affinity-groups/{{ cloud_affinity_group_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: 404
+
+- name: Delete the group again by name
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_current_name }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the group again by id
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+    state: absent
+  register: deleted_by_id
+
+- name: Verify deleting a missing group is not a change
+  ansible.builtin.assert:
+    that:
+      - deleted_again is not changed
+      - deleted_again.cloud_affinity_group is none
+      - deleted_by_id is not changed
+      - deleted_by_id.cloud_affinity_group is none
+
+- name: Try to read the deleted group by id
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found')"

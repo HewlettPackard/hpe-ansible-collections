@@ -1,0 +1,163 @@
+---
+# Refusals, as the cluster target's (the provider tests a blank name and a
+# missing parent on its cluster variant only; the modules behave alike).
+# TestAccMorpheusCloudAffinityGroupResourceRequiresReplace: a changed
+# affinity_type; the provider replaces the group, the module refuses it,
+# leaving the group as it is -- and so for the pool, which the provider
+# replaces the group for too. TestAccMorpheusFindCloudAffinityGroupNoSearchAttrs:
+# neither id nor name. Beyond the provider's tests: the create-time
+# requirements, the pool among them, the cloud, an id that does not exist,
+# a membership of a group that does not exist, a membership with no server.
+#
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to manage an affinity group without a selector
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    affinity_type: KEEP_TOGETHER
+  register: no_selector
+  failed_when: "no_selector.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try to manage an affinity group without its cloud
+  hpe.morpheus.cloud_affinity_group:
+    name: "{{ cloud_affinity_group_name_ghost }}"
+    affinity_type: KEEP_TOGETHER
+  register: no_cloud
+  failed_when: "no_cloud.msg | default('') is not search('required by .name.: cloud_id')"
+
+- name: Try to create an affinity group with a blank name
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "   "
+    affinity_type: KEEP_TOGETHER
+  register: blank_name
+  failed_when: "blank_name.msg | default('') is not search('name must not be empty')"
+
+- name: Try to create an affinity group without a type or a pool
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_name_ghost }}"
+  register: no_type
+  failed_when: "no_type.msg | default('') is not search('affinity_type, pool_id are required to create it')"
+
+- name: Try to create an affinity group without a pool
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_name_ghost }}"
+    affinity_type: KEEP_TOGETHER
+  register: no_pool
+  failed_when: "no_pool.msg | default('') is not search('pool_id is required to create it')"
+
+- name: Try to manage an affinity group by an id that does not exist
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: 2147483647
+    name: "{{ cloud_affinity_group_name_ghost }}"
+    affinity_type: KEEP_TOGETHER
+    pool_id: "{{ affinity_pool_id }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('not found in cloud .*; omit id to create a new affinity group')"
+
+- name: Confirm none of the refused groups were created
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_name_ghost }}"
+    state: absent
+  register: ghost_cleanup
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - ghost_cleanup is not changed
+      - ghost_cleanup.cloud_affinity_group is none
+
+- name: Read the group before the refused update
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+  register: pre_refusal
+
+# The provider's RequiresReplace step: KEEP_TOGETHER to KEEP_SEPARATE; and
+# the pool, which the provider replaces the group for too.
+- name: Try to change the affinity type, with a change beside it
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+    affinity_type: KEEP_SEPARATE
+    active: false
+  register: retyped
+  failed_when: "retyped.msg | default('') is not search(\"affinity_type is 'KEEP_TOGETHER', not 'KEEP_SEPARATE'.*does not delete and recreate it\")"
+
+- name: Try to move the group to another pool
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+    pool_id: "{{ (affinity_pool_id | int) + 1 }}"
+  register: repooled
+  failed_when: "repooled.msg | default('') is not search('pool_id is %s, not %s.*does not delete and recreate it' % (affinity_pool_id, (affinity_pool_id | int) + 1))"
+
+- name: Read the group after the refused update
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ cloud_affinity_group_id }}"
+  register: post_refusal
+
+- name: Verify the refusal reports the group and left it untouched
+  ansible.builtin.assert:
+    that:
+      - retyped.cloud_affinity_group.affinity_type == 'KEEP_TOGETHER'
+      - post_refusal is not changed
+      - post_refusal.cloud_affinity_group == pre_refusal.cloud_affinity_group
+
+# A group that does not exist fails an add rather than succeed with nothing
+# done (the cluster variant's TestAccMorpheusClusterAffinityGroupMemberInvalidParent,
+# MORPH-16734; the provider's cloud member lacks the check), and so does a
+# cloud that does not exist; for a removal there is nothing to take out.
+# The server id is a literal, as the provider's: no server is touched.
+
+- name: Try to put a server into an affinity group that does not exist
+  hpe.morpheus.cloud_affinity_group_member:
+    cloud_id: "{{ affinity_cloud_id }}"
+    affinity_group_id: 999999999
+    server_ids: [1]
+  register: member_no_group
+  failed_when: "member_no_group.msg | default('') is not search('has no affinity group 999999999; the servers cannot be put into it')"
+
+- name: Try to put a server into an affinity group of a cloud that does not exist
+  hpe.morpheus.cloud_affinity_group_member:
+    cloud_id: 2147483647
+    affinity_group_id: "{{ cloud_affinity_group_id }}"
+    server_ids: [1]
+  register: member_no_cloud
+  failed_when: "member_no_cloud.msg | default('') is not search('cloud 2147483647 has no affinity group')"
+
+- name: Try to put a server into an affinity group by a name that does not exist
+  hpe.morpheus.cloud_affinity_group_member:
+    cloud_id: "{{ affinity_cloud_id }}"
+    affinity_group_name: "{{ cloud_affinity_group_name_ghost }}"
+    server_ids: [1]
+  register: member_ghost_name
+  failed_when: "member_ghost_name.msg | default('') is not search('has no affinity group .*; the servers cannot be put into it')"
+
+- name: Take a server out of an affinity group that does not exist
+  hpe.morpheus.cloud_affinity_group_member:
+    cloud_id: "{{ affinity_cloud_id }}"
+    affinity_group_id: 999999999
+    server_ids: [1]
+    state: absent
+  register: member_no_group_absent
+
+- name: Try to manage a membership without naming a server
+  hpe.morpheus.cloud_affinity_group_member:
+    cloud_id: "{{ affinity_cloud_id }}"
+    affinity_group_id: "{{ cloud_affinity_group_id }}"
+    server_ids: []
+  register: member_no_server
+  failed_when: "member_no_server.msg | default('') is not search('server_ids must list at least one server')"
+
+- name: Verify a missing group satisfies a removal
+  ansible.builtin.assert:
+    that:
+      - member_no_group_absent is not changed
+      - member_no_group_absent.cloud_affinity_group is none

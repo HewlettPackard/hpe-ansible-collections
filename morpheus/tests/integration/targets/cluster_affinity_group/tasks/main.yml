@@ -1,14 +1,17 @@
 ---
-# Integration tests for hpe.morpheus.cluster_affinity_group, harvested from
-# the Terraform provider's acceptance tests for hpe_morpheus_cluster_affinity_group
+# Integration tests for hpe.morpheus.cluster_affinity_group and
+# hpe.morpheus.cluster_affinity_group_member, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_cluster_affinity_group
 # (terraform-provider-hpe/morpheus/framework/resources/clusteraffinitygroup/
-# resource_test.go and validation_test.go) and its singular data source
-# (framework/datasources/clusteraffinitygroup/datasource_test.go). They put
-# their groups on an existing HVM cluster; so does this target, on the one
-# its fixture names (see defaults/main.yml). Every attribute a provider test
-# checks is asserted here, under the step named below.
+# resource_test.go and validation_test.go), its singular data source
+# (framework/datasources/clusteraffinitygroup/datasource_test.go) and
+# hpe_morpheus_cluster_affinity_group_member
+# (framework/resources/clusteraffinitygroupmember/resource_test.go). They
+# put their groups on an existing HVM cluster; so does this target, on the
+# one its fixture names (see defaults/main.yml). Every attribute a provider
+# test checks is asserted here, under the step named below.
 #
-# resource_test.go
+# resource_test.go (the group)
 #   TestAccMorpheusClusterAffinityGroupResourceExampleOk
 #                                     -> create.yml: the example.tf.tmpl group (cluster, name,
 #                                        KEEP_TOGETHER), active true although not given, the
@@ -35,22 +38,37 @@
 #                                        group, not an error
 #   TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs
 #                                     -> errors.yml: neither id nor name is refused
+# resource_test.go (the member)
+#   TestAccMorpheusClusterAffinityGroupMember
+#                                     -> members.yml: a server put into the group, the API
+#                                        showing it there (the provider's checkMemberPresent),
+#                                        re-applied without effect, taken out, taken out again
+#   TestAccMorpheusClusterAffinityGroupMemberCoexists
+#                                     -> members.yml: a second server joined out of band
+#                                        survives the member task's re-application;
+#                                        update.yml: and the group module's own update
+#   TestAccMorpheusClusterAffinityGroupMemberInvalidParent
+#                                     -> errors.yml: a group, or a cluster, that does not
+#                                        exist fails an add and satisfies a removal
 # sweeper (sweep/, TestAcc* prefix)   -> the always: block below, and the affinity group
-#                                        section of tests/integration/sweep.yml
+#                                        section of tests/integration/sweep.yml (a membership
+#                                        has no name to sweep by, as the provider notes)
 #
 # Beyond the provider's tests, as for every target: the active and visibility
 # changes (update.yml), server_ids as the servers the group must hold -- the
-# members it holds beyond them, one joined out of band as an instance
-# provisioned into the group would, survive a rename (the data-loss hazard
-# the provider guards in unit tests only), errors.yml (create-time
-# requirements, an id that does not exist, a mismatched delete) and
-# absent.yml (check mode, delete, delete again).
+# members it holds beyond them survive its updates, the data-loss hazard the
+# provider guards in unit tests only -- several members managed in one task
+# (members.yml), errors.yml (create-time requirements, an id that does not
+# exist, a mismatched delete) and absent.yml (check mode, delete, delete
+# again).
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):
 #   morpheus_test_phases  which phases to run, default all:
-#                         create, check_mode, update, errors, absent (create
-#                         always runs: every later phase works on its group)
+#                         create, check_mode, update, errors, absent -- and
+#                         members, which runs whenever update runs, and
+#                         whenever it is named (create always runs: every
+#                         later phase works on its group)
 #   morpheus_test_keep    true leaves the groups on the appliance (skips the
 #                         cleanup below). The absent phase deletes the group
 #                         itself, so combine keep with phases that stop before
@@ -79,8 +97,12 @@
     affinity_group_name_renamed: "{{ morpheus_test_prefix }}-affinity-{{ morpheus_test_run_id }}-renamed"
     affinity_group_name_ghost: "{{ morpheus_test_prefix }}-affinity-ghost-{{ morpheus_test_run_id }}"
     # Canonical order, whatever order they were requested in; create always
-    # runs, because every later phase depends on the group it makes.
-    affinity_group_phases: "{{ cluster_affinity_group_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+    # runs, because every later phase depends on the group it makes, and
+    # members with update, whose membership steps it continues.
+    affinity_group_phases: >-
+      {{ cluster_affinity_group_test_all_phases
+         | select('in', morpheus_test_phases + ['create'] + (['members'] if 'update' in morpheus_test_phases else []))
+         | list }}
 
 - name: Resolve the fixture
   ansible.builtin.include_tasks: fixtures.yml
