@@ -1,0 +1,107 @@
+---
+# Integration tests for hpe.morpheus.cluster_affinity_group_info, harvested
+# from the Terraform provider's acceptance tests for the
+# hpe_morpheus_cluster_affinity_group data source
+# (terraform-provider-hpe/morpheus/framework/datasources/clusteraffinitygroup/datasource_test.go).
+# The provider's tests put their group on an existing HVM cluster; so does
+# this target, on the one its fixture names (see defaults/main.yml).
+#
+#   TestAccMorpheusFindClusterAffinityGroupByName       (:26)  -> create.yml (create a group with
+#                                                                 hpe.morpheus.cluster_affinity_group,
+#                                                                 look it up by name + cluster_id)
+#   TestAccMorpheusFindClusterAffinityGroupById         (:71)  -> create.yml (the same group by id)
+#   TestAccMorpheusFindClusterAffinityGroupNotFound     (:116) -> errors.yml (an unknown name on the
+#                                                                 cluster fails)
+#   TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs (:151) -> unit test (refused before any API call):
+#                                                                 test_cluster_affinity_group_info.py::
+#                                                                 test_cluster_id_alone_is_refused_before_any_call
+#   sweeper (TestAcc* prefix)                                  -> the always: block below, and the
+#                                                                 affinity group section of
+#                                                                 tests/integration/sweep.yml
+#
+# Beyond the provider's tests: errors.yml creates a second group of the same
+# name (names are not unique since Morpheus 8.0.10) and expects the lookup by
+# name to fail listing both ids; and it looks a group up in a cluster the
+# appliance does not know, by name and by id, expecting the appliance's
+# "Cluster not found" on both paths rather than a missing group.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the group)
+#   morpheus_test_keep    true leaves the created groups on the appliance
+#                         for manual inspection (skips the cleanup below)
+
+- name: Skip the target without the cluster fixture
+  when: morpheus_test_affinity_cluster_name | length == 0
+  block:
+    - name: Report the missing cluster fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: the cluster_affinity_group_info target puts its groups on an existing HVM cluster, and
+          morpheus_test_affinity_cluster_name is not set (MORPHEUS_TEST_AFFINITY_CLUSTER_NAME; see the
+          target's defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test names
+  ansible.builtin.set_fact:
+    cluster_affinity_group_info_name: "{{ morpheus_test_prefix }}-ag-{{ morpheus_test_run_id }}"
+    cluster_affinity_group_info_name_missing: "{{ morpheus_test_prefix }}-ag-missing-{{ morpheus_test_run_id }}"
+    cluster_affinity_group_info_twin_ids: []
+
+- name: Resolve the fixture
+  ansible.builtin.include_tasks: fixtures.yml
+
+# Morpheus 9.1 refuses to create an affinity group with no members, so from
+# there the target needs a server, and skips without one.
+- name: Skip the target without a server on an appliance that requires one
+  when:
+    - affinity_server_ids | length == 0
+    - (morpheus_whoami.json.appliance.buildVersion | default('') | regex_search('^[0-9]+([.][0-9]+)+') or '0') is version('9.1', '>=')
+  block:
+    - name: Report the missing server fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: Morpheus {{ morpheus_whoami.json.appliance.buildVersion }} refuses an affinity group with no members, and
+          morpheus_test_affinity_server_names names none (MORPHEUS_TEST_AFFINITY_SERVER_NAMES; see the target's defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Run the selected phases of the cluster_affinity_group_info module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cluster_affinity_group_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - >-
+            affinity group(s) named {{ cluster_affinity_group_info_name }} on cluster {{ affinity_cluster_id }}
+            (ids {{ ([cluster_affinity_group_info_id | default('not created')] + cluster_affinity_group_info_twin_ids) | join(', ') }})
+      when: morpheus_test_keep | bool
+
+    # By id: two groups share the name once errors.yml has made its twin.
+    - name: Remove the affinity groups this run created
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ ([cluster_affinity_group_info_id] if cluster_affinity_group_info_id is defined else []) + cluster_affinity_group_info_twin_ids }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

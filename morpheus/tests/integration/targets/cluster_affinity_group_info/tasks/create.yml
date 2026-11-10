@@ -1,0 +1,74 @@
+---
+# TestAccMorpheusFindClusterAffinityGroupByName / ById: a group made with
+# hpe.morpheus.cluster_affinity_group on the fixture cluster, looked up by
+# name and by id, every returned attribute checked against the resource
+# module's result and a raw GET.
+
+- name: Create the group to look up
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ cluster_affinity_group_info_name }}"
+    affinity_type: KEEP_TOGETHER
+    server_ids: "{{ affinity_server_ids[:1] if affinity_server_ids | length > 0 else omit }}"
+  register: cluster_affinity_group_info_created
+
+- name: Remember the group id
+  ansible.builtin.set_fact:
+    cluster_affinity_group_info_id: "{{ cluster_affinity_group_info_created.cluster_affinity_group.id }}"
+
+- name: Read the group raw from the API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}/affinity-groups/{{ cluster_affinity_group_info_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cluster_affinity_group_info_raw
+
+- name: TestAccMorpheusFindClusterAffinityGroupByName
+  hpe.morpheus.cluster_affinity_group_info:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ cluster_affinity_group_info_name }}"
+  register: cluster_affinity_group_info_by_name
+
+- name: TestAccMorpheusFindClusterAffinityGroupById
+  hpe.morpheus.cluster_affinity_group_info:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ cluster_affinity_group_info_id }}"
+  register: cluster_affinity_group_info_by_id
+
+- name: Look the group up by name in check mode
+  hpe.morpheus.cluster_affinity_group_info:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ cluster_affinity_group_info_name | upper }}"
+  check_mode: true
+  register: cluster_affinity_group_info_check
+
+- name: Verify every returned attribute
+  vars:
+    created: "{{ cluster_affinity_group_info_created.cluster_affinity_group }}"
+    raw: "{{ cluster_affinity_group_info_raw.json.affinityGroup }}"
+    found: "{{ cluster_affinity_group_info_by_name.cluster_affinity_group }}"
+  ansible.builtin.assert:
+    that:
+      - cluster_affinity_group_info_by_name is not changed
+      - cluster_affinity_group_info_by_id is not changed
+      - cluster_affinity_group_info_check is not changed
+      # one group, whichever selector found it (the name case-insensitively)
+      - cluster_affinity_group_info_by_id.cluster_affinity_group == found
+      - cluster_affinity_group_info_check.cluster_affinity_group == found
+      - found.id == created.id
+      - found.cluster_id == affinity_cluster_id | int
+      - found.name == cluster_affinity_group_info_name
+      - found.affinity_type == 'KEEP_TOGETHER'
+      - found.active == true
+      - found.visibility == created.visibility
+      - found.source == 'user'
+      - found.servers == created.servers
+      - found.pool.id == created.pool_id
+      - found.owner == created.owner
+      - found.host_group == created.host_group
+      - found.vm_group == created.vm_group
+      - found.resource_permissions == created.resource_permissions
+      - found.ref_id == raw.refId | default(none)
+      - found.ref_type == raw.refType | default(none)
+      - found.tenant_ids == (raw.tenants | default([], true) | map(attribute='id') | sort | list)

@@ -3,7 +3,8 @@
 # (example.tf.tmpl: the cluster, a name and KEEP_TOGETHER), every attribute
 # the provider checks -- active true although not given -- applied again
 # (the plan-only step), then read back by id (the import step) and by name
-# (the data source's TestAccMorpheusFindClusterAffinityGroupById / ByName).
+# with this module (the data source's TestAccMorpheusFindClusterAffinityGroupById
+# / ByName are the cluster_affinity_group_info target's).
 # Beyond the example the group holds the fixture's first server from the
 # start, where one is named: Morpheus 9.1 refuses a group with no members.
 

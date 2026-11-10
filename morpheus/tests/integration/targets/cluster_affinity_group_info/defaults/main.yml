@@ -1,0 +1,18 @@
+---
+# Phases of the cluster_affinity_group_info target in the order they must
+# run; morpheus_test_phases selects a subset (create always runs: it makes
+# the group the lookups find).
+cluster_affinity_group_info_test_all_phases:
+  - create
+  - errors
+
+# The fixture, by name, as the cluster_affinity_group target takes it (see
+# its defaults/main.yml): `make integration` writes these in from
+# MORPHEUS_TEST_AFFINITY_CLUSTER_NAME and MORPHEUS_TEST_AFFINITY_SERVER_NAMES.
+#
+# Required (unset: the target is skipped, naming the variable).
+morpheus_test_affinity_cluster_name: ""   # an existing HVM (mvm-cluster) cluster
+# Comma-separated compute servers on that cluster; the first is put in the
+# groups this target creates. Optional before Morpheus 9.1, which refuses an
+# affinity group with no members (the target then skips without one).
+morpheus_test_affinity_server_names: ""

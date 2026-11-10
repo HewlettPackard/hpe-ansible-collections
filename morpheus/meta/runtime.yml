@@ -15,6 +15,7 @@ action_groups:
     - cloud_info
     - cluster
     - cluster_affinity_group
+    - cluster_affinity_group_info
     - cluster_affinity_group_member
     - cluster_info
     - cluster_layout_info

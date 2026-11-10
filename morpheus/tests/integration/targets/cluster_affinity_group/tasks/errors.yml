@@ -4,11 +4,12 @@
 # 403 that says nothing about the name, MORPH-16730).
 # TestAccMorpheusClusterAffinityGroupResourceRequiresReplace: a changed
 # affinity_type; the provider replaces the group, the module refuses it,
-# leaving the group as it is. TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs:
-# neither id nor name. TestAccMorpheusClusterAffinityGroupMemberInvalidParent,
+# leaving the group as it is. TestAccMorpheusClusterAffinityGroupMemberInvalidParent,
 # at the end: a member of a group that does not exist. Beyond the provider's
-# tests: the create-time requirements, the cluster, an id that does not
-# exist, a membership with no server.
+# tests: neither id nor name (the data source's
+# TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs is the
+# cluster_affinity_group_info unit test's), the create-time requirements,
+# the cluster, an id that does not exist, a membership with no server.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.

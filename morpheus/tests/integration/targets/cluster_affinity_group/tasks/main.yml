@@ -32,12 +32,19 @@
 #                                        sent (the API would answer 403)
 # datasource_test.go
 #   TestAccMorpheusFindClusterAffinityGroupByName / ById
-#                                     -> create.yml: the reads by name and by id
+#                                     -> targets/cluster_affinity_group_info/tasks/create.yml:
+#                                        the lookups by name and by id (create.yml here reads
+#                                        the group back the same ways, with this module)
 #   TestAccMorpheusFindClusterAffinityGroupNotFound
-#                                     -> absent.yml: a name that no longer exists is no
-#                                        group, not an error
+#                                     -> targets/cluster_affinity_group_info/tasks/errors.yml:
+#                                        the lookup fails with "no cluster affinity group
+#                                        found", as the provider's data source does (absent.yml
+#                                        checks something else: a name that no longer exists
+#                                        is no group for state=absent, not an error)
 #   TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs
-#                                     -> errors.yml: neither id nor name is refused
+#                                     -> tests/unit/plugins/modules/test_cluster_affinity_group_info.py::
+#                                        test_cluster_id_alone_is_refused_before_any_call
+#                                        (errors.yml here refuses the same for this module)
 # resource_test.go (the member)
 #   TestAccMorpheusClusterAffinityGroupMember
 #                                     -> members.yml: a server put into the group, the API
