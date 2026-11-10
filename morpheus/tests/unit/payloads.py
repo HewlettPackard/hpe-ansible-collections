@@ -1123,6 +1123,56 @@ def list_hosts(*servers: Dict[str, Any]) -> models.ListHostsResponse:
     )
 
 
+# An OS type as GET /api/library/operating-systems/os-types/{id} returns it
+# (the "osType" object), every attribute the module maps set; overrides use
+# the same camelCase keys.
+OS_TYPE: Dict[str, Any] = {
+    "id": 7,
+    "name": "debian 12 64-bit",
+    "code": "debian.12.64",
+    "description": "Debian 12",
+    "platform": "linux",
+    "owner": {"id": 1, "name": "System"},
+    "category": "debian",
+    "vendor": "debian",
+    "osName": "debian",
+    "osVersion": "12",
+    "osCodename": "bookworm",
+    "osFamily": "debian",
+    "bitCount": 64,
+    "cloudInitVersion": "22.4",
+    "installAgent": True,
+    "images": [
+        {
+            "id": 12,
+            "virtualImageId": 340,
+            "virtualImageName": "debian-12",
+            "account": 1,
+            "provisionType": 3,
+            "computeZoneType": 4,
+            "zone": 5,
+        }
+    ],
+}
+
+
+def os_type(**overrides: Any) -> Dict[str, Any]:
+    """An OS type object as the API returns it, with ``overrides`` applied."""
+    return {**OS_TYPE, **overrides}
+
+
+def get_os_type(**overrides: Any) -> models.GetOsTypeResponse:
+    """The response of GET /api/library/operating-systems/os-types/{id}."""
+    return models.GetOsTypeResponse.model_validate({"osType": os_type(**overrides)})
+
+
+def list_os_types(*os_types: Dict[str, Any]) -> models.ListOsTypesResponse:
+    """The response of GET /api/library/operating-systems/os-types listing ``os_types`` (built with ``os_type()``)."""
+    return models.ListOsTypesResponse.model_validate(
+        {"osTypes": list(os_types), "meta": {"size": len(os_types), "total": len(os_types), "offset": 0, "max": 100}}
+    )
+
+
 def raw_error(status_code: int, method: str = "GET", path: str = "/") -> sdk_errors.SDKError:
     """The plain SDKError ``MorpheusModule.request_json()`` raises for a 4XX/5XX answer."""
     response = httpx.Response(status_code, json={"success": False}, request=httpx.Request(method, BASE_URL + path))
