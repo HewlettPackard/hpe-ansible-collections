@@ -1,0 +1,72 @@
+---
+# Integration tests for hpe.morpheus.user_info, harvested from the Terraform
+# provider's acceptance tests for the hpe_morpheus_user data source
+# (terraform-provider-hpe/morpheus/framework/datasources/user/datasource_test.go):
+#
+#   TestAccMorpheusUserDataSourceFindByUsername     (:29)  -> create.yml (create a user, look it up by username)
+#   TestAccMorpheusUserDataSourceFindById           (:100) -> create.yml (the same user by id)
+#   TestAccMorpheusUserDataSourceVerifyAttributes   (:280) -> create.yml (the user is created with every
+#                                                             attribute and every returned attribute is
+#                                                             asserted; the provider gates the test on
+#                                                             capabilities.VDI, but only checks that
+#                                                             access.vdi_pools is a list, which needs no
+#                                                             VDI pool, so it runs everywhere here)
+#   TestAccMorpheusUserDataSourceNotFound           (:158) -> errors.yml (an unknown username fails)
+#   TestAccMorpheusUserDataSourceNoSearchAttrs      (:199) -> unit test (refused before any API call):
+#                                                             test_user_info.py::test_no_selector_is_refused_before_any_call
+#   TestAccMorpheusUserDataSourceBothSearchAttrs    (:237) -> unit test (refused before any API call):
+#                                                             test_user_info.py::test_id_and_username_are_refused_before_any_call
+#   sweeper (TestAccMorpheus* prefix)                      -> the always: block below; users are already
+#                                                             registered in tests/integration/sweep.yml
+#
+# The provider creates a role per run for the user (MORPH-16460); here the
+# role comes from setup_morpheus (an assignable user role), so the run
+# leaves no role behind.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the user)
+#   morpheus_test_keep    true leaves the created user on the appliance for
+#                         manual inspection (skips the cleanup below)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    user_info_username: "{{ morpheus_test_prefix }}-user-{{ morpheus_test_run_id }}"
+    user_info_username_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    user_info_email: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}@testacc.com"
+    user_info_role_id: "{{ morpheus_test_role_ids[0] | int }}"
+
+- name: Run the selected phases of the user_info module tests
+  module_defaults:
+    hpe.morpheus.user_info: "{{ morpheus_auth }}"
+    hpe.morpheus.user: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ user_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ user_info_username }} (id {{ user_info_created.user.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove the user this run created
+      hpe.morpheus.user:
+        username: "{{ user_info_username }}"
+        state: absent
+      failed_when: false
+      when: not morpheus_test_keep | bool

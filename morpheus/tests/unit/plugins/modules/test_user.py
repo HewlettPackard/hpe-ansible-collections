@@ -29,6 +29,8 @@ from __future__ import annotations
 from typing import Any
 from unittest import mock
 
+import pytest
+
 from openapi import models as sdk_models
 from openapi.utils import marshal_json
 
@@ -119,6 +121,33 @@ def test_does_not_reexpire_a_changed_password(sdk, run_module):
 
     assert result["changed"] is False
     sdk.users.update_user.assert_not_called()
+
+
+@pytest.mark.parametrize("absent_as", ["omitted", "null"])
+def test_an_absent_receive_notifications_is_false_not_a_change(sdk, run_module, absent_as):
+    """The appliance leaves a false boolean out of some responses and writes null
+    in others; both mean false. A task saying receive_notifications: false must
+    then be no change (the old null read compared False != None and updated on
+    every run), and true must still be one."""
+    api_user = payloads.user()
+    if absent_as == "omitted":
+        api_user.pop("receiveNotifications")
+    else:
+        api_user["receiveNotifications"] = None
+    sdk.users.list_users.return_value = payloads.list_users(api_user)
+    sdk.users.get_user.return_value = sdk_models.GetUserResponse.model_validate({"user": api_user})
+
+    result = run_module(user_module.main, {**BASE_ARGS, "receive_notifications": False})
+
+    assert result["changed"] is False, result
+    assert result["user"]["receive_notifications"] is False
+    sdk.users.update_user.assert_not_called()
+
+    updated_user(sdk, receiveNotifications=True)
+    result = run_module(user_module.main, {**BASE_ARGS, "receive_notifications": True})
+
+    assert result["changed"] is True, result
+    sdk.users.update_user.assert_called_once()
 
 
 # role_ids lists the roles the user must hold. The API replaces the user's

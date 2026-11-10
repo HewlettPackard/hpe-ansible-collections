@@ -1,0 +1,18 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# TestAccMorpheusUserDataSourceNotFound: a username no user has fails the lookup.
+- name: TestAccMorpheusUserDataSourceNotFound
+  block:
+    - name: Look up a user that does not exist
+      hpe.morpheus.user_info:
+        username: "{{ user_info_username_missing }}"
+      register: user_info_missing
+      failed_when: "'no user found' not in (user_info_missing.msg | default(''))"
+
+    - name: Look up a user id that does not exist
+      hpe.morpheus.user_info:
+        id: 999999999
+      register: user_info_missing_id
+      failed_when: "'no user found with id 999999999' not in (user_info_missing_id.msg | default(''))"

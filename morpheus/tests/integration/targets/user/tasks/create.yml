@@ -89,6 +89,18 @@
       - by_id is not changed
       - by_id.user == created.user
 
+- name: Read the user back with user_info
+  hpe.morpheus.user_info:
+    id: "{{ user_id }}"
+  register: by_user_info
+
+- name: Verify user_info reports the attributes user returns identically
+  ansible.builtin.assert:
+    that:
+      - by_user_info is not changed
+      - by_user_info.user[item] == created.user[item]
+  loop: "{{ created.user.keys() | intersect(by_user_info.user.keys()) }}"
+
 - name: Read the user back by username only
   hpe.morpheus.user:
     username: "{{ user_name }}"

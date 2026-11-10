@@ -42,6 +42,7 @@ def find_one(
     search: Callable[[str, int], Tuple[List[E], Optional[int]]],
     id_of: Callable[[E], Optional[int]],
     name_of: Callable[[E], Optional[str]],
+    key: str = "name",
     scope: str = "",
     label_of: Optional[Callable[[E], str]] = None,
 ) -> T:
@@ -56,6 +57,10 @@ def find_one(
     describes a list entry (for example ``"7 (cloud 1)"``); when given, the
     ambiguous-match failure also carries the matches as ``candidates``, so
     a playbook can tell which filter would select one.
+
+    ``key`` is the selector's argument name, used in the failure messages:
+    a lookup by another natural key (a plugin's ``code``) passes it, and
+    ``name``/``name_of`` then carry that key's value.
     """
     suffix = " " + scope if scope else ""
 
@@ -64,7 +69,7 @@ def find_one(
 
     if name is None or not name.strip():
         # A blank name matches nothing; refuse it before any call.
-        module.fail_json(msg="name must not be empty")
+        module.fail_json(msg="%s must not be empty" % key)
 
     with module.api_call("looking up %s %r" % (noun, name)):
         entries, total = search(name, PAGE_SIZE)
@@ -76,7 +81,7 @@ def find_one(
     matches = [entry for entry in entries if (name_of(entry) or "").casefold() == wanted]
 
     if not matches:
-        module.fail_json(msg="no %s found with name %r%s" % (noun, name, suffix))
+        module.fail_json(msg="no %s found with %s %r%s" % (noun, key, name, suffix))
 
     if len(matches) > 1:
         details: Dict[str, Any] = {"ids": [id_of(entry) for entry in matches]}
@@ -84,7 +89,7 @@ def find_one(
         if label_of is not None:
             details["candidates"] = [label_of(entry) for entry in matches]
 
-        module.fail_json(msg="multiple %s were returned for name %r%s; use id to select one" % (plural, name, suffix), **details)
+        module.fail_json(msg="multiple %s were returned for %s %r%s; use id to select one" % (plural, key, name, suffix), **details)
 
     match_id = id_of(matches[0])
 

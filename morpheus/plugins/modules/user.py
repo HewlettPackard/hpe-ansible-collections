@@ -205,6 +205,7 @@ user:
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, TypeVar
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, unset_to_none
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_user import common_attributes
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import user_gen as schema
 
 if TYPE_CHECKING:
@@ -250,22 +251,10 @@ def user_from_api(api_user: sdk_models.GetUserUser) -> UserModel:
     """Map the SDK's user response model to the generated UserModel."""
     roles: List[sdk_models.GetUserRole] = api_user.roles or []
 
-    key_pair = unset_to_none(api_user.linux_key_pair_id)
-    if key_pair in ("", 0):
-        key_pair = None
-
+    # The attributes user_info reports too come from the shared mapping, so
+    # both modules report a user identically.
     return UserModel(
-        id=api_user.id,
-        tenant_id=api_user.account_id,
-        username=api_user.username,
-        email=api_user.email,
-        first_name=unset_to_none(api_user.first_name),
-        last_name=unset_to_none(api_user.last_name),
-        linux_username=unset_to_none(api_user.linux_username),
-        windows_username=unset_to_none(api_user.windows_username),
-        linux_key_pair_id=key_pair,
-        password_expired=unset_to_none(api_user.password_expired),
-        receive_notifications=unset_to_none(api_user.receive_notifications),
+        **common_attributes(api_user),
         role_ids=sorted(role.id for role in roles if role.id is not None),
     )
 

@@ -41,4 +41,5 @@ action_groups:
     - setting_appliance
     - tenant_info
     - user
+    - user_info
     - whoami_info

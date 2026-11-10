@@ -1,0 +1,113 @@
+---
+# The fixture every lookup reads: a user with a value in every attribute the
+# provider's VerifyAttributes test sets (datasource_test.go:280), so each
+# assertion below checks a real value rather than null.
+
+- name: Create the user to look up
+  hpe.morpheus.user:
+    username: "{{ user_info_username }}"
+    email: "{{ user_info_email }}"
+    password: Test123!!
+    role_ids:
+      - "{{ user_info_role_id }}"
+    first_name: TestFirst
+    last_name: TestLast
+    receive_notifications: true
+    linux_username: "{{ user_info_username }}"
+    windows_username: "{{ user_info_username }}"
+  register: user_info_created
+
+# TestAccMorpheusUserDataSourceFindByUsername / VerifyAttributes: the user is
+# found by username and every returned attribute is checked.
+- name: TestAccMorpheusUserDataSourceFindByUsername
+  block:
+    - name: Look up the user by username
+      hpe.morpheus.user_info:
+        username: "{{ user_info_username }}"
+      register: user_info_by_username
+
+    - name: Verify every attribute of the user found by username
+      vars:
+        found: "{{ user_info_by_username.user }}"
+      ansible.builtin.assert:
+        that:
+          - user_info_by_username is not changed
+          - found.id == user_info_created.user.id
+          - found.username == user_info_username
+          - found.email == user_info_email
+          - found.first_name == 'TestFirst'
+          - found.last_name == 'TestLast'
+          - found.receive_notifications is true
+          - found.linux_username == user_info_username
+          - found.windows_username == user_info_username
+          - found.display_name is string
+          - found.enabled is true
+          - found.account_expired is false
+          - found.account_locked is false
+          - found.password_expired is false
+          - found.is_using2fa is boolean
+          - found.tenant_id == user_info_created.user.tenant_id
+          - found.tenant.id == user_info_created.user.tenant_id
+          - found.tenant.name is string and found.tenant.name | length > 0
+          - found.roles | map(attribute='id') | list == [user_info_role_id | int]
+          - found.roles[0].authority is string
+          # No default persona can be assigned through the modules (as in the
+          # provider test, which leaves these checks commented out); it is
+          # either null or a complete persona.
+          - found.default_persona is none or found.default_persona.id is number
+          - found.access.blueprints is sequence
+          - found.access.catalog_item_types is sequence
+          - found.access.features is sequence
+          - found.access.instance_types is sequence
+          - found.access.personas is sequence
+          - found.access.report_types is sequence
+          - found.access.groups is sequence
+          - found.access.workflows is sequence
+          - found.access.tasks is sequence
+          - found.access.vdi_pools is sequence
+          - found.access.clouds is sequence
+          # A role always grants (or denies) features, so the access block
+          # really was read.
+          - found.access.features | length > 0
+
+    - name: Verify user_info reports the attributes user returns identically
+      ansible.builtin.assert:
+        that:
+          - user_info_by_username.user[item] == user_info_created.user[item]
+      loop: "{{ user_info_created.user.keys() | intersect(user_info_by_username.user.keys()) }}"
+
+    - name: Look up the user by username in another case
+      hpe.morpheus.user_info:
+        username: "{{ user_info_username | upper }}"
+      register: user_info_by_upper
+
+    - name: Verify the username is matched case-insensitively
+      ansible.builtin.assert:
+        that:
+          - user_info_by_upper.user == user_info_by_username.user
+
+# TestAccMorpheusUserDataSourceFindById: the same user is found by id.
+- name: TestAccMorpheusUserDataSourceFindById
+  block:
+    - name: Look up the user by id
+      hpe.morpheus.user_info:
+        id: "{{ user_info_created.user.id }}"
+      register: user_info_by_id
+
+    - name: Verify the user found by id is the one found by username
+      ansible.builtin.assert:
+        that:
+          - user_info_by_id is not changed
+          - user_info_by_id.user == user_info_by_username.user
+
+    - name: Look up the user by id in check mode
+      hpe.morpheus.user_info:
+        id: "{{ user_info_created.user.id }}"
+      check_mode: true
+      register: user_info_check
+
+    - name: Verify the lookup runs in check mode
+      ansible.builtin.assert:
+        that:
+          - user_info_check is not changed
+          - user_info_check.user == user_info_by_id.user
