@@ -1,0 +1,109 @@
+---
+# Integration tests for hpe.morpheus.datastore_info, harvested from the
+# Terraform provider's acceptance tests for the hpe_morpheus_datastore data
+# source (terraform-provider-hpe/morpheus/framework/datasources/datastore/datasource_test.go):
+#
+#   TestAccMorpheusFindDatastoreById           (:38)  -> create.yml (the fixture datastore by name + cluster_id,
+#                                                        then by the id that produced: same id, the name,
+#                                                        associated_resource_type "Cluster" and
+#                                                        associated_resource_id the cluster's id, type set;
+#                                                        every attribute against the raw GET)
+#   TestAccMorpheusFindDatastoreByName         (:93)  -> create.yml (name alone: either the datastore, or --
+#   (ambiguousDatastoreOrNil                   :137)     when the appliance has more than one of that name --
+#                                                        the ambiguity failure naming cluster_id and the ids;
+#                                                        exactly one of the two, decided by asking the API)
+#   TestAccMorpheusFindDatastoreInCluster      (:263) -> create.yml (scoped by name: name, "Cluster",
+#                                                        cluster_id carried through; scoped by id + cluster_id
+#                                                        accepted); errors.yml (a cluster that does not exist:
+#                                                        "no datastore found ... in cluster"; the id against a
+#                                                        cluster that does not have it: the membership failure)
+#   TestAccMorpheusFindDatastoreNotFound       (:149) -> main.yml (an unknown name: "no datastore found" --
+#                                                        the provider runs it under capabilities.All, so it
+#                                                        runs here before the HVM fixture check); errors.yml
+#                                                        (the same name with the fixture's cluster_id)
+#   TestAccMorpheusFindDatastoreNoSearchAttrs  (:188) -> unit test (refused before any API call):
+#                                                        test_datastore_info.py::test_no_selector_is_refused_before_any_call
+#   TestAccMorpheusFindDatastoreBothSearchAttrs (:224) -> unit test (refused before any API call):
+#                                                        test_datastore_info.py::test_id_and_name_are_refused_before_any_call
+#
+# The failure phrases are the collection's lookup phrases, not the
+# provider's: `no datastore found with name 'x'` (the provider: `datastore x
+# not found`), `multiple datastores were returned for name 'x'; set cluster_id
+# ...` (the provider: `multiple datastores found with name x`), and `no
+# datastore found with id N in cluster M` (the provider: `datastore N is not
+# one of cluster M's datastores`).
+#
+# Nothing is created: the fixture is the provider's HVM cluster and one of its
+# datastores, by name (see defaults/main.yml); unset, the rest of the target
+# is skipped once the fixture-free lookup above has run.
+# There is no cleanup, nothing for morpheus_test_keep to keep and no sweeper.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=...`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it resolves the fixture)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test names
+  ansible.builtin.set_fact:
+    datastore_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    # No cluster has this id (the provider's out-of-range cluster).
+    datastore_info_cluster_missing: 2147483647
+
+# TestAccMorpheusFindDatastoreNotFound, the half that needs no fixture: a name
+# no datastore has fails on any appliance (the provider runs it under
+# capabilities.All), so it runs before the HVM fixture check below.
+- name: TestAccMorpheusFindDatastoreNotFound (name alone)
+  when: "'errors' in morpheus_test_phases"
+  module_defaults:
+    hpe.morpheus.datastore_info: "{{ morpheus_auth }}"
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Look up a datastore that does not exist
+      hpe.morpheus.datastore_info:
+        name: "{{ datastore_info_name_missing }}"
+      register: datastore_info_missing
+      failed_when: "'no datastore found' not in (datastore_info_missing.msg | default(''))"
+
+- name: Find the unset HVM fixture variables
+  ansible.builtin.set_fact:
+    datastore_info_missing_fixture: >-
+      {{ {
+           'morpheus_test_hvm_cluster_name': morpheus_test_hvm_cluster_name,
+           'morpheus_test_hvm_datastore_name': morpheus_test_hvm_datastore_name,
+         } | dict2items | selectattr('value', 'equalto', '') | map(attribute='key') | list }}
+
+- name: Skip the rest of the target without the HVM fixture
+  when: datastore_info_missing_fixture | length > 0
+  block:
+    - name: Report the missing HVM fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping the rest: the datastore_info target looks up a datastore of the HVM fixture, and
+          {{ datastore_info_missing_fixture | join(', ') }}
+          {{ 'is' if datastore_info_missing_fixture | length == 1 else 'are' }} not set
+          (MORPHEUS_TEST_HVM_* / TF_VAR_testacc_morpheus_hvm_*; see the target's defaults/main.yml).
+
+    - name: End the target
+      # ansible-test runs each target as a play of its own, so this ends the
+      # target and nothing else -- the way setup_morpheus skips a target whose
+      # capabilities are missing, and the cluster, instance and license targets
+      # skip without their fixture.
+      ansible.builtin.meta: end_host
+
+- name: Run the selected phases of the datastore_info module tests
+  module_defaults:
+    hpe.morpheus.datastore_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ datastore_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

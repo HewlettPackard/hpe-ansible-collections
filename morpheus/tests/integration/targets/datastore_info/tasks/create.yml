@@ -1,0 +1,189 @@
+---
+# The fixture: the HVM cluster by name (a raw lookup, as the cluster target
+# does), and its datastore by name within it.
+
+- name: Look up the HVM cluster by name
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters?name={{ morpheus_test_hvm_cluster_name | urlencode }}&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: datastore_info_clusters
+
+- name: Keep the cluster of that name
+  ansible.builtin.set_fact:
+    datastore_info_cluster_matches: >-
+      {{ (datastore_info_clusters.json.clusters | default([])) | selectattr('name', 'equalto', morpheus_test_hvm_cluster_name) | list }}
+
+- name: Check that the HVM cluster exists
+  ansible.builtin.assert:
+    that:
+      - datastore_info_cluster_matches | length == 1
+    fail_msg: >-
+      Expected one cluster named {{ morpheus_test_hvm_cluster_name }} (morpheus_test_hvm_cluster_name),
+      found {{ datastore_info_cluster_matches | length }}.
+
+- name: Record the cluster id
+  ansible.builtin.set_fact:
+    datastore_info_cluster_id: "{{ datastore_info_cluster_matches[0].id | int }}"
+
+# TestAccMorpheusFindDatastoreInCluster, step 1: by name within the cluster.
+# (Also the first half of TestAccMorpheusFindDatastoreById.)
+- name: TestAccMorpheusFindDatastoreInCluster (by name)
+  block:
+    - name: Look up the datastore by name within the cluster
+      hpe.morpheus.datastore_info:
+        name: "{{ morpheus_test_hvm_datastore_name }}"
+        cluster_id: "{{ datastore_info_cluster_id }}"
+      register: datastore_info_scoped
+
+    - name: Verify the datastore found within the cluster
+      ansible.builtin.assert:
+        that:
+          - datastore_info_scoped is not changed
+          - datastore_info_scoped.datastore.id is integer
+          - datastore_info_scoped.datastore.name == morpheus_test_hvm_datastore_name
+          - datastore_info_scoped.datastore.associated_resource_type == 'Cluster'
+          - datastore_info_scoped.datastore.cluster_id == datastore_info_cluster_id | int
+
+# TestAccMorpheusFindDatastoreById: the same datastore by the id the scoped
+# lookup produced, every returned attribute against the raw GET.
+- name: TestAccMorpheusFindDatastoreById
+  block:
+    - name: Look up the datastore by id
+      hpe.morpheus.datastore_info:
+        id: "{{ datastore_info_scoped.datastore.id }}"
+      register: datastore_info_by_id
+
+    - name: Read the datastore from the API
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/data-stores/{{ datastore_info_scoped.datastore.id }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: datastore_info_raw
+
+    - name: Verify the datastore found by id
+      vars:
+        ds: "{{ datastore_info_by_id.datastore }}"
+        raw: "{{ datastore_info_raw.json.datastore }}"
+      ansible.builtin.assert:
+        that:
+          - datastore_info_by_id is not changed
+          - ds.id == datastore_info_scoped.datastore.id
+          - ds.name == morpheus_test_hvm_datastore_name
+          - ds.associated_resource_type == 'Cluster'
+          - ds.associated_resource_id == datastore_info_cluster_id | int
+          - ds.type | length > 0
+          - ds.cluster_id is none
+          - ds.type == raw.type
+          - ds.code == raw.code | default(none)
+          - ds.status == raw.status
+          - ds.visibility == raw.visibility | default(none)
+          - ds.active == raw.active | default(none)
+          - ds.online == raw.online | default(none)
+          - ds.storage_size == raw.storageSize | default(none)
+          - ds.external_id == raw.externalId | default(none)
+          - ds.external_type == raw.externalType | default(none)
+          - ds.external_path == raw.externalPath | default(none)
+          - ds.allow_provision == raw.allowProvision | default(none)
+          - ds.allow_read == raw.allowRead | default(none)
+          - ds.allow_write == raw.allowWrite | default(none)
+          - ds.default_store == raw.defaultStore | default(none)
+          - ds.drs_enabled == raw.drsEnabled | default(none)
+          # heartbeatTarget is the appliance's key (the spec says heartBeatTarget).
+          - ds.heart_beat_target == raw.heartbeatTarget | default(none)
+          - ds.datastore_type.id == raw.datastoreType.id
+          - ds.datastore_type.code == raw.datastoreType.code
+          - (ds.cloud.id if ds.cloud else none) == (raw.zone.id if raw.zone | default(none) else none)
+          - (ds.owner.id if ds.owner else none) == (raw.owner.id if raw.owner | default(none) else none)
+          - ds.config == raw.config | default(none)
+          - ds.locations | map(attribute='ref_id') | sort == raw.locations | default([]) | map(attribute='refId') | sort
+
+    - name: Verify the scoped lookup returned the same datastore
+      ansible.builtin.assert:
+        that:
+          - (datastore_info_scoped.datastore | dict2items | rejectattr('key', 'in', ['cluster_id', 'free_space']) | items2dict)
+            == (datastore_info_by_id.datastore | dict2items | rejectattr('key', 'in', ['cluster_id', 'free_space']) | items2dict)
+
+# TestAccMorpheusFindDatastoreInCluster, step 2: by id with the cluster (the
+# membership check accepts it).
+- name: TestAccMorpheusFindDatastoreInCluster (by id)
+  block:
+    - name: Look up the datastore by id within the cluster
+      hpe.morpheus.datastore_info:
+        id: "{{ datastore_info_scoped.datastore.id }}"
+        cluster_id: "{{ datastore_info_cluster_id }}"
+      register: datastore_info_scoped_by_id
+
+    - name: Verify the datastore found by id within the cluster
+      ansible.builtin.assert:
+        that:
+          - datastore_info_scoped_by_id is not changed
+          - datastore_info_scoped_by_id.datastore.id == datastore_info_scoped.datastore.id
+          - datastore_info_scoped_by_id.datastore.cluster_id == datastore_info_cluster_id | int
+
+# TestAccMorpheusFindDatastoreByName: name alone. With one datastore of that
+# name the lookup finds it; with more (one per HVM cluster) it fails, naming
+# cluster_id and the candidates' ids. The API is asked which applies, as the
+# provider's ambiguousDatastoreOrNil does.
+- name: TestAccMorpheusFindDatastoreByName
+  block:
+    - name: Count the datastores of that name
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/data-stores?name={{ morpheus_test_hvm_datastore_name | urlencode }}&max=100"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: datastore_info_named
+
+    - name: Record whether the name is ambiguous
+      ansible.builtin.set_fact:
+        # Counted case-insensitively, as the module matches names.
+        datastore_info_named_ids: >-
+          {{ (datastore_info_named.json.datastores | default([]))
+             | selectattr('name', 'defined') | rejectattr('name', 'none')
+             | selectattr('name', 'search', '^' ~ (morpheus_test_hvm_datastore_name | regex_escape) ~ '$', ignorecase=True)
+             | map(attribute='id') | list }}
+
+    - name: Check that the listing has the datastore the scoped lookup found
+      # Without this a count of zero would let the lookup's "no datastore
+      # found" pass as neither outcome, with both verifications skipped.
+      ansible.builtin.assert:
+        that:
+          - datastore_info_scoped.datastore.id in datastore_info_named_ids
+        fail_msg: >-
+          /api/data-stores?name={{ morpheus_test_hvm_datastore_name }} listed ids {{ datastore_info_named_ids }},
+          without the fixture datastore {{ datastore_info_scoped.datastore.id }} the cluster-scoped lookup found;
+          the name-alone outcome cannot be decided.
+
+    - name: Look up the datastore by name alone
+      hpe.morpheus.datastore_info:
+        name: "{{ morpheus_test_hvm_datastore_name }}"
+      register: datastore_info_by_name
+      # Either outcome is right, decided by the count above as the provider's
+      # ambiguousDatastoreOrNil decides it; anything else fails here. (A plain
+      # `failed_when: false` would hide which outcome happened: it forces the
+      # registered result's `failed` to false.)
+      failed_when: >-
+        (datastore_info_named_ids | length == 1 and datastore_info_by_name.datastore is not defined)
+        or (datastore_info_named_ids | length > 1
+            and 'multiple datastores were returned' not in (datastore_info_by_name.msg | default('')))
+
+    - name: Verify the unambiguous outcome
+      when: datastore_info_named_ids | length == 1
+      ansible.builtin.assert:
+        that:
+          - datastore_info_by_name.datastore is defined
+          - datastore_info_by_name.datastore.id == datastore_info_named_ids[0]
+          - datastore_info_by_name.datastore.name == morpheus_test_hvm_datastore_name
+
+    - name: Verify the ambiguous outcome
+      when: datastore_info_named_ids | length > 1
+      ansible.builtin.assert:
+        that:
+          - datastore_info_by_name.datastore is not defined
+          - "'multiple datastores were returned' in datastore_info_by_name.msg"
+          - "'cluster_id' in datastore_info_by_name.msg"
+          - datastore_info_by_name.ids | sort == datastore_info_named_ids | sort
+          - datastore_info_scoped.datastore.id in datastore_info_by_name.ids

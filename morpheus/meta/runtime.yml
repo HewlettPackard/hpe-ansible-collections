@@ -20,6 +20,7 @@ action_groups:
     - cluster_info
     - cluster_layout_info
     - compute_server_info
+    - datastore_info
     - group
     - group_info
     - image

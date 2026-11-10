@@ -1158,3 +1158,54 @@ def list_layouts(*layouts: Dict[str, Any]) -> models.ListLayoutsResponse:
     return models.ListLayoutsResponse.model_validate(
         {"instanceTypeLayouts": list(layouts), "meta": {"size": len(layouts), "total": len(layouts), "offset": 0, "max": 5000}}
     )
+
+
+# -- datastores -------------------------------------------------------------------
+
+# A cluster datastore as GET /api/data-stores/{id} returns it.
+DATASTORE: Dict[str, Any] = {
+    "id": 12,
+    "name": "local",
+    "type": "generic",
+    "status": "online",
+    "code": None,
+    "visibility": "private",
+    "active": True,
+    "online": True,
+    "storageSize": 107374182400,
+    "freeSpace": 53687091200,
+    "datastoreType": {"id": 3, "code": "kvm-local", "name": "Local"},
+    "zone": {"id": 2},
+    "owner": {"id": 1},
+    "config": {},
+    "refType": "ComputeServerGroup",
+    "refId": 4,
+    "locations": [{"refType": "ComputeServer", "refId": 9, "status": "provisioned"}],
+}
+
+
+def datastore(**overrides: Any) -> Dict[str, Any]:
+    """A datastore object as the API returns it, with ``overrides`` applied."""
+    return {**DATASTORE, **overrides}
+
+
+def get_datastore(**overrides: Any) -> Dict[str, Any]:
+    """The JSON of GET /api/data-stores/{id}, which the module reads raw (its SDK model rejects thin and legacy datastores)."""
+    return {"datastore": datastore(**overrides)}
+
+
+def list_datastores(*datastores: Dict[str, Any]) -> Dict[str, Any]:
+    """The JSON of GET /api/data-stores listing ``datastores`` (built with ``datastore()``), which the module reads raw."""
+    return {"datastores": list(datastores), "meta": {"size": len(datastores), "total": len(datastores), "offset": 0, "max": 100}}
+
+
+def get_cluster_datastore(**overrides: Any) -> models.GetClusterDatastoreResponse:
+    """The response of GET /api/clusters/{clusterId}/datastores/{id}: the owner's read, which carries the tenants and permissions."""
+    return models.GetClusterDatastoreResponse.model_validate({"datastore": datastore(**overrides)})
+
+
+def list_cluster_datastores(*datastores: Dict[str, Any]) -> models.ListClusterDatastoresResponse:
+    """The response of GET /api/clusters/{clusterId}/datastores listing ``datastores`` (built with ``datastore()``)."""
+    return models.ListClusterDatastoresResponse.model_validate(
+        {"datastores": list(datastores), "meta": {"size": len(datastores), "total": len(datastores), "offset": 0, "max": 100}}
+    )

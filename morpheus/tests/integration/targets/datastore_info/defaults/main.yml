@@ -1,0 +1,19 @@
+---
+# Phases of the datastore_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. A lookup has no check_mode,
+# update or absent phase.
+datastore_info_test_all_phases:
+  - create
+  - errors
+
+# The HVM fixture, by name, as the provider's testhelpers/hvm_fixture.go
+# (TF_VAR_testacc_morpheus_hvm_*). `make integration` writes the ones that are
+# set into integration_config.yml (scripts/integration-config.sh accepts
+# MORPHEUS_TEST_HVM_<NAME> or TF_VAR_testacc_morpheus_hvm_<name>). There are
+# no defaults, for the provider's reason: a guessed name turns a target that
+# should skip into one that fails against the API.
+#
+# Required (unset: the target is skipped, naming the variable):
+morpheus_test_hvm_cluster_name: ""      # the HVM cluster whose datastore is looked up
+morpheus_test_hvm_datastore_name: ""    # a datastore of that cluster

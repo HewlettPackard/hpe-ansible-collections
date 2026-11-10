@@ -105,7 +105,9 @@ matched case-insensitively, as the Morpheus API matches names. The task fails
 when nothing matches (`no group found with name '…'`), and when more than one
 object does (the same name in several tenants, or objects whose names are not
 unique) — that failure also lists the candidates' `ids`, so select by `id` to
-disambiguate. It fails too, without `ids`, when the API's name filter matches
+disambiguate, or narrow the lookup where a module offers that (`datastore_info`
+takes `cluster_id`, since every HVM cluster has a `local`, and its failure names
+it). It fails too, without `ids`, when the API's name filter matches
 more than one page (100) of objects; `id` is again the way to select one. A
 successful lookup has therefore always found exactly one object.
 
