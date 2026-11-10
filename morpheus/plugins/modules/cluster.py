@@ -12,23 +12,23 @@ module: cluster
 short_description: Manage Morpheus clusters
 version_added: 0.1.0
 description:
-  - Create, update or delete a cluster in HPE Morpheus. An HVM cluster is
-    configured with the typed O(config_hvm) block; a cluster of any type with the
-    free-form O(config) together with O(cluster_type_code).
+  - Create, update or delete a cluster in HPE Morpheus. Use O(config_hvm) for
+    an HVM cluster. For any cluster type, use the free-form O(config) with
+    O(cluster_type_code).
   - An existing cluster is located by O(id) when given, otherwise by O(name).
-    The name lookup is exact, ignoring case; more than one cluster with the name
-    fails the task, listing their ids.
+    Names must match exactly, ignoring case. If several clusters match, the task
+    fails and lists their ids.
   - Creating a cluster requires O(name), O(cloud_id), O(group_id), O(layout_id),
     O(server) and a configuration - O(config_hvm) (cluster type C(mvm-cluster))
-    or the free-form O(config) with O(cluster_type_code). The module waits until
-    Morpheus reports the cluster provisioned (status C(ok)) with a host for each
-    of O(server.ssh_hosts). When provisioning fails, the module deletes the
-    cluster again and fails, so that the next run starts from scratch; the
-    failure names the steps that failed, from the cluster's history, which the
-    delete removes. While it waits, a read the appliance does not answer, or
-    answers with a 429 or 5xx, is tried again; any other API failure fails the
-    create the same way. A cluster still provisioning after O(wait_timeout) is
-    left to finish, and the task fails; the next run waits for it again.
+    or the free-form O(config) with O(cluster_type_code).
+  - The module waits until Morpheus reports status C(ok) and a host for each
+    entry in O(server.ssh_hosts). If provisioning fails, it deletes the new
+    cluster and fails the task so that the next run can start again. The error
+    includes failed steps from the cluster's history, which deletion removes.
+    While waiting, the module retries reads with no response or an HTTP 429 or
+    5xx response. Other API failures also cause it to delete the new cluster
+    and fail. If O(wait_timeout) expires while provisioning continues, the
+    task fails but leaves the cluster to finish. The next run waits for it again.
   - Morpheus does not add a host whose IP address another server in the
     cluster's cloud already has - a virtual machine it manages in that cloud,
     for example. It reports the cluster provisioned without it, which the module
@@ -70,9 +70,8 @@ description:
     report them; so is the C(createUser) key of O(config). In particular the
     hosts of a cluster are fixed when it is created (O(server.ssh_hosts)); the
     module never adds or removes hosts.
-  - With O(state=absent) the cluster is deleted - forcibly, as the Terraform
-    provider deletes it, so that a cluster that is still provisioning is removed
-    too - and the module waits until Morpheus has removed it. A cluster that is
+  - With O(state=absent) the module forcibly deletes the cluster, even if it is
+    still provisioning, and waits until Morpheus has removed it. A cluster that is
     not found is reported unchanged, and one Morpheus is already removing is
     waited for.
 author:
@@ -85,9 +84,9 @@ options:
         cluster is created and, for an existing cluster, only to set one that
         has no value, to clear one, or with a change elsewhere in the same key
         of O(config), which is sent whole.
-      - V(always) also sends them on every run for an existing cluster, which
-        always reports a change because Morpheus cannot confirm the current
-        values.
+      - V(always) also sends supplied secrets on every run for an existing
+        cluster. Sending a secret always reports a change because the API cannot
+        confirm its current value.
       - It does not apply to O(server.ssh_password), which Morpheus cannot
         change once the cluster is created.
     type: str
@@ -95,12 +94,13 @@ options:
     default: on_create
   wait_timeout:
     description:
-      - Seconds to wait for a new cluster to finish provisioning, or for a
-        deleted cluster to disappear; at least 1. Deleting a cluster whose
-        provisioning failed has a timeout of its own of the same length.
-      - A new cluster still provisioning when it runs out is left to finish;
-        run the task again to keep waiting for it.
-      - The default is the Terraform provider's 45 minutes.
+      - Seconds to wait for a new cluster to finish provisioning or for a
+        deleted cluster to disappear. Must be at least 1.
+      - Deleting a cluster after provisioning fails has a separate timeout
+        of the same length.
+      - If a new cluster is still provisioning when the timeout expires, it is
+        left to finish. Run the task again to keep waiting for it.
+      - The default is 45 minutes.
     type: int
     default: 2700
 extends_documentation_fragment:
@@ -108,10 +108,10 @@ extends_documentation_fragment:
   - hpe.morpheus.cluster_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.cluster_gen) fragment and the
@@ -123,13 +123,13 @@ notes:
     O(config_hvm.search_domain), O(config_hvm.ntp1), O(config_hvm.ntp2),
     O(config_hvm.proxy) and O(config_hvm.no_proxy)) take effect only with a
     cluster layout whose C(clusterVersion) is 2.0 or greater; Morpheus silently
-    drops them for an older one. The module refuses them for an older layout
-    before anything is changed, and the same keys in an HVM cluster's
-    O(config). When the layout's version cannot be determined
-    they are sent, as the Terraform provider sends them.
+    drops them for an older layout. The module rejects them before making
+    changes, including the same keys in an HVM cluster's O(config). If the
+    layout's version cannot be determined, the module sends the settings.
   - Morpheus applies a change to an existing cluster's HVM 2.0 network settings
-    to its hosts through its daily node-settings sync, so the hosts converge
-    within a day of the task; clearing a setting does not roll the hosts back.
+    to its hosts through its daily node-settings sync. The hosts receive the
+    changes within a day of the task. Clearing a setting does not undo the
+    changes on the hosts.
   - O(server.ssh_password) is sent only when the cluster is created. Morpheus
     cannot change it afterwards, so a different value on a later run is not a
     change. It is never logged or returned, and RV(cluster.write_only_revision)
@@ -155,12 +155,12 @@ notes:
     sent, a provision-time one is not checked. When Morpheus accepts an update
     but does not report the new value back, the module warns.
   - O(config_hvm.vcpu_placement_mode) and the C(vcpuPlacementMode) key of
-    O(config) are the cluster's C(cpuPlacementMode), the "vCPU Placement"
-    setting of the HVM cluster layouts, which a create sets. Where Morpheus
-    reports C(cpuPlacementMode), an existing cluster's is compared with them
-    and updated, as that field and as the C(vcpuPlacementMode) configuration
-    key the Terraform provider sends, which Morpheus stores but does not
-    apply. RV(cluster.config_hvm.vcpu_placement_mode) reports
+    O(config) set the cluster's C(cpuPlacementMode), the "vCPU Placement"
+    setting in HVM cluster layouts. On update, the module compares against
+    C(cpuPlacementMode) when Morpheus reports it. It updates both that field
+    and the C(vcpuPlacementMode) configuration key. Morpheus stores the
+    configuration key but does not apply it.
+    RV(cluster.config_hvm.vcpu_placement_mode) reports
     C(cpuPlacementMode).
   - Morpheus 9.0.1 neither reports nor updates C(cpuPlacementMode), so there
     the vCPU placement is set only when a cluster is created and is not

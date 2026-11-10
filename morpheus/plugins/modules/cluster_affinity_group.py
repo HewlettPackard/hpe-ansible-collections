@@ -17,12 +17,11 @@ description:
     keeping them on the same host (C(KEEP_TOGETHER)) or on different hosts
     (C(KEEP_SEPARATE)).
   - An existing group is located by O(id) when given, otherwise by O(name)
-    within the cluster (matched case-insensitively). Morpheus does not keep
-    the names of a cluster's groups unique, so several matches fail the task,
-    naming their ids. O(cluster_id) is always needed, a group's API living
-    under its cluster.
+    within the cluster. Names are matched case-insensitively and need not be
+    unique within a cluster. If several groups match, the task fails and lists
+    their ids. O(cluster_id) is required for every operation.
   - Creating a group requires O(cluster_id), O(name) and O(affinity_type);
-    updating or deleting one needs O(id) or O(name) beside O(cluster_id). To
+    updating or deleting one needs O(id) or O(name) in addition to O(cluster_id). To
     rename a group select it by O(id); selecting it by the old O(name)
     creates a second group.
   - Arguments that are omitted leave the corresponding attribute unchanged.
@@ -52,28 +51,26 @@ extends_documentation_fragment:
 options:
   server_ids:
     description:
-      - The compute servers the group must hold, by id. A compute server is
-        the machine record behind an instance - a guest virtual machine -
-        not the hypervisor host it runs on.
+      - IDs of the compute servers that must belong to the group. These are
+        guest virtual machines, not their hypervisor hosts.
       - Servers the group holds beyond these are kept; see the description.
-      - Omitted, the membership is left as it is.
+      - Omit this option to leave membership unchanged.
     type: list
     elements: int
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.cluster_affinity_group_gen)
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
-  - Affinity groups need Morpheus 8.0.10 or later. The module reads the
-    appliance version and fails before changing anything on an older one;
-    when the version cannot be read the check is skipped and the API's own
-    answer stands.
+  - Affinity groups require Morpheus 8.0.10 or later. On older versions, the
+    module fails before making changes. If it cannot read the version, it
+    skips this check and lets the API validate the request.
   - Today Morpheus enables affinity groups on HVM (C(mvm-cluster)) clusters
     only. The capability belongs to the cluster type, so a type a plugin
     contributes can carry it too.
@@ -88,22 +85,21 @@ notes:
     module always sends one there; an update leaves alone what it does not
     carry.
   - Tenant permissions (the API's C(tenants)) are not supported;
-    O(resource_permissions), the sites block, is. On Morpheus 9.0.x the API
+    O(resource_permissions), which controls group access, is. On Morpheus 9.0.x the API
     refuses tenant permissions on an affinity group and, once it has been
     sent them, answers every read of that group with an error (MORPH-15806,
     fixed in 9.1.2). Such a group is read from the cluster's listing
     instead, which does not carry its resource permissions; the module
     warns, and sends them only when the task gives them whole - both
     O(resource_permissions.all) and O(resource_permissions.groups) - since
-    there is nothing to merge a part with. A write of such a group is
-    applied and then answered with the same error; the module reads the
-    group back and reports what took, with a warning - except the resource
-    permissions, which the listing does not carry, so whether they took is
-    said to be unknown.
-  - Whether O(resource_permissions) itself puts a group into that state on
-    Morpheus 9.0.x - the server code suggests it does - has not yet been
-    checked against an appliance; until it has, the option is sent there at
-    the user's risk.
+    the current permissions are unavailable for a partial update. A write
+    to such a group applies the changes but returns the same error. The
+    module reads the group back and reports the changes with a warning.
+    It cannot confirm changes to resource permissions because the listing
+    does not include them.
+  - O(resource_permissions) may cause the same read failure on Morpheus 9.0.x.
+    The server code suggests this, but it has not been tested on an appliance.
+    Use this option on Morpheus 9.0.x at your own risk.
   - A group that cloud sync discovered (RV(cluster_affinity_group.source) is
     C(sync)) belongs to the cloud. The module reads it but neither changes
     nor deletes it. Nor does it write a combined VM-to-Host rule of

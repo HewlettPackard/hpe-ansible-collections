@@ -21,7 +21,7 @@ description:
     when several groups share the name the task fails listing their
     C(ids); select one by O(id).
   - The task fails when no affinity group matches.
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -29,7 +29,7 @@ extends_documentation_fragment:
   - hpe.morpheus.cloud_affinity_group_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -38,11 +38,10 @@ notes:
   - The option documentation in the C(hpe.morpheus.cloud_affinity_group_info_gen)
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
-  - In check mode the lookup still runs, since it changes nothing.
-  - Affinity groups need Morpheus 8.0.10 or later. The module reads the
-    appliance version and fails before the lookup on an older one; when the
-    version cannot be read the check is skipped and the API's own answer
-    stands.
+  - See the collection README for shared lookup behaviour and examples.
+  - Affinity groups require Morpheus 8.0.10 or later. On older versions, the
+    module fails before the lookup. If it cannot read the version, it skips
+    this check and lets the API validate the request.
   - Morpheus enables cloud affinity groups on the VMware, VMware Cloud on
     AWS and MacStadium cloud types. A cloud the API does not know, or one
     this user cannot access, fails the task with the API's own message

@@ -21,7 +21,7 @@ description:
     fails listing their C(ids); select one by O(id).
   - The task fails when no affinity group of the cluster matches, and with
     the appliance's message when the cluster does not exist.
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -29,7 +29,7 @@ extends_documentation_fragment:
   - hpe.morpheus.cluster_affinity_group_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -38,11 +38,10 @@ notes:
   - The option documentation in the C(hpe.morpheus.cluster_affinity_group_info_gen)
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
-  - Affinity groups need Morpheus 8.0.10 or later. The module reads the
-    appliance version and fails before looking anything up on an older one;
-    when the version cannot be read the check is skipped and the API's own
-    answer stands.
-  - In check mode the lookup still runs, since it changes nothing.
+  - Affinity groups require Morpheus 8.0.10 or later. On older versions, the
+    module fails before the lookup. If it cannot read the version, it skips
+    this check and lets the API validate the request.
+  - See the collection README for shared lookup behaviour and examples.
   - The group is returned as the API reports it, including groups cloud sync
     discovered (RV(cluster_affinity_group.source) C(sync)). RV(cluster_affinity_group.servers)
     and RV(cluster_affinity_group.tenant_ids) are sorted ids, empty lists when

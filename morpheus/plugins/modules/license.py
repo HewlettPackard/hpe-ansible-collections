@@ -13,11 +13,10 @@ short_description: Manage the Morpheus appliance licence
 version_added: 0.1.0
 description:
   - Install or uninstall a licence key on an HPE Morpheus appliance.
-  - The licence is identified by its key. With O(key) the installed licences are
-    compared with it by the SHA-256 digest Morpheus reports for each (the key
-    itself is never returned by the API); with O(id) alone, by the key id, the
-    first eight characters of the key. Surrounding whitespace in O(key) is
-    ignored, as the appliance ignores it.
+  - With O(key), the module identifies an installed licence by its SHA-256
+    digest. The API returns the digest, never the key itself. With O(id) alone,
+    it uses the key id, which is the first eight characters of the key.
+    Surrounding whitespace in O(key) is ignored, as in the appliance.
   - With O(state=present) the key is installed when it is not already; a key
     that is installed is left alone (re-posting it would make the appliance
     re-register with the Morpheus hub). Installing a key B(replaces) every other
@@ -37,10 +36,10 @@ extends_documentation_fragment:
   - hpe.morpheus.license_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.license_gen) fragment and the
@@ -50,7 +49,7 @@ notes:
     licence's details without installing anything, so a key the appliance
     would refuse fails in check mode as well.
   - O(key) is a secret and is never logged or returned. In an API trace
-    (C(MORPHEUS_API_HTTPTRACE)) the posted key is redacted.
+    (E(MORPHEUS_API_HTTPTRACE)) the posted key is redacted.
   - Uninstalling the only installed licence leaves the appliance unlicensed, which
     disables the features the licence enabled for every user of the appliance.
 '''

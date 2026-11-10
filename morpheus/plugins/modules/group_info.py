@@ -17,7 +17,7 @@ description:
     case-insensitively, as the API matches them.
   - The task fails when no group matches, or when more than one group
     matches the name (the failure lists their C(ids); select one by O(id)).
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -25,7 +25,7 @@ extends_documentation_fragment:
   - hpe.morpheus.group_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -33,7 +33,7 @@ attributes:
 notes:
   - The option documentation in the C(hpe.morpheus.group_info_gen) fragment
     and the RETURN block are generated from the Morpheus OpenAPI specification.
-  - In check mode the lookup still runs, since it changes nothing.
+  - See the collection README for shared lookup behaviour and examples.
 '''
 
 EXAMPLES = r'''

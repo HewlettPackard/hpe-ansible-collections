@@ -12,15 +12,15 @@ module: whoami_info
 short_description: Return the authenticated Morpheus user
 version_added: 0.1.0
 description:
-  - Return the user the connection authenticates as, with its tenant, roles,
+  - Return the authenticated user, with its tenant, roles,
     permissions and the appliance build version (C(GET /api/whoami)).
   - The module takes no options besides the connection options.
-  - C(is_master_account) tells whether the user belongs to the master tenant;
-    it is the gate for master-tenant-only settings (the cloud, role and image
-    modules use the same check internally). The API reports it only when it is
-    true; the module reports V(false) when the API leaves it out, which it
-    does for a sub-tenant user.
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - RV(whoami.is_master_account) tells whether the user belongs to the master
+    tenant and can use master-tenant-only settings. The cloud, role and image
+    modules use the same check. The API reports this field only when it is
+    true. The module reports V(false) when the API omits it, as it does for
+    sub-tenant users.
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -28,17 +28,16 @@ extends_documentation_fragment:
   - hpe.morpheus.whoami_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
     support: none
 notes:
   - The RETURN block is generated from the Morpheus OpenAPI specification.
-  - In check mode the lookup still runs, since it changes nothing.
   - C(roles) and C(permissions) are returned as the API reports them.
-  - Every boolean is reported as V(true) or V(false), as the Terraform
-    provider reports it; one the API leaves unset or out is V(false).
+  - Every boolean is reported as V(true) or V(false). An unset or omitted
+    boolean is reported as V(false).
   - The user's stored Linux and Windows passwords and the detailed access
     lists the API also reports are deliberately not returned.
 '''

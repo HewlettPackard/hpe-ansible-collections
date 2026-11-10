@@ -12,16 +12,15 @@ module: option_source_value_info
 short_description: Look up exactly one value of a Morpheus option source
 version_added: 0.1.0
 description:
-  - Morpheus option sources are the lookups behind the UI's dropdowns (the
-    resource pools and networks the provisioning wizard offers, an SCVMM
-    library share, the members of a select list), served at
-    C(GET /api/options/{source}).
+  - Look up one value from a Morpheus option source. Option sources supply
+    values for UI dropdowns, such as resource pools, networks and SCVMM
+    library shares, through C(GET /api/options/{source}).
   - Reads one option source, keeps the values matching O(name) and/or O(value)
     exactly, and returns the single match.
-  - The task fails when no value matches (the failure lists what the source did
-    return, or says which provisioning context is missing) and when several
-    match (the failure lists them; narrow the result with O(name) or O(value)).
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - If no value matches, the task fails and lists the available values or the
+    missing provisioning context. If several values match, it fails and lists
+    them. Use O(name) or O(value) to narrow the matches.
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -29,34 +28,27 @@ extends_documentation_fragment:
   - hpe.morpheus.option_source_value_info
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
     support: none
 notes:
-  - Unlike the other modules, the option documentation (the
-    C(hpe.morpheus.option_source_value_info) fragment), the argument spec and
-    the RETURN block are hand-written, not generated. The provider's
-    C(hpe_morpheus_option_source_value) data source this module ports is itself
-    hand-written and has no specification entry to generate from; they are kept
-    in step with it by hand.
-  - The option sources are read with a raw request rather than a generated SDK
-    operation, which can neither send query parameters to C(/api/options/{source})
-    nor reach C(/api/options/{service_type}/{source}).
+  - Unlike the other modules, this module's option documentation, argument
+    spec and return values are written by hand, not generated from the
+    Morpheus OpenAPI specification, because the API it reads has no
+    specification entry to generate from.
   - The value is returned as the source reports it; only header rows (option
     group labels) are dropped.
-  - Unlike the Terraform data source, the module does not carry the catalogue of
-    option sources known for a Morpheus release, so it does not warn about an
-    unknown source name or a missing O(service_type) before the call. Morpheus
-    answers both, and a source given missing or malformed parameters, with the
-    same generic server error (HTTP 500); the task failure then names those
-    three likely causes and the parameters sent.
-  - In check mode the lookup still runs, since it changes nothing.
+  - The module does not validate source names or check for a missing
+    O(service_type) before calling the API. Morpheus returns the same generic
+    HTTP 500 error for an unknown source, a missing service type, and missing
+    or malformed parameters. The task failure lists these likely causes and
+    the parameters sent.
 '''
 
 EXAMPLES = r'''
-- name: The resource pool of an HVM cluster, by cluster name
+- name: Look up an HVM cluster's resource pool by cluster name
   hpe.morpheus.option_source_value_info:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
@@ -66,7 +58,7 @@ EXAMPLES = r'''
     name: Duck
   register: pool
 
-- name: A network of the cloud, from the object-shaped zoneNetworkOptions source
+- name: Look up a cloud network from the zoneNetworkOptions source
   hpe.morpheus.option_source_value_info:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
@@ -77,7 +69,7 @@ EXAMPLES = r'''
     collection: networks
     name: Management
 
-- name: An SCVMM library share, through the service-specific path
+- name: Look up an SCVMM library share through the service-specific path
   hpe.morpheus.option_source_value_info:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
@@ -479,6 +471,9 @@ def main() -> None:
     request_line = "GET %s%s" % (path, "?" + urlencode(query) if query else "")
     what = "reading option source %r (%s)" % (source, request_line)
 
+    # A raw request, not a generated SDK operation: the SDK's operation for
+    # /api/options/{source} takes no query parameters, and nothing in it
+    # reaches /api/options/{service_type}/{source}.
     try:
         body = module.request_json("GET", path, query=query)
     except Exception as err:  # noqa: BLE001 - anything is re-raised through api_call below

@@ -13,15 +13,14 @@ short_description: Manage Morpheus groups
 version_added: 0.1.0
 description:
   - Create, update or delete a group in HPE Morpheus.
-  - An existing group is located by O(id) when given, otherwise by O(name)
-    (group names are unique per tenant and matched case-insensitively, as the
-    API matches them). Only the groups of the tenant the connection belongs
-    to can be managed.
+  - An existing group is located by O(id) when given, otherwise by O(name).
+    Group names are unique per tenant and matched case-insensitively, as the
+    API matches them. You can manage only groups in the connection's tenant.
   - Creating a group requires O(name); updating or deleting one only needs
     O(id) or O(name). To rename a group select it by O(id); selecting it by
     the old O(name) creates a second group.
-  - Arguments that are omitted leave the corresponding group attribute
-    unchanged, and only the attributes that differ are sent to the API.
+  - Omitted arguments leave the corresponding attributes unchanged.
+    The module sends only attributes that differ.
   - Set O(code) or O(location) to an empty string to clear it.
   - O(labels) and O(cloud_ids) are the complete sets the group holds after
     the task, so an empty list removes every label or detaches every cloud.
@@ -34,10 +33,10 @@ extends_documentation_fragment:
   - hpe.morpheus.group_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.group_gen) fragment and the

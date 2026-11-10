@@ -18,12 +18,11 @@ description:
     (C(KEEP_SEPARATE)); on VMware it is a DRS rule of the resource pool the
     group is scoped to.
   - An existing group is located by O(id) when given, otherwise by O(name)
-    within the cloud (matched case-insensitively). Morpheus does not keep
-    the names of a cloud's groups unique, so several matches fail the task,
-    naming their ids. O(cloud_id) is always needed, a group's API living
-    under its cloud.
+    within the cloud. Names are matched case-insensitively and need not be
+    unique within a cloud. If several groups match, the task fails and lists
+    their ids. O(cloud_id) is required for every operation.
   - Creating a group requires O(cloud_id), O(name), O(affinity_type) and
-    O(pool_id); updating or deleting one needs O(id) or O(name) beside
+    O(pool_id); updating or deleting one needs O(id) or O(name) in addition to
     O(cloud_id). To rename a group select it by O(id); selecting it by the
     old O(name) creates a second group.
   - Arguments that are omitted leave the corresponding attribute unchanged.
@@ -44,42 +43,40 @@ extends_documentation_fragment:
 options:
   server_ids:
     description:
-      - The compute servers the group must hold, by id. A compute server is
-        the machine record behind an instance - a guest virtual machine -
-        not the hypervisor host it runs on.
+      - IDs of the compute servers that must belong to the group. These are
+        guest virtual machines, not their hypervisor hosts.
       - Servers the group holds beyond these are kept; see the description.
-      - Omitted, the membership is left as it is.
+      - Omit this option to leave membership unchanged.
     type: list
     elements: int
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.cloud_affinity_group_gen)
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
-  - Affinity groups need Morpheus 8.0.10 or later. The module reads the
-    appliance version and fails before changing anything on an older one;
-    when the version cannot be read the check is skipped and the API's own
-    answer stands.
+  - Affinity groups require Morpheus 8.0.10 or later. On older versions, the
+    module fails before making changes. If it cannot read the version, it
+    skips this check and lets the API validate the request.
   - Morpheus enables cloud affinity groups on the VMware, VMware Cloud on
     AWS and MacStadium cloud types. For an HVM cluster use
     M(hpe.morpheus.cluster_affinity_group).
-  - O(pool_id) must be a resource pool of the cloud of type Cluster, the
-    DRS rule being created on that cluster. VMware refuses a group without
-    one ("No pool specified for affinity group"), and Morpheus checks
-    neither the pool's cloud nor its type - a wrong one fails at vCenter
-    with a message that does not name it - so the module does, before it
-    creates the group. Of a server a write carries it checks the cloud, not
-    the pool, since a virtual machine's own pool may be a child pool under
-    the cluster; list servers of that cluster only, as Morpheus does not
-    check that either. A VMware DRS rule needs two virtual machines,
-    so a group with one member records a rule vCenter rejects; an instance
-    provisioned into such a group fails at power on.
+  - O(pool_id) must identify a resource pool of type Cluster in the cloud.
+    VMware creates the DRS rule on that cluster and refuses a group without
+    a pool ("No pool specified for affinity group"). The module checks the
+    pool's cloud and type before creating the group because Morpheus does
+    not, and vCenter's error does not identify a wrong pool.
+  - For each server sent in a write, the module checks the cloud but not
+    the pool. A virtual machine may use a child pool within the cluster.
+    List only servers from that cluster; Morpheus does not check this.
+    A VMware DRS rule needs two virtual machines. With only one member,
+    vCenter rejects the rule and an instance provisioned into the group
+    fails at power on.
   - An omitted O(active) creates an active group. The API treats a missing
     value as false on create and would make the group inactive, so the
     module always sends one there; an update leaves alone what it does not
@@ -89,22 +86,21 @@ notes:
     V(active=false) finds nothing to change. Create the group active and
     disable it in a later task.
   - Tenant permissions (the API's C(tenants)) are not supported;
-    O(resource_permissions), the sites block, is. On Morpheus 9.0.x the API
+    O(resource_permissions), which controls group access, is. On Morpheus 9.0.x the API
     refuses tenant permissions on an affinity group and, once it has been
     sent them, answers every read of that group with an error (MORPH-15806,
     fixed in 9.1.2). Such a group is read from the cloud's listing instead,
     which does not carry its resource permissions; the module warns, and
     sends them only when the task gives them whole - both
     O(resource_permissions.all) and O(resource_permissions.groups) - since
-    there is nothing to merge a part with. A write of such a group is
-    applied and then answered with the same error; the module reads the
-    group back and reports what took, with a warning - except the resource
-    permissions, which the listing does not carry, so whether they took is
-    said to be unknown.
-  - Whether O(resource_permissions) itself puts a group into that state on
-    Morpheus 9.0.x - the server code suggests it does - has not yet been
-    checked against an appliance; until it has, the option is sent there at
-    the user's risk.
+    the current permissions are unavailable for a partial update. A write
+    to such a group applies the changes but returns the same error. The
+    module reads the group back and reports the changes with a warning.
+    It cannot confirm changes to resource permissions because the listing
+    does not include them.
+  - O(resource_permissions) may cause the same read failure on Morpheus 9.0.x.
+    The server code suggests this, but it has not been tested on an appliance.
+    Use this option on Morpheus 9.0.x at your own risk.
   - A group that cloud sync discovered (RV(cloud_affinity_group.source) is
     C(sync)) is a DRS rule the cloud owns and rewrites on every sync. The
     module reads it but neither changes nor deletes it. Sync also matches a

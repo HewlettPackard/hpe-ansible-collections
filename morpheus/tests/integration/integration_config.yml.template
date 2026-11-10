@@ -1,8 +1,8 @@
 ---
 # Connection settings for `ansible-test integration`.
 #
-# Preferred: export the environment and run `make integration`, which renders
-# this file for you (scripts/integration-config.sh) from MORPHEUS_API_URL,
+# Recommended: set environment variables and run `make integration`. It creates
+# the configuration for you (scripts/integration-config.sh) from MORPHEUS_API_URL,
 # MORPHEUS_API_TOKEN or MORPHEUS_API_USERNAME/MORPHEUS_API_PASSWORD,
 # MORPHEUS_API_VALIDATE_CERTS and MORPHEUS_TEST_CAPABILITIES -- or from the
 # Terraform provider's TF_VAR_testacc_morpheus_* / TF_ACC_CAPABILITIES.
@@ -21,9 +21,9 @@ morpheus_validate_certs: true
 morpheus_test_capabilities: [all]
 # Optional: the storage bucket the image tests upload to (default "Local Storage").
 # morpheus_test_image_storage_bucket: Local Storage
-# Optional: the HVM fixture the instance tests provision against, by name (the
-# provider's TF_VAR_testacc_morpheus_hvm_*; `make integration` fills these in
-# from MORPHEUS_TEST_HVM_* or those). Unset, the instance target skips.
+# Optional: names of the HVM resources used by the instance tests.
+# `make integration` fills these in from MORPHEUS_TEST_HVM_* or, as a fallback,
+# TF_VAR_testacc_morpheus_hvm_*. Without these settings, the instance target skips.
 # morpheus_test_hvm_cloud_name: My HVM Cloud
 # morpheus_test_hvm_cluster_name: my-hvm-cluster
 # morpheus_test_hvm_network_name: my-vm-network
@@ -38,15 +38,15 @@ morpheus_test_capabilities: [all]
 # morpheus_test_hvm_other_cluster_name: my-other-cluster        # optional: the "Invalid network" step
 # morpheus_test_hvm_poolless_network_name: ""             # optional: the selectable-networks step
 # morpheus_test_hvm_no_agent: false
-# Optional: the appliance's licence key, for the license target (skipped without
-# it). The target takes the licence out and puts it back, so it needs the
-# capability "license" as well: morpheus_test_capabilities: [all, license].
+# Optional: the appliance's licence key. Without it, the license target skips.
+# This target uninstalls and reinstalls the licence. It also requires the
+# "license" capability: morpheus_test_capabilities: [all, license].
 # morpheus_test_license_key: ""
-# Optional: what the cluster target builds an HVM cluster from, by name (the
-# provider's cluster tests hardcode these; `make integration` fills them in
-# from MORPHEUS_TEST_CLUSTER_*). Unset, the cluster target skips. It builds a
-# cluster on the hosts for most of an hour, so it needs the capability
-# "hvm_cluster" as well: morpheus_test_capabilities: [all, hvm_cluster].
+# Optional: hosts and named resources for the cluster target's HVM build.
+# `make integration` fills these in from MORPHEUS_TEST_CLUSTER_*.
+# Without these settings, the cluster target skips. The build uses the hosts
+# for most of an hour. It also requires the "hvm_cluster" capability:
+# morpheus_test_capabilities: [all, hvm_cluster].
 # morpheus_test_cluster_hosts: 10.0.0.1,10.0.0.2,10.0.0.3
 # morpheus_test_cluster_cloud_name: hvm
 # morpheus_test_cluster_group_name: HVM
@@ -59,21 +59,19 @@ morpheus_test_capabilities: [all]
 # morpheus_test_cluster_overlay_interface_name: ens193  # optional; Morpheus 9.0.x with an HVM 1.x layout needs it
 # morpheus_test_cluster_ssh_password: ""                # optional: the hosts' password, to build with one
 # morpheus_test_cluster_generic: true                   # false leaves out the second (free-form config) build
-# Optional: the existing HVM cluster the cluster_affinity_group target puts
-# its affinity groups on, by name, and compute servers on it (guest virtual
-# machines, comma-separated) for the membership steps (`make integration`
-# fills them in from MORPHEUS_TEST_AFFINITY_*). Unset, the target skips. It
-# needs the capability "affinity_group" as well, as the provider's tests do:
+# Optional: name of an existing HVM cluster for the cluster_affinity_group target,
+# and comma-separated names of guest virtual machines for its membership tests.
+# `make integration` fills these in from MORPHEUS_TEST_AFFINITY_*.
+# Without a cluster name, the target skips. It also requires "affinity_group":
 # morpheus_test_capabilities: [all, affinity_group].
 # morpheus_test_affinity_cluster_name: zodiac-hvm
 # morpheus_test_affinity_server_names: web-1,web-2      # optional before Morpheus 9.1, which needs one; with two, one joins the group out of band
-# Optional: the existing VMware cloud the cloud_affinity_group target puts
-# its affinity groups on, a resource pool of type Cluster on it (Morpheus
-# requires one for a cloud's group), and compute servers on it for the
-# membership steps (`make integration` fills them in from
-# MORPHEUS_TEST_AFFINITY_CLOUD_NAME, _POOL_NAME, _CLOUD_SERVER_NAMES). Unset,
-# the target skips. It needs the capabilities "vmware" and "affinity_group",
-# as the provider's tests do: morpheus_test_capabilities: [all, vmware, affinity_group].
+# Optional: an existing VMware cloud, a resource pool of type Cluster in that
+# cloud, and compute servers for the cloud_affinity_group membership tests.
+# Morpheus requires the pool for cloud affinity groups. `make integration`
+# uses MORPHEUS_TEST_AFFINITY_CLOUD_NAME, _POOL_NAME and _CLOUD_SERVER_NAMES.
+# Without the required settings, the target skips. It also requires "vmware"
+# and "affinity_group": morpheus_test_capabilities: [all, vmware, affinity_group].
 # morpheus_test_affinity_cloud_name: vcenter
 # morpheus_test_affinity_pool_name: Cluster01
 # morpheus_test_affinity_cloud_server_names: db-1,db-2  # optional before Morpheus 9.1, as above

@@ -12,8 +12,8 @@ module: cloud_affinity_group_member
 short_description: Manage the members of a Morpheus cloud affinity group
 version_added: 0.1.0
 description:
-  - Put compute servers into an affinity group of a cloud in HPE Morpheus,
-    or take them out, leaving the group's other members as they are.
+  - Add compute servers to a cloud affinity group in HPE Morpheus, or remove
+    them. Other members are left unchanged.
   - The group is located by O(affinity_group_id) when given, otherwise by
     O(affinity_group_name) within the cloud (matched case-insensitively;
     several groups of that name fail the task, naming their ids). A group
@@ -21,11 +21,10 @@ description:
     V(state=absent) there is nothing to take out of it.
   - O(server_ids) names the compute servers whose membership the task
     manages. With V(state=present) each of them is in the group afterwards,
-    with V(state=absent) none of them is. Members the task does not name
-    are not touched - an instance provisioned into the group, or the
-    servers M(hpe.morpheus.cloud_affinity_group) lists with its
-    O(hpe.morpheus.cloud_affinity_group#module:server_ids) - which is the
-    point of managing memberships rather than the group's whole membership.
+    with V(state=absent) none of them is. Other members are left unchanged.
+    These can include instances provisioned into the group and servers
+    listed by M(hpe.morpheus.cloud_affinity_group) in
+    O(hpe.morpheus.cloud_affinity_group#module:server_ids).
   - Morpheus writes a group's membership only as a whole. The module reads
     it, applies the change and writes the whole list back, under a lock on
     the group so that two tasks of one play do not overwrite each other,
@@ -52,16 +51,15 @@ options:
     type: str
   server_ids:
     description:
-      - The compute servers whose membership the task manages, by id. A
-        compute server is the machine record behind an instance - a guest
-        virtual machine - not the hypervisor host it runs on.
+      - IDs of the compute servers whose membership the task manages. These
+        are guest virtual machines, not their hypervisor hosts.
     type: list
     elements: int
     required: true
   state:
     description:
-      - V(present) puts every server in O(server_ids) into the group;
-        V(absent) takes every one of them out.
+      - V(present) adds every server in O(server_ids) to the group.
+        V(absent) removes each of them.
     type: str
     choices:
       - present
@@ -69,19 +67,18 @@ options:
     default: present
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The RETURN block is the affinity group's, generated from the Morpheus
     OpenAPI specification; the module returns the group as it is after the
     task.
-  - Affinity groups need Morpheus 8.0.10 or later. The module reads the
-    appliance version and fails before changing anything on an older one;
-    when the version cannot be read the check is skipped and the API's own
-    answer stands.
+  - Affinity groups require Morpheus 8.0.10 or later. On older versions, the
+    module fails before making changes. If it cannot read the version, it
+    skips this check and lets the API validate the request.
   - A VMware DRS rule needs two virtual machines; a group left with one
     member records a rule vCenter rejects.
   - A group that cloud sync discovered (RV(cloud_affinity_group.source) is
@@ -90,7 +87,7 @@ notes:
 '''
 
 EXAMPLES = r'''
-- name: Put a database server's virtual machine into the db tier's rule
+- name: Add a database virtual machine to the db tier's affinity group
   hpe.morpheus.cloud_affinity_group_member:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
@@ -99,7 +96,7 @@ EXAMPLES = r'''
     server_ids:
       - 572255
 
-- name: Take two virtual machines out of a rule, by the group's id
+- name: Remove two virtual machines from an affinity group by id
   hpe.morpheus.cloud_affinity_group_member:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"

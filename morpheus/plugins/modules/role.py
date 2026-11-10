@@ -22,15 +22,13 @@ description:
     unchanged, and only the attributes that differ are sent to the API.
   - Set O(description), O(landing_url) or O(default_persona_code) to an empty
     string to clear it.
-  - O(permissions) is compared sub-option by sub-option, so only the sub-options
-    it sets are managed. A C(default_*_access) sub-option sets that default
-    access level. Each C(*_permissions) list names the entries whose access level
-    the role must have, and entries it does not name are left as they are, so
-    the module never resets an access level it was not told about; to return a
-    group, cloud, blueprint or other entry to the default access level, list it
-    with V(access=default). Morpheus reports only the entries whose access
-    differs from the default, so RV(role.permissions) never lists one with
-    V(default) access.
+  - O(permissions) manages only the sub-options you provide. A C(default_*_access)
+    sub-option sets the default access level. Each C(*_permissions) list sets
+    access levels for the named entries and leaves other entries unchanged.
+    To restore a group, cloud, blueprint or other entry to the default access
+    level, list it with V(access=default). Morpheus reports only entries whose
+    access differs from the default, so RV(role.permissions) never lists
+    entries with V(default) access.
   - Feature permission codes are validated by the appliance (plugins add
     permissions of their own); a code it does not know, or an access level a
     permission does not offer, is reported as an API error. For the
@@ -61,7 +59,7 @@ options:
   # of the choices identical to the schema's).
   default_persona_code:
     description:
-      - The code of the default Persona to assign to the Role.
+      - Code of the role's default persona.
       - Set to an empty string to clear it. A role without a default persona
         defers to the user's own default persona, or to another of the user's
         roles that has one.
@@ -77,10 +75,10 @@ extends_documentation_fragment:
   - hpe.morpheus.role_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.role_gen) fragment and the
@@ -90,10 +88,10 @@ notes:
     ones the task set. A sub-tenant role only reports the permissions its
     tenant's base role grants, so a feature permission the task sets beyond
     those is sent on every run and refused by the API.
-  - The private-cloud check costs one cloud lookup per C(cloud_permissions)
-    entry about to be written, none when the role is already in sync. A cloud
-    the lookup cannot read is left to the API to validate, and an entry the
-    API accepted but does not report back is failed after the change.
+  - The module checks for private clouds with one lookup per C(cloud_permissions)
+    entry being changed. It makes no such lookups when the role already matches.
+    If a cloud cannot be read, the API validates it instead. If the API accepts
+    an entry but does not return it afterwards, the task fails after the change.
   - RV(role.tenant_copies) is reported on Morpheus 9.0.2 and later for a
     multitenant role of the master tenant; it is empty otherwise.
 '''

@@ -14,13 +14,11 @@ version_added: 0.1.0
 description:
   - Look up one cluster in HPE Morpheus by O(id) or by O(name) and return it.
   - Exactly one of O(id) or O(name) must be given.
-  - Cluster names are matched case-insensitively, as the API filters them and
-    as the Terraform provider's C(hpe_morpheus_cluster) data source matches
-    them; the C(hpe.morpheus.cluster) module selects a cluster by name the
-    same way.
+  - Cluster names are matched case-insensitively, as the API matches them.
+    M(hpe.morpheus.cluster) selects clusters the same way.
   - The task fails when no cluster matches, or when more than one cluster
     matches the name (the failure lists their C(ids); select one by O(id)).
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -28,7 +26,7 @@ extends_documentation_fragment:
   - hpe.morpheus.cluster_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -36,21 +34,17 @@ attributes:
 notes:
   - The option documentation in the C(hpe.morpheus.cluster_info_gen) fragment
     and the RETURN block are generated from the Morpheus OpenAPI specification.
-  - In check mode the lookup still runs, since it changes nothing.
+  - See the collection README for shared lookup behaviour and examples.
   - The cluster is returned as the API reports it. RV(cluster.config) keeps the
     API's camelCase keys and raw values; its contents depend on the cluster
     type (an HVM cluster reports C(cpuArch), C(cpuModel),
     C(dynamicPlacementMode) and C(powerPolicy), for example).
     RV(cluster.integrations), RV(cluster.tenants) and the C(groups) and
     C(plans) of RV(cluster.permissions.resource_permissions) are returned as
-    the API lists them (the C(hpe_morpheus_cluster) data source reports only
-    their count). RV(cluster.servers) is sorted by id.
-  - Cluster names are matched by the API's own name filter, an equality
-    test under the database's case-insensitive collation; the lookup then
-    compares case-insensitively too, so the two never disagree.
+    the API lists them. RV(cluster.servers) is sorted by id.
   - RV(cluster.worker_stats.used_cpu) is passed through as the API sends it,
-    which can be a fraction (C(0.0)) although the specification types it as
-    an integer; the cluster is read as plain JSON for that reason.
+    which can be a fraction (C(0.0)) although the specification defines it as
+    an integer.
   - The API does not reveal the cluster's service credentials;
     RV(cluster.service_password), RV(cluster.service_token) and their
     C(*_hash) companions come back empty (C(null)).

@@ -18,24 +18,23 @@ description:
     address; it cannot express the IPv6 CIDR that the C(morpheusipv6) pool
     type takes, so creating a pool of that type fails before any API call.
     An existing IPv6 pool can still be read and deleted by O(id) or O(name).
-  - An existing pool is located by O(id) when given, otherwise by O(name)
-    (matched exactly, as the provider's data source matches it; the API's
-    name filter is not an exact match). Only the pools of the tenant the
-    connection belongs to can be managed.
+  - An existing pool is located by O(id) when given, otherwise by O(name).
+    The module matches names exactly because the API's name filter does not.
+    You can manage only pools in the connection's tenant.
   - Creating a pool requires O(name), O(type_code) and O(ip_ranges) with
     both addresses; updating or deleting one only needs O(id) or O(name).
     To rename a pool select it by O(id); selecting it by the old O(name)
     creates a second pool.
-  - Arguments that are omitted leave the corresponding pool attribute
-    unchanged, and only the attributes that differ are sent to the API.
+  - Omitted arguments leave the corresponding attributes unchanged.
+    The module sends only attributes that differ.
   - Set O(dns_domain), O(gateway), O(netmask) or O(subnet_address) to an
     empty string to clear it.
   - O(type_code) cannot be changed on an existing pool; a different value
     fails the task rather than replacing the pool.
-  - O(ip_ranges) is the pool's single address range. On update only the
-    sub-options given are changed, and the appliance replaces the pool's
-    ranges with the one sent; it refuses to drop a range that still holds
-    IP reservations, so release them before changing the range.
+  - O(ip_ranges) defines one address range. On update, only the sub-options
+    you provide are changed. The appliance replaces all the pool's ranges
+    with this range. Release any IP reservations before changing a range;
+    the appliance refuses to remove a range that still has reservations.
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -43,10 +42,10 @@ extends_documentation_fragment:
   - hpe.morpheus.network_pool_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.network_pool_gen) fragment

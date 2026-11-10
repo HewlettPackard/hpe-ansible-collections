@@ -25,8 +25,8 @@ description:
     the module fails and reports the id of the image it created so that it can be
     removed. Deleting an image likewise waits until the appliance no longer
     returns it.
-  - Arguments that are omitted leave the corresponding attribute unchanged, and
-    only the attributes that differ are sent to the API.
+  - Omitted arguments leave the corresponding attributes unchanged.
+    The module sends only attributes that differ.
   - Set O(ssh_username) or O(user_data) to an empty string, O(os_type_id) or
     O(min_disk) to V(0), or O(labels) or O(tenant_ids) to an empty list, to clear
     it. O(min_ram) cannot be cleared (Morpheus ignores V(0) and rejects a clear),
@@ -55,8 +55,9 @@ options:
   update_password:
     description:
       - V(on_create) sends O(ssh_password) only when the image is created.
-      - V(always) also sends it on every run for an existing image, which always
-        reports a change because the API cannot confirm the current value.
+      - V(always) also sends the supplied password on every run for an existing
+        image. Sending a password always reports a change because the API cannot
+        confirm its current value.
     type: str
     choices: [on_create, always]
     default: on_create
@@ -65,10 +66,10 @@ extends_documentation_fragment:
   - hpe.morpheus.image_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.image_gen) fragment and the

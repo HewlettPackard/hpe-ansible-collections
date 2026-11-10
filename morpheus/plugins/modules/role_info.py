@@ -29,7 +29,7 @@ description:
   - RV(role.tenant_copies) is reported on Morpheus 9.0.2 and later for a
     multitenant role of the master tenant; it is an empty list otherwise.
     Every copy is reported (the API pages them; the module reads every page).
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -37,7 +37,7 @@ extends_documentation_fragment:
   - hpe.morpheus.role_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -45,11 +45,10 @@ attributes:
 notes:
   - The option documentation in the C(hpe.morpheus.role_info_gen) fragment
     and the RETURN block are generated from the Morpheus OpenAPI specification.
-  - In check mode the lookup still runs, since it changes nothing.
-  - A C(default_*_access) level the appliance still stores as the legacy
-    V(custom) is reported as V(none), which is how the appliance treats it
-    under the current permissions model and how M(hpe.morpheus.role) reports
-    it; the Terraform data source reports the stored value.
+  - See the collection README for shared lookup behaviour and examples.
+  - A legacy C(default_*_access) level of V(custom) is reported as V(none).
+    This matches the appliance's current permissions model and the result
+    from M(hpe.morpheus.role).
 seealso:
   - module: hpe.morpheus.role
 '''

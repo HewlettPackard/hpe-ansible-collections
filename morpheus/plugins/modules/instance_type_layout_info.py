@@ -17,12 +17,12 @@ description:
   - Exactly one of O(id) or O(name) must be given; O(version) only narrows a
     lookup by O(name). Layout names are matched case-insensitively, as the
     API matches them.
-  - Layout names repeat by design (one layout per version and provision type
-    share a name). When several layouts share the name, the one with the
+  - Layouts for different versions and provision types can share a name.
+    When several layouts share the name, the one with the
     highest display order (RV(instance_type_layout.sort_order)) is returned;
     use O(version) to narrow it, or O(id) to select one exactly.
   - The task fails when no layout matches.
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -30,7 +30,7 @@ extends_documentation_fragment:
   - hpe.morpheus.instance_type_layout_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -39,13 +39,13 @@ notes:
   - The option documentation in the C(hpe.morpheus.instance_type_layout_info_gen)
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
-  - In check mode the lookup still runs, since it changes nothing.
+  - See the collection README for shared lookup behaviour and examples.
   - The layout is returned as the API reports it on a read by id, whichever
     selector was used.
 '''
 
 EXAMPLES = r'''
-- name: Look up the highest-ordered layout of a name
+- name: Look up the layout with the highest display order for this name
   hpe.morpheus.instance_type_layout_info:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"

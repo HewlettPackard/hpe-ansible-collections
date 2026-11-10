@@ -30,10 +30,10 @@ description:
   - Creating a plan requires O(name), O(code), O(provision_type_code),
     O(max_memory), O(max_storage) and O(cores_per_socket); updating or deleting
     one only needs O(id) or O(name).
-  - Arguments that are omitted leave the corresponding attribute unchanged, and
-    only the attributes that differ are sent to the API. O(config_ranges) is
-    compared sub-option by sub-option, so a task may set some ranges and leave
-    the others alone; a range that is set cannot be removed again.
+  - Omitted arguments leave the corresponding attributes unchanged.
+    The module sends only attributes that differ. O(config_ranges) manages
+    only the sub-options you provide, so you can set some ranges without
+    changing the others. Once set, a range cannot be removed.
   - Set O(description) to an empty string, O(price_set_ids) to an empty list,
     or O(max_disks) to V(0), to clear it. O(price_set_ids) is the complete list
     of price sets the plan carries; price sets not listed are removed.
@@ -42,9 +42,9 @@ description:
     count limit. Morpheus would store a literal V(0) as a limit that rejects
     every instance on the plan, so the module never sends one; V(0) clears the
     limit instead, as the Morpheus UI does.
-  - Plans that Morpheus synchronises from a cloud are not editable, and the API
-    accepts a change to their name, code, description, limits, flags or
-    provision type and ignores it, so the module fails instead. Their
+  - For plans synchronised from a cloud, the API silently ignores changes to
+    the name, code, description, limits, flags or provision type. The module
+    rejects these changes instead. Their
     O(price_set_ids), O(memory_size_type), O(storage_size_type) and
     O(config_ranges) can be changed, and they can be deleted with
     O(state=absent).
@@ -58,10 +58,10 @@ extends_documentation_fragment:
   - hpe.morpheus.service_plan_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.service_plan_gen) fragment
@@ -80,13 +80,12 @@ notes:
     core and CPU limits to V(0) and the custom flags to V(true), and clears
     O(max_disks); state the values that way in the task or every run reports a
     change.
-  - Ranges can only be added to a plan whose stored configuration already
-    carries a ranges object, because Morpheus merges them into it and silently drops
-    them otherwise, and nothing in the API can add the object later. Plans
-    this module creates always carry one; a plan created without any range in
-    the Morpheus UI or by the Terraform provider does not, and the module
-    refuses to set O(config_ranges) on it rather than send a change Morpheus
-    would ignore. Such a plan has to be recreated to use ranges.
+  - A plan's stored configuration must already contain a ranges object before
+    ranges can be added. Morpheus silently drops them otherwise, and the API
+    cannot add that object later. Plans created by this module always have
+    one. Plans created without ranges in the Morpheus UI or Terraform do not.
+    The module refuses to set O(config_ranges) on those plans. Recreate such
+    a plan to use ranges.
   - Morpheus reports, and accepts in O(price_set_ids), only price sets that are
     active, so a deactivated price set disappears from the plan's list and cannot
     be sent again until it is reactivated.

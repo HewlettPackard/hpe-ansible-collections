@@ -12,11 +12,11 @@ module: instance
 short_description: Manage Morpheus instances
 version_added: 0.1.0
 description:
-  - Provision an instance in HPE Morpheus, or bring an existing one in line
-    with the task.
+  - Provision an instance in HPE Morpheus, or update an existing instance
+    to match the task.
   - An existing instance is located by O(id) when given, otherwise by O(name).
-    The name lookup is exact (ignoring case); more than one instance with the
-    name fails the task, listing their ids.
+    Names must match exactly, ignoring case. If several instances match, the task
+    fails and lists their ids.
   - Creating an instance requires O(name), O(group_id), O(instance_type_id),
     O(layout_id), O(plan_id), O(network_interfaces) and exactly one
     configuration block - O(config_hvm), O(config_vmware), O(config_aws),
@@ -56,10 +56,10 @@ author:
 options:
   wait_timeout:
     description:
-      - Seconds to wait for a new instance to finish provisioning, or for a
-        resize to finish, and then (with O(wait_for_ip_address)) for an IP
-        address, or for a delete to finish, within one deadline per run.
-      - The default is the Terraform provider's 45 minutes.
+      - Seconds to wait for provisioning, resizing or deletion to finish.
+        With O(wait_for_ip_address), this also includes waiting for an IP
+        address. One deadline covers the whole run.
+      - The default is 45 minutes.
     type: int
     default: 2700
 extends_documentation_fragment:
@@ -67,10 +67,10 @@ extends_documentation_fragment:
   - hpe.morpheus.instance_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - O(service_plan_options) applies only where the plan allows it - custom
@@ -82,10 +82,9 @@ notes:
     plan and sent with the resize, even where they equal the current values,
     because the new plan would otherwise bring its own.
   - The option documentation in the C(hpe.morpheus.instance_gen) fragment and
-    the RETURN block are generated from the Terraform provider's schema, so
-    they carry its Terraform wording (plans, replacement, C(terraform destroy)).
-    Where they say an attribute "forces replacement", this module fails
-    instead of deleting and recreating the instance.
+    the return documentation come from the Terraform provider's schema and
+    use some Terraform terms. Where an attribute "forces replacement", this
+    module fails instead of deleting and recreating the instance.
   - Provision-time options (O(cloud_id), O(instance_type_id), O(layout_id),
     O(layout_size), O(host_name), O(server_uuid), O(user_group),
     O(network_domain_id)), the choice of configuration block and
@@ -124,13 +123,13 @@ notes:
     them.
   - Changing O(network_interfaces) or O(service_plan_options) in place needs
     Morpheus 8.1.2 or later; on an older appliance the task fails before
-    anything is written (the Terraform provider recreates the instance there).
+    anything is written.
     When the appliance does not report its version, the module warns and
     sends the change.
   - When Morpheus refuses the instance delete, or the removal stops in an error
-    status, the module falls back to the server API as the Terraform provider
-    does - each server behind the instance is stopped and force-deleted with
-    its resources and instances - and warns. On Morpheus 8.1.x that path can
+    status, the module warns and falls back to the server API. It stops and
+    force-deletes each server behind the instance, with its resources and
+    instances. On Morpheus 8.1.x that path can
     leave the virtual machine in the hypervisor; check it afterwards. A delete
     denied because the caller is not signed in or not allowed to delete the
     instance (HTTP 401 or 403) is reported as an error and never falls back.
@@ -142,9 +141,9 @@ notes:
     reason. In the fallback every server is checked before any is deleted;
     after a normal delete, servers left behind are checked one at a time,
     each just before it is removed.
-  - O(instance_context) takes an environment's code or its name, for example V(qa) or V(Test). Morpheus stores the code,
-    so the module sends and compares the code either way, and a task that gives the name does not report a change on
-    every run.
+  - O(instance_context) accepts an environment's code or name, for example
+    V(qa) or V(Test). The module sends and compares the code, which is what
+    Morpheus stores. Using the name does not cause repeated changes.
   - With O(state=absent), provision-time options the task gives (for example
     O(cloud_id) or O(layout_id)) must match the instance found; otherwise the
     module refuses and deletes nothing. One O(wait_timeout) deadline covers the

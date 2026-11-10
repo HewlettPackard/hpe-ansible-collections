@@ -18,12 +18,11 @@ description:
     password policy, user sessions and deactivation, data retention, cloud and
     cluster sync intervals, the Agent and SSH flags, the default locale and VDI
     gateway, dashboards, Murph and Twilio.
-  - The settings are a singleton. They always exist and cannot be deleted, so
-    there is nothing to create or remove and the module has no C(state)
-    argument; every run reads them, sends the attributes that differ and reads
-    them back.
-  - Arguments that are omitted leave the corresponding setting unchanged, and
-    only the attributes that differ are sent to the API.
+  - These settings always exist and cannot be deleted. The module has no
+    C(state) argument. Each run reads the settings, updates those that differ
+    and reads them back.
+  - Omitted arguments leave the corresponding settings unchanged.
+    The module sends only settings that differ.
   - Set a string argument to an empty string, or a reference or port
     (O(default_role_id), O(default_user_role_id), O(default_vdi_gateway_id),
     O(smtp_port), O(proxy_port)) to V(0), to clear it. The other integer
@@ -36,11 +35,11 @@ description:
     task reports no change. An empty string clears a password.
   - O(currency_provider_api_key) is compared with the key the appliance holds
     (the API does return it), so a key that is already set is no change either.
-    O(twilio_auth_token) the API masks with no digest, so it can only be
-    compared by presence - it is sent when the appliance has none, cleared with
-    an empty string, and sent again only with O(update_secrets=always), which
-    always reports a change. None of the four credentials is ever returned; the
-    diff shows them only as C(<set>), C(<updated>) or null.
+    The API masks O(twilio_auth_token) without a digest, so the module can only
+    check whether one is set. It sends the token when none is set, clears it
+    with an empty string, and sends it again only with O(update_secrets=always).
+    Sending it again always reports a change. None of these four credentials
+    is returned. The diff shows only C(<set>), C(<updated>) or null.
   - Enabling O(registration_enabled) requires a default tenant role and a
     default user role, which the API validates in the request it receives. The
     module therefore sends O(default_role_id) and O(default_user_role_id) along
@@ -53,9 +52,8 @@ author:
 options:
   update_secrets:
     description:
-      - V(when_unset) sends O(twilio_auth_token) only when the appliance holds
-        none (the API masks it with no digest, so a value it holds cannot be
-        compared).
+      - V(when_unset) sends O(twilio_auth_token) only when none is set. The API
+        masks it without a digest, so the module cannot compare stored values.
       - V(always) sends it on every run it is given, which always reports a
         change. The passwords and the currency key are compared by digest and
         by value respectively and are not affected.
@@ -67,10 +65,10 @@ extends_documentation_fragment:
   - hpe.morpheus.setting_appliance_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.setting_appliance_gen)
@@ -87,16 +85,14 @@ notes:
     not one of the settings it accepts), so the module cannot preserve another
     value. An appliance using another exchange needs it set again in the UI
     after a change made with this module.
-  - The appliance reports the password digests as C(smtpPasswordHash) and
-    C(proxyPasswordHash), HMAC-SHA256 with a key fixed in the appliance's own
-    code, which the module mirrors. On an appliance that does not report them,
-    or should a release change the key, the module cannot tell that the
-    password the task gives is the one already set, so it is sent on every run
-    and the task always reports a change; the module warns when it sends a
-    password and the digest the appliance then reports is missing or is not
-    the one it computes. Whether a password is set at all the API reports
-    apart from the digest (it masks one that is), so an empty string clears a
-    password on any appliance. Nothing else is affected.
+  - The appliance reports password digests as C(smtpPasswordHash) and
+    C(proxyPasswordHash). The module computes matching HMAC-SHA256 digests
+    using the appliance's fixed key. If the appliance omits the digests or
+    changes the key, the module cannot compare passwords. It then sends the
+    password on every run and always reports a change. After sending a password,
+    it warns if the returned digest is missing or does not match.
+    The API separately reports whether a password is set, so an empty string
+    still clears it on any appliance. Other settings are unaffected.
   - The API reports C(info@gomorpheus.com) as the sender address when none is
     set, so clearing O(smtp_from_address) reads back as that address and the
     task reports a change on every run; set it to an address instead.

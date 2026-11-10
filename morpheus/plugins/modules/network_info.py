@@ -26,7 +26,7 @@ description:
   - The task fails when no network matches, or when more than one network
     matches the name (the failure lists their C(ids); narrow the lookup with
     O(cloud_id) or O(cluster_id), or select one by O(id)).
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -34,7 +34,7 @@ extends_documentation_fragment:
   - hpe.morpheus.network_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -42,25 +42,19 @@ attributes:
 notes:
   - The option documentation in the C(hpe.morpheus.network_info_gen) fragment
     and the RETURN block are generated from the Morpheus OpenAPI specification.
-  - In check mode the lookup still runs, since it changes nothing.
+  - See the collection README for shared lookup behaviour and examples.
   - The network is returned as the API reports it, except that a blank
     RV(network.display_name), RV(network.description), RV(network.cidr) or
-    RV(network.visibility) is reported as C(null), as the other lookups
-    report blanks (the C(hpe_morpheus_network) data source keeps the empty
-    string). RV(network.cluster_id) is the O(cluster_id) the task gave,
+    RV(network.visibility) is reported as C(null). RV(network.cluster_id)
+    is the O(cluster_id) the task gave,
     since a network record does not name its cluster.
-  - Names are matched by the API's own name filter, an equality test under
-    the database's case-insensitive collation, and the lookup then compares
-    case-insensitively too. The C(hpe_morpheus_network) data source compares
-    exactly on top of that filter, so a differently-cased name finds the
-    network here and nothing there.
   - When several networks share the name, the failure lists their C(ids)
     and, as C(candidates), each network's cloud (C("7 (cloud 1)")), so
     O(cloud_id) or O(cluster_id) can select one.
-  - The networks API returns one page of at most 25 networks and takes no page
-    size. A name lookup (and the O(cluster_id) check of an O(id) lookup) that
-    the API reports more matches for than the page holds fails rather than
-    guess; select the network by O(id), or narrow the lookup.
+  - The networks API returns at most 25 networks and does not accept a page
+    size. If there are more matches, a name lookup fails rather than guess.
+    This limit also applies when checking O(cluster_id) in an O(id) lookup.
+    Select by O(id) or narrow the lookup.
 '''
 
 EXAMPLES = r'''

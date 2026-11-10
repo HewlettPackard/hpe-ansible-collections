@@ -13,12 +13,12 @@ short_description: Manage Morpheus plugins
 version_added: 0.1.0
 description:
   - Install, upgrade, enable, disable, configure or remove a plugin on an HPE
-    Morpheus appliance, from a plugin jar on the host running the module
-    (O(jar_path)) or downloaded from a URL (O(jar_url)).
+    Morpheus appliance. Supply a plugin jar on the host running the module
+    with O(jar_path), or a download URL with O(jar_url).
   - The plugin is found by O(id) when given, otherwise by the C(Morpheus-Code)
     in the jar's C(META-INF/MANIFEST.MF).
-  - A plugin that is not installed is installed. An installed plugin is
-    uploaded again only when its version differs from the jar's
+  - The module installs the plugin if it is missing. It uploads an installed
+    plugin again only when its version differs from the jar's
     C(Plugin-Version).
   - Updating or removing a plugin needs only O(id) (or a jar, whose manifest
     code is looked up). O(enabled) and O(config) given without a jar update
@@ -31,30 +31,28 @@ extends_documentation_fragment:
 options:
   jar_sha256:
     description:
-      - Hex-encoded SHA-256 of the plugin jar (for example the Morpheus Exchange
-        C(shaHash)). When set, the jar is verified before anything is uploaded
-        and the module fails on a mismatch; the comparison ignores case.
+      - Hex-encoded SHA-256 of the plugin jar, for example the Morpheus Exchange
+        C(shaHash). The module verifies it before uploading and fails if it
+        does not match. The comparison ignores case.
       - Required with a plain C(http://) O(jar_url), or one that redirects to
         C(http://).
-      - Whether set or not, the jar's SHA-256 is returned as RV(plugin.jar_sha256).
+      - The module returns the jar's SHA-256 as RV(plugin.jar_sha256), whether
+        or not this option is set.
     type: str
   config:
     description:
       - Plugin settings keyed by the plugin's option field names.
       - Only the keys given are compared with the appliance. When one differs,
-        they are sent together with the plugin's other current settings, because
-        the appliance clears a setting that a change leaves out. A boolean is
-        sent as the appliance's C(on)/C(off).
-      - Keys the appliance returns masked (password fields, and keys containing
-        C(password) or C(pwd)) are secrets; see O(update_secrets). A secret that
-        is not being sent goes as the appliance's mask, which keeps the stored
-        value.
-      - A key that is not one of the plugin's settings is refused, because the
-        appliance would silently ignore it. The settings are those of the
-        installed version, so in check mode the keys are not checked when the
-        run would install or upgrade the plugin, and the prediction leaves out
-        those the installed version does not declare, because whether they are
-        secrets is not known until then.
+        the module sends them with the plugin's other current settings to avoid
+        clearing omitted settings. Booleans are sent as C(on)/C(off).
+      - The appliance masks password fields and keys containing C(password) or
+        C(pwd). These are secrets; see O(update_secrets). For secrets that are
+        not being updated, the module sends the mask to keep the stored value.
+      - The module rejects unknown settings because the appliance would silently
+        ignore them. Settings depend on the installed version. In check mode,
+        keys are not validated if the task would install or upgrade the plugin.
+        The prediction omits keys unknown to the installed version because the
+        module cannot yet tell whether they are secrets.
       - The map is not logged with the module's arguments. In the module's
         output, only the values of the plugin's settings that are not secrets
         are shown; those of secrets, of keys containing C(secret), C(sshkey) or
@@ -68,28 +66,28 @@ options:
     description:
       - V(on_create) sends the O(config) keys the appliance masks only when the
         plugin is installed.
-      - V(always) also sends them on every run for an installed plugin, which
-        then always reports a change because the appliance cannot confirm the
-        current values.
+      - V(always) also sends supplied secrets on every run for an installed
+        plugin. Sending a secret always reports a change because the API cannot
+        confirm its current value.
     type: str
     choices: [on_create, always]
     default: on_create
   wait_timeout:
     description:
-      - Seconds the run may spend uploading the jar, waiting for the plugin to
-        load and settle, and waiting for a removal to finish. One deadline per
-        run, starting with the first of these; it also bounds the upload request.
-      - Not counted are downloading O(jar_url) (30 seconds per connection attempt
-        or read) and the other API requests, each bounded by O(timeout). The
-        Terraform provider's timeouts cover those too.
+      - Seconds allowed for uploading the jar, waiting for the plugin to load
+        and settle, and waiting for removal. One deadline starts with the first
+        of these operations and also limits the upload request.
+      - This excludes the O(jar_url) download, which has a 30-second timeout per
+        connection attempt or read. It also excludes other API requests, each
+        limited by O(timeout).
     type: int
     default: 600
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.plugin_gen) fragment and the
@@ -98,19 +96,16 @@ notes:
   - O(jar_path) is read on the host running the module, not on the controller
     (unless the task runs there). The upload is named after the path's file name,
     which must end in C(.jar).
-  - O(jar_url) must be C(http://) or C(https://) with a host; a plain C(http://)
-    URL, or a redirect to one, needs O(jar_sha256) (the Terraform provider checks
-    only the URL given). A host that is, or resolves to, a loopback,
-    link-local, unspecified or multicast address is refused, on every redirect
-    as well. At most 5 redirects are followed, the jar may be at most 512 MiB,
-    the proxy environment variables are honoured and a connection attempt times
-    out after 30 seconds. The jar is downloaded to a temporary C(plugin-*.jar)
-    file, removed afterwards. As in the Terraform provider, the address the
-    download actually connects to is checked too. A proxy set in the
-    environment is trusted; the provider refuses one on such an address.
+  - O(jar_url) must use C(http://) or C(https://) and include a host. A plain
+    C(http://) URL, or a redirect to one, requires O(jar_sha256). The module
+    rejects hosts that are, or resolve to, loopback, link-local, unspecified
+    or multicast addresses. It checks every redirect and the address it
+    actually connects to. A proxy set in the environment is honoured and trusted.
+  - The download follows at most 5 redirects and accepts jars up to 512 MiB.
+    Each connection attempt has a 30-second timeout. The module downloads
+    the jar to a temporary C(plugin-*.jar) file and removes it afterwards.
   - An installed plugin is uploaded again only when its C(version) differs from the
-    jar's C(Plugin-Version) (the Terraform provider compares the jar's SHA-256 with
-    its state instead). A jar rebuilt without a version change is therefore not
+    jar's C(Plugin-Version). A jar rebuilt without a version change is therefore not
     uploaded again.
   - Some plugins install under another code than their manifest's C(Morpheus-Code)
     (the Exchange's Vault plugin says C(vault-plugin) but installs as
@@ -123,13 +118,12 @@ notes:
     C(loaded); C(error) fails the task. After O(enabled) or O(config) is changed it
     waits for C(loaded) again, at most 5 minutes. Every wait stays within
     O(wait_timeout), as does waiting for a removed plugin to be gone.
-  - A new install the run cannot finish (it does not load, its settings are
-    refused, or an API request fails) is removed before the task fails (the
-    Terraform provider marks it for replacement). A failed upgrade is left in
-    place and reported.
-  - Upgrading with a jar whose code is not the installed plugin's fails, and the
-    plugin that upload installed is left in place, as in the Terraform provider;
-    the failure names it (RV(plugin.id), RV(plugin.code)).
+  - If a new install does not load, its settings are refused or an API request
+    fails, the module removes it before failing the task. A failed upgrade is
+    left in place and reported.
+  - If an upgrade uploads a jar with a different plugin code, the task fails.
+    The newly installed plugin is left in place, and the error identifies it
+    with RV(plugin.id) and RV(plugin.code).
   - With O(id), a jar is matched to the plugin by version, so a jar for another
     plugin is only caught when it is uploaded. When nothing is uploaded because
     the versions match, the module warns if both the jar's code and name differ

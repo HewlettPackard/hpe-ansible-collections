@@ -23,13 +23,12 @@ description:
     apart, or select one by O(id).
   - O(image_type) is matched exactly. The API treats some image types as
     aliases (V(vmware) also matches V(ovf) and V(vmdk), V(virtualbox) also
-    matches V(vdi)); the module keeps only images of exactly the type given,
-    as the Terraform data source does.
+    matches V(vdi)). The module keeps only images of exactly the type given.
   - The task fails when no image matches, or when more than one image
     matches (the failure lists their C(ids); select one by O(id)).
   - A name lookup reads one page of matches (100); a wildcard or a name
     shared by more images than that fails the lookup and asks for O(id).
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -37,7 +36,7 @@ extends_documentation_fragment:
   - hpe.morpheus.image_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -45,19 +44,18 @@ attributes:
 notes:
   - The option documentation in the C(hpe.morpheus.image_info_gen) fragment
     and the RETURN block are generated from the Morpheus OpenAPI specification.
-  - In check mode the lookup still runs, since it changes nothing.
+  - See the collection README for shared lookup behaviour and examples.
   - The image is returned as the API reports it, except that C(min_ram) and
     C(min_disk) are converted from bytes to whole GB (C(raw_size) stays in
     bytes), C(config_azure) is reported for V(azure-reference) images only,
     the image's accounts are reported as C(tenants), and every boolean is
-    reported as V(true) or V(false) — one the API leaves unset is V(false),
-    as the Terraform provider reports it.
+    reported as V(true) or V(false). An unset boolean is reported as V(false).
   - C(tenants) and C(tags) are reported to the master tenant and to the
     image's owner; for any other tenant the API leaves them out, and the
     module reports them empty.
   - A name lookup considers user-uploaded images only (the API's default
-    C(filterType=User)), as the Terraform data source does; an image synced
-    from a cloud, or a system image, is found by O(id).
+    C(filterType=User)). Use O(id) for a system image or an image synced from
+    a cloud.
 '''
 
 EXAMPLES = r'''

@@ -26,10 +26,10 @@ description:
     O(config_hvm_private), O(config_hvm_sriov), O(config_nsxt),
     O(config_nsx_cloud), O(config_azure), O(config_gcp), O(config_openstack)) or,
     for a type with no block, as the free-form O(config) map. The block must
-    serve the network's type. Every block attribute must be declared by the
-    appliance's own definition of the type, or the module fails (Morpheus would
-    accept and ignore the value); a free-form O(config) key the type does not
-    declare only warns.
+    match the network's type. Every block attribute must be supported by the
+    appliance's definition of that type. Otherwise the task fails, because
+    Morpheus would silently ignore the value. Unsupported keys in free-form
+    O(config) produce a warning instead.
   - The configuration is write-only; the network's configuration map as Morpheus
     holds it is returned as RV(network.config_from_api). A block is compared
     sub-option by sub-option and the O(config) map key by key against it, so only
@@ -41,14 +41,14 @@ description:
     that sets it; an empty string (or C(null)) clears it, and a masked value
     given back is skipped, as Morpheus ignores one. Set C(no_log) on a task
     whose O(config) carries a secret, since Ansible echoes the arguments.
-  - Arguments that are omitted leave the attribute unchanged. Set a string to an
+  - Omitted arguments leave the corresponding attributes unchanged. Set a string to an
     empty string to clear it (also inside a typed block), an id reference
     (O(pool_id), O(pool_ipv6_id), O(zone_pool_id), O(network_domain_id),
     O(network_proxy_id)) or O(vlan_id) to C(0), and O(labels) to an empty list.
     Booleans and O(visibility) cannot be cleared.
   - O(tenant_ids) is the complete set of tenants allowed access. Morpheus always
     keeps the owning tenant, so an empty list revokes every other tenant and
-    reads back as the owner alone; that counts as converged.
+    reads back as the owner alone. Repeating that task reports no change.
   - Whether Morpheus applies a change depends on the network type. Its flags
     (C(nameEditable), C(cidrEditable), C(gatewayEditable), C(vlanIdEditable),
     C(dhcpServerEditable), C(dnsEditable)) and the editability of its option
@@ -80,10 +80,10 @@ extends_documentation_fragment:
   - hpe.morpheus.network_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.network_gen) fragment and the
@@ -93,8 +93,8 @@ notes:
     treats C(true), C(on) and C("true"), and C(1500) and C("1500"), as equal.
   - A rename makes Morpheus fill an empty display name with the new name,
     whatever the request says for it; give O(display_name) in the same task to
-    keep it as wanted. An empty O(display_name) is restored by a second update
-    once the rename has landed.
+    preserve the requested display name. If O(display_name) is empty, the module
+    clears it in a second update after renaming.
 '''
 
 EXAMPLES = r'''

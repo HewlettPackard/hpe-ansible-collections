@@ -21,7 +21,7 @@ description:
     several compute servers match, the task fails listing their C(ids);
     select one by O(id).
   - The task fails when no compute server matches.
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -29,7 +29,7 @@ extends_documentation_fragment:
   - hpe.morpheus.compute_server_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -39,13 +39,13 @@ notes:
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
   - The lookup needs the Hosts permission (C(admin-servers)).
-  - In check mode the lookup still runs, since it changes nothing.
+  - See the collection README for shared lookup behaviour and examples.
   - The server is returned as the API reports it, except that an empty string
     is reported as null. RV(compute_server.parent_host_id) and
     RV(compute_server.parent_host_name) are null for a host, which has no
     parent.
-  - A name lookup reads one page of 100 matches; more fail the task, asking
-    for O(id).
+  - A name lookup reads up to 100 matches. If there are more, the task fails.
+    Select the server by O(id) instead.
 '''
 
 EXAMPLES = r'''

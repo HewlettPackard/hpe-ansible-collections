@@ -26,7 +26,7 @@ description:
     fails.
   - The task fails when no datastore matches, or when O(cluster_id) names a
     cluster that does not exist.
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -34,7 +34,7 @@ extends_documentation_fragment:
   - hpe.morpheus.datastore_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -43,7 +43,7 @@ notes:
   - The option documentation in the C(hpe.morpheus.datastore_info_gen)
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
-  - In check mode the lookup still runs, since it changes nothing.
+  - See the collection README for shared lookup behaviour and examples.
   - RV(datastore.config) is returned as the API sends it, with the API's
     camelCase keys and its raw values. For an NFS, GFS2, Alletra MP HVM or
     Alletra MP BMaaS datastore the same values are also returned in the typed
@@ -51,17 +51,17 @@ notes:
     RV(datastore.config_alletramp_hvm), RV(datastore.config_alletramp_bmaas));
     the Alletra MP blocks' remaining keys are in RV(datastore.config_from_api).
     The typed blocks of the other types are null.
-  - Some appliances answer the single-datastore read with 404 for a datastore
-    their listing returns, and a user without the storage permission is
-    answered 403. A lookup by O(name) then returns the listing's entry, which
-    may carry fewer attributes - such a user, and older appliances, are listed
-    ids and names only.
+  - Some appliances return HTTP 404 when reading a datastore that appears in
+    the listing. Users without the storage permission receive HTTP 403.
+    In either case, a lookup by O(name) returns the listing entry instead.
+    It may contain fewer attributes. Older appliances and users without the
+    storage permission receive only ids and names in the listing.
   - RV(datastore.associated_resource_type) and RV(datastore.associated_resource_id)
     are the cloud or cluster the datastore reports it belongs to; they are null
     when the appliance does not report that association or reports one this
     module does not know. RV(datastore.tenants) and RV(datastore.resource_permissions)
-    come from that cloud's or cluster's read of the datastore, and are null
-    besides when that read fails; the lookup itself does not fail for that.
+    come from that cloud's or cluster's read of the datastore. They are also
+    null if that read fails; the lookup itself still succeeds.
   - RV(datastore.cluster_id) is the O(cluster_id) the task gave (null when
     none), not an attribute of the datastore.
 '''

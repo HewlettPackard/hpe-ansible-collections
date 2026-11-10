@@ -13,14 +13,14 @@ short_description: Manage Morpheus users
 version_added: 0.1.0
 description:
   - Create, update or delete a user in HPE Morpheus.
-  - An existing user is located by O(id) when given, otherwise by O(username)
-    (within O(tenant_id) when that is set; usernames are unique per tenant and
-    matched case-insensitively, as the API matches them).
+  - An existing user is located by O(id) when given, otherwise by O(username).
+    Set O(tenant_id) to limit the username lookup to that tenant. Usernames are
+    unique per tenant and matched case-insensitively, as the API matches them.
   - Creating a user requires O(username), O(email), O(password) and O(role_ids);
     updating or deleting one only needs O(id) or O(username). To rename a user
     select it by O(id); selecting it by the old O(username) creates a second user.
-  - Arguments that are omitted leave the corresponding user attribute unchanged,
-    and only the attributes that differ are sent to the API.
+  - Omitted arguments leave the corresponding attributes unchanged.
+    The module sends only attributes that differ.
   - Set O(first_name), O(last_name), O(linux_username) or O(windows_username) to
     an empty string, or O(linux_key_pair_id) to V(0), to clear it. O(username)
     and O(email) cannot be cleared.
@@ -40,11 +40,11 @@ options:
     description:
       - V(on_create) sends O(password), O(linux_password) and O(windows_password)
         only when the user is created.
-      - V(always) also sends them on every run for an existing user, which
-        always reports a change because the API cannot confirm the current values.
-        Every password argument that is set is sent, so on a task that only
-        rotates O(linux_password) or O(windows_password), leave O(password) out
-        (it is required only when the user is created).
+      - V(always) also sends supplied passwords on every run for an existing user.
+        Sending a password always reports a change because the API cannot confirm
+        its current value.
+      - Every supplied password is sent. To rotate only O(linux_password) or
+        O(windows_password), omit O(password). It is required only on create.
     type: str
     choices: [on_create, always]
     default: on_create
@@ -53,10 +53,10 @@ extends_documentation_fragment:
   - hpe.morpheus.user_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.user_gen) fragment and the

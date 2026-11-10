@@ -18,12 +18,10 @@ description:
     O(provision_type_code), since plan names are only unique within a
     provision type (the same name is commonly seeded for several), and
     O(provision_type_code) requires O(name).
-  - Names are matched case-insensitively, as the API filters them (the
-    Terraform data source compares them exactly on top of that filter, so a
-    differently-cased name finds nothing there). The provision type code
-    must match one provision type exactly.
+  - Names are matched case-insensitively, as the API matches them.
+    The provision type code must match one provision type exactly.
   - O(cloud_id) narrows a name lookup to the plans available in that cloud;
-    it disambiguates plans that share a name and provision type across
+    use it to distinguish plans that share a name and provision type across
     clouds or regions (for example Azure). It requires O(name) and
     O(provision_type_code), and is reported back as given.
   - The task fails when no plan matches, or when more than one plan matches
@@ -32,7 +30,7 @@ description:
   - The plan is reported as the API reports it. RV(service_plan.config_ranges)
     is null when the plan has no custom ranges;
     RV(service_plan.price_set_ids) is sorted.
-  - Nothing is ever changed, so the task always reports C(changed=false).
+  - This module makes no changes and always reports C(changed=false).
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -40,7 +38,7 @@ extends_documentation_fragment:
   - hpe.morpheus.service_plan_info_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Runs the lookup in check mode without modifying the appliance.
     support: full
   diff_mode:
     description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
@@ -49,19 +47,13 @@ notes:
   - The option documentation in the C(hpe.morpheus.service_plan_info_gen)
     fragment and the RETURN block are generated from the Morpheus OpenAPI
     specification.
-  - In check mode the lookup still runs, since it changes nothing.
-  - A name lookup reads one page of at most 100 plans of the provision type
-    with that name (the Terraform data source reads 250); more fail the
-    lookup, which then needs O(id).
+  - See the collection README for shared lookup behaviour and examples.
+  - A name lookup reads up to 100 plans matching the name and provision type.
+    If there are more, the task fails. Select the plan by O(id) instead.
   - A plan found by name is read back by id. A sub-tenant can list a private
     plan shared into it through resource permissions but cannot read it by
-    id (the API answers 404); such a plan is then reported from the listing
-    entry, as the Terraform data source reports every plan.
-  - Names are matched by the API's own name filter, an equality test under
-    the database's case-insensitive collation, and the lookup then compares
-    case-insensitively too. The C(hpe_morpheus_service_plan) data source
-    compares exactly on top of that filter, so a differently-cased name
-    finds the plan here and nothing there.
+    id (the API returns HTTP 404). In that case, the module returns the
+    listing entry instead.
 '''
 
 EXAMPLES = r'''

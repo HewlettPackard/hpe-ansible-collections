@@ -12,17 +12,17 @@ module: cloud
 short_description: Manage Morpheus clouds
 version_added: 0.1.0
 description:
-  - Create, update or delete a cloud (zone) in HPE Morpheus.
+  - Create, update or delete a cloud in HPE Morpheus.
   - An existing cloud is located by O(id) when given, otherwise by O(name)
     (within O(tenant_id) when that is set; cloud names are unique per tenant).
   - Creating a cloud requires O(name), O(tenant_id) and exactly one configuration
     block, which also selects the cloud type - O(config_hvm) (type C(standard)),
     O(config_vmware) (C(vmware)), O(config_azure) (C(azure)), O(config_aws)
     (C(amazon)), or the free-form O(config) together with O(cloud_type_code).
-  - Updating or deleting a cloud only needs O(id) or O(name). Arguments that are
-    omitted leave the corresponding attribute unchanged. A configuration block
-    that is given is compared sub-option by sub-option, so only the sub-options
-    it sets are managed; the block must match the type of the existing cloud.
+  - Updating or deleting a cloud only needs O(id) or O(name). Omitted arguments
+    leave the corresponding attributes unchanged. In a configuration block,
+    only the sub-options you provide are managed. The block must match the
+    existing cloud's type.
     A sub-option's documented default (for example O(config_vmware.cluster))
     applies when the cloud is created; omitting the sub-option on an update
     leaves the current value unchanged. A sub-option the cloud has never had
@@ -41,10 +41,9 @@ description:
     O(update_secrets=always).
   - O(tenant_id) and the cloud type cannot be changed on an existing cloud; the
     module fails rather than deleting and recreating it. With O(state=absent),
-    a O(tenant_id) that does not match the cloud's tenant is refused the same
-    way. The API ignores
-    O(group_id) on update, so it is applied on create only and a warning is issued
-    when it differs; manage group membership with the group.
+    a mismatched O(tenant_id) also fails the task. The API ignores O(group_id)
+    on update. It applies only on create, and the module warns when it differs.
+    Manage group membership with M(hpe.morpheus.group).
   - Deleting a cloud is asynchronous on the appliance. A cloud the appliance is
     still removing (status C(removing)) is treated as absent.
 author:
@@ -56,8 +55,9 @@ options:
         O(config_azure.client_secret), O(config_aws.secret_key),
         O(config_aws.costing_secret) and masked O(config) values) only when the
         cloud is created.
-      - V(always) also sends them on every run for an existing cloud, which
-        always reports a change because the API cannot confirm the current values.
+      - V(always) also sends supplied secrets on every run for an existing cloud.
+        Sending a secret always reports a change because the API cannot confirm
+        its current value.
     type: str
     choices: [on_create, always]
     default: on_create
@@ -78,10 +78,10 @@ extends_documentation_fragment:
   - hpe.morpheus.cloud_gen
 attributes:
   check_mode:
-    description: Can run in check_mode and return changed status prediction without modifying target.
+    description: Predicts changes without modifying the appliance.
     support: full
   diff_mode:
-    description: Will return details on what has changed (or possibly needs changing in check_mode), when in diff mode.
+    description: Shows changes, or predicted changes in check mode.
     support: full
 notes:
   - The option documentation in the C(hpe.morpheus.cloud_gen) fragment and the
