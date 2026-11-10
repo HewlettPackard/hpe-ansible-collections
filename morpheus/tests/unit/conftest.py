@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from unittest import mock
 
+import openapi
 import pytest
 from ansible.module_utils import basic
 from ansible.module_utils.testing import patch_module_args
@@ -43,7 +44,6 @@ from openapi.clusters import Clusters
 from openapi.groups import Groups
 from openapi.hosts import Hosts
 from openapi.library import Library
-from openapi.networks import Networks
 from openapi.license_sdk import LicenseSDK
 from openapi.networks import Networks
 from openapi.plugins import Plugins
@@ -84,15 +84,16 @@ def private_temp_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
 
 
-@pytest.fixture
-def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
-    """The patched ``openapi.SDK`` constructor; every call returns the one mocked client.
+def _mock_sdk_client() -> mock.NonCallableMagicMock:
+    """The mocked client, one autospecced attribute per API the modules use.
 
-    The ``sdk`` fixture below is what a pin uses; this one is the constructor
-    behind it, for a test that needs to see how the SDK was built
-    (``openapi_sdk.call_args_list``).
+    The client is specced on ``openapi.SDK`` so that an API outside this
+    list fails loudly: the SDK serves its APIs lazily, none is a class
+    attribute, so reading one that was not assigned here raises instead of
+    returning a mock that accepts any call -- as a plain MagicMock would.
+    A module reaching for a new API is added here, and gets the autospec.
     """
-    client = mock.MagicMock(name="SDK")
+    client = mock.NonCallableMagicMock(name="SDK", spec=openapi.SDK)
     client.users = mock.create_autospec(Users, instance=True)
     client.roles = mock.create_autospec(Roles, instance=True)
     client.groups = mock.create_autospec(Groups, instance=True)
@@ -103,13 +104,47 @@ def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
     client.appliance_settings = mock.create_autospec(ApplianceSettingsSDK, instance=True)
     client.license = mock.create_autospec(LicenseSDK, instance=True)
     client.plugins = mock.create_autospec(Plugins, instance=True)
-    client.networks = mock.create_autospec(Networks, instance=True)
     client.tenants = mock.create_autospec(Tenants, instance=True)
     client.cluster_layouts = mock.create_autospec(ClusterLayouts, instance=True)
     client.hosts = mock.create_autospec(Hosts, instance=True)
     client.authentication = mock.create_autospec(Authentication, instance=True)
     client.service_plans = mock.create_autospec(ServicePlans, instance=True)
     client.provisioning = mock.create_autospec(Provisioning, instance=True)
+
+    return client
+
+
+# Built once per process, here at import, and reset for each test by the
+# fixture below. Autospeccing the SDK is what the unit tests' time went on:
+# the API classes carry an ``*_async`` twin of every operation (Networks
+# alone has 259 methods, each introspected into a signature-checking mock),
+# some 260 ms per build -- which, done per test, was 95% of the suite's
+# runtime, with the test bodies under a second in total. A ``reset_mock``
+# undoes a test's configuration in 3 ms and keeps the autospec checks.
+#
+# Not a session-scoped fixture: ansible-test runs each test in its own fork
+# (its ansible_forked plugin), so a fixture of any scope is set up in the
+# child and gone when it exits -- a session fixture would be built again for
+# every test. Module state is built when the collecting process imports this
+# file and inherited by each fork.
+_SDK_CLIENT = _mock_sdk_client()
+
+
+@pytest.fixture
+def openapi_sdk(monkeypatch: pytest.MonkeyPatch) -> mock.MagicMock:
+    """The patched ``openapi.SDK`` constructor; every call returns the one mocked client.
+
+    The ``sdk`` fixture below is what a pin uses; this one is the constructor
+    behind it, for a test that needs to see how the SDK was built
+    (``openapi_sdk.call_args_list``).
+    """
+    # Clears the return values and side effects the previous test set and
+    # the calls it recorded (up to the client's own ``mock_calls``). A test
+    # that assigned over a method outright would survive the reset and leak
+    # into the next test when not forked; none does -- they configure the
+    # autospecced methods, which is what the autospec is for.
+    client = _SDK_CLIENT
+    client.reset_mock(return_value=True, side_effect=True)
 
     constructor = mock.MagicMock(name="openapi.SDK", return_value=client)
     monkeypatch.setattr(morpheus_utils.openapi, "SDK", constructor)

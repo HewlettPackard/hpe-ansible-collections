@@ -244,7 +244,9 @@ def serve(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[Callable[[http.
                 pass
 
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        # shutdown() below waits for the serving loop's next poll; the
+        # default half-second poll was the whole of each test's teardown.
+        threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         servers.append(server)
 
         return "http://127.0.0.1:%d" % server.server_address[1]
