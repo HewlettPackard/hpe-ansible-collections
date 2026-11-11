@@ -78,6 +78,23 @@ morpheus_test_capabilities: [all]
 # Optional: the plugin target installs plugins appliance-wide, so it needs the
 # capability "plugins": morpheus_test_capabilities: [all, plugins]. Never run it
 # alongside the provider's plugin acceptance tests (same skeleton plugin code).
+# Optional: a reachable IPAM service for the network_pool_server target (the
+# appliance connects to it on every create and update; `make integration`
+# fills these in from MORPHEUS_TEST_IPAM_* / TF_ACC_IPAM_*). Unset, the target
+# skips. It needs the capability "network_pool", as the provider's tests do:
+# morpheus_test_capabilities: [all, network_pool].
+# morpheus_test_ipam_type: infoblox
+# morpheus_test_ipam_url: https://infoblox.example.com/wapi/v2.12
+# morpheus_test_ipam_username: admin
+# morpheus_test_ipam_password: ""
+# morpheus_test_ipam_app_id: ""          # phpIPAM only
+# Optional: a phpIPAM service for that target's phpIPAM steps (from
+# MORPHEUS_TEST_PHPIPAM_* / TF_ACC_PHPIPAM_*); unset, those steps skip.
+# morpheus_test_phpipam_url: https://phpipam.example.com
+# morpheus_test_phpipam_app_id: morpheus
+# morpheus_test_phpipam_username: morpheus
+# morpheus_test_phpipam_password: ""
+# morpheus_test_phpipam_app_id_2: ""     # optional: the app_id change step
 # Environment for the module tasks; `make integration` fills in the API
 # tracing switches from the shell, e.g. {MORPHEUS_API_HTTPTRACE: '1'}.
 morpheus_test_environment: {}

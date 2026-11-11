@@ -1,0 +1,115 @@
+---
+# TestAccMorpheusNetworkPoolServerResourceUpdateOk, the apply steps: enabled,
+# network_filter and service_throttle_rate change in place (with the
+# password and the other attributes re-stated, as the update configuration
+# does), then the plan is empty. Beyond it: a rename by id, a password re-send
+# with update_password=always (the appliance re-validates it against the
+# service), and a clear of network_filter with "" (the provider's clearable
+# classification).
+
+- name: Apply the update configuration
+  hpe.morpheus.network_pool_server: &network_pool_server_updated
+    id: "{{ network_pool_server_id | int }}"
+    name: "{{ network_pool_server_current_name }}"
+    type_code: "{{ network_pool_server_type }}"
+    enabled: false
+    service_url: "{{ morpheus_test_ipam_url | trim }}"
+    service_username: "{{ morpheus_test_ipam_username | trim }}"
+    service_password: "{{ morpheus_test_ipam_password }}"
+    ignore_ssl: true
+    network_filter: "{{ '192.168.0.0/16' if network_pool_server_has_network_filter | bool else omit }}"
+    zone_filter: "{{ 'example.com' if network_pool_server_infoblox | bool else omit }}"
+    tenant_match: "{{ '.*' if network_pool_server_infoblox | bool else omit }}"
+    service_mode: "{{ 'static' if network_pool_server_infoblox | bool else omit }}"
+    service_throttle_rate: 25
+    app_id: "{{ network_pool_server_app_id if network_pool_server_app_id | length > 0 else omit }}"
+  diff: true
+  register: network_pool_server_updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_updated is changed
+      - network_pool_server_updated.network_pool_server.id == network_pool_server_id | int
+      - network_pool_server_updated.network_pool_server.type_code == network_pool_server_type
+      - network_pool_server_updated.network_pool_server.enabled is false
+      - network_pool_server_updated.network_pool_server.service_url == morpheus_test_ipam_url | trim
+      - network_pool_server_updated.network_pool_server.service_username == morpheus_test_ipam_username | trim
+      - network_pool_server_updated.network_pool_server.ignore_ssl is true
+      - network_pool_server_updated.network_pool_server.service_throttle_rate == 25
+      - network_pool_server_updated.diff.before.enabled is true
+
+- name: Verify the network filter update
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_updated.network_pool_server.network_filter == '192.168.0.0/16'
+  when: network_pool_server_has_network_filter | bool
+
+- name: Verify the Infoblox-only attributes are kept
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_updated.network_pool_server.zone_filter == 'example.com'
+      - network_pool_server_updated.network_pool_server.tenant_match == '.*'
+      - network_pool_server_updated.network_pool_server.service_mode == 'static'
+  when: network_pool_server_infoblox | bool
+
+- name: Apply the update configuration again
+  hpe.morpheus.network_pool_server: *network_pool_server_updated
+  register: network_pool_server_updated_again
+
+- name: Verify the re-apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_updated_again is not changed
+
+- name: Re-send the password (update_password=always)
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    service_password: "{{ morpheus_test_ipam_password }}"
+    update_password: always
+  register: network_pool_server_password_resent
+
+- name: Verify the re-send is reported as a change and nothing else moved
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_password_resent is changed
+      - network_pool_server_password_resent.network_pool_server.enabled is false
+      - network_pool_server_password_resent.network_pool_server.service_throttle_rate == 25
+
+- name: Rename the network pool server by id
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    name: "{{ network_pool_server_name_renamed }}"
+  register: network_pool_server_renamed
+
+- name: Verify the rename
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_renamed is changed
+      - network_pool_server_renamed.network_pool_server.name == network_pool_server_name_renamed
+
+- name: Remember the new name
+  ansible.builtin.set_fact:
+    network_pool_server_current_name: "{{ network_pool_server_name_renamed }}"
+
+- name: Clear the network filter
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    network_filter: ""
+  register: network_pool_server_cleared
+  when: network_pool_server_has_network_filter | bool
+
+- name: Clear the network filter again
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    network_filter: ""
+  register: network_pool_server_cleared_again
+  when: network_pool_server_has_network_filter | bool
+
+- name: Verify the clear and its idempotency
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_cleared is changed
+      - network_pool_server_cleared.network_pool_server.network_filter is none
+      - network_pool_server_cleared_again is not changed
+  when: network_pool_server_has_network_filter | bool

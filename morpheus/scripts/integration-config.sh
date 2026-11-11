@@ -54,6 +54,14 @@
 #                                  unset: the target skips)
 #   MORPHEUS_TEST_AFFINITY_CLOUD_SERVER_NAMES   comma-separated names of compute servers on that cloud for
 #                                  the membership steps (optional before Morpheus 9.1, as above)
+#   MORPHEUS_TEST_IPAM_<NAME>      TF_ACC_IPAM_<NAME>
+#                                  a reachable IPAM service the network_pool_server target creates
+#                                  against: TYPE (type code), URL, USERNAME, PASSWORD (a secret),
+#                                  APP_ID (phpIPAM only); unset: the target skips
+#   MORPHEUS_TEST_PHPIPAM_<NAME>   TF_ACC_PHPIPAM_<NAME>
+#                                  a reachable phpIPAM service for the target's phpIPAM steps: URL,
+#                                  APP_ID, USERNAME, PASSWORD, and optionally APP_ID_2 (a second
+#                                  application, for the app_id change); unset: those steps skip
 #   MORPHEUS_API_HTTPTRACE         passed through to the modules as exported: API request/response
 #   MORPHEUS_API_HTTPTRACE_SHOW_SECRETS   tracing (on whenever set, as the provider), its redaction
 #   MORPHEUS_API_HTTPTRACE_PRETTY_PRINT   switch, and indented JSON bodies (on whenever set)
@@ -143,7 +151,30 @@ test_knobs() {
   hvm_fixture
   cluster_fixture
   affinity_fixture
+  ipam_fixture
   test_environment
+}
+
+# The reachable IPAM services of the network_pool_server target, as
+# morpheus_test_ipam_<name> and morpheus_test_phpipam_<name>; only the
+# variables that are set, so the target's defaults (unset: skip) apply to
+# the rest. Fallbacks are the provider's TF_ACC_IPAM_* / TF_ACC_PHPIPAM_*
+# (testhelpers/ipam_fixture.go, networkpoolserver/resource_test.go).
+ipam_fixture() {
+  local kind name upper collection terraform value
+  for kind in ipam phpipam; do
+    for name in type url username password app_id app_id_2; do
+      [[ $kind == ipam && $name == app_id_2 ]] && continue
+      [[ $kind == phpipam && $name == type ]] && continue
+      upper=$(printf '%s_%s' "$kind" "$name" | tr '[:lower:]' '[:upper:]')
+      collection=MORPHEUS_TEST_$upper
+      terraform=TF_ACC_$upper
+      value=${!collection:-${!terraform:-}}
+      if [[ -n $value ]]; then
+        echo "morpheus_test_${kind}_$name: $(yaml "$value")"
+      fi
+    done
+  done
 }
 
 # The HVM fixture of the instance target, as morpheus_test_hvm_<name>; only

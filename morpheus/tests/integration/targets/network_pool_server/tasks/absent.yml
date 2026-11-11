@@ -1,0 +1,38 @@
+---
+# Terraform's destroy step: delete the pool server, predicted first in check
+# mode, then idempotently.
+
+- name: Predict the deletion
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: network_pool_server_delete_predicted
+
+- name: Verify the deletion was predicted and nothing was deleted
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_delete_predicted is changed
+      - network_pool_server_delete_predicted.diff.after is none
+      - network_pool_server_delete_predicted.network_pool_server.id == network_pool_server_id | int
+
+- name: Delete the network pool server
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    state: absent
+  register: network_pool_server_deleted
+
+- name: Delete the network pool server again
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_current_name }}"
+    state: absent
+  register: network_pool_server_deleted_again
+
+- name: Verify the deletion and its idempotency
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_deleted is changed
+      - network_pool_server_deleted.network_pool_server.id == network_pool_server_id | int
+      - network_pool_server_deleted_again is not changed
+      - network_pool_server_deleted_again.network_pool_server is none

@@ -1,0 +1,103 @@
+---
+# TestAccMorpheusNetworkPoolServerResourceExampleOk: create with every
+# attribute of the Infoblox example (example_infoblox.tf.tmpl), the
+# Infoblox-only ones for an infoblox fixture only, verify each, re-apply (the
+# plan-empty step), then the import step (read back by id).
+
+- name: Create a network pool server with every attribute
+  hpe.morpheus.network_pool_server: &network_pool_server_full
+    name: "{{ network_pool_server_name }}"
+    type_code: "{{ network_pool_server_type }}"
+    enabled: true
+    service_url: "{{ morpheus_test_ipam_url | trim }}"
+    service_username: "{{ morpheus_test_ipam_username | trim }}"
+    service_password: "{{ morpheus_test_ipam_password }}"
+    ignore_ssl: true
+    network_filter: "{{ '10.0.0.0/8' if network_pool_server_has_network_filter | bool else omit }}"
+    zone_filter: "{{ 'example.com' if network_pool_server_infoblox | bool else omit }}"
+    tenant_match: "{{ '.*' if network_pool_server_infoblox | bool else omit }}"
+    service_mode: "{{ 'static' if network_pool_server_infoblox | bool else omit }}"
+    service_throttle_rate: 0
+    app_id: "{{ network_pool_server_app_id if network_pool_server_app_id | length > 0 else omit }}"
+  register: network_pool_server_created
+
+- name: Verify the created network pool server
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_created is changed
+      - network_pool_server_created.network_pool_server.id is number
+      - network_pool_server_created.network_pool_server.name == network_pool_server_name
+      - network_pool_server_created.network_pool_server.type_code == network_pool_server_type
+      - network_pool_server_created.network_pool_server.type_id is number
+      - network_pool_server_created.network_pool_server.enabled is true
+      - network_pool_server_created.network_pool_server.service_url == morpheus_test_ipam_url | trim
+      - network_pool_server_created.network_pool_server.service_username == morpheus_test_ipam_username | trim
+      - network_pool_server_created.network_pool_server.ignore_ssl is true
+      - network_pool_server_created.network_pool_server.service_throttle_rate == 0
+      - "'service_password' not in network_pool_server_created.network_pool_server"
+      - network_pool_server_created.diff.before is none
+
+- name: Verify the network filter
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_created.network_pool_server.network_filter == '10.0.0.0/8'
+  when: network_pool_server_has_network_filter | bool
+
+- name: Verify the Infoblox-only attributes
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_created.network_pool_server.zone_filter == 'example.com'
+      - network_pool_server_created.network_pool_server.tenant_match == '.*'
+      - network_pool_server_created.network_pool_server.service_mode == 'static'
+  when: network_pool_server_infoblox | bool
+
+- name: Verify the phpIPAM application id
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_created.network_pool_server.app_id == network_pool_server_app_id
+  when: network_pool_server_app_id | length > 0
+
+- name: Remember the pool server id and its current name (update.yml renames it)
+  ansible.builtin.set_fact:
+    network_pool_server_id: "{{ network_pool_server_created.network_pool_server.id }}"
+    network_pool_server_current_name: "{{ network_pool_server_name }}"
+
+- name: Create the same network pool server again
+  hpe.morpheus.network_pool_server: *network_pool_server_full
+  register: network_pool_server_created_again
+
+# The status moves as the appliance syncs the service (the provider ignores
+# it on import for the same reason), so it is left out of the comparison.
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_created_again is not changed
+      - >-
+        network_pool_server_created_again.network_pool_server | dict2items | rejectattr('key', 'equalto', 'status') | list
+        == network_pool_server_created.network_pool_server | dict2items | rejectattr('key', 'equalto', 'status') | list
+
+# The import step: a bare id reads the object back unchanged.
+
+- name: Read the network pool server back by id only
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id }}"
+  register: network_pool_server_by_id
+
+- name: Verify the read-back matches the created pool server
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_by_id is not changed
+      - >-
+        network_pool_server_by_id.network_pool_server | dict2items | rejectattr('key', 'equalto', 'status') | list
+        == network_pool_server_created.network_pool_server | dict2items | rejectattr('key', 'equalto', 'status') | list
+
+- name: Read the network pool server back by name only
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name }}"
+  register: network_pool_server_by_name
+
+- name: Verify the name lookup finds the same pool server
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_by_name is not changed
+      - network_pool_server_by_name.network_pool_server.id == network_pool_server_id | int

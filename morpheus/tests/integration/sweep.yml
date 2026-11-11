@@ -450,6 +450,32 @@
       register: sweep_network_pool_removal
       ignore_errors: true  # reported at the end
 
+    - name: List network pool servers carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/networks/pool-servers?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_network_pool_servers
+
+    - name: Select the network pool servers to remove
+      ansible.builtin.set_fact:
+        sweep_network_pool_server_ids: >-
+          {{ sweep_network_pool_servers.json.networkPoolServers | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_network_pool_server_ids | length }} network pool server(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_network_pool_server_ids }}"
+
+    - name: Remove the leftover network pool servers
+      hpe.morpheus.network_pool_server:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_network_pool_server_ids }}"
+      register: sweep_network_pool_server_removal
+      ignore_errors: true  # reported at the end
+
     # Roles after users: a role still assigned to a user cannot be deleted.
     - name: List roles carrying the test prefix
       ansible.builtin.uri:
@@ -583,6 +609,8 @@
           groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
           network_pools: >-
             {{ ((sweep_network_pools.json.meta | default({})).total | default(0) | int) - (sweep_network_pools.json.networkPools | default([]) | length) }}
+          network_pool_servers: >-
+            {{ ((sweep_network_pool_servers.json.meta | default({})).total | default(0) | int) - (sweep_network_pool_servers.json.networkPoolServers | default([]) | length) }}
           roles: "{{ ((sweep_roles.json.meta | default({})).total | default(0) | int) - (sweep_roles.json.roles | default([]) | length) }}"
           instance_type_layouts: >-
             {{ ((sweep_layouts.json.meta | default({})).total | default(0) | int) - (sweep_layouts.json.instanceTypeLayouts | default([]) | length) }}
@@ -619,6 +647,9 @@
                | map(attribute='item') | list }}
           network_pools: >-
             {{ sweep_network_pool_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          network_pool_servers: >-
+            {{ sweep_network_pool_server_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
           roles: >-
             {{ sweep_role_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
