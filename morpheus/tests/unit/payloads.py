@@ -1123,6 +1123,34 @@ def list_hosts(*servers: Dict[str, Any]) -> models.ListHostsResponse:
     )
 
 
+PLUGIN: Dict[str, Any] = {
+    "id": 12,
+    "name": "Infoblox",
+    "code": "morpheus-infoblox-plugin",
+    "description": "Infoblox IPAM and DNS",
+    "version": "1.4.2",
+    "author": "Morpheus",
+    "websiteUrl": "https://example.com",
+    "sourceCodeLocationUrl": "https://example.com/src",
+    "issueTrackerUrl": "https://example.com/issues",
+    "enabled": True,
+    "valid": True,
+    "hasValidUpdate": True,
+    "isPrepackaged": True,
+    "status": "loaded",
+    "statusMessage": "ok",
+    "dateCreated": "2026-01-01T00:00:00Z",
+    "lastUpdated": "2026-01-02T00:00:00Z",
+    "providers": [{"name": "Infoblox DNS", "type": "DNS"}, {"name": "Infoblox", "type": "IPAM"}],
+    "config": {"url": "https://ipam", "password": "************", "passwordHash": "abc"},
+}
+
+
+def plugin(**overrides: Any) -> Dict[str, Any]:
+    """A plugin object as GET /api/plugins/{id} returns it, with ``overrides`` applied."""
+    return {**PLUGIN, **overrides}
+
+
 # An OS type as GET /api/library/operating-systems/os-types/{id} returns it
 # (the "osType" object), every attribute the module maps set; overrides use
 # the same camelCase keys.

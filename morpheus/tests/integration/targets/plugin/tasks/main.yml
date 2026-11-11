@@ -11,6 +11,8 @@
 #                                                   restores enabled after the upload re-enabled it)
 #     step 3 import (ImportStateVerify)           -> create.yml: read by id alone, changed=false,
 #                                                   jar fields null
+#   (not from the provider)                     -> create.yml: plugin_info reads the installed
+#                                                   plugin back and reports it identically
 #   TestAccMorpheusPluginResourceJarSha256MismatchErr
 #                                                 -> errors.yml: "checksum mismatch", nothing uploaded;
 #                                                   plus the plan-time checks of jar_url (ModifyPlan /

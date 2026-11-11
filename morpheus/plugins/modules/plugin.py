@@ -93,6 +93,9 @@ notes:
   - The option documentation in the C(hpe.morpheus.plugin_gen) fragment and the
     RETURN block are generated from the Morpheus OpenAPI specification.
   - Plugins are appliance-wide. Managing them needs the C(admin-plugins) permission.
+  - RV(plugin.is_prepackaged) is reliable only on appliances after 9.0.1 -
+    earlier ones do not report whether a plugin shipped with the appliance,
+    so it reads C(false) for every plugin there.
   - O(jar_path) is read on the host running the module, not on the controller
     (unless the task runs there). The upload is named after the path's file name,
     which must end in C(.jar).
@@ -325,6 +328,7 @@ from typing import Any, Callable, Dict, List, NoReturn, Optional, Set, Tuple
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import is_secret_key, to_bool, to_onoff
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_plugin import is_masked, plugin_attributes
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import plugin_gen as schema
 
 PluginModel = schema.PluginModel
@@ -354,10 +358,6 @@ SETTLE_TIMEOUT = 300
 # Removing a failed new install is waited for at least this long, even when
 # the failure was wait_timeout running out.
 UNDO_WAIT = 60
-
-# The appliance masks a secret as asterisks (ConfigUtility.maskSecret); its
-# own unscrubPasswords recognises one by this prefix.
-MASK_PREFIX = "******"
 
 JAR_CONTENT_TYPE = "application/java-archive"
 
@@ -858,10 +858,6 @@ def is_new_install(found_before: bool, ids_before: Set[int], uploaded_id: int) -
     return not found_before and uploaded_id not in ids_before
 
 
-def is_masked(value: Any) -> bool:
-    return isinstance(value, str) and value.startswith(MASK_PREFIX)
-
-
 def same_config_value(wanted: Any, current: Any) -> bool:
     """A config value compared with the appliance's, on/off booleans translated."""
     if isinstance(wanted, bool):
@@ -903,19 +899,6 @@ def config_changes(wanted: Dict[str, Any], current: Dict[str, Any], resend_secre
             changed.append(key)
 
     return changed
-
-
-def clean_config(config: Any) -> Optional[Dict[str, Any]]:
-    """The config as returned: without the <key>Hash companion of each masked key.
-
-    The companion is a deterministic HMAC of the secret.
-    """
-    if not isinstance(config, dict) or not config:
-        return None
-
-    masked = {key for key, value in config.items() if is_masked(value)}
-
-    return {key: value for key, value in config.items() if not (key.endswith("Hash") and key[: -len("Hash")] in masked)}
 
 
 def put_config(wanted: Dict[str, Any], current: Dict[str, Any], settings: Set[str], send_secrets: bool) -> Dict[str, Any]:
@@ -1040,39 +1023,16 @@ def unmasked_config_values(config: Dict[str, Any], api_plugin: Dict[str, Any], a
     return shown - kept
 
 
-def sort_providers(providers: Any) -> List[Dict[str, Any]]:
-    entries = [{"name": p.get("name"), "type": p.get("type")} for p in providers or [] if isinstance(p, dict)]
-
-    return sorted(entries, key=lambda p: (p["type"] or "", p["name"] or ""))
-
-
 def plugin_from_api(api: Dict[str, Any], jar: Optional[Jar], params: Dict[str, Any]) -> Dict[str, Any]:
     """The RETURN payload for a plugin read from GET /api/plugins/{id}."""
     model = PluginModel(
-        author=api.get("author"),
-        code=api.get("code"),
-        config=clean_config(api.get("config")),
-        date_created=api.get("dateCreated"),
-        description=api.get("description"),
-        enabled=api.get("enabled"),
-        has_valid_update=api.get("hasValidUpdate"),
-        id=api.get("id"),
-        is_prepackaged=api.get("isPrepackaged"),
-        issue_tracker_url=api.get("issueTrackerUrl"),
         jar_path=params.get("jar_path") if jar else None,
         jar_url=params.get("jar_url") if jar else None,
         jar_sha256=jar.sha256 if jar else None,
-        last_updated=api.get("lastUpdated"),
-        name=api.get("name"),
-        source_code_location_url=api.get("sourceCodeLocationUrl"),
-        status=api.get("status"),
-        status_message=api.get("statusMessage"),
-        valid=api.get("valid"),
-        version=api.get("version"),
-        website_url=api.get("websiteUrl"),
     )
     data = model.to_dict(omit_none=False)
-    data["providers"] = sort_providers(api.get("providers"))
+    # Shared with plugin_info, so both modules report an installed plugin alike.
+    data.update(plugin_attributes(api))
 
     for name in schema.WRITE_ONLY_FIELDS:
         data.pop(name, None)

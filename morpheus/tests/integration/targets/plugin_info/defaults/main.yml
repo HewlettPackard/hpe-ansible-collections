@@ -1,0 +1,13 @@
+---
+# Phases of the plugin_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. A lookup has no check_mode,
+# update or absent phase.
+plugin_info_test_all_phases:
+  - create
+  - errors
+
+# The provider's fixture (datasources/plugin/datasource_test.go,
+# testPluginCode): a plugin prepackaged with the appliance. Preferred when
+# installed; otherwise create.yml picks another loaded, enabled plugin.
+plugin_info_preferred_code: morpheus-infoblox-plugin

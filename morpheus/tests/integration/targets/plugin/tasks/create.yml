@@ -57,3 +57,18 @@
       - plugin_read.plugin.jar_path is none
       - plugin_read.plugin.jar_url is none
       - plugin_read.plugin.jar_sha256 is none
+
+# Not from the provider: plugin and plugin_info share how a plugin is
+# reported (module_utils/morpheus_plugin.py), so the lookup reports the
+# installed plugin exactly as the read above did, the jar arguments aside.
+- name: Read the plugin back with plugin_info
+  hpe.morpheus.plugin_info:
+    id: "{{ plugin_id }}"
+  register: plugin_looked_up
+
+- name: Verify both modules report the plugin identically
+  ansible.builtin.assert:
+    that:
+      - plugin_looked_up is not changed
+      - plugin_looked_up.plugin == (plugin_read.plugin | dict2items
+          | rejectattr('key', 'in', ['jar_path', 'jar_url', 'jar_sha256']) | items2dict)

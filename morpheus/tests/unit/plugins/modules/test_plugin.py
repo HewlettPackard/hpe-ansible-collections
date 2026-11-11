@@ -32,6 +32,7 @@ from ansible.module_utils.common.parameters import _list_no_log_values, remove_v
 from openapi import models as sdk_models
 from openapi import utils as sdk_utils
 
+from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus_plugin
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import AUTH_ARGUMENT_SPEC
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import plugin_gen
 from ansible_collections.hpe.morpheus.plugins.modules import plugin as plugin_module
@@ -442,14 +443,14 @@ def test_config_changes_masked_keys_and_onoff():
 def test_clean_config_drops_hash_companions():
     cfg = {"password": "************", "passwordHash": "abc", "configHash": "kept", "url": "u"}
 
-    assert plugin_module.clean_config(cfg) == {"password": "************", "configHash": "kept", "url": "u"}
-    assert plugin_module.clean_config({}) is None
+    assert morpheus_plugin.clean_config(cfg) == {"password": "************", "configHash": "kept", "url": "u"}
+    assert morpheus_plugin.clean_config({}) is None
 
 
 def test_providers_sorted_by_type_then_name():
     providers = [{"type": "Task", "name": "b"}, {"type": "Cloud", "name": "z"}, {"type": "Task", "name": "a"}]
 
-    assert plugin_module.sort_providers(providers) == [
+    assert morpheus_plugin.sort_providers(providers) == [
         {"type": "Cloud", "name": "z"},
         {"type": "Task", "name": "a"},
         {"type": "Task", "name": "b"},
