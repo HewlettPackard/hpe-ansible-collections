@@ -774,6 +774,26 @@ def list_appliance_settings(**overrides: Any) -> models.ListApplianceSettingsRes
     return models.ListApplianceSettingsResponse.model_validate({"applianceSettings": appliance_settings(**overrides)})
 
 
+# -- backup settings ------------------------------------------------------------
+
+# GET /api/backup-settings, as BackupSettingsController renders it.
+BACKUP_SETTINGS: Dict[str, Any] = {
+    "backupsEnabled": True,
+    "createBackups": True,
+    "backupAppliance": False,
+    "defaultStorageBucket": {"id": 7, "name": "backups"},
+    "defaultSchedule": {"id": 3, "code": "daily", "name": "Daily"},
+    "retentionCount": 21,
+    "defaultSyntheticFullBackupsEnabled": False,
+    "defaultSyntheticFullBackupSchedule": None,
+}
+
+
+def list_backup_settings(**overrides: Any) -> models.ListBackupSettingsResponse:
+    """The response of GET /api/backup-settings, with ``overrides`` applied."""
+    return models.ListBackupSettingsResponse.model_validate({"backupSettings": {**BACKUP_SETTINGS, **overrides}})
+
+
 # -- licence ------------------------------------------------------------------
 #
 # The licence module reads /api/license as JSON (see LicenseManager.report), so

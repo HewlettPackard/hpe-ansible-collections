@@ -1,0 +1,10 @@
+---
+# Phases of the setting_backup target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset.
+setting_backup_test_all_phases:
+  - update
+  - idempotent
+  - check_mode
+  - clear
+  - errors

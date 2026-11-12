@@ -38,6 +38,7 @@ from ansible.module_utils import basic
 from ansible.module_utils.testing import patch_module_args
 from openapi.appliance_settings_sdk import ApplianceSettingsSDK
 from openapi.authentication import Authentication
+from openapi.backup_settings_sdk import BackupSettingsSDK
 from openapi.clouds import Clouds
 from openapi.cluster_layouts import ClusterLayouts
 from openapi.clusters import Clusters
@@ -102,6 +103,7 @@ def _mock_sdk_client() -> mock.NonCallableMagicMock:
     client.library = mock.create_autospec(Library, instance=True)
     client.networks = mock.create_autospec(Networks, instance=True)
     client.appliance_settings = mock.create_autospec(ApplianceSettingsSDK, instance=True)
+    client.backup_settings = mock.create_autospec(BackupSettingsSDK, instance=True)
     client.license = mock.create_autospec(LicenseSDK, instance=True)
     client.plugins = mock.create_autospec(Plugins, instance=True)
     client.tenants = mock.create_autospec(Tenants, instance=True)

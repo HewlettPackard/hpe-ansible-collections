@@ -1,0 +1,16 @@
+---
+# Read the backup settings straight from the API into setting_backup_read
+# (the backupSettings object as the appliance reports it), independently of
+# the module under test.
+
+- name: Read the backup settings through the API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/backup-settings"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: setting_backup_response
+
+- name: Keep the settings object
+  ansible.builtin.set_fact:
+    setting_backup_read: "{{ setting_backup_response.json.backupSettings }}"
