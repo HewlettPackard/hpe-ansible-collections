@@ -1,0 +1,250 @@
+---
+# Power states (state=running|stopped|suspended) on the example instance, by
+# id, harvested from the provider's hpe_morpheus_instance_power_state test
+# TestAccMorpheusInstancePowerStateResourceRunning
+# (instancepowerstate/resource_test.go): running -> stopped -> running, each
+# step asserting the status the instance reaches, acting on the servers
+# (server=true) within power_timeout. Each apply is followed by a
+# re-run that must not be a change, and each change is first predicted in
+# check mode with the appliance left untouched. The phase ends with the
+# instance running, as it began, so the phases after it see it unchanged.
+
+- name: Read the instance before the power changes
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: power_before
+
+# -- step 1: desired_state = running -------------------------------------------
+
+- name: Make sure the instance is running
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: running
+    wait_timeout: "{{ instance_wait_timeout }}"
+  register: power_running
+
+- name: Verify the instance is running, and that state=present left it alone
+  ansible.builtin.assert:
+    that:
+      - power_running.instance.id == instance_id | int
+      - power_running.instance.status == 'running'
+      # Already running after the provision: nothing to fire.
+      - power_running is changed == (power_before.instance.status != 'running')
+
+# -- step 2: running -> stopped ------------------------------------------------
+
+- name: Predict the stop in check mode
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: stopped
+  check_mode: true
+  diff: true
+  register: power_stop_predicted
+
+- name: Read the instance after the predicted stop
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: power_after_prediction
+
+- name: Verify the stop was predicted and not performed
+  ansible.builtin.assert:
+    that:
+      - power_stop_predicted is changed
+      - power_stop_predicted.diff.before.status == 'running'
+      - power_stop_predicted.instance.status == 'stopped'
+      - power_after_prediction.instance.status == 'running'
+
+- name: Stop the instance
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: stopped
+    wait_timeout: "{{ instance_wait_timeout }}"
+  register: power_stopped
+
+- name: Stop the instance again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: stopped
+  register: power_stopped_again
+
+- name: Verify the stop
+  ansible.builtin.assert:
+    that:
+      - power_stopped is changed
+      - power_stopped.diff.before.status == 'running'
+      - power_stopped.instance.status == 'stopped'
+      - power_stopped_again is not changed
+      - power_stopped_again.instance.status == 'stopped'
+      # No power-state assertion here: a stop sets the servers' power state
+      # with the status, so after a stop the cross-check cannot disagree and
+      # its silence proves nothing (the start and the suspend are the evidence).
+
+- name: Verify state=present leaves a stopped instance stopped
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: present
+  register: power_present_stopped
+  failed_when: power_present_stopped is failed or power_present_stopped is changed or power_present_stopped.instance.status != 'stopped'
+
+# Morpheus would accept the suspend of a stopped instance and mark it suspended
+# with the VM off, for the next cloud sync to put back: the module refuses.
+- name: Refuse to suspend the stopped instance
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: suspended
+  register: power_suspend_stopped
+  failed_when: power_suspend_stopped is not failed
+
+- name: Read the instance after the refused suspend
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: power_after_refused_suspend
+
+- name: Verify the suspend was refused and nothing was done
+  ansible.builtin.assert:
+    that:
+      - power_suspend_stopped.msg is search('only a running instance can be suspended')
+      - power_suspend_stopped.status == 'stopped'
+      - power_after_refused_suspend is not changed
+      - power_after_refused_suspend.instance.status == 'stopped'
+
+# -- step 3: stopped -> running (the round trip the lab needs after a host reboot)
+
+- name: Predict the start in check mode
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: running
+  check_mode: true
+  diff: true
+  register: power_start_predicted
+
+- name: Read the instance after the predicted start
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: power_after_start_prediction
+
+- name: Verify the start was predicted and not performed
+  ansible.builtin.assert:
+    that:
+      - power_start_predicted is changed
+      - power_start_predicted.diff.before.status == 'stopped'
+      - power_start_predicted.instance.status == 'running'
+      - power_after_start_prediction.instance.status == 'stopped'
+
+- name: Start the instance
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: running
+    wait_timeout: "{{ instance_wait_timeout }}"
+  register: power_started
+
+- name: Start the instance again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: running
+  register: power_started_again
+
+- name: Verify the start
+  ansible.builtin.assert:
+    that:
+      - power_started is changed
+      - power_started.diff.before.status == 'stopped'
+      - power_started.instance.status == 'running'
+      - power_started_again is not changed
+      - power_started.warnings | default([]) | select('search', 'cloud sync may revert') | list | length == 0
+
+# -- suspended (beyond the provider's test) --------------------------------------
+# The provider's test never suspends. HVM, the only cloud this target runs
+# against, supports it (KvmProvisionService.suspendContainer: virsh suspend),
+# so the suspend is asserted like the stop and the start. A cloud without
+# suspend would not refuse: Morpheus accepts the request, leaves the instance
+# as it was and the module times out -- nothing a tolerated failure could
+# tell apart from a broken suspend, which is why none is tolerated here.
+
+- name: Predict the suspend in check mode
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: suspended
+  check_mode: true
+  diff: true
+  register: power_suspend_predicted
+
+- name: Read the instance after the predicted suspend
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: power_after_suspend_prediction
+
+- name: Verify the suspend was predicted and not performed
+  ansible.builtin.assert:
+    that:
+      - power_suspend_predicted is changed
+      - power_suspend_predicted.diff.before.status == 'running'
+      - power_suspend_predicted.instance.status == 'suspended'
+      - power_after_suspend_prediction.instance.status == 'running'
+
+- name: Suspend the instance
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: suspended
+    wait_timeout: "{{ instance_wait_timeout }}"
+  register: power_suspended
+
+- name: Suspend the instance again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: suspended
+  register: power_suspended_again
+
+- name: Verify the suspend
+  ansible.builtin.assert:
+    that:
+      - power_suspended is changed
+      - power_suspended.diff.before.status == 'running'
+      - power_suspended.instance.status == 'suspended'
+      - power_suspended_again is not changed
+      - power_suspended_again.instance.status == 'suspended'
+      - power_suspended.warnings | default([]) | select('search', 'cloud sync may revert') | list | length == 0
+
+- name: Predict the resume in check mode
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: running
+  check_mode: true
+  diff: true
+  register: power_resume_predicted
+
+- name: Read the instance after the predicted resume
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: power_after_resume_prediction
+
+- name: Verify the resume was predicted and not performed
+  ansible.builtin.assert:
+    that:
+      - power_resume_predicted is changed
+      - power_resume_predicted.diff.before.status == 'suspended'
+      - power_resume_predicted.instance.status == 'running'
+      - power_after_resume_prediction.instance.status == 'suspended'
+
+- name: Resume the instance (suspended -> running is a start)
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: running
+    wait_timeout: "{{ instance_wait_timeout }}"
+  register: power_resumed
+
+- name: Resume the instance again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    state: running
+  register: power_resumed_again
+
+- name: Verify the instance is running at the end of the phase
+  ansible.builtin.assert:
+    that:
+      - power_resumed is changed
+      - power_resumed.diff.before.status == 'suspended'
+      - power_resumed.instance.status == 'running'
+      - power_resumed_again is not changed
+      - power_resumed_again.instance.status == 'running'
+      - power_resumed.warnings | default([]) | select('search', 'cloud sync may revert') | list | length == 0

@@ -54,6 +54,23 @@ description:
 author:
   - Hewlett Packard Enterprise (@HPE)
 options:
+  state:
+    description:
+      - V(present) - the instance exists; its power state is left alone.
+      - V(absent) - the instance does not exist.
+      - V(running), V(stopped), V(suspended) - the instance exists, created as
+        for V(present) when it is missing, and is in that power state. When its
+        status differs, the module starts, stops or suspends its servers (from
+        C(suspended), V(running) is a start) and waits within O(power_timeout)
+        until the status is the one requested.
+    type: str
+    default: present
+    choices:
+      - present
+      - absent
+      - running
+      - stopped
+      - suspended
   wait_timeout:
     description:
       - Seconds to wait for provisioning, resizing or deletion to finish.
@@ -62,6 +79,15 @@ options:
       - The default is 45 minutes.
     type: int
     default: 2700
+  power_timeout:
+    description:
+      - Seconds a power change (O(state=running), O(state=stopped) or
+        O(state=suspended)) is given to reach its status, counted separately
+        from O(wait_timeout). It also bounds the wait for a transition the
+        instance is already in when the module finds it.
+      - The default is 5 minutes.
+    type: int
+    default: 300
 extends_documentation_fragment:
   - hpe.morpheus.morpheus
   - hpe.morpheus.instance_gen
@@ -163,6 +189,38 @@ notes:
     without the permission, or 404 on an edition without them such as HPE VM
     Essentials), O(evars) is left alone with a warning. Any other failure to
     read them fails a task that gives O(evars).
+  - With O(state=running), O(state=stopped) or O(state=suspended), an instance
+    already in a transition (C(starting), C(stopping), C(suspending),
+    C(restarting), C(resizing), C(cloning), C(restoring)) is waited for, within
+    O(power_timeout), before its status is compared; one awaiting an approval
+    or its removal is not touched. A start or a stop is fired from any other
+    status, and Morpheus decides whether it can - a refusal fails the task at
+    once. A suspend is fired from C(running) only, because Morpheus would mark
+    a stopped instance suspended with its VM off and the next cloud sync would
+    put it back, so the module refuses instead.
+    The action acts on the instance's servers (the appliance's C(server=true)),
+    so the VM itself is powered off or on, not just its service; for a
+    container layout, whose server is the shared host, it acts on the service.
+  - A start or a stop fails as soon as the instance settles on a status other
+    than the one requested, or when O(power_timeout) runs out. Not every cloud
+    supports suspending, and such a cloud does not refuse - Morpheus accepts
+    the request and leaves the instance as it was, so a suspend there fails
+    when O(power_timeout) runs out. After a start or a suspend the module
+    compares the servers' power state - the hypervisor's answer - with the
+    status. A disagreement fails a suspend, since nothing corrects a suspend
+    that did not take, and is warned about after a start, which the next
+    cloud sync corrects. A stop sets the power state with the status, so
+    none is made after a stop.
+  - The status the module compares is the appliance's view, which can lag the
+    hypervisor by a cloud sync interval (5 minutes by default) after a host
+    event - right after a host reboot, O(state=running) may find a stale
+    C(running) and do nothing until the sync has run.
+  - The power change runs after any create or update, with its own
+    O(power_timeout). Check mode predicts it as RV(instance.status); it waits
+    at most a minute for a transition under way - a create still in progress
+    included - and then predicts from the status the transition ends in
+    (C(starting) as C(running), say), or from the requested state when that
+    is not known.
 '''
 
 EXAMPLES = r'''
@@ -214,6 +272,20 @@ EXAMPLES = r'''
     tags:
       - name: owner
         value: platform
+
+- name: Make sure the instance is running, e.g. after a host reboot
+  hpe.morpheus.instance:
+    api_url: https://morpheus.example.com
+    api_token: "{{ morpheus_token }}"
+    name: web-01
+    state: running
+
+- name: Stop it
+  hpe.morpheus.instance:
+    api_url: https://morpheus.example.com
+    api_token: "{{ morpheus_token }}"
+    name: web-01
+    state: stopped
 '''
 
 RETURN = r'''
@@ -1006,6 +1078,7 @@ instance:
       type: bool
 '''
 
+import copy
 import time
 from typing import Any, Dict, List, NoReturn, Optional, Set, Tuple, cast
 from urllib.parse import quote
@@ -1523,6 +1596,287 @@ class InstanceManager:
         # A 2xx is the signal, but a decoded success:false is a refusal (MORPH-17987).
         if isinstance(echo, dict) and cast(Dict[str, Any], echo).get("success") is False:
             self.module.fail_json(msg="%s: the API refused: %s" % (what, cast(Dict[str, Any], echo).get("msg") or "no message"))
+
+    # -- power state ----------------------------------------------------------------
+
+    def ensure_power(self, result: Dict[str, Any], target: str) -> Dict[str, Any]:
+        """After ensure_present(): bring the instance to ``target`` (running, stopped, suspended).
+
+        No action when the status is the target already, otherwise start, stop or
+        suspend (mi.POWER_ACTIONS) the instance's servers and wait, within
+        O(power_timeout), until the target status is reached. A transition
+        already under way (mi.POWER_TRANSITIONAL_STATUSES) is waited out first;
+        an instance awaiting an approval or its removal (mi.POWER_HELD_STATUSES)
+        is not touched.
+        """
+        module = self.module
+        before_power = result["instance"]
+        instance_id = mi.to_int(before_power.get("id"))
+        diff_before = result["diff"]["before"] if "diff" in result else before_power
+
+        if module.check_mode:
+            # A predicted create: the instance is made in the target state.
+            if instance_id is None:
+                after = dict(before_power, status=target)
+                return {"changed": True, "instance": after, "diff": {"before": diff_before, "after": after}}
+
+            # The real run waits a transition out before comparing, so the
+            # prediction does too (GETs only) -- but briefly: past
+            # mi.CHECK_MODE_TRANSITION_WAIT the change is predicted from the
+            # target and the unresolved transition is reported.
+            current = before_power
+            if before_power.get("status") in mi.POWER_TRANSITIONAL_STATUSES or before_power.get("status") in mi.CREATING_STATUSES:
+                module.step = "waiting for the transition under way"
+                bound = time.monotonic() + min(self.params["power_timeout"], mi.CHECK_MODE_TRANSITION_WAIT)
+                settled, current = self.wait_out_transition(cast(int, instance_id), bound, fail=False)
+
+                if not settled:
+                    # Predicted from the status the transition ends in, so the
+                    # guards and the comparison below see what the real run
+                    # would; one with no known end is predicted from the target.
+                    assumed = mi.TRANSITION_ENDS.get(cast(str, current.get("status")))
+                    waited = min(self.params["power_timeout"], mi.CHECK_MODE_TRANSITION_WAIT)
+                    module.warn(
+                        "the instance was still %r after %d seconds; the prediction assumes the transition completes%s"
+                        % (current.get("status"), waited, "" if assumed is None else " (status %r)" % assumed)
+                    )
+
+                    if assumed is None:
+                        after = dict(before_power, status=target)
+                        return {"changed": True, "instance": after, "diff": {"before": diff_before, "after": after}}
+
+                    current = dict(current, status=assumed)
+
+            self.refuse_held(current)
+            self.refuse_suspend(current, target)
+
+            if mi.power_action(current.get("status"), target) is None:
+                if current is before_power:
+                    return result
+                after = self.power_read_back(current, before_power)
+                result = dict(result, instance=after)
+                if "diff" in result:
+                    result["diff"] = dict(result["diff"], after=after)
+                return result
+
+            after = dict(before_power, status=target)
+            return {"changed": True, "instance": after, "diff": {"before": diff_before, "after": after}}
+
+        instance_id = cast(int, instance_id)
+        # The power step has its own, shorter deadline: a stuck transition or
+        # an action that never takes fails in minutes, not the create wait.
+        deadline = time.monotonic() + self.params["power_timeout"]
+        module.updating_id = instance_id
+        # What ensure_present() applied is kept for a failure message here; a
+        # create records nothing itself, so it is named.
+        if result.get("changed") and not module.applied:
+            module.applied = ["the instance was created"]
+        module.step = "waiting for the transition under way"
+        # The wait fails the task itself when the deadline passes.
+        current = self.wait_out_transition(instance_id, deadline)[1]
+        self.refuse_held(current)
+        self.refuse_suspend(current, target)
+        action = mi.power_action(current.get("status"), target)
+
+        if action is None:
+            module.updating_id = None
+
+            # Already there. ensure_present() may have read the instance
+            # mid-transition (found 'starting', 'running' by now): the report
+            # is then the instance as the wait left it, not the stale read.
+            # Nothing was fired, so changed stays ensure_present()'s.
+            if current.get("status") == before_power.get("status"):
+                return result
+
+            after = self.power_read_back(current, before_power)
+            result = dict(result, instance=after)
+            if "diff" in result:
+                result["diff"] = dict(result["diff"], after=after)
+            return result
+
+        # server=true acts on the VM; without it the appliance only stops or
+        # starts the service (node types with start/stop scripts never power
+        # off). A container layout's "server" is the shared Docker host, so
+        # there it is left out, as the UI does.
+        query = {"server": "true"} if self.power_acts_on_server(current) else None
+        module.step = "the %s action" % action
+        what = "%s instance %d (status %r, state %s)" % (action, instance_id, current.get("status"), target)
+        with module.api_call(what):
+            echo = module.request_json("PUT", "/api/instances/%d/%s" % (instance_id, action), query=query)
+        # A 200 can still be a refusal, nested under results[<id>]: never wait
+        # out the deadline for it.
+        refused = mi.power_refusal(echo, instance_id)
+        if refused is not None:
+            module.fail_json(msg="%s: Morpheus refused: %s" % (what, refused), status=current.get("status"))
+
+        module.step = "waiting for status %r" % target
+        self.wait_for_power(instance_id, target, action, deadline)
+        latest = self.get_instance(instance_id)
+
+        if latest is None:
+            module.fail_json(msg="the instance disappeared")
+
+        # The status is Morpheus's bookkeeping, set once it has processed the
+        # action; the servers' power state is the hypervisor's answer to a
+        # start or a suspend (a stop sets it with the status, so after a stop
+        # the two cannot disagree -- see mi.POWER_STATES). For a container
+        # layout the action was the service's, and the shared host staying on
+        # is the expected outcome, not a mismatch.
+        mismatch = mi.power_state_mismatch(latest, target) if query is not None and action != "stop" else None
+        if mismatch is not None:
+            # Nothing corrects a suspend that did not take: the sync acts only
+            # on a power-state change, and the status never leaves 'suspended'
+            # by itself -- so for a suspend the disagreement is the failure.
+            # After a start the next sync puts the status back, and on clouds
+            # other than KVM the power state can lag it, so that is a warning.
+            if target == "suspended":
+                module.fail_json(msg="%s: %s; the suspend did not take" % (what, mismatch), status=latest.get("status"))
+            module.warn("%s: %s; the next cloud sync may revert the status" % (what, mismatch))
+
+        after = self.power_read_back(latest, before_power)
+        module.updating_id = None
+
+        return {"changed": True, "instance": after, "diff": {"before": diff_before, "after": after}}
+
+    def refuse_held(self, current: Dict[str, Any]) -> None:
+        """Fail before any action on an instance awaiting an approval or its removal."""
+        status = current.get("status")
+
+        if status in mi.POWER_HELD_STATUSES:
+            self.module.fail_json(
+                msg="instance %s is %r; its power state is not changed while that is pending" % (current.get("id"), status),
+                status=status,
+            )
+
+    def refuse_suspend(self, current: Dict[str, Any], target: str) -> None:
+        """Fail before a suspend of anything but a running instance.
+
+        Morpheus accepts the suspend of a stopped instance and marks it
+        suspended with the VM off; the next cloud sync puts it back to
+        stopped, and the task would do it again every run.
+        """
+        status = current.get("status")
+
+        if target == "suspended" and status not in ("running", "suspended"):
+            self.module.fail_json(
+                msg="instance %s is %r; only a running instance can be suspended" % (current.get("id"), status),
+                status=status,
+            )
+
+    def power_acts_on_server(self, instance: Dict[str, Any]) -> bool:
+        """Whether the power action takes server=true: every layout but a container one.
+
+        The layout's provision type says (GET /api/provision-types/{id},
+        hostType); failing to learn it fails the task rather than guess at
+        powering a shared host off.
+        """
+        raw_layout = instance.get("layout")
+        layout: Dict[str, Any] = raw_layout if isinstance(raw_layout, dict) else {}
+        provision_type_id = mi.to_int(layout.get("provisionTypeId"))
+
+        if provision_type_id is None:
+            self.module.fail_json(
+                msg="instance %s: its layout names no provision type, so whether the power action may take server=true is unknown"
+                % instance.get("id")
+            )
+
+        with self.module.api_call("reading provision type %d (to tell a VM layout from a container one)" % provision_type_id):
+            response = self.module.request_json("GET", "/api/provision-types/%d" % provision_type_id)
+
+        provision_type = response.get("provisionType") if isinstance(response, dict) else None
+        host_type = provision_type.get("hostType") if isinstance(provision_type, dict) else None
+
+        if not isinstance(host_type, str) or not host_type:
+            self.module.fail_json(msg="provision type %d reports no hostType, so whether the power action may take server=true is unknown" % provision_type_id)
+
+        return host_type != mi.CONTAINER_HOST_TYPE
+
+    def power_read_back(self, latest: Dict[str, Any], before_power: Dict[str, Any]) -> Dict[str, Any]:
+        """The RETURN instance after the power step, from the GET ``latest``.
+
+        Create-only values the read-back does not carry (ports, task_set_id,
+        wait_for_ip_address) are kept as ensure_present() reported them.
+        """
+        final = self.read(latest)
+
+        for key in ("ports", "task_set_id", "wait_for_ip_address"):
+            if before_power.get(key) is not None:
+                final[key] = before_power[key]
+
+        return instance_result(final)
+
+    def wait_out_transition(self, instance_id: int, deadline: float, fail: bool = True) -> Tuple[bool, Dict[str, Any]]:
+        """(settled, instance) once the instance is out of any transition Morpheus is carrying out.
+
+        A create still under way counts as one: the real run has waited it out
+        in settle() already, check mode has not, and its prediction should be
+        of the instance the create leaves. Past ``deadline`` the task fails, or
+        -- with ``fail`` False, for check mode's bounded wait -- the
+        still-transitional instance is returned.
+        """
+
+        def check() -> Tuple[bool, Dict[str, Any]]:
+            latest = self.get_instance(instance_id)
+
+            if latest is None:
+                self.module.fail_json(msg="the instance disappeared")
+
+            status = latest.get("status")
+
+            return status not in mi.POWER_TRANSITIONAL_STATUSES and status not in mi.CREATING_STATUSES, latest
+
+        done, latest = self.poll(deadline, mi.STATUS_POLL_INTERVAL, check)
+
+        if not done and fail:
+            self.module.fail_json(
+                msg="the instance was still in status %r after %d seconds (power_timeout)" % (latest.get("status"), self.params["power_timeout"]),
+                status=latest.get("status"),
+            )
+
+        return done, latest
+
+    def wait_for_power(self, instance_id: int, target: str, action: str, deadline: float) -> None:
+        """Poll until the instance reports ``target``; fail once it has settled elsewhere.
+
+        "Settled" is two consecutive polls on the same non-target status: a
+        single reading can be transient (a multi-container instance reads
+        'warning' while one container is still starting; the sync can touch a
+        'stopping' instance), and a second poll five seconds later costs little.
+        """
+        elsewhere: List[Optional[str]] = []
+
+        def check() -> Tuple[bool, Dict[str, Any]]:
+            latest = self.get_instance(instance_id)
+
+            if latest is None:
+                self.module.fail_json(msg="the instance disappeared while changing its power state")
+
+            status = latest.get("status")
+            done, failed = mi.power_status(status, target, action)
+
+            if not failed:
+                elsewhere.clear()
+                return done, latest
+
+            elsewhere.append(status)
+
+            if len(elsewhere) < 2 or elsewhere[-1] != elsewhere[-2]:
+                return False, latest
+
+            self.module.fail_json(
+                msg="the %s did not take: the instance settled on status %r, not %r%s"
+                % (action, status, target, ": %s" % latest.get("statusMessage") if latest.get("statusMessage") else ""),
+                status=status,
+                status_message=latest.get("statusMessage"),
+            )
+
+        done, latest = self.poll(deadline, mi.STATUS_POLL_INTERVAL, check)
+
+        if not done:
+            self.module.fail_json(
+                msg="the instance did not reach %r within %d seconds (power_timeout; status %r)" % (target, self.params["power_timeout"], latest.get("status")),
+                status=latest.get("status"),
+            )
 
     # -- absent ---------------------------------------------------------------------
 
@@ -2092,11 +2446,27 @@ class InstanceManager:
             self.module.fail_json(msg="%s: Morpheus refused: %s" % (what, refused))
 
 
+def state_spec() -> Dict[str, Any]:
+    """The generated state option widened with the power states (mi.POWER_ACTIONS).
+
+    The generator emits present/absent only; the override keeps the rest of
+    the generated spec, and the option is documented again in DOCUMENTATION.
+    """
+    spec = copy.deepcopy(schema.ARGUMENT_SPEC["state"])
+    spec["choices"] = list(spec["choices"]) + [s for s in mi.POWER_ACTIONS if s not in spec["choices"]]
+
+    return spec
+
+
 def main() -> None:
     variants = list(mi.VARIANTS)
     module = InstanceModule(
         schema,
-        extra_argument_spec={"wait_timeout": {"type": "int", "default": mi.DEFAULT_WAIT_TIMEOUT}},
+        extra_argument_spec={
+            "wait_timeout": {"type": "int", "default": mi.DEFAULT_WAIT_TIMEOUT},
+            "power_timeout": {"type": "int", "default": mi.DEFAULT_POWER_TIMEOUT},
+            "state": state_spec(),
+        },
         required_one_of=[["id", "name"]],
         mutually_exclusive=[[a, b] for i, a in enumerate(variants) for b in variants[i + 1 :]],
         supports_check_mode=True,
@@ -2107,7 +2477,12 @@ def main() -> None:
     if module.params["state"] == "absent":
         module.exit_json(**manager.ensure_absent())
 
-    module.exit_json(**manager.ensure_present())
+    result = manager.ensure_present()
+
+    if module.params["state"] in mi.POWER_ACTIONS:
+        result = manager.ensure_power(result, module.params["state"])
+
+    module.exit_json(**result)
 
 
 if __name__ == "__main__":

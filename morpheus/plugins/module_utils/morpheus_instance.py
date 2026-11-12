@@ -51,6 +51,141 @@ IP_POLL_INTERVAL = 10
 # The provider's default create timeout: 45 minutes.
 DEFAULT_WAIT_TIMEOUT = 45 * 60
 
+# -- power states ------------------------------------------------------------------
+#
+# state=running|stopped|suspended: the target status and the action that
+# reaches it. The action is fired from any other status -- suspended to
+# running is a start -- and Morpheus decides whether it can.
+POWER_ACTIONS: Dict[str, str] = {"running": "start", "stopped": "stop", "suspended": "suspend"}
+
+# The server power state (containerDetails[].server.powerState) that goes
+# with each target status. Morpheus marks the instance status as soon as it
+# has processed the action, whatever the hypervisor did. A start or a suspend
+# sets the power state from the hypervisor's answer (KVM: on success only),
+# so the two disagreeing after one of those is the sign of an action that did
+# not take; a stop sets it to off whatever happened, so after a stop both are
+# bookkeeping until the next sync and no comparison is made.
+POWER_STATES: Dict[str, str] = {"running": "on", "stopped": "off", "suspended": "suspended"}
+
+# Seconds a power action is given to reach its status. Five minutes: a
+# start, stop or suspend either takes within that or has stuck, so it is
+# bounded separately from the 45-minute create wait.
+DEFAULT_POWER_TIMEOUT = 5 * 60
+
+# The longest check mode waits for a transition under way before predicting
+# from the target instead.
+CHECK_MODE_TRANSITION_WAIT = 60
+
+# Statuses the power path never produces; kept as a safety net should an
+# instance be found in one while waiting.
+POWER_ERROR_STATUSES = ("failed", "denied", "cancelled")
+
+# An instance in one of these (Instance.Status in morpheus-ui) is already in a
+# transition Morpheus is carrying out; it is waited out before the status is
+# compared, so a stop is not fired at an instance that is already stopping.
+# A suspend has no transitional status: the instance goes running -> suspended.
+POWER_TRANSITIONAL_STATUSES = ("starting", "stopping", "suspending", "restarting", "resizing", "cloning", "restoring")
+
+# The status a transition ends in when it completes, where that is known:
+# what check mode predicts from when a transition outlasts its bounded wait
+# (a create that completes leaves the instance running). A resize, clone or
+# restore ends wherever it began, so those are predicted from the target.
+TRANSITION_ENDS: Dict[str, str] = {
+    "starting": "running",
+    "restarting": "running",
+    "stopping": "stopped",
+    "suspending": "suspended",
+    "pending": "running",
+    "provisioning": "running",
+    "finishing": "running",
+}
+
+# An instance awaiting an approval or its removal is not touched: Morpheus
+# would accept the action, but the pending decision is somebody else's.
+POWER_HELD_STATUSES = ("pendingDeleteApproval", "pendingReconfigureApproval", "pendingRemoval")
+
+# Provision types whose "server" is a shared host (Docker). The power actions
+# take server=true to act on the VM rather than its service; for a container
+# layout that would act on the host, so it is not sent (as the UI does).
+CONTAINER_HOST_TYPE = "container"
+
+
+def power_action(status: Optional[str], target: str) -> Optional[str]:
+    """The action (start, stop, suspend) that takes ``status`` to ``target``; None when it is there already."""
+    if status == target:
+        return None
+
+    return POWER_ACTIONS[target]
+
+
+def power_status(status: Optional[str], target: str, action: Optional[str] = None) -> Tuple[bool, bool]:
+    """(done, failed) while waiting for a power action.
+
+    A start or a stop marks the instance starting/stopping before it answers,
+    so once the status has left the transition and settled on anything but
+    the target -- the sync put it back, say -- the action has failed and the
+    wait ends. A suspend has no transitional status, so only the error
+    statuses and the deadline end it.
+    """
+    if status == target:
+        return True, False
+
+    if status in POWER_ERROR_STATUSES:
+        return True, True
+
+    if action in ("start", "stop") and status not in POWER_TRANSITIONAL_STATUSES:
+        return True, True
+
+    return False, False
+
+
+def power_refusal(echo: Any, instance_id: int) -> Optional[str]:
+    """The reason the start/stop/suspend endpoint refused, or None.
+
+    The endpoints answer ``{"success": true, "results": {"<id>": result}}``;
+    a refusal ("Operation not allowed when instance is in its current state")
+    is ``result.success == false``. A top-level ``success: false`` is read too.
+    """
+    if not isinstance(echo, dict):
+        return None
+
+    results = cast(Dict[str, Any], echo).get("results")
+
+    if isinstance(results, dict):
+        result = cast(Dict[str, Any], results).get(str(instance_id))
+        reason = refusal(result)
+
+        if reason is not None:
+            return reason
+
+    return refusal(echo)
+
+
+def power_state_mismatch(instance: Dict[str, Any], target: str) -> Optional[str]:
+    """The servers whose power state disagrees with ``target`` after the wait, as a message; None when none does."""
+    expected = POWER_STATES[target]
+    wrong: List[str] = []
+
+    for container in instance.get("containerDetails") or []:
+        server = container.get("server") if isinstance(container, dict) else None
+
+        if not isinstance(server, dict):
+            continue
+
+        power_state = server.get("powerState")
+
+        # No power state is no evidence, not a disagreement: clouds other than
+        # HVM may not have reported one yet, and warning on every run there
+        # would teach users to ignore the warning that matters.
+        if power_state is not None and power_state != expected:
+            wrong.append("server %s is %r" % (server.get("id"), power_state))
+
+    if not wrong:
+        return None
+
+    return "the instance reports status %r but %s (expected %r)" % (target, ", ".join(wrong), expected)
+
+
 # -- classification of the generated root options ----------------------------------
 #
 # Every generated root option is in exactly one of these (held against the
@@ -69,7 +204,7 @@ EVAR_FIELDS = ["evars"]
 # Deliberately not updated, with the reason.
 NOT_UPDATABLE: Dict[str, str] = {
     "id": "control: selects the instance; never sent",
-    "state": "control: the present/absent switch",
+    "state": "control: present/absent, or the power state to reach; never sent",
     "wait_for_ip_address": "control: a create-time wait, never stored by the appliance",
     "cloud_id": "provision-time: refused on mismatch",
     "instance_type_id": "provision-time: refused on mismatch",

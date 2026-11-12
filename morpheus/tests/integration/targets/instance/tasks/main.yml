@@ -121,6 +121,18 @@
 #   TestAccMorpheusInstanceInvalidNetworkListsSelectable
 #                                                     -> errors.yml (morpheus_test_hvm_poolless_network_name): the
 #                                                        explanation lists the networks Morpheus would accept
+# hpe_morpheus_instance_power_state (instancepowerstate/resource_test.go, 1 TestAcc function),
+# ported as state=running|stopped|suspended of this module:
+#   TestAccMorpheusInstancePowerStateResourceRunning  -> update.yml (power.yml, included at its end): running (no action when already running),
+#                                                        then stop and start, each first predicted in check mode
+#                                                        with the appliance untouched, applied, and re-run
+#                                                        unchanged; state=present leaves it stopped. Beyond the
+#                                                        provider: suspend then resume, predicted, applied and
+#                                                        re-run the same way (HVM supports suspend; asserted, not
+#                                                        tolerated), and a suspend of the stopped instance refused
+#                                                        with it left stopped. The test's own HVM instance is the
+#                                                        example instance here; its destroy-is-no-op step has no
+#                                                        analogue (no separate object)
 # Beyond the provider's tests, as for every target: errors.yml (create-time
 # requirements, choices, schema constraints, provision-time refusals,
 # removing the root volume) and absent.yml (check mode, delete, delete again).

@@ -488,3 +488,11 @@
       - volume_grown.instance.volumes | map(attribute='id') | list == volume_added.instance.volumes | map(attribute='id') | list
       - volume_grown_again is not changed
       - volume_not_shrunk is not changed
+
+# -- power states (TestAccMorpheusInstancePowerStateResourceRunning) ----------
+# Part of the update phase rather than a phase of its own: setup_morpheus
+# defaults morpheus_test_phases to the canonical resource phases, so a phase
+# named otherwise would be silently deselected.
+
+- name: Run the power-state steps
+  ansible.builtin.include_tasks: power.yml
