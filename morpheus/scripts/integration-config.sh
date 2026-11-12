@@ -244,11 +244,32 @@ fi
 
 if (( ! configured )); then
   if [[ -n $fallback && -f $fallback ]]; then
+    knobs=$(test_knobs)
     {
-      cat "$fallback"
+      # The knobs appended below take precedence over the same keys in the
+      # fallback, so those keys are dropped from the copy (with any
+      # block-style continuation lines): the template carries
+      # morpheus_test_environment, and a file this script rendered carries
+      # them all, and yamllint (make sanity, which scans the build copy)
+      # rejects duplicate keys. Knobs the environment does not set are not
+      # emitted, so a hand-written value for them survives.
+      #
+      # Only a line that starts a new top-level entry ends a dropped block.
+      # Indented lines and "- " items are its content; blank and
+      # comment-only lines are not structure in YAML (a block scalar may
+      # hold a blank line, a comment may sit at column 0 inside a block
+      # mapping), so they cannot end it either -- were they to, the lines
+      # after them would reach the copy without their key, where YAML
+      # either rejects them or folds them into the preceding scalar.
+      awk -v keys="$(printf '%s\n' "$knobs" | sed -nE 's/^([A-Za-z_]+):.*/\1/p' | paste -sd '|' -)" '
+        BEGIN { re = "^(" keys "):" }
+        $0 ~ re { skip = 1; next }
+        skip && /^([[:space:]#-]|$)/ { next }
+        { skip = 0; print }
+      ' "$fallback"
       echo
       echo "# Appended by scripts/integration-config.sh from MORPHEUS_TEST_*."
-      test_knobs
+      printf '%s\n' "$knobs"
     } > "$output"
     echo "integration config: using $fallback (environment not configured)" >&2
     exit 0
