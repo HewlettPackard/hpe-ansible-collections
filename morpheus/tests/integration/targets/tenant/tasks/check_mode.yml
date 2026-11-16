@@ -1,0 +1,73 @@
+---
+# TestAccMorpheusTenantExampleOk, its "plan detects change" steps: each
+# single-field change must be predicted in check mode, with a diff, without
+# touching the appliance.
+
+- name: Read the tenant before the predictions
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+  register: tenant_before_check
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    tenant_single_field_changes:
+      - { description: Changed description }
+      - { description: "" }                         # cleared
+      - { subdomain: "{{ tenant_subdomain }}-x" }
+      - { subdomain: "" }                           # cleared
+      - { account_number: "99999" }
+      - { account_name: "" }                        # cleared
+      - { customer_number: "99999" }
+      - { enabled: false }
+      - { currency: EUR }
+      - { name: "{{ tenant_name }}-renamed" }
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ tenant_single_field_changes }}"
+  register: tenant_predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - tenant_predicted.results | map(attribute='changed') | list == [true] * (tenant_single_field_changes | length)
+      - tenant_predicted.results | map(attribute='diff.before.name') | unique | list == [tenant_name]
+
+- name: Verify each prediction reports the new value
+  ansible.builtin.assert:
+    that:
+      - item.tenant[field] == (none if item.item[field] == '' else item.item[field])
+      - item.diff.after[field] == item.tenant[field]
+  vars:
+    field: "{{ item.item.keys() | first }}"
+  loop: "{{ tenant_predicted.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the tenant after the predictions
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+  register: tenant_after_check
+
+- name: Verify the appliance was not touched
+  ansible.builtin.assert:
+    that:
+      - tenant_after_check is not changed
+      - tenant_after_check.tenant == tenant_before_check.tenant
+
+- name: Predict the delete in check mode
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    state: absent
+  check_mode: true
+  register: tenant_predicted_delete
+
+- name: Verify the delete was predicted and the tenant is still there
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+  register: tenant_still_there
+  failed_when: not tenant_predicted_delete is changed or tenant_still_there.tenant.id != tenant_id | int

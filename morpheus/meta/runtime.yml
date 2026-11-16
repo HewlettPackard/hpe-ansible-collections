@@ -42,6 +42,7 @@ action_groups:
     - service_plan_info
     - setting_appliance
     - setting_backup
+    - tenant
     - tenant_info
     - user
     - user_info

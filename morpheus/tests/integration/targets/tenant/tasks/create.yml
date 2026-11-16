@@ -1,0 +1,220 @@
+---
+# TestAccMorpheusTenantExampleOk (create, re-run, import),
+# TestAccMorpheusTenantRemovedAttributesAreCleared (its create, required-only
+# here) and TestAccMorpheusTenantTreeOk (the hierarchy).
+
+# The base role, as the provider's RenderRoleTenantConfig makes it: a
+# tenant-scoped role, never a hardcoded role id.
+- name: Create the tenant base role
+  hpe.morpheus.role:
+    name: "{{ tenant_role_name }}"
+    description: base role for the tenant integration tests
+    role_type: tenant
+  register: tenant_role
+
+- name: Record the base role
+  ansible.builtin.set_fact:
+    tenant_role_id: "{{ tenant_role.role.id }}"
+
+# -- TestAccMorpheusTenantExampleOk --------------------------------------------
+
+- name: Create the tenant with every attribute
+  hpe.morpheus.tenant:
+    name: "{{ tenant_name }}"
+    description: Ansible example tenant
+    enabled: true
+    subdomain: "{{ tenant_subdomain }}"
+    base_role_id: "{{ tenant_role_id | int }}"
+    currency: USD
+    account_number: "12345"
+    account_name: tenant 12345
+    customer_number: "12345"
+  register: created
+
+- name: Record the tenant
+  ansible.builtin.set_fact:
+    tenant_id: "{{ created.tenant.id }}"
+
+- name: Verify the created tenant
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.diff.before == none
+      - created.tenant.id is number
+      - created.tenant.name == tenant_name
+      - created.tenant.description == 'Ansible example tenant'
+      - created.tenant.enabled == true
+      - created.tenant.subdomain == tenant_subdomain
+      - created.tenant.currency == 'USD'
+      - created.tenant.account_number == '12345'
+      - created.tenant.account_name == 'tenant 12345'
+      - created.tenant.customer_number == '12345'
+      - created.tenant.master == false
+      - created.tenant.base_role_id == tenant_role_id | int
+      - created.tenant.base_role_name == tenant_role_name
+      - created.tenant.date_created is match('^\d{4}-\d{2}-\d{2}T')
+      - created.tenant.remove_resources == false
+
+# On 8.1.0+ an omitted parent_id is reported as the caller's tenant; before
+# that the appliance has no hierarchy and reports none.
+- name: Verify the parent is the caller's tenant
+  ansible.builtin.assert:
+    that:
+      - created.tenant.parent_id == morpheus_test_tenant_id | int
+      - created.tenant.parent_name == morpheus_test_tenant_name
+  when: morpheus_test_appliance_version | length == 0 or morpheus_test_appliance_version is version('8.1.0', '>=')
+
+- name: Re-run the same create
+  hpe.morpheus.tenant:
+    name: "{{ tenant_name }}"
+    description: Ansible example tenant
+    enabled: true
+    subdomain: "{{ tenant_subdomain }}"
+    base_role_id: "{{ tenant_role_id | int }}"
+    currency: USD
+    account_number: "12345"
+    account_name: tenant 12345
+    customer_number: "12345"
+  register: rerun
+
+- name: Verify the re-run changed nothing
+  ansible.builtin.assert:
+    that:
+      - rerun is not changed
+      - rerun.tenant.id == created.tenant.id
+
+# ImportStateVerify: read by id with nothing else given.
+- name: Read the tenant back by id
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+  register: imported
+
+- name: Verify the read matches the created tenant
+  ansible.builtin.assert:
+    that:
+      - imported is not changed
+      - (imported.tenant | dict2items | rejectattr('key', 'in', ['last_updated', 'user_count', 'instance_count']) | items2dict)
+        == (created.tenant | dict2items | rejectattr('key', 'in', ['last_updated', 'user_count', 'instance_count']) | items2dict)
+
+# -- TestAccMorpheusTenantRemovedAttributesAreCleared: the required-only create
+
+- name: Create a tenant from its name alone
+  when: morpheus_test_is_master | bool
+  block:
+    - name: Create the minimal tenant
+      hpe.morpheus.tenant:
+        name: "{{ tenant_name_minimal }}"
+      register: minimal
+
+    - name: Record the minimal tenant
+      ansible.builtin.set_fact:
+        tenant_minimal_id: "{{ minimal.tenant.id }}"
+
+    # Under the master tenant Morpheus assigns its default account role.
+    - name: Verify the minimal tenant took the create defaults
+      ansible.builtin.assert:
+        that:
+          - minimal is changed
+          - minimal.tenant.name == tenant_name_minimal
+          - minimal.tenant.enabled == true
+          - minimal.tenant.currency == 'USD'
+          - minimal.tenant.base_role_id is number
+          - minimal.tenant.description == none
+          - minimal.tenant.subdomain == none
+          - minimal.tenant.account_number == none
+          - minimal.tenant.account_name == none
+          - minimal.tenant.customer_number == none
+          - minimal.tenant.master == false
+
+# -- TestAccMorpheusTenantTreeOk: the hierarchy -----------------------------------
+
+- name: Note when the tree is skipped
+  ansible.builtin.debug:
+    msg: >-
+      The tenant tree needs the master tenant (only it may nominate a parent) and
+      Morpheus 8.1.0 or later; this run is {{ 'master' if morpheus_test_is_master | bool else 'a sub-tenant' }}
+      on {{ morpheus_test_appliance_version or 'an unknown version' }}. Skipped.
+  when: not tenant_tree_enabled | bool
+
+- name: Build the tenant tree
+  when: tenant_tree_enabled | bool
+  block:
+    - name: Create level 1 (no parent_id; created under the caller)
+      hpe.morpheus.tenant:
+        name: "{{ tenant_tree_prefix }}-{{ item.key }}"
+        subdomain: "{{ (tenant_tree_prefix ~ '-' ~ item.key) | lower }}"
+        description: "level 1 node {{ item.key }}"
+        account_name: "tree {{ item.key }}"
+        base_role_id: "{{ tenant_role_id | int }}"
+      loop: "{{ tenant_tree_nodes | selectattr('parent', 'none') | list }}"
+      register: tenant_tree_l1
+
+    - name: Record level 1
+      ansible.builtin.set_fact:
+        tenant_tree: "{{ dict(tenant_tree_l1.results | map(attribute='item.key') | zip(tenant_tree_l1.results | map(attribute='tenant'))) }}"
+
+    - name: Create level 2 (children of l1a)
+      hpe.morpheus.tenant:
+        name: "{{ tenant_tree_prefix }}-{{ item.key }}"
+        subdomain: "{{ (tenant_tree_prefix ~ '-' ~ item.key) | lower }}"
+        description: "level 2 node {{ item.key }}, child of {{ item.parent }}"
+        account_name: "tree {{ item.key }}"
+        base_role_id: "{{ tenant_role_id | int }}"
+        parent_id: "{{ tenant_tree[item.parent].id }}"
+      loop: "{{ tenant_tree_nodes | selectattr('key', 'match', 'l2') | list }}"
+      register: tenant_tree_l2
+
+    - name: Record level 2
+      ansible.builtin.set_fact:
+        tenant_tree: "{{ tenant_tree | combine(dict(tenant_tree_l2.results | map(attribute='item.key') | zip(tenant_tree_l2.results | map(attribute='tenant')))) }}"
+
+    - name: Create level 3 (child of l2a)
+      hpe.morpheus.tenant:
+        name: "{{ tenant_tree_prefix }}-{{ item.key }}"
+        subdomain: "{{ (tenant_tree_prefix ~ '-' ~ item.key) | lower }}"
+        description: "level 3 node {{ item.key }}, child of {{ item.parent }}"
+        account_name: "tree {{ item.key }}"
+        base_role_id: "{{ tenant_role_id | int }}"
+        parent_id: "{{ tenant_tree[item.parent].id }}"
+      loop: "{{ tenant_tree_nodes | selectattr('key', 'match', 'l3') | list }}"
+      register: tenant_tree_l3
+
+    - name: Record level 3
+      ansible.builtin.set_fact:
+        tenant_tree: "{{ tenant_tree | combine(dict(tenant_tree_l3.results | map(attribute='item.key') | zip(tenant_tree_l3.results | map(attribute='tenant')))) }}"
+
+    - name: Verify level 1 sits under the caller's tenant
+      ansible.builtin.assert:
+        that:
+          - tenant_tree[item.key].parent_id == morpheus_test_tenant_id | int
+          - tenant_tree[item.key].parent_id == tenant_tree['l1a'].parent_id
+          - tenant_tree[item.key].parent_name == morpheus_test_tenant_name
+          - tenant_tree[item.key].base_role_id == tenant_role_id | int
+      loop: "{{ tenant_tree_nodes | selectattr('parent', 'none') | list }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Verify every child sits under its parent
+      ansible.builtin.assert:
+        that:
+          - tenant_tree[item.key].parent_id == tenant_tree[item.parent].id
+          - tenant_tree[item.key].parent_name == tenant_tree[item.parent].name
+          - tenant_tree[item.key].parent_subdomain == tenant_tree[item.parent].subdomain
+          - tenant_tree[item.key].base_role_id == tenant_role_id | int
+          - tenant_tree[item.key].master == false
+      loop: "{{ tenant_tree_nodes | rejectattr('parent', 'none') | list }}"
+      loop_control:
+        label: "{{ item.key }} -> {{ item.parent }}"
+
+    - name: Re-run a child's create with its parent_id
+      hpe.morpheus.tenant:
+        name: "{{ tenant_tree_prefix }}-l3a"
+        parent_id: "{{ tenant_tree['l2a'].id }}"
+        base_role_id: "{{ tenant_role_id | int }}"
+      register: tenant_tree_rerun
+
+    - name: Verify the re-run changed nothing
+      ansible.builtin.assert:
+        that:
+          - tenant_tree_rerun is not changed
+          - tenant_tree_rerun.tenant.id == tenant_tree['l3a'].id

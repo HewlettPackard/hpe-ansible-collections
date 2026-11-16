@@ -1,0 +1,153 @@
+---
+# Integration tests for hpe.morpheus.tenant, harvested from the Terraform
+# provider's acceptance tests for hpe_morpheus_tenant
+# (terraform-provider-hpe/morpheus/framework/resources/tenant/*_test.go, 5
+# TestAcc functions):
+#
+# resource_test.go
+#   TestAccMorpheusTenantExampleOk                    -> create.yml (every attribute, with a tenant-scoped
+#                                                        base role made by hpe.morpheus.role; re-run unchanged;
+#                                                        read back by id = import), check_mode.yml (the plan
+#                                                        detects each single-field change), update.yml
+#                                                        (description and account_name in place, re-apply
+#                                                        unchanged, description cleared with "" and unchanged)
+#   TestAccMorpheusTenantInvalidSubdomain             -> errors.yml (an all-numeric subdomain, and a leading
+#                                                        hyphen, refused before any API call)
+#   TestAccMorpheusTenantParentIdRequiresNewerAppliance
+#                                                     -> errors.yml, gated as in the provider: runs only on an
+#                                                        appliance older than 8.1.0 and is a documented skip
+#                                                        on a newer one
+# clearable_test.go
+#   TestAccMorpheusTenantRemovedAttributesAreCleared  -> create.yml (required-only create: name alone, the
+#                                                        master tenant's default base role assigned),
+#                                                        update.yml (all five clearable strings set, then
+#                                                        cleared with "", read back null, unchanged on re-apply)
+# tree_test.go
+#   TestAccMorpheusTenantTreeOk                       -> reduced tree with the same behaviours: create.yml (level
+#                                                        1 = two tenants without parent_id under the caller,
+#                                                        level 2 = two siblings of the first, level 3 = one
+#                                                        child of the first level-2 tenant; every child's
+#                                                        parent_id/parent_name/parent_subdomain checked),
+#                                                        update.yml (every tenant updated in place, ids
+#                                                        unchanged), absent.yml (children first, each delete
+#                                                        waiting for the 404; the shared role untouched).
+#                                                        Master tenant and Morpheus >= 8.1.0 only
+#
+# Beyond the provider's tests (the module's own guards): errors.yml also
+# covers a create that cannot name the tenant (an id that does not exist:
+# refused, "omit id to create"; required_one_of refuses neither id nor name),
+# a parent_id change (immutable) and a state=absent guarded by a different
+# parent_id. Expected refusals are written as `failed_when: <not the expected
+# message>`, so a green run reports ignored=0.
+#
+# Unit tests (tests/unit/plugins/modules/test_tenant.py): TestApiFailure,
+# TestUnitClearableClassificationIsComplete, and the master tenant's
+# refusals (enabled=false / base_role_id / state=absent) -- pinned with a
+# canned master tenant, never aimed at the live master tenant. The
+# provider's plan-time currency check (ModifyPlan.validateCurrency, against
+# GET /api/options/currencies -- a constant of each Morpheus build, which the
+# accounts API never checks a code against) is ported as the module's
+# pre-send check; its refusal is unit-pinned, since the test appliance knows
+# every currency of the specification. No analogue:
+# TestUpgradeTenantStateV0toV1 (Terraform state migration). The sweeper,
+# with its sortDeepestFirst ordering (sweep/sweep_test.go), -> the always:
+# block below and tests/integration/sweep.yml.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         Every other phase works on the tenants that create
+#                         makes, so create is always required; the others
+#                         are independent of each other.
+#   morpheus_test_keep    true leaves the created tenants and role on the
+#                         appliance (skips the cleanup below); absent deletes
+#                         the tenants itself, so combine keep with phases that
+#                         stop before it, e.g. PHASES=create,update
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    tenant_name: "{{ morpheus_test_prefix }}-tenant-{{ morpheus_test_run_id }}"
+    tenant_name_minimal: "{{ morpheus_test_prefix }}-tenant-min-{{ morpheus_test_run_id }}"
+    tenant_name_missing: "{{ morpheus_test_prefix }}-tenant-missing-{{ morpheus_test_run_id }}"
+    tenant_role_name: "{{ morpheus_test_prefix }}-tenant-role-{{ morpheus_test_run_id }}"
+    tenant_tree_prefix: "{{ morpheus_test_prefix }}-tenant-tree-{{ morpheus_test_run_id }}"
+    # Hierarchy needs a master caller (only it may nominate a parent) and 8.1.0.
+    tenant_tree_enabled: >-
+      {{ morpheus_test_is_master | bool
+         and (morpheus_test_appliance_version | length == 0 or morpheus_test_appliance_version is version('8.1.0', '>=')) }}
+
+- name: Derive the subdomains (globally unique, lower-case, at most 63 characters)
+  ansible.builtin.set_fact:
+    tenant_subdomain: "{{ (tenant_name | lower)[:63] }}"
+    tenant_subdomain_minimal: "{{ (tenant_name_minimal | lower)[:63] }}"
+    # Level, then position: l1a, l1b, l2a, l2b, l3a. l2* are children of
+    # l1a, l3a of l2a.
+    tenant_tree_nodes:
+      - { key: l1a, parent: null }
+      - { key: l1b, parent: null }
+      - { key: l2a, parent: l1a }
+      - { key: l2b, parent: l1a }
+      - { key: l3a, parent: l2a }
+
+- name: Check that the create phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'create' in morpheus_test_phases"
+    fail_msg: "every other phase works on the tenants the create phase makes; include create in PHASES"
+
+- name: Run the selected phases of the tenant module tests
+  module_defaults:
+    hpe.morpheus.tenant: "{{ morpheus_auth }}"
+    hpe.morpheus.role: "{{ morpheus_auth }}"
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # every phase after create depends only on what it creates (tenant_id,
+    # tenant_minimal_id, tenant_role_id, tenant_tree).
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ tenant_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "tenant {{ tenant_name }} (id {{ tenant_id | default('not created') }})"
+          - "tenant {{ tenant_name_minimal }} (id {{ tenant_minimal_id | default('not created') }})"
+          - "tenants {{ tenant_tree_prefix }}-l1a/-l1b/-l2a/-l2b/-l3a (when the tree ran)"
+          - "role {{ tenant_role_name }} (id {{ tenant_role_id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    # Children before parents (the provider sweeper's deepest-first order),
+    # then the role: a role in use as a base role cannot be deleted.
+    - name: Remove any tenant left behind by this run
+      hpe.morpheus.tenant:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ tenant_tree_prefix }}-l3a"
+        - "{{ tenant_tree_prefix }}-l2a"
+        - "{{ tenant_tree_prefix }}-l2b"
+        - "{{ tenant_tree_prefix }}-l1a"
+        - "{{ tenant_tree_prefix }}-l1b"
+        - "{{ tenant_name }}"
+        - "{{ tenant_name_minimal }}"
+        - "{{ tenant_name_missing }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool
+
+    - name: Remove the base role
+      hpe.morpheus.role:
+        name: "{{ tenant_role_name }}"
+        state: absent
+      failed_when: false
+      when: not morpheus_test_keep | bool

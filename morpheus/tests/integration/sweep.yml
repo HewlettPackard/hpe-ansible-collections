@@ -56,6 +56,49 @@
       register: sweep_user_removal
       ignore_errors: true  # reported at the end
 
+    # Tenants after users and before roles (a role in use as a tenant's base
+    # role cannot be deleted), and children before parents: as the provider's
+    # sortDeepestFirst, each tenant's depth is the length of its parent chain
+    # within the listing. The module waits for each delete's background job.
+    - name: List tenants carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/accounts?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_tenants
+
+    - name: Select the tenants to remove, deepest first
+      ansible.builtin.set_fact:
+        sweep_tenant_ids: >-
+          {%- set listed = sweep_tenants.json.accounts | default([]) -%}
+          {%- set parents = dict(listed | map(attribute='id') | zip(listed | map(attribute='parent.id', default=none))) -%}
+          {%- set ns = namespace(ranked=[]) -%}
+          {%- for t in listed | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-') -%}
+            {%- set walk = namespace(depth=0, id=t.id) -%}
+            {%- for _step in listed -%}
+              {%- if parents.get(walk.id) is not none and walk.id in parents -%}
+                {%- set walk.depth = walk.depth + 1 -%}
+                {%- set walk.id = parents[walk.id] -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- set ns.ranked = ns.ranked + [{'id': t.id, 'depth': walk.depth}] -%}
+          {%- endfor -%}
+          {{ ns.ranked | sort(attribute='depth', reverse=true) | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_tenant_ids | length }} tenant(s) matching '{{ morpheus_test_prefix }}-*', deepest first: {{ sweep_tenant_ids }}"
+
+    - name: Remove the leftover tenants
+      hpe.morpheus.tenant:
+        id: "{{ item }}"
+        remove_resources: true
+        state: absent
+      loop: "{{ sweep_tenant_ids }}"
+      register: sweep_tenant_removal
+      ignore_errors: true  # reported at the end
+
     # Networks before the clouds that hold them. The phrase filter is a
     # search, hence the name check.
     - name: List networks carrying the test prefix
@@ -578,6 +621,7 @@
         # Objects matching the phrase that the one page did not list, by kind.
         sweep_unlisted:
           users: "{{ ((sweep_users.json.meta | default({})).total | default(0) | int) - (sweep_users.json.users | default([]) | length) }}"
+          tenants: "{{ ((sweep_tenants.json.meta | default({})).total | default(0) | int) - (sweep_tenants.json.accounts | default([]) | length) }}"
           clouds: "{{ ((sweep_clouds.json.meta | default({})).total | default(0) | int) - (sweep_clouds.json.zones | default([]) | length) }}"
           virtual_images: >-
             {{ ((sweep_images.json.meta | default({})).total | default(0) | int) - (sweep_images.json.virtualImages | default([]) | length) }}
@@ -617,6 +661,9 @@
         sweep_left_behind:
           users: >-
             {{ sweep_user_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          tenants: >-
+            {{ sweep_tenant_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
           clouds: >-
             {{ sweep_cloud_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')

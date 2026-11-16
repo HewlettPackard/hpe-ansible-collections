@@ -186,11 +186,11 @@ tenant:
       type: int
 '''
 
-from typing import TYPE_CHECKING, Any, List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, unset_to_none
-from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import to_rfc3339
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_lookup import find_one
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_tenant import common_attributes
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import tenant_info_gen as schema
 
 if TYPE_CHECKING:
@@ -203,42 +203,13 @@ if TYPE_CHECKING:
 TenantModel = schema.TenantModel
 
 
-def nullable_str(value: Any) -> Optional[str]:
-    """Map the SDK's Unset marker and the empty string to None: both mean "no value"."""
-    value = unset_to_none(value)
-
-    return None if value in (None, "") else value
-
-
 def tenant_from_api(api_tenant: sdk_models.GetTenantAccount) -> TenantModel:
-    """Map the SDK's tenant response model to the generated TenantModel."""
-    role = unset_to_none(api_tenant.role)
-    # The master tenant has no parent.
-    parent = unset_to_none(api_tenant.parent)
-    stats = unset_to_none(api_tenant.stats)
+    """Map the SDK's tenant response model to the generated TenantModel.
 
-    return TenantModel(
-        id=api_tenant.id,
-        name=api_tenant.name,
-        description=nullable_str(api_tenant.description),
-        subdomain=nullable_str(api_tenant.subdomain),
-        currency=unset_to_none(api_tenant.currency),
-        external_id=nullable_str(api_tenant.external_id),
-        customer_number=nullable_str(api_tenant.customer_number),
-        account_number=nullable_str(api_tenant.account_number),
-        account_name=nullable_str(api_tenant.account_name),
-        enabled=unset_to_none(api_tenant.active),
-        master=unset_to_none(api_tenant.master),
-        base_role_id=unset_to_none(role.id) if role is not None else None,
-        base_role_name=unset_to_none(role.authority) if role is not None else None,
-        parent_id=unset_to_none(parent.id) if parent is not None else None,
-        parent_name=unset_to_none(parent.name) if parent is not None else None,
-        parent_subdomain=nullable_str(parent.subdomain) if parent is not None else None,
-        instance_count=unset_to_none(stats.instance_count) if stats is not None else None,
-        user_count=unset_to_none(stats.user_count) if stats is not None else None,
-        date_created=to_rfc3339(unset_to_none(api_tenant.date_created)),
-        last_updated=to_rfc3339(unset_to_none(api_tenant.last_updated)),
-    )
+    The mapping is shared with the tenant module, so both report a tenant
+    identically.
+    """
+    return TenantModel(**common_attributes(api_tenant))
 
 
 def lookup(module: MorpheusModule) -> sdk_models.GetTenantAccount:

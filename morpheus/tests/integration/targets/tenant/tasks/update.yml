@@ -1,0 +1,186 @@
+---
+# TestAccMorpheusTenantExampleOk (its update steps),
+# TestAccMorpheusTenantRemovedAttributesAreCleared and
+# TestAccMorpheusTenantTreeOk (the in-place update of every tenant).
+
+# -- TestAccMorpheusTenantExampleOk ----------------------------------------------
+
+- name: Update description and account_name in place
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    description: Updated tenant description
+    account_name: tenant 99999
+  register: tenant_updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - tenant_updated is changed
+      - tenant_updated.tenant.id == tenant_id | int
+      - tenant_updated.tenant.description == 'Updated tenant description'
+      - tenant_updated.tenant.account_name == 'tenant 99999'
+      - tenant_updated.diff.before.description == 'Ansible example tenant'
+      # Untouched attributes stay as created.
+      - tenant_updated.tenant.subdomain == tenant_subdomain
+      - tenant_updated.tenant.currency == 'USD'
+      - tenant_updated.tenant.account_number == '12345'
+      - tenant_updated.tenant.customer_number == '12345'
+      - tenant_updated.tenant.base_role_id == tenant_role_id | int
+      - tenant_updated.tenant.enabled == true
+
+- name: Re-apply the update
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    description: Updated tenant description
+    account_name: tenant 99999
+  register: tenant_reapplied
+
+- name: Verify the re-apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - tenant_reapplied is not changed
+
+- name: Clear the description
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    description: ""
+    account_name: tenant 99999
+  register: tenant_cleared
+
+- name: Read the tenant back by id
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+  register: tenant_cleared_read
+
+- name: Verify the description reads back null
+  ansible.builtin.assert:
+    that:
+      - tenant_cleared is changed
+      - tenant_cleared.tenant.description == none
+      - tenant_cleared_read.tenant.description == none
+      - tenant_cleared_read.tenant.account_name == 'tenant 99999'
+
+- name: Re-apply the clear
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    description: ""
+    account_name: tenant 99999
+  register: tenant_cleared_again
+
+- name: Verify the re-applied clear changed nothing
+  ansible.builtin.assert:
+    that:
+      - tenant_cleared_again is not changed
+
+# A non-USD currency survives an unrelated update (the module sends only the
+# changed keys; the SDK's update model would re-send currency=USD).
+- name: Switch the currency to EUR
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    currency: EUR
+  register: tenant_eur
+
+- name: Make an unrelated change
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    customer_number: "54321"
+  register: tenant_unrelated
+
+- name: Verify the currency was kept
+  ansible.builtin.assert:
+    that:
+      - tenant_eur is changed
+      - tenant_eur.tenant.currency == 'EUR'
+      - tenant_unrelated is changed
+      - tenant_unrelated.tenant.customer_number == '54321'
+      - tenant_unrelated.tenant.currency == 'EUR'
+
+# -- TestAccMorpheusTenantRemovedAttributesAreCleared ----------------------------
+
+- name: Set and clear every clearable string
+  when: tenant_minimal_id is defined
+  block:
+    - name: Set all five clearable strings
+      hpe.morpheus.tenant:
+        id: "{{ tenant_minimal_id | int }}"
+        description: to be cleared
+        subdomain: "{{ tenant_subdomain_minimal }}"
+        account_number: ACC-1
+        account_name: Account One
+        customer_number: CUST-1
+      register: tenant_minimal_set
+
+    - name: Verify they are set
+      ansible.builtin.assert:
+        that:
+          - tenant_minimal_set is changed
+          - tenant_minimal_set.tenant.description == 'to be cleared'
+          - tenant_minimal_set.tenant.subdomain == tenant_subdomain_minimal
+          - tenant_minimal_set.tenant.account_number == 'ACC-1'
+          - tenant_minimal_set.tenant.account_name == 'Account One'
+          - tenant_minimal_set.tenant.customer_number == 'CUST-1'
+
+    - name: Clear all five
+      hpe.morpheus.tenant:
+        id: "{{ tenant_minimal_id | int }}"
+        description: ""
+        subdomain: ""
+        account_number: ""
+        account_name: ""
+        customer_number: ""
+      register: tenant_minimal_cleared
+
+    - name: Read the tenant back by id
+      hpe.morpheus.tenant:
+        id: "{{ tenant_minimal_id | int }}"
+      register: tenant_minimal_read
+
+    - name: Verify all five read back null
+      ansible.builtin.assert:
+        that:
+          - tenant_minimal_cleared is changed
+          - tenant_minimal_read.tenant[item] == none
+      loop: [description, subdomain, account_number, account_name, customer_number]
+
+    - name: Re-apply the clears
+      hpe.morpheus.tenant:
+        id: "{{ tenant_minimal_id | int }}"
+        description: ""
+        subdomain: ""
+        account_number: ""
+        account_name: ""
+        customer_number: ""
+      register: tenant_minimal_cleared_again
+
+    - name: Verify the re-applied clears changed nothing
+      ansible.builtin.assert:
+        that:
+          - tenant_minimal_cleared_again is not changed
+
+# -- TestAccMorpheusTenantTreeOk: every tenant updated in place --------------------
+
+- name: Update every tenant of the tree in place
+  when: tenant_tree is defined
+  block:
+    - name: Update description and account_name, selecting each tenant by name with its parent_id
+      hpe.morpheus.tenant:
+        name: "{{ tenant_tree[item.key].name }}"
+        parent_id: "{{ omit if item.parent is none else tenant_tree[item.parent].id }}"
+        description: "updated node {{ item.key }}"
+        account_name: "updated tree {{ item.key }}"
+      loop: "{{ tenant_tree_nodes }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: tenant_tree_updated
+
+    - name: Verify every tenant was updated in place, not recreated
+      ansible.builtin.assert:
+        that:
+          - item is changed
+          - item.tenant.id == tenant_tree[item.item.key].id
+          - item.tenant.parent_id == tenant_tree[item.item.key].parent_id
+          - item.tenant.description == 'updated node ' ~ item.item.key
+          - item.tenant.account_name == 'updated tree ' ~ item.item.key
+      loop: "{{ tenant_tree_updated.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"

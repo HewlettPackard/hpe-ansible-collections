@@ -1,0 +1,93 @@
+---
+# TestAccMorpheusTenantInvalidSubdomain, TestAccMorpheusTenantParentIdRequiresNewerAppliance
+# and the module's own guards: create-time requirements and the immutable
+# parent_id.
+#
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+#
+# The master tenant's refusals (enabled=false, base_role_id, state=absent)
+# are deliberately NOT exercised here: they would point a mutating task at
+# the live master tenant of whatever appliance the tests run against, with
+# only the guard under test between it and the call. They are pure decisions
+# on the GET result and are pinned by unit tests with a canned master tenant
+# (test_tenant.py::test_master_tenant_is_refused_before_any_change).
+
+# -- TestAccMorpheusTenantInvalidSubdomain ---------------------------------------
+# Both refusals come before any API call, so no request is reported.
+
+- name: Try to create a tenant with an all-numeric subdomain
+  hpe.morpheus.tenant:
+    name: "{{ tenant_name_missing }}"
+    subdomain: "12345"
+  register: tenant_numeric_subdomain
+  failed_when: >-
+    tenant_numeric_subdomain.msg | default('') is not search('must not be entirely numeric')
+    or 'api_request' in tenant_numeric_subdomain
+
+- name: Try to create a tenant with a subdomain starting with a hyphen
+  hpe.morpheus.tenant:
+    name: "{{ tenant_name_missing }}"
+    subdomain: "-{{ morpheus_test_run_id }}"
+  register: tenant_hyphen_subdomain
+  failed_when: >-
+    tenant_hyphen_subdomain.msg | default('') is not search('must not start or end with a hyphen')
+    or 'api_request' in tenant_hyphen_subdomain
+
+# -- TestAccMorpheusTenantParentIdRequiresNewerAppliance ------------------------
+# Live only on an appliance older than 8.1.0, as in the provider; elsewhere
+# a documented skip.
+
+- name: Note when the parent_id version gate is skipped
+  ansible.builtin.debug:
+    msg: "The appliance satisfies 8.1.0 ({{ morpheus_test_appliance_version }}); the parent_id gate does not apply."
+  when: not (morpheus_test_appliance_version | length > 0 and morpheus_test_appliance_version is version('8.1.0', '<'))
+
+- name: Try to create a tenant with a parent_id on an appliance older than 8.1.0
+  hpe.morpheus.tenant:
+    name: "{{ tenant_name_missing }}"
+    parent_id: "{{ morpheus_test_tenant_id | int }}"
+  register: tenant_parent_gate
+  failed_when: "tenant_parent_gate.msg | default('') is not search('need Morpheus 8.1.0 or later')"
+  when: morpheus_test_appliance_version | length > 0 and morpheus_test_appliance_version is version('8.1.0', '<')
+
+# -- create-time requirements -----------------------------------------------------
+
+- name: Try to create a tenant by an id that does not exist
+  hpe.morpheus.tenant:
+    id: 999999999
+    description: no such tenant
+  register: tenant_missing_id
+  failed_when: "tenant_missing_id.msg | default('') is not search('omit id to create')"
+
+# -- parent_id is immutable ----------------------------------------------------------
+# A parent_id that differs from the tenant's refuses both an update (the
+# tenant is not moved or recreated) and a delete (another tenant's object is
+# not deleted). The tenant is then read back to show neither happened.
+
+- name: Try to change the parent of the tenant
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    parent_id: "{{ (tenant_minimal_id | default(tenant_id)) | int }}"
+  register: tenant_moved
+  failed_when: "tenant_moved.msg | default('') is not search('parent_id is immutable')"
+
+- name: Try to delete the tenant naming a different parent
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    parent_id: "{{ (tenant_minimal_id | default(tenant_id)) | int }}"
+    state: absent
+  register: tenant_wrong_parent_delete
+  failed_when: "tenant_wrong_parent_delete.msg | default('') is not search('it was not deleted')"
+
+- name: Read the tenant back
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+  register: tenant_after_move
+
+- name: Verify the tenant was neither moved nor deleted
+  ansible.builtin.assert:
+    that:
+      - tenant_after_move is not changed
+      - tenant_after_move.tenant.id == tenant_id | int
+      - tenant_after_move.tenant.parent_id == created.tenant.parent_id
