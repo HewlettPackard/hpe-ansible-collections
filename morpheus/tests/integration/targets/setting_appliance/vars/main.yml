@@ -1,6 +1,5 @@
 ---
-# As the provider's appliance-settings tests (capabilities.Settings): the
-# target changes settings that apply to the whole appliance for as long as
+# The target changes settings that apply to the whole appliance for as long as
 # it runs -- the SMTP server, the proxy credentials, the currency provider,
 # the default registration roles, the password policy, the browser session
 # and cloud sync intervals, the option-list size, Twilio, and the HTTP deny

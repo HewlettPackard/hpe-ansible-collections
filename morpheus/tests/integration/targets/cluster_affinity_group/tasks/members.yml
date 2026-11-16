@@ -1,12 +1,11 @@
 ---
-# The members of the group, through hpe.morpheus.cluster_affinity_group_member.
-# TestAccMorpheusClusterAffinityGroupMember: a server put into the group,
-# the API showing it there, the task applied again without effect, the
-# server taken out and taken out again. TestAccMorpheusClusterAffinityGroupMemberCoexists:
-# a second server that joined out of band -- as an instance provisioned
-# into the group would -- survives the member task's re-application, and
-# the group's own update beside it. Beyond the provider's tests: check
-# mode, two servers in one task, and one of two taken out alone.
+# The members of the group, through hpe.morpheus.cluster_affinity_group_member:
+# a server put into the group, the API showing it there, the task applied
+# again without effect, the server taken out and taken out again; a second
+# server that joined out of band -- as an instance provisioned into the
+# group would -- survives the member task's re-application, and the group's
+# own update beside it; check mode, two servers in one task, and one of two
+# taken out alone.
 #
 # Needs the fixture's servers (see defaults/main.yml): one for the
 # lifecycle, two for the rest.
@@ -85,7 +84,7 @@
         server_ids: "{{ affinity_server_ids[:1] }}"
       register: added_again
 
-    # As the provider's checkMemberPresent: the API, not the module, says who is in the group.
+    # The API, not the module, says who is in the group.
     - name: Read the membership as the API reports it
       ansible.builtin.uri:
         url: "{{ affinity_group_path }}"
@@ -114,8 +113,8 @@
     affinity_group_path: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}/affinity-groups/{{ affinity_group_id }}"
   block:
     # The second server joins out of band -- the whole list written back
-    # through the API, as the provider's joinOutOfBand does, and as an
-    # instance provisioned into the group would (see out_of_band.yml).
+    # through the API, as an instance provisioned into the group would (see
+    # out_of_band.yml).
     - name: Join the second server out of band
       ansible.builtin.include_tasks: out_of_band.yml
       vars:

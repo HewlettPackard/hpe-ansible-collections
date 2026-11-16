@@ -5,9 +5,8 @@
 # dependency role resolves it once for the four affinity targets -- a
 # follow-up that moves merged targets' files, so not part of this one.
 #
-# Resolve the fixture's names to ids against the API, as the provider's
-# tests take them from the environment by id (TF_VAR_testacc_morpheus_affinity_cluster_id,
-# TF_VAR_testacc_morpheus_affinity_member_server_id and _2).
+# Resolve the fixture's names to ids against the API (the fixture is named,
+# never given by id, so it is portable between appliances).
 
 - name: Look up the cluster
   ansible.builtin.include_tasks: lookup.yml

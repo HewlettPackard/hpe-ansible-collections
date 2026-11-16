@@ -1,5 +1,5 @@
 ---
-# Deletion (Terraform's destroy step) with check mode and idempotency, then
+# Deletion, with check mode and idempotency, then
 # the other instances the create phase made. The module waits until each
 # instance (and its servers) are gone.
 

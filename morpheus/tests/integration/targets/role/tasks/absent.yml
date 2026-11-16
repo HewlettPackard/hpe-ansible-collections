@@ -1,5 +1,5 @@
 ---
-# Deletion (Terraform's destroy step) with check mode and idempotency.
+# Deletion, with check mode and idempotency.
 
 - name: Predict the deletion in check mode
   hpe.morpheus.role:

@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusUserResourceUpdateOk, the "checks plan detects <field>
-# change" steps: each single-field change must be predicted in check mode
-# without touching the appliance.
+# Each single-field change must be predicted in check mode without touching
+# the appliance.
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:
@@ -50,8 +49,8 @@
   loop_control:
     label: "{{ item.item | dict2items | map(attribute='key') | list }}"
 
-# "checks plan detects no change if only password_wo is changed": with the
-# default update_password=on_create a different password is not a change.
+# With the default update_password=on_create a different password is not a
+# change.
 
 - name: Offer a different password without update_password=always
   hpe.morpheus.user:

@@ -1,11 +1,9 @@
 ---
-# TestAccMorpheusNetworkResourceValidation*: create-time requirements and
-# argument types; the module's refusals of changes Morpheus cannot make in
-# place (the provider replaces the network instead: UpdateNameChange,
-# UpdateCidrChange on Azure, the typed tests' replace steps); and the
-# configuration-block checks. None of these may change the appliance.
+# Create-time requirements and argument types; the module's refusals of
+# changes Morpheus cannot make in place (it never recreates a network); and
+# the configuration-block checks. None of these may change the appliance.
 
-- name: ValidationMissingName - neither name nor id
+- name: Create with neither name nor id
   hpe.morpheus.network:
     cloud_id: "{{ network_cloud_id }}"
     group_id: "{{ network_group_id }}"
@@ -13,7 +11,7 @@
   register: missing_name
   ignore_errors: true
 
-- name: ValidationMissingCloudId - create without cloud_id
+- name: Create without cloud_id
   hpe.morpheus.network:
     name: "{{ network_name_missing }}"
     group_id: "{{ network_group_id }}"
@@ -21,7 +19,7 @@
   register: missing_cloud
   ignore_errors: true
 
-- name: ValidationMissingGroupId - create without group_id
+- name: Create without group_id
   hpe.morpheus.network:
     name: "{{ network_name_missing }}"
     cloud_id: "{{ network_cloud_id }}"
@@ -29,7 +27,7 @@
   register: missing_group
   ignore_errors: true
 
-- name: ValidationMissingTypeId - create without a network type
+- name: Create without a network type
   hpe.morpheus.network:
     name: "{{ network_name_missing }}"
     cloud_id: "{{ network_cloud_id }}"
@@ -56,7 +54,7 @@
   register: unknown_type
   ignore_errors: true
 
-- name: ValidationInvalidConfig - config is not a map
+- name: Create with a config that is not a map
   hpe.morpheus.network:
     name: "{{ network_name_missing }}"
     cloud_id: "{{ network_cloud_id }}"
@@ -66,7 +64,7 @@
   register: invalid_config
   ignore_errors: true
 
-- name: ValidationInvalidPoolId - pool_id is not an integer
+- name: Create with a pool_id that is not an integer
   hpe.morpheus.network:
     name: "{{ network_name_missing }}"
     cloud_id: "{{ network_cloud_id }}"
@@ -76,7 +74,7 @@
   register: invalid_pool
   ignore_errors: true
 
-- name: ValidationInvalidTenantIds - tenant_ids are not integers
+- name: Create with tenant_ids that are not integers
   hpe.morpheus.network:
     name: "{{ network_name_missing }}"
     cloud_id: "{{ network_cloud_id }}"
@@ -120,9 +118,9 @@
       - missing_absent is not changed
       - missing_absent.network is none
 
-# ValidationValidConfigNull: a null config is no configuration.
+# A null config is no configuration.
 
-- name: ValidationValidConfigNull - config null on the existing network
+- name: Send config null on the existing network (accepted)
   hpe.morpheus.network:
     id: "{{ network_id }}"
     config: null
@@ -201,9 +199,8 @@
       - wrong_block is failed
       - "'Use the free-form config map for this type' in wrong_block.msg"
 
-# The visibility rule Morpheus enforces silently (the provider's
-# guardPublicVisibility): public needs the master tenant, and its id in
-# tenant_ids on create.
+# The visibility rule Morpheus enforces silently: public needs the master
+# tenant, and its id in tenant_ids on create.
 
 - name: Create a public network without the caller's tenant in tenant_ids
   hpe.morpheus.network:

@@ -12,14 +12,8 @@ runs only against a live appliance.
 
 What is here: the module against its generated schema, and one pin per API
 quirk the module codes around, mostly as serialisation-contract tests of the
-SDK request models (the provider's TestSDKContract style).
+SDK request models.
 
-The provider's TestUnit* tests for hpe_morpheus_service_plan:
-
-  TestUnitCreateOmitsUnknownOptionalScalars  -> test_create_body_omits_unset_limits_and_carries_a_ranges_object
-  TestUnitCreateOmitsNullOptionalScalars     -> (same test: an omitted argument is None in Ansible)
-  TestUnitCreateSendsKnownOptionalScalars    -> (same test: an explicit 0 is sent)
-  TestUnitClearableClassificationIsComplete  -> test_every_argument_is_classified
 """
 
 from __future__ import annotations
@@ -37,7 +31,7 @@ from ansible_collections.hpe.morpheus.tests.unit import payloads
 ServicePlanModel = service_plan_gen.ServicePlanModel
 ConfigRangesModel = service_plan_gen.ServicePlanConfigRangesModel
 
-# The provider's required-attributes plan (resource_test.go).
+# A plan with only the required attributes.
 REQUIRED_ARGS = {
     "name": "ansible-test-plan",
     "code": "ansible-test-plan",
@@ -87,8 +81,7 @@ def test_every_argument_is_classified():
     """Every generated argument is classified exactly once: updatable, or
     deliberately not updatable with a reason.
 
-    The analogue of the provider's TestUnitClearableClassificationIsComplete:
-    a regenerated schema with a new attribute fails here until a human decides
+    A regenerated schema with a new attribute fails here until a human decides
     how the module manages it.
     """
     options = set(service_plan_gen.ARGUMENT_SPEC)
@@ -288,8 +281,7 @@ def test_non_editable_plan_update_is_refused(sdk, run_module, monkeypatch):
 
 def test_delete_refusal_is_reported(sdk, run_module, monkeypatch):
     """The API soft-deletes the plan and saves it; a failed save answers HTTP
-    200 with success: false and the domain errors (the provider's
-    DeleteRefusedError). The typed response model drops the errors' keys, so
+    200 with success: false and the domain errors. The typed response model drops the errors' keys, so
     the module reads the raw body and fails with them rather than reporting
     the plan as deleted."""
     sdk.service_plans.get_service_plans.return_value = payloads.get_service_plan()
@@ -332,7 +324,7 @@ def test_max_disks_zero_clears_the_limit():
 def test_ranges_cannot_be_added_to_a_plan_without_a_ranges_object(sdk, run_module, monkeypatch):
     """The update handler merges ranges into the stored config's ranges map
     and silently drops them when a non-empty stored config has none (plans
-    created without a range in the UI or by the provider); only an empty
+    created without a range in the UI); only an empty
     config gets a fresh map. The module refuses such a change before the PUT
     instead of letting the read-back report an unstored value."""
     cannot = service_plan_module.ranges_cannot_be_added
@@ -431,9 +423,8 @@ def test_name_lookup_includes_inactive_plans_and_drops_deleted_candidates(sdk, r
 
 
 def test_range_set_with_its_flag_false_is_refused(sdk, run_module):
-    """The provider's ValidateConfig: a range only takes effect with its flag
-    enabled, so setting one while the task disables the flag is refused
-    before any API call."""
+    """A range only takes effect with its flag enabled, so setting one while
+    the task disables the flag is refused before any API call."""
     result = run_module(service_plan_module.main, {**REQUIRED_ARGS, "custom_max_memory": False, "config_ranges": {"min_memory": 1048576}})
 
     assert result["failed"] is True

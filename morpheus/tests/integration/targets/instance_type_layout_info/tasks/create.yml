@@ -1,7 +1,7 @@
 ---
 # The fixtures every lookup below reads: two layouts sharing one name on one
 # instance type, (a) version "1" sort order 0 and (b) version "2" sort order
-# 5, created as the provider's testhelpers.CreateInstanceTypeLayout does.
+# 5, created with POST /api/library/instance-types/{id}/layouts.
 
 - name: List the instance types
   ansible.builtin.uri:
@@ -11,9 +11,8 @@
     validate_certs: "{{ morpheus_validate_certs }}"
   register: instance_type_layout_info_types
 
-# The provider's helper takes the last instance type listed. Prefer the last
-# stock one (a system type, not a test leftover) so the fixture never hangs
-# off an object another run may delete.
+# Prefer the last stock instance type listed (a system type, not a test
+# leftover) so the fixture never hangs off an object another run may delete.
 - name: Pick the instance type the layouts belong to
   ansible.builtin.set_fact:
     instance_type_layout_info_type: >-
@@ -74,9 +73,9 @@
     instance_type_layout_info_v1_id: "{{ instance_type_layout_info_created_ids[0] }}"
     instance_type_layout_info_v2_id: "{{ instance_type_layout_info_created_ids[1] }}"
 
-# TestAccMorpheusFindInstanceTypeLayoutById and ...SortOrder: found by id,
-# every returned attribute matches the created layout, sort_order included.
-- name: TestAccMorpheusFindInstanceTypeLayoutById
+# Found by id: every returned attribute matches the created layout,
+# sort_order included.
+- name: Look up the instance type layout by id
   block:
     - name: Look up the version 1 layout by id
       hpe.morpheus.instance_type_layout_info:
@@ -92,10 +91,9 @@
           - instance_type_layout_info_by_id.instance_type_layout.version == '1'
           - instance_type_layout_info_by_id.instance_type_layout.sort_order == 0
 
-# TestAccMorpheusFindInstanceTypeLayoutByName: found by name. The provider's
-# test has one layout of the name; here two share it, and name alone must
-# return the one with the highest sort order (the module's documented rule).
-- name: TestAccMorpheusFindInstanceTypeLayoutByName
+# Found by name. Two layouts share the name, and name alone must return the
+# one with the highest sort order (the module's documented rule).
+- name: Look up the instance type layout by name
   block:
     - name: Look up the layouts by name
       hpe.morpheus.instance_type_layout_info:
@@ -120,8 +118,8 @@
         that:
           - instance_type_layout_info_by_upper.instance_type_layout == instance_type_layout_info_by_name.instance_type_layout
 
-# TestAccMorpheusFindInstanceTypeLayoutByNameAndVersion: version selects each.
-- name: TestAccMorpheusFindInstanceTypeLayoutByNameAndVersion
+# Version selects each.
+- name: Look up each layout by name and version
   block:
     - name: Look up each version by name and version
       hpe.morpheus.instance_type_layout_info:
@@ -139,8 +137,8 @@
           - instance_type_layout_info_by_version.results[1].instance_type_layout.version == '2'
           - instance_type_layout_info_by_version.results[0].instance_type_layout == instance_type_layout_info_by_id.instance_type_layout
 
-# TestAccMorpheusInstanceTypeLayoutInstanceType: the layout's instance type.
-- name: TestAccMorpheusInstanceTypeLayoutInstanceType
+# The layout's instance type.
+- name: Verify the layout's instance type
   ansible.builtin.assert:
     that:
       - instance_type_layout_info_by_id.instance_type_layout.instance_type.id == instance_type_layout_info_type.id

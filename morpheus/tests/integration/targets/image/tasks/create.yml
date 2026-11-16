@@ -1,8 +1,7 @@
 ---
-# TestAccMorpheusImageResourceExampleOk: the provider's example.tf.tmpl image,
-# read back by id (the ImportOk step), deleted out of band and recreated
-# (MORPH-18584). TestAccMorpheusImageResourceUpdatePassword's first step: an
-# image with only the required attributes and an SSH password.
+# An image with every attribute, read back by id, deleted out of band and
+# recreated (MORPH-18584); a second image with only the required attributes
+# and an SSH password.
 #
 # Downloads the Alpine image on the appliance (twice); expect minutes.
 
@@ -89,7 +88,7 @@
   args: "{{ image_example_args }}"
   register: created_again
 
-- name: Read the image back by id (the provider's import step)
+- name: Read the image back by id only
   hpe.morpheus.image:
     id: "{{ created_first.image.id }}"
   register: read_by_id
@@ -129,7 +128,7 @@
   args: "{{ image_example_args }}"
   register: created
 
-- name: Run the example task once more (the provider's post-apply plan)
+- name: Run the same task once more, expecting no change
   hpe.morpheus.image:
   args: "{{ image_example_args }}"
   register: created_settled

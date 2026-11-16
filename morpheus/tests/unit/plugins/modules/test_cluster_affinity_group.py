@@ -12,36 +12,13 @@ appliance. It is covered by the integration target
 a live appliance with an HVM cluster.
 
 What is here: the module against its generated schema, one pin per API
-quirk the module codes around -- most of them the data-loss hazards the
-provider documents as its CRITICAL BEHAVIOURs -- the appliance version gate,
+quirk the module codes around -- most of them data-loss hazards (a PUT
+without the membership empties the group) -- the appliance version gate,
 and the serialisation contracts of the SDK models the module relies on.
 
-The provider's unit tests for hpe_morpheus_cluster_affinity_group:
-
-  resource_unit_test.go
-    TestResolveTenantIds                               -> no analogue: Terraform unknown-value
-    TestResolveResourcePermissions                        resolution. Ansible keeps no state, and
-    TestCreateStateIsFullyKnown                           tenant_ids is left out of the schema (the
-    TestCreateStateIsFullyKnownWithPartialResourcePermissions  spec deprecates it).
-    TestImportStateMatchesCreateState
-    (TestResolveUpdateServers, since deleted)          -> test_an_update_carries_the_live_membership
-  clearable_internal_test.go
-    TestUnitClearableClassificationIsComplete          -> test_every_argument_is_classified
-    TestUnitClearableAttributesNeedNoRecord            -> no analogue: a Terraform private-state detail
-  validation_test.go
-    TestAccMorpheusClusterAffinityGroupResourceValidationEmptyName
-                                                       -> test_a_blank_name_is_refused_before_anything_is_sent
-  utils/versioncheck/gate_test.go
-    TestDecideBlocksBelowConstraint                    -> test_an_older_appliance_is_refused_before_anything_is_sent
-    TestDecideAllowsAtOrAboveConstraint                -> test_a_new_enough_appliance_passes_the_gate
-    TestDecideFailsOpenWhenVersionUnknown              -> test_the_version_gate_fails_open
-    TestDecideFailsOpenOnMalformedConstraint           -> test_version_parsing (module_utils/test_morpheus.py)
-    TestAffinityGroupMinVersionIsDocumentedValue       -> test_the_minimum_version_is_the_documented_one
-  utils/affinityread/affinityread_test.go
-    TestIsSingleItemRenderFailure                      -> test_a_group_whose_own_endpoint_fails_is_read_from_the_listing
-    TestServersFromList, TestIDsFromList, TestNewIDFromList
-                                                       -> test_server_ids (module_utils/test_affinity.py); the
-                                                          id recovery has no caller in the provider either
+tenant_ids is left out of the schema (the spec deprecates it). Version
+parsing is pinned in module_utils/test_morpheus.py and the listing helpers in
+module_utils/test_affinity.py.
 """
 
 from __future__ import annotations
@@ -121,8 +98,7 @@ def test_every_argument_is_classified():
     managed in exactly one way: compared and sent, refused when it differs,
     held as a must-have subset, or never sent.
 
-    The analogue of the provider's clearable-classification test: a
-    regenerated schema with a new attribute fails here until a human decides
+    A regenerated schema with a new attribute fails here until a human decides
     how the module manages it.
     """
     # id selects the group and state what to do with it; neither is an attribute.
@@ -158,8 +134,7 @@ def test_every_argument_is_classified():
 
 
 def test_the_minimum_version_is_the_documented_one():
-    """The version the gate enforces is the one the module's notes promise
-    (the provider pins its constant to its docs the same way)."""
+    """The version the gate enforces is the one the module's notes promise."""
     notes = yaml.safe_load(module.DOCUMENTATION)["notes"]
 
     assert affinity.AFFINITY_GROUP_MIN_VERSION == "8.0.10"
@@ -423,8 +398,8 @@ def test_a_member_the_api_accepted_but_does_not_hold_fails_the_task(sdk, run_mod
 
 
 def test_a_changed_affinity_type_is_refused_with_nothing_sent(sdk, run_module):
-    """Morpheus ignores affinityType on update (the provider replaces the
-    group for it); the module never recreates an object, so a different type
+    """Morpheus ignores affinityType on update; the module never recreates an
+    object, so a different type
     is refused -- on an update, and on a delete that names it -- before
     anything is sent."""
     existing_group(sdk)
@@ -468,7 +443,7 @@ def test_a_sync_discovered_group_is_read_but_never_written(sdk, run_module):
 
 def test_a_delete_morpheus_refused_with_a_200_fails_the_task(sdk, run_module):
     """Morpheus answers a delete it accepted as a request but refused as an
-    operation with 200 and success: false (the provider's MORPH-17987), so
+    operation with 200 and success: false (MORPH-17987), so
     the status says nothing: the body is read, and a refusal fails the task
     with the group still there, while a delete it made is reported with the
     group as it was."""
@@ -1011,8 +986,9 @@ class TestSDKContract:
         assert affinity.server_ids(response.affinity_group.servers) == [1, 3]
 
     def test_the_schemas_affinity_types_are_the_sdks(self):
-        # The SDK (a newer spec) also knows the KEEP_*_MUST types the provider
-        # holds back as unreleased; the generated choices must stay within
+        # The SDK (a newer spec) also knows the unreleased KEEP_*_MUST types,
+        # which the generated schema holds back; the generated choices must
+        # stay within
         # what the SDK's literal accepts, or a create would be rejected by
         # the SDK's own validation before it is sent.
         choices: List[str] = cluster_affinity_group_gen.ARGUMENT_SPEC["affinity_type"]["choices"]

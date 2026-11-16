@@ -1,6 +1,5 @@
 ---
-# TestAccMorpheusGroupResourceExampleOk: create with every attribute
-# (example.tf.tmpl) and verify each one.
+# Create with every attribute and verify each one.
 
 - name: Create a group with every attribute
   hpe.morpheus.group:
@@ -60,8 +59,7 @@
       - created_again.group.id == group_id | int
       - created_again.group == created.group
 
-# The import step of the acceptance tests: a bare id reads the object back
-# unchanged (the module's equivalent of terraform import).
+# A bare id reads the object back unchanged.
 
 - name: Read the group back by id only
   hpe.morpheus.group:
@@ -99,8 +97,7 @@
       - by_upper_name.group.id == group_id | int
       - by_upper_name.group.name == group_name
 
-# TestAccMorpheusGroupResourceRequiredAttrsOk: only the create-required
-# attribute; nothing else is set on the appliance.
+# Only the create-required attribute; nothing else is set on the appliance.
 
 - name: Create a group with only the required attribute
   hpe.morpheus.group:

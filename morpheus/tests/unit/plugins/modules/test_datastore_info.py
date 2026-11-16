@@ -10,17 +10,17 @@ Morpheus: they are covered by the integration target
 (tests/integration/targets/datastore_info/), which runs only against a live
 appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call), the selector rules
-the generated schema lacks, one pin per lookup rule -- the module's match_one
-is its own copy of find_one's guard (a blank name, the case-insensitive
-match, the one-page guard, same-name datastores with and without cluster_id,
-an entry without an id), so the pins the other lookups get from
-morpheus_lookup's do not cover it -- and one pin per API quirk the module
-codes around: the single-read 404 fallback, the cluster listing's 404, the
-typed configuration blocks, an association the appliance does not report,
-a failed owner read, and the membership check by id doubling as the owner's
-read of a datastore in its own cluster.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call), the selector rules the generated schema lacks,
+one pin per lookup rule -- the module's match_one is its own copy of
+find_one's guard (a blank name, the case-insensitive match, the one-page
+guard, same-name datastores with and without cluster_id, an entry without an
+id), so the pins the other lookups get from morpheus_lookup's do not cover it
+-- and one pin per API quirk the module codes around: the single-read 404
+fallback, the cluster listing's 404, the typed configuration blocks, an
+association the appliance does not report, a failed owner read, and the
+membership check by id doubling as the owner's read of a datastore in its own
+cluster.
 """
 
 from __future__ import annotations
@@ -98,11 +98,11 @@ def test_id_name_rules_are_added_by_the_module():
     assert kwargs["required_one_of"] == [["id", "name"]]
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, request_json, run_module):
-    """TestAccMorpheusFindDatastoreNoSearchAttrs (datasources/datastore/datasource_test.go:188)."""
+    """No selector: refused before any call."""
     result = run_module(datastore_info_module.main, {"cluster_id": 4})
 
     assert result["failed"]
@@ -111,7 +111,7 @@ def test_no_selector_is_refused_before_any_call(sdk, request_json, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, request_json, run_module):
-    """TestAccMorpheusFindDatastoreBothSearchAttrs (datasources/datastore/datasource_test.go:224)."""
+    """Both selectors together: refused before any call."""
     result = run_module(datastore_info_module.main, {"id": 1, "name": "blah"})
 
     assert result["failed"]

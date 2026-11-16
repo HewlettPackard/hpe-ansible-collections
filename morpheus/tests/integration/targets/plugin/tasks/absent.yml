@@ -1,6 +1,6 @@
 ---
-# The provider's destroy (and sweeper): removing the plugin waits until the
-# appliance no longer returns it; a second removal changes nothing.
+# Removing the plugin waits until the appliance no longer returns it; a
+# second removal changes nothing.
 
 - name: Predict the removal in check mode
   hpe.morpheus.plugin:

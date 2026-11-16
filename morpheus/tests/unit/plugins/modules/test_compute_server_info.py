@@ -10,10 +10,10 @@ which runs only against a live appliance; what is pinned here about the name
 path is a shape contract -- that the GET's object, not the listing entry, is
 what gets mapped -- not the lookup itself.
 
-What is here: the module against its generated schema, the provider's
-selector-validation test (refused before any API call, so a live appliance
-adds nothing), and the one quirk the module codes around: the by-id read is a
-raw GET, since the Python SDK has no getHost.
+What is here: the module against its generated schema, the selector refusal
+(refused before any API call, so a live appliance adds nothing), and the one
+quirk the module codes around: the by-id read is a raw GET, since the Python
+SDK has no getHost.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindComputeServerNoSearchAttrs (datasources/computeserver/datasource_test.go:134)."""
+    """No selector: refused before any call."""
     with mock.patch.object(MorpheusModule, "request_json") as request_json:
         result = run_module(compute_server_info_module.main, {})
 

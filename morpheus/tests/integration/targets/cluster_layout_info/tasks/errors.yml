@@ -2,9 +2,9 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindClusterLayoutNotFound: a name no layout has fails the
+# A name no layout has fails the
 # lookup.
-- name: TestAccMorpheusFindClusterLayoutNotFound
+- name: Look up a cluster layout that does not exist
   block:
     - name: Look up a cluster layout that does not exist
       hpe.morpheus.cluster_layout_info:
@@ -12,8 +12,8 @@
       register: cluster_layout_info_missing
       failed_when: "'no cluster layout found' not in (cluster_layout_info_missing.msg | default(''))"
 
-# Not from the provider: a name several layouts share (versions of a layout)
-# fails and lists their ids. Skipped on an appliance without such a name.
+# A name several layouts share (versions of a layout) fails and lists their
+# ids. Skipped on an appliance without such a name.
 - name: Duplicate cluster layout name
   when: cluster_layout_info_duplicate_names | length > 0
   block:

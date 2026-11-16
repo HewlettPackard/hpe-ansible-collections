@@ -1,12 +1,9 @@
 ---
-# TestAccMorpheusImageResourceValidationNegativeMinRam / NegativeMinDisk
-# (MORPH-11809), the create-time requirements, the immutable-attribute change
-# TestAccMorpheusImageResourceUpdate makes (a replace in Terraform, a failure
-# here) and TestAccMorpheusImageVisibilityPublicRequiresMasterTenant_MORPH16419.
-#
-# Module-specific, no provider analogue: the state=absent immutable-attribute
-# guard (Terraform deletes by the id recorded in state, so it cannot delete a
-# mismatched image; an Ansible selector can).
+# Negative min_ram / min_disk (MORPH-11809), the create-time requirements,
+# the immutable attributes (refused, never recreated), visibility=public
+# needing the master tenant (MORPH-16419), and the state=absent
+# immutable-attribute guard: a selector can match an image whose immutable
+# attributes differ from the task's, and the module must not delete it.
 
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -69,7 +66,7 @@
   register: nothing_created
   failed_when: nothing_created is changed
 
-# Terraform replaces the image when these change; the module refuses.
+# These attributes are immutable; the module refuses rather than recreate.
 - name: Try to change each immutable attribute
   hpe.morpheus.image:
     id: "{{ image_id }}"

@@ -1,5 +1,5 @@
 ---
-# Step 6: a bogus key is posted and the appliance refuses it with HTTP 400
+# A bogus key is posted and the appliance refuses it with HTTP 400
 # and "Error decoding license", leaving the installed licence as it is. Plus
 # the module's own refusals: a key id alone cannot install, a key id that
 # contradicts the key, a short id, and no selector at all.

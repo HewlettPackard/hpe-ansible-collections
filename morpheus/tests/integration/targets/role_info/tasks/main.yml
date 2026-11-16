@@ -1,31 +1,20 @@
 ---
-# Integration tests for hpe.morpheus.role_info, harvested from the Terraform
-# provider's acceptance tests for the hpe_morpheus_role data source
-# (terraform-provider-hpe/morpheus/framework/datasources/role/):
+# Integration tests for hpe.morpheus.role_info.
 #
-#   TestAccMorpheusFindRoleById            (datasource_test.go:48-105)   -> create.yml (create a role, look it up by id)
-#   TestAccMorpheusFindRoleByName          (datasource_test.go:106-163)  -> create.yml (the same role by name)
-#   TestAccMorpheusFindRoleVerifyAttributes (datasource_test.go:164-376) -> create.yml (a user and a tenant role with
-#                                                                          every attribute; default_persona as
-#                                                                          {code, id, name}, the permissions)
-#   TestAccMorpheusFindRoleNoSearchAttrs   (datasource_test.go:377-414)  -> unit test (refused before any API call):
-#                                                                          test_role_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindRoleBothSearchAttrs (datasource_test.go:415-449)  -> unit test (refused before any API call):
-#                                                                          test_role_info.py::test_id_and_name_are_refused_before_any_call
-#   TestAccMorpheusFindRoleTenantCopies    (tenant_copies_test.go:30-93) -> create.yml (a multitenant role, master tenant
-#                                                                          only; tenant_copies is a list). The provider
-#                                                                          skips below 9.0.2; the module always reports
-#                                                                          a list (empty when the appliance omits the
-#                                                                          field), so no version gate is needed
-#   (the data source's not-found error)                                  -> errors.yml (an unknown id or name fails,
-#                                                                          as the group and cloud lookups do)
-#   sweeper (TestAccMorpheus* prefix)                                    -> the always: block below; sweep.yml's role
-#                                                                          sweep (authority prefix match) also covers
-#                                                                          the <prefix>-info-* names
+# create.yml   a user role and a tenant role are created with every attribute
+#              (hpe.morpheus.role) and looked up by id and by name -- the API
+#              matches the name case-insensitively, so a differently cased
+#              name finds it too; every attribute is verified, default_persona
+#              as {code, id, name}, the permissions as hpe.morpheus.role
+#              reports them (the two share the read-side mapping); a
+#              multitenant role (master tenant only) reports tenant_copies as
+#              a list, empty when the appliance omits the field, so no version
+#              gate is needed.
+# errors.yml   an unknown name and an unknown id fail.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_role_info.py).
 #
-# The fixture roles are created with hpe.morpheus.role, as the provider's
-# tests create them with hpe_morpheus_role. Needs a live appliance; see
-# tests/integration/integration_config.yml.template.
+# sweep.yml's role sweep (prefix match) also covers the <prefix>-info-* names.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):

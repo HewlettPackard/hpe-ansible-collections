@@ -2,8 +2,8 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusUserDataSourceNotFound: a username no user has fails the lookup.
-- name: TestAccMorpheusUserDataSourceNotFound
+# A username no user has fails the lookup.
+- name: Look up a username no user has
   block:
     - name: Look up a user that does not exist
       hpe.morpheus.user_info:

@@ -1,5 +1,5 @@
 ---
-# Deletion (Terraform's destroy step) with check mode and idempotency. The
+# Deletion, with check mode and idempotency. The
 # module waits until the appliance no longer returns the image.
 
 - name: Predict the deletion in check mode

@@ -1,7 +1,7 @@
 ---
-# Reads GET /api/license directly (as the provider's test does for its
-# out-of-band checks) and records the installed licences and their key ids,
-# so the phases can verify what the module did without asking the module.
+# Reads GET /api/license directly and records the installed licences and
+# their key ids, so the phases can verify what the module did without asking
+# the module.
 #
 # The installed licences are read with the module's own rule
 # (license.py, installed_licenses()): the installedLicenses list when the

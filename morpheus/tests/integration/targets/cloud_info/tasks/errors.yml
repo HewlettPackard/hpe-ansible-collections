@@ -2,8 +2,8 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindCloudNotFound: a name no cloud has fails the lookup.
-- name: TestAccMorpheusFindCloudNotFound
+# A name no cloud has fails the lookup.
+- name: Look up a name no cloud has
   block:
     - name: Look up a cloud that does not exist
       hpe.morpheus.cloud_info:

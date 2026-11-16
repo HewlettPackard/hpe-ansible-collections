@@ -62,9 +62,9 @@
     cluster_layout_info_fixture_id: "{{ cluster_layout_info_candidates[0].id }}"
     cluster_layout_info_fixture_name: "{{ cluster_layout_info_candidates[0].name }}"
 
-# TestAccMorpheusFindClusterLayoutById: the layout is found by id and its
+# The layout is found by id and its
 # attributes are reported.
-- name: TestAccMorpheusFindClusterLayoutById
+- name: Look up the cluster layout by id
   block:
     - name: Look up the cluster layout by id
       hpe.morpheus.cluster_layout_info:
@@ -81,8 +81,8 @@
           - cluster_layout_info_by_id.cluster_layout.labels is sequence
           - cluster_layout_info_by_id.cluster_layout.date_created is match('^\d{4}-\d{2}-\d{2}T')
 
-# TestAccMorpheusFindClusterLayoutByName: the same layout is found by name.
-- name: TestAccMorpheusFindClusterLayoutByName
+# The same layout is found by name.
+- name: Look up the cluster layout by name
   block:
     - name: Look up the cluster layout by name
       hpe.morpheus.cluster_layout_info:

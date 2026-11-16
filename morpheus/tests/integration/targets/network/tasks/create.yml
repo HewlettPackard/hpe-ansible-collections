@@ -1,9 +1,6 @@
 ---
-# TestAccMorpheusNetworkResourceCreateHostConfig (the host example) and
-# CreateAllAttrsOk (Azure in the provider; its attributes here on the host
-# type): create with every attribute and verify each one, then re-run
-# unchanged. TestAccMorpheusNetworkResourceImport: read back by a bare id.
-# TestAccMorpheusNetworkResourceCreateRequiredAttrsOk: the create-required
+# A host network with every attribute, each one verified, then re-run
+# unchanged; read back by a bare id; a network with the create-required
 # attributes alone.
 
 - name: Create a host network with every attribute
@@ -92,7 +89,7 @@
       - created_again is not changed
       - created_again.network == created.network
 
-# The import step: a bare id reads the object back unchanged.
+# Read back by id: a bare id reads the object back unchanged.
 
 - name: Read the network back by id only
   hpe.morpheus.network:
@@ -117,7 +114,7 @@
       - by_name is not changed
       - by_name.network.id == network_id | int
 
-# CreateRequiredAttrsOk: only the create-required attributes.
+# Only the create-required attributes.
 
 - name: Create a network with only the required attributes
   hpe.morpheus.network:

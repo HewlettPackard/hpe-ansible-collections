@@ -1,10 +1,8 @@
 ---
-# TestAccMorpheusNetworkPoolServerResourceUpdateOk, the plan step
-# (ExpectResourceAction Update): each change of the update configuration is
-# predicted in check mode, and the appliance is left untouched.
-# TestAccMorpheusNetworkPoolServerResourceWriteOnlyOk, what has an analogue:
-# a changed password alone is not a change under update_password=on_create,
-# and update_password=always predicts a re-send.
+# Each change of the update configuration is predicted in check mode, and
+# the appliance is left untouched. A changed password alone is not a change
+# under update_password=on_create, and update_password=always predicts a
+# re-send.
 
 - name: Predict each change of the update configuration
   hpe.morpheus.network_pool_server: "{{ {'id': network_pool_server_id | int} | combine(item.args) }}"

@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusTenantInvalidSubdomain, TestAccMorpheusTenantParentIdRequiresNewerAppliance
-# and the module's own guards: create-time requirements and the immutable
-# parent_id.
+# The subdomain rules, the parent_id version gate, and the module's guards:
+# create-time requirements and the immutable parent_id.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -13,7 +12,7 @@
 # on the GET result and are pinned by unit tests with a canned master tenant
 # (test_tenant.py::test_master_tenant_is_refused_before_any_change).
 
-# -- TestAccMorpheusTenantInvalidSubdomain ---------------------------------------
+# -- The subdomain rules ---------------------------------------------------------
 # Both refusals come before any API call, so no request is reported.
 
 - name: Try to create a tenant with an all-numeric subdomain
@@ -34,9 +33,8 @@
     tenant_hyphen_subdomain.msg | default('') is not search('must not start or end with a hyphen')
     or 'api_request' in tenant_hyphen_subdomain
 
-# -- TestAccMorpheusTenantParentIdRequiresNewerAppliance ------------------------
-# Live only on an appliance older than 8.1.0, as in the provider; elsewhere
-# a documented skip.
+# -- The parent_id version gate --------------------------------------------------
+# Live only on an appliance older than 8.1.0; elsewhere a documented skip.
 
 - name: Note when the parent_id version gate is skipped
   ansible.builtin.debug:

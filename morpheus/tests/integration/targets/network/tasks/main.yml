@@ -1,72 +1,44 @@
 ---
-# Integration tests for hpe.morpheus.network, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_network
-# (terraform-provider-hpe/morpheus/framework/resources/network/*_test.go,
-# 29 TestAcc* functions):
+# Integration tests for hpe.morpheus.network.
 #
-# create_test.go
-#   TestAccMorpheusNetworkResourceCreateHostConfig      -> create.yml (the host example: full create, every
-#                                                          attribute asserted, re-run unchanged)
-#   TestAccMorpheusNetworkResourceCreateAllAttrsOk      -> create.yml (Azure in the provider; its attributes
-#                                                          on the host type, which needs no cloud credentials)
-#   TestAccMorpheusNetworkResourceCreateRequiredAttrsOk -> create.yml (required-only create: name, cloud_id,
-#                                                          group_id, type_code)
-#   TestAccMorpheusNetworkResourceCreateOVSPortGroup    -> typed_hvm.yml (OVS port group create);
-#                                                          its DeleteOutOfBand step -> absent.yml
-#   TestAccMorpheusNetworkResourceCreateAWSExample      -> no analogue: needs AWS cloud credentials
-#   TestAccMorpheusNetworkResourceCreateGcp             -> no analogue: needs GCP cloud credentials
-# import_test.go
-#   TestAccMorpheusNetworkResourceImport                -> create.yml (read back by a bare id; Ansible has
-#                                                          no import)
-# update_test.go
-#   TestAccMorpheusNetworkResourceUpdateOk              -> steps 2-11 ("plan detects <field> change"):
-#                                                          check_mode.yml; step 12 (comprehensive apply):
-#                                                          update.yml
-#   TestAccMorpheusNetworkResourceUpdateTenantIdsChange -> update.yml (tenant_ids changed in place)
-#   TestAccMorpheusNetworkResourceUpdateNameChange      -> update.yml (Azure ignores a new name, so the
-#                                                          provider replaces; host edits it in place) and
-#                                                          typed_hvm.yml/errors.yml (a change the type
-#                                                          ignores fails rather than recreates)
-#   TestAccMorpheusNetworkResourceUpdateCidrChange      -> update.yml (cidr changed and cleared in place on
-#                                                          host), as UpdateNameChange
-# clearable_test.go
-#   TestAccMorpheusNetworkRemovedAttributesAreCleared   -> update.yml (clears with ""/0/[], tenant_ids [] reads
-#                                                          back as the owner alone, cidr on its own)
-#   TestAccMorpheusNetworkRemovedDisplayNameClearsDespiteRename
-#                                                       -> update.yml (rename + display_name "" in one run)
-#   TestAccMorpheusNetworkClearNeedsARecordedApply      -> no analogue: Terraform private-state mechanics
-#                                                          (a clear only for an attribute recorded at the last
-#                                                          apply); Ansible clears explicitly
-# typed_config_test.go
-#   TestAccMorpheusNetworkTypedOVSPortGroupLifecycle    -> typed_hvm.yml (vlan_trunks in place; a switch_id
-#                                                          change fails instead of replacing)
-#   TestAccMorpheusNetworkTypedHVMDataNetwork           -> typed_hvm.yml (config_hvm_data; a vlan_id change
-#                                                          fails instead of replacing)
-#   TestAccMorpheusNetworkTypedChildNetwork             -> update.yml (its rename/cidr-in-place step, on host,
-#                                                          which has nameEditable); childNetwork itself needs a
-#                                                          VMware parent network, not available
-#   TestAccMorpheusNetworkTenantIdsUnsetUpdatesInPlace  -> update.yml (tenant_ids untouched when omitted)
-#   TestAccMorpheusNetworkTypedNSXTSegment              -> no analogue: needs an NSX-T integration
-#   TestAccMorpheusNetworkTypedOpenStackPrivate         -> no analogue: needs an OpenStack cloud
-#   TestAccMorpheusNetworkTypedAzure                    -> no analogue: needs Azure credentials (the cloud
-#                                                          target's Azure precedent); block/type checks of
-#                                                          config_azure are in errors.yml
-# validation_test.go
-#   TestAccMorpheusNetworkResourceValidationMissingName     -> errors.yml
-#   TestAccMorpheusNetworkResourceValidationMissingCloudId  -> errors.yml
-#   TestAccMorpheusNetworkResourceValidationMissingGroupId  -> errors.yml
-#   TestAccMorpheusNetworkResourceValidationMissingTypeId   -> errors.yml (neither type selector; both)
-#   TestAccMorpheusNetworkResourceValidationInvalidConfig   -> errors.yml (config: "invalid")
-#   TestAccMorpheusNetworkResourceValidationInvalidPoolId   -> errors.yml (pool_id: "x")
-#   TestAccMorpheusNetworkResourceValidationInvalidTenantIds-> errors.yml (tenant_ids: "x")
-#   TestAccMorpheusNetworkResourceValidationValidConfigNull -> errors.yml (config: null is accepted)
-# sweeper (TestAccMorpheus* prefix)                     -> the always: block below + tests/integration/sweep.yml
+# create.yml      a host network with every attribute (the host type needs no
+#                 cloud credentials), every attribute asserted, re-run
+#                 unchanged; read back by a bare id; a network with the
+#                 create-required attributes alone (name, cloud_id, group_id,
+#                 type_code).
+# check_mode.yml  each single-field change predicted in check mode, with the
+#                 value in the diff, without touching the appliance.
+# update.yml      the comprehensive apply; tenant_ids changed in place and
+#                 untouched when omitted; name and cidr edited in place (the
+#                 host type has nameEditable); clears with "" / 0 / [] --
+#                 tenant_ids [] reads back as the owner alone, cidr on its own;
+#                 a rename and display_name "" in one run (Morpheus fills an
+#                 empty display name from a new name unless the stored one is
+#                 set, so the clear must land in the same request).
+# errors.yml      the create-time requirements and argument types (a missing
+#                 name / cloud_id / group_id / type selector, both type
+#                 selectors, config not a map, pool_id and tenant_ids of the
+#                 wrong type, config: null accepted); the module's own
+#                 refusals: changes Morpheus cannot make in place (cloud_id,
+#                 the type, a name or cidr on a type that ignores them) fail
+#                 rather than recreate; two typed blocks, block + config, a
+#                 block for another type; visibility=public without the
+#                 caller's tenant (public needs the master tenant and its id in
+#                 tenant_ids on create); state=absent with a mismatched
+#                 cloud_id.
+# absent.yml      delete; a network deleted outside Ansible is absent, and
+#                 state=present creates it anew (MORPH-18584).
+# typed_hvm.yml   the typed blocks of the HVM network plugin: an OVS port
+#                 group (vlan_trunks changed in place; a switch_id change fails
+#                 rather than replaces) and an HVM data network (config_hvm_data;
+#                 a vlan_id change fails rather than replaces). Needs an existing
+#                 HVM cluster with its hidden "HVM Network Server" and the hvm
+#                 and network_server capabilities.
 #
-# Beyond the provider: errors.yml also covers the module's own refusals (cloud_id
-# and type changes, two typed blocks, block + config, a block for another type,
-# visibility=public without the caller's tenant, state=absent with a mismatched
-# cloud_id). Write-only digest and plan-modifier behaviour has no analogue: Ansible
-# keeps no state to compare against.
+# Not exercised live: the AWS, GCP, Azure, NSX-T and OpenStack typed blocks
+# (they need those clouds' credentials or integrations; the Azure block's
+# shape checks are in errors.yml) and childNetwork (it needs a VMware parent
+# network).
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 # The target creates its own standard (HVM) cloud to hold the host networks and
@@ -102,14 +74,14 @@
     network_name_oob: "{{ morpheus_test_prefix }}-netoob-{{ morpheus_test_run_id }}"
     network_name_ovs: "{{ morpheus_test_prefix }}-netovs-{{ morpheus_test_run_id }}"
     network_name_hvm_data: "{{ morpheus_test_prefix }}-nethvmdata-{{ morpheus_test_run_id }}"
-    # The provider's tests use the caller's own tenant (from whoami).
+    # The caller's own tenant (from whoami).
     network_tenant_id: "{{ morpheus_test_tenant_id | int }}"
     # Selected phases: typed_hvm joins the default full run (see defaults/main.yml).
     network_test_phases: >-
       {{ morpheus_test_phases + ['create']
          + (['typed_hvm'] if (network_test_all_phases | difference(['typed_hvm']) | difference(morpheus_test_phases) | length == 0) else []) }}
 
-# The provider's tests hardcode group 1; discover one instead. A network needs a group (site).
+# A network needs a group (site); discover one.
 - name: Discover the groups a network can be assigned to
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/groups?max=50"
@@ -193,8 +165,8 @@
   # The API tracing switches, when `make integration` was run with them.
   environment: "{{ morpheus_test_environment }}"
   block:
-    # The provider's tests use an existing cloud (id 17); this target makes
-    # its own standard (HVM) cloud, which needs no credentials.
+    # The target makes its own standard (HVM) cloud, which needs no
+    # credentials.
     - name: Create the cloud the networks live in
       hpe.morpheus.cloud:
         name: "{{ network_cloud_name }}"

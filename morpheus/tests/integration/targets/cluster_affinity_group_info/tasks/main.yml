@@ -1,29 +1,20 @@
 ---
-# Integration tests for hpe.morpheus.cluster_affinity_group_info, harvested
-# from the Terraform provider's acceptance tests for the
-# hpe_morpheus_cluster_affinity_group data source
-# (terraform-provider-hpe/morpheus/framework/datasources/clusteraffinitygroup/datasource_test.go).
-# The provider's tests put their group on an existing HVM cluster; so does
-# this target, on the one its fixture names (see defaults/main.yml).
+# Integration tests for hpe.morpheus.cluster_affinity_group_info. The group
+# is put on an existing HVM cluster, the one the fixture names (see
+# defaults/main.yml).
 #
-#   TestAccMorpheusFindClusterAffinityGroupByName       (:26)  -> create.yml (create a group with
-#                                                                 hpe.morpheus.cluster_affinity_group,
-#                                                                 look it up by name + cluster_id)
-#   TestAccMorpheusFindClusterAffinityGroupById         (:71)  -> create.yml (the same group by id)
-#   TestAccMorpheusFindClusterAffinityGroupNotFound     (:116) -> errors.yml (an unknown name on the
-#                                                                 cluster fails)
-#   TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs (:151) -> unit test (refused before any API call):
-#                                                                 test_cluster_affinity_group_info.py::
-#                                                                 test_cluster_id_alone_is_refused_before_any_call
-#   sweeper (TestAcc* prefix)                                  -> the always: block below, and the
-#                                                                 affinity group section of
-#                                                                 tests/integration/sweep.yml
+# create.yml   a group is created with hpe.morpheus.cluster_affinity_group
+#              and looked up by name + cluster_id; the same group by id.
+# errors.yml   an unknown name on the cluster fails; a cluster the appliance
+#              does not know answers both the by-name and the by-id path with
+#              the appliance's "Cluster not found" rather than a missing group;
+#              a second group of the same name (names are not unique within a
+#              cluster since Morpheus 8.0.10) makes the lookup by name fail
+#              listing both ids.
+# The selector refusal (cluster_id alone) happens before any API call and is
+# a unit test (test_cluster_affinity_group_info.py).
 #
-# Beyond the provider's tests: errors.yml creates a second group of the same
-# name (names are not unique since Morpheus 8.0.10) and expects the lookup by
-# name to fail listing both ids; and it looks a group up in a cluster the
-# appliance does not know, by name and by id, expecting the appliance's
-# "Cluster not found" on both paths rather than a missing group.
+# The affinity group section of tests/integration/sweep.yml covers leftovers.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):

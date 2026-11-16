@@ -1,52 +1,29 @@
 ---
-# Integration tests for hpe.morpheus.service_plan_info, harvested from the
-# Terraform provider's acceptance tests for the hpe_morpheus_service_plan data
-# source (terraform-provider-hpe/morpheus/framework/datasources/serviceplan/):
+# Integration tests for hpe.morpheus.service_plan_info.
 #
-#   TestAccMorpheusFindServicePlanById         (datasource_test.go:28-80)   -> create.yml (a discovered plan by id)
-#   TestAccMorpheusFindServicePlanByName       (datasource_test.go:81-143)  -> create.yml (the same plan by name and
-#                                                                              provision_type_code, equal to the by-id
-#                                                                              result)
-#   TestAccMorpheusFindServicePlanNoPlanFound  (datasource_test.go:144-187) -> errors.yml (an unknown name with
-#                                                                              provision type arm; an unknown id too)
-#   TestAccMorpheusFindServicePlanNoSearchAttrs (datasource_test.go:188-231) -> unit test (refused before any API call):
-#                                                                              test_service_plan_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindServicePlanBothSearchAttrs (datasource_test.go:232-273) -> unit test (refused before any API call):
-#                                                                              test_service_plan_info.py::test_id_and_name_are_refused_before_any_call
-#   TestAccMorpheusFindServicePlanByProvisionOnly (datasource_test.go:274-313) -> unit test (refused before any API call):
-#                                                                              test_service_plan_info.py::test_provision_type_alone_is_refused_before_any_call
-#   TestAccMorpheusFindServicePlanByCloudIdOnly (datasource_test.go:314-356) -> unit test (refused before any API call):
-#                                                                              test_service_plan_info.py::test_cloud_id_alone_is_refused_before_any_call
-#   TestAccMorpheusFindServicePlanVerifyAttributes (datasource_test.go:357-603) -> create.yml (every attribute against a
-#                                                                              raw GET of the discovered plan). The
-#                                                                              provider creates the plan with
-#                                                                              hpe_morpheus_service_plan; this collection
-#                                                                              has no service_plan module yet, so the
-#                                                                              plan is discovered instead
-#   cloud_id example (example-name-provision-cloud.tf.tmpl)              -> create.yml (a plan found by name in a cloud
-#                                                                              it is available in); errors.yml (the same
-#                                                                              plan with a cloud it is not in fails)
-#   TestServicePlanInCloud (cloud_internal_test.go)                      -> unit test test_plan_in_cloud
-#   TestServicePlanFromListEntry / ...Empty (convert_internal_test.go)   -> unit test
-#                                                                              test_listed_plan_whose_read_404s_is_reported_from_the_listing
-#                                                                              (the module re-reads by id and uses the
-#                                                                              listing entry only when that read 404s)
-#   sweeper                                                              -> none: the target creates nothing
-#
-# Read-only: the plan looked up is discovered from the appliance's seeded
-# plans (never a hardcoded id). The config_ranges block of VerifyAttributes
-# is compared on a second plan, looked up by id: no seeded plan has custom
-# ranges, so any plan that has them (test leftovers included) serves, and
-# the step is skipped with a message when none exists. Needs a live
-# appliance; see tests/integration/integration_config.yml.template.
-#
-# Divergences from the data source, deliberate: names are compared
-# case-insensitively, as the API's own name filter matches them (the data
-# source compares exactly on top of it, so a differently-cased name finds the
-# plan here and nothing there); a plan found by name is read back by id, with
-# the listing entry as the fallback when that read answers 404 (a private
-# plan shared into a sub-tenant), where the data source always reports the
+# create.yml   a plan discovered from the appliance's seeded plans (never a
+#              hardcoded id) is looked up by id; the same plan by name and
+#              provision_type_code equals the by-id result; every attribute
+#              is compared against a raw GET; a plan found by name in a cloud
+#              it is available in. The config_ranges block is compared on a
+#              second plan, looked up by id: no seeded plan has custom ranges,
+#              so any plan that has them (test leftovers included) serves, and
+#              the step is skipped with a message when none exists.
+# errors.yml   an unknown name with provision type arm, and an unknown id,
+#              fail; the plan with a cloud it is not in fails.
+# Unit tests (test_service_plan_info.py): the selector refusals (no selector,
+# id and name together, provision type alone, cloud_id alone) before any API
+# call; a plan in a cloud; a listed plan whose read 404s is reported from the
 # listing entry.
+#
+# The target creates nothing: no sweeper, no cleanup.
+#
+# Lookup rules, deliberate: names are compared case-insensitively, as the
+# API's own name filter matches them; a plan found by name is read back by
+# id, with the listing entry as the fallback when that read answers 404 (a
+# private plan shared into a sub-tenant).
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, or directly in
 # integration_config.yml):

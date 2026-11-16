@@ -1,31 +1,20 @@
 ---
-# Integration tests for hpe.morpheus.cloud_affinity_group_info, harvested from
-# the Terraform provider's acceptance tests for the
-# hpe_morpheus_cloud_affinity_group data source
-# (terraform-provider-hpe/morpheus/framework/datasources/cloudaffinitygroup/datasource_test.go):
+# Integration tests for hpe.morpheus.cloud_affinity_group_info.
 #
-#   TestAccMorpheusFindCloudAffinityGroupByName        (:26)  -> create.yml (create a group on the fixture
-#                                                                cloud and pool, look it up by name +
-#                                                                cloud_id, assert every attribute)
-#   TestAccMorpheusFindCloudAffinityGroupById          (:75)  -> create.yml (the same group by id + cloud_id)
-#   TestAccMorpheusFindCloudAffinityGroupNotFound      (:124) -> errors.yml (an unknown name on the cloud fails
-#                                                                with "no cloud affinity group found")
-#   TestAccMorpheusFindCloudAffinityGroupNoSearchAttrs (:159) -> unit test (refused before any API call):
-#                                                                test_cloud_affinity_group_info.py::
-#                                                                test_cloud_id_alone_is_refused_before_any_call
-#   sweeper (TestAcc* prefix)                                 -> the always: block below; cloud affinity
-#                                                                groups are already in tests/integration/sweep.yml
+# create.yml   a group is created on the fixture cloud and pool and looked up
+#              by name + cloud_id, every attribute asserted (the permission
+#              groups against the raw GET); the same group by id + cloud_id.
+# errors.yml   an unknown name on the cloud fails with "no cloud affinity
+#              group found"; a second group of the same name (names are not
+#              unique since Morpheus 8.0.10) makes the name lookup fail with
+#              "multiple cloud affinity groups were returned" and both ids,
+#              then is deleted.
+# The selector refusal (cloud_id alone) happens before any API call and is a
+# unit test (test_cloud_affinity_group_info.py), as is the permission groups'
+# mapping (test_every_computed_field_is_returned: the raw sites -> {id,
+# default}).
 #
-# Beyond the provider's tests: errors.yml makes a second group of the same
-# name (names are not unique since Morpheus 8.0.10) and expects "multiple
-# cloud affinity groups were returned" with both ids, then deletes it.
-#
-# The provider's TestUnitAffinityGroupAsStateResourcePermissionGroups
-# (datasource_internal_test.go) pins the permission groups' mapping (and a
-# Terraform set element type, which has no analogue): the unit test
-# test_every_computed_field_is_returned pins the same mapping, the raw
-# sites -> {id, default}, and create.yml asserts the permissions against the
-# raw GET.
+# Cloud affinity groups are already in tests/integration/sweep.yml.
 #
 # Needs a live appliance and the fixture of defaults/main.yml.
 #

@@ -6,9 +6,8 @@
 the membership as the API reports it against how it is sent, the merge that
 never removes a member, and the lock around a group's read-modify-write.
 
-The provider's affinityread_test.go: TestServersFromList -> test_server_ids;
-TestIDsFromList and TestNewIDFromList recover a created group's id from a
-listing, which no caller needs (the create response carries the id).
+Recovering a created group's id from a listing is not pinned: no caller
+needs it (the create response carries the id).
 """
 
 from __future__ import annotations

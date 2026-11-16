@@ -1,9 +1,9 @@
 ---
-# The "plan detects change" steps: each single-field change is predicted in
-# check mode, with its diff, without touching the appliance. This is also
-# where the settings that are never applied by this target are exercised:
-# the appliance URLs (the agents' install URL), the proxy host (the
-# appliance's outbound traffic) and tenant registration (sign-ups).
+# Each single-field change is predicted in check mode, with its diff, without
+# touching the appliance. This is also where the settings that are never
+# applied by this target are exercised: the appliance URLs (the agents'
+# install URL), the proxy host (the appliance's outbound traffic) and tenant
+# registration (sign-ups).
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:

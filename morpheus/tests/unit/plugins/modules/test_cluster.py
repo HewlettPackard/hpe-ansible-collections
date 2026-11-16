@@ -17,28 +17,8 @@ functions), one pin per API quirk the module codes around, the serialisation
 contract of the SDK models it bypasses, and the clean-up after a failed
 create, which a live run cannot bring about on demand.
 
-The provider's unit tests for hpe_morpheus_cluster:
-
-  gate_test.go
-    TestDecideHvm2LayoutNoFieldsSet                    -> test_hvm2_given
-    TestDecideHvm2LayoutAllows                         -> test_hvm2_layout_gate
-    TestDecideHvm2LayoutRefuses                        -> test_hvm2_layout_gate
-    TestDecideHvm2LayoutFailsOpenNilVersion            -> test_hvm2_layout_gate
-    TestDecideHvm2LayoutFailsOpenUnparseable           -> test_hvm2_layout_gate
-    TestHvm2FieldsSet                                  -> test_hvm2_given,
-                                                          test_hvm2_settings_are_the_documented_ones
-    TestClusterHvmVirtSwitchMinLayoutVersionIsDocumentedValue
-                                                       -> test_hvm2_settings_are_the_documented_ones
-  clearable_internal_test.go
-    TestUnitClearableClassificationIsComplete          -> test_every_argument_is_classified
-    TestUnitClearableAttributesNeedNoRecord            -> no analogue: a Terraform private-state
-                                                          detail. Ansible keeps no state.
-  write_only_internal_test.go, write_only_unit_test.go
-    TestUnitClusterHostHashExtractor                   -> no analogue: the provider's digests of
-    TestUnitClusterHostDriftWarnPath                      server.ssh_password_wo and its per-host
-    TestUnitClusterHostSetChangeNotDrift                  sshPasswordHash drift detection exist because
-                                                          Terraform stores state; the module sends the
-                                                          password on create only and never compares it.
+The module sends the hosts' SSH password on create only and never compares
+it: it keeps no digest, so there is no drift detection to test.
 """
 
 from __future__ import annotations
@@ -131,7 +111,7 @@ def test_every_argument_is_classified():
     """Every generated root option is classified exactly once: updatable,
     provision-time, or deliberately not compared with a reason. A regenerated
     schema with a new attribute fails here until a human decides how the
-    module manages it (the provider's TestUnitClearableClassificationIsComplete).
+    module manages it.
     """
     options = set(cluster_gen.ARGUMENT_SPEC)
     buckets = {
@@ -188,8 +168,7 @@ def test_every_server_option_is_mapped():
 
 def test_hvm2_settings_are_the_documented_ones():
     """The sub-options the layout gate covers are exactly those the schema
-    documents as needing clusterVersion 2.0 (the provider's TestHvm2FieldsSet
-    and TestClusterHvmVirtSwitchMinLayoutVersionIsDocumentedValue)."""
+    documents as needing clusterVersion 2.0."""
     documented = GENERATED_OPTIONS["config_hvm"]["suboptions"]
     needs_2_0 = {name for name, option in documented.items() if "clusterVersion 2.0 or greater" in " ".join(option["description"])}
 
@@ -197,13 +176,13 @@ def test_hvm2_settings_are_the_documented_ones():
     assert cluster_module.HVM2_MIN_LAYOUT_VERSION == (2, 0)
 
 
-# -- the HVM 2.0 layout gate (the provider's gate_test.go) ------------------------
+# -- the HVM 2.0 layout gate --------------------------------------------------------
 
 
 def test_hvm2_given():
     assert cluster_module.hvm2_given(HVM_BLOCK) == []
     assert cluster_module.hvm2_given(dict(HVM_BLOCK, dns1="8.8.8.8", virt_switch_name="vs0")) == ["config_hvm.dns1", "config_hvm.virt_switch_name"]
-    # An empty string is a value, as the provider's IsNull check has it.
+    # An empty string is a value.
     assert cluster_module.hvm2_given(dict(HVM_BLOCK, no_proxy="")) == ["config_hvm.no_proxy"]
 
 
@@ -347,8 +326,8 @@ def test_updatable_sub_options_compare_as_the_appliance_stores_them():
 def test_vcpu_placement_is_the_clusters_cpu_placement_mode():
     """The layouts' vcpuPlacementMode option is the cluster's own
     cpuPlacementMode (MorpheusComputeTypeSeed: fieldContext domain): read from
-    there, and updated there as well as under the configuration key the
-    provider sends -- through config_hvm and the free-form config alike. The
+    there, and updated there as well as under the configuration key --
+    through config_hvm and the free-form config alike. The
     GET always has the key (_cluster.gson), so null is a cleared setting."""
     api = payloads.cluster(cpuPlacementMode="auto", config=dict(payloads.CLUSTER["config"], vcpuPlacementMode="unmanaged"))
     current = current_of(api)
@@ -386,8 +365,8 @@ def test_vcpu_placement_morpheus_does_not_report_is_not_checked():
 
 
 def test_labels_compare_ignoring_case_and_order():
-    """The provider adapts the labels' case to the configuration because the
-    appliance may change it; the module compares them as a set, ignoring case."""
+    """The appliance may change the labels' case; the module compares them as
+    a set, ignoring case."""
     api = payloads.cluster(labels=["Terraform", "test"])
     current = current_of(api)
 
@@ -401,8 +380,8 @@ def test_free_form_config_compares_stored_text():
     depth (ConfigUtility.deepCleanValues), beside its digest. That cannot be
     compared, so it is sent only with update_secrets=always; a clear always
     is, and converges, because an empty secret reads back null
-    (ConfigUtility.maskSecret). createUser is never reported (the provider's
-    read.go), so it is a create-time key in the free-form config too."""
+    (ConfigUtility.maskSecret). createUser is never reported by the API, so it
+    is a create-time key in the free-form config too."""
     storage = {"target": "iqn-1", "chapPassword": "secret"}
     api = payloads.cluster(
         config={
@@ -464,9 +443,9 @@ def test_custom_options_and_template_parameters_are_merged_key_by_key():
 
 
 def test_the_configuration_of_a_cluster_other_than_hvm_is_reported():
-    """The provider's import reports an HVM cluster's configuration through
-    config_hvm and any other's as the free-form config: so does every read
-    here, where the task does not manage it."""
+    """Every read reports an HVM cluster's configuration through config_hvm
+    and any other's as the free-form config, where the task does not manage
+    it."""
     api = payloads.cluster(config={"cpuModel": "host-model", "apiPassword": cluster_module.MASKED, "apiPasswordHash": "9f86d0"})
 
     assert cluster_module.cluster_from_api(api, "kubernetes-cluster", {}, manages_config=False).config == {"cpuModel": "host-model"}
@@ -540,13 +519,12 @@ def test_a_secret_is_never_shown():
 # -- request bodies -------------------------------------------------------------------
 
 
-def test_create_body_follows_the_provider():
-    """The provider's Create/buildCreateClusterServer and mappings.go: the type
-    from the block, references as {"id": ...}, the management interface as
-    the server network's name, a volume id of -1 with the datastore id as
-    text (an automatic selection in its place), on/off for dynamic placement.
-    Labels go out only when there are some. Beyond the provider: the vcpu
-    placement, as the server's cpuPlacementMode too."""
+def test_create_body_shape():
+    """The create body: the type from the block, references as {"id": ...},
+    the management interface as the server network's name, a volume id of -1
+    with the datastore id as text (an automatic selection in its place),
+    on/off for dynamic placement. Labels go out only when there are some; the
+    vcpu placement goes as the server's cpuPlacementMode too."""
     params = {
         "name": "c1",
         "cloud_id": 1,
@@ -704,7 +682,7 @@ def test_a_refused_vcpu_placement_change_fails_with_nothing_changed(sdk, run_mod
 def test_labels_are_cleared_through_label_array():
     """ClustersController.update renames a non-empty labels list to
     labelArray, the key it binds, and refuses an empty one as an unrecognised
-    field: the clear is an empty labelArray, as the provider sends it."""
+    field: the clear is an empty labelArray."""
     clear = cluster_module.UpdatePlan(fields={"labels": [], "description": None}, hvm={}, raw={}, refusals=[])
     assert cluster_module.update_payload(clear) == {"cluster": {"description": "", "labelArray": []}}
 
@@ -766,7 +744,7 @@ FAILED_BUILD_HISTORY = {
 def test_a_cluster_that_fails_to_provision_is_deleted(sdk, run_module, request_json, cluster, history, reason, steps):
     """Provisioning that fails deletes the cluster (forcibly, as it may still
     be provisioning) and waits for it to go, so that a retry starts from
-    scratch -- the provider taints it for the next apply to replace. So does
+    scratch. So does
     a cluster Morpheus reports ok without the hosts it was given: it leaves
     out a host it cannot add, such as one whose IP another server in the
     cloud has, and marks a cluster left with none ok. The failure names the
@@ -1051,8 +1029,8 @@ class TestSDKContract:
 
     def test_typed_create_model_rejects_and_drops_what_the_api_takes(self):
         """Why the create body is sent through request_json(): the request
-        model requires a server name and plan the API does not (the
-        provider's write-only test creates a cluster without a name), and
+        model requires a server name and plan the API does not (the API
+        accepts a cluster without a server name), and
         decodes the server configuration as one of its typed variants,
         dropping the keys that variant does not declare."""
         cluster = {"name": "c1", "type": "mvm-cluster", "cloud": {"id": 1}, "group": {"id": 2}, "layout": {"id": 449}}
@@ -1076,7 +1054,6 @@ class TestSDKContract:
 
     def test_delete_sends_force_and_keeps_floating_ips(self):
         """The delete goes out with force on and the floating-IP release off,
-        as the provider's (force alone; the appliance defaults the others),
         whatever defaults the specification gives the options the module
         does not set."""
         sent: List[httpx.Request] = []

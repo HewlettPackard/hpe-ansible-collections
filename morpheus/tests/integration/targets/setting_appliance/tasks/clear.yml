@@ -1,10 +1,7 @@
 ---
-# Clearing, the collection's convention for what the provider's framework
-# resources do when an attribute is removed from the configuration (the
-# sdkv2 appliance-settings resource cannot clear anything; its acceptance
-# test clears with "" through the API directly, as applianceRestoreBody): ""
-# clears a string, 0 an integer, "" a password, and a cleared setting reads
-# back as null. smtp_from_address is left alone: the API reports its default
+# Clearing, the collection's convention: "" clears a string, 0 an integer,
+# "" a password, and a cleared setting reads back as null (the API itself
+# clears with ""). smtp_from_address is left alone: the API reports its default
 # sender when none is set, so it never reads back as cleared (see the
 # module's notes); currency_provider has no clear value (its choices).
 

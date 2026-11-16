@@ -1,7 +1,7 @@
 ---
-# The provider's test uninstalls the licence through the API between steps
-# (uninstallOutOfBand) so the next apply has something to install. Only ever
-# by key id: without one the API deactivates every installed licence.
+# Uninstall the licence through the API between phases so the next apply has
+# something to install. Only ever by key id: without one the API deactivates
+# every installed licence.
 
 - name: Read the installed licences before the out-of-band uninstall
   ansible.builtin.include_tasks: installed.yml

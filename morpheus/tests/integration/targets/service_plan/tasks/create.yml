@@ -1,8 +1,6 @@
 ---
-# TestAccMorpheusServicePlanResourceRequiredAttrsOk: a plan with only the
-# required attributes (plus the sort order the provider's test sets), read
-# back by id (the ImportState step), deleted out of band and recreated.
-# TestAccMorpheusServicePlanResourceAllAttrsOk: a plan with every attribute.
+# A plan with only the required attributes (plus a sort order), read back by
+# id, deleted out of band and recreated; a plan with every attribute.
 
 - name: Set the attributes of the required-attributes plan
   ansible.builtin.set_fact:
@@ -14,8 +12,8 @@
       max_storage: 0
       cores_per_socket: 1
       sort_order: 10000
-    # The provider's test uses price set 1; this appliance's first one, or
-    # none when it has none (an empty list is a valid "no price sets").
+    # This appliance's first price set, or none when it has none (an empty
+    # list is a valid "no price sets").
     plan_price_set_list: "{{ plan_price_set_ids[:1] | map('int') | list }}"
 
 - name: Predict the creation in check mode
@@ -70,8 +68,8 @@
       - created_first.service_plan.storage_size_type == 'gb'
       # MORPH-18341: max_disks was left out of the task, so the create request
       # must not carry it and Morpheus keeps the plan without a disk-count
-      # limit; before the fix the provider sent 0 and every instance on the
-      # plan failed with "Number of volumes must be between 1 and 0".
+      # limit; a 0 here made every instance on the plan fail with "Number of
+      # volumes must be between 1 and 0".
       - created_first.service_plan.max_disks is none
       - created_first.service_plan.max_cpu is none
       - created_first.service_plan.description is none
@@ -83,7 +81,7 @@
   args: "{{ plan_required_args }}"
   register: created_again
 
-- name: Read the plan back by id (the provider's import step)
+- name: Read the plan back by id only
   hpe.morpheus.service_plan:
     id: "{{ created_first.service_plan.id }}"
   register: read_by_id
@@ -113,7 +111,7 @@
   args: "{{ plan_required_args }}"
   register: created
 
-- name: Run the task once more (the provider's post-apply plan)
+- name: Run the task once more, expecting no change
   hpe.morpheus.service_plan:
   args: "{{ plan_required_args }}"
   register: created_settled
@@ -132,8 +130,7 @@
   ansible.builtin.set_fact:
     plan_id: "{{ created.service_plan.id }}"
 
-# TestAccMorpheusServicePlanResourceAllAttrsOk, plus the per-disk size range
-# the provider's test leaves out.
+# A plan with every attribute, including the per-disk size range.
 - name: Set the attributes of the all-attributes plan
   ansible.builtin.set_fact:
     plan_all_args:
@@ -193,7 +190,7 @@
       - created_all.service_plan.max_memory == 4294967296
       - created_all.service_plan.max_storage == 0
       - created_all.service_plan.max_cores == 1
-      # An explicit 0 is sent and stored (TestUnitCreateSendsKnownOptionalScalars).
+      # An explicit 0 is sent and stored.
       - created_all.service_plan.max_cpu == 0
       - created_all.service_plan.max_disks == 2
       - created_all.service_plan.cores_per_socket == 1

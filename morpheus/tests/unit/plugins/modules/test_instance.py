@@ -27,30 +27,11 @@ one pin per API quirk or decision the module codes around, over the pure
 functions in module_utils/morpheus_instance.py and a canned
 GET /api/instances/{id} payload (``payloads.instance()``).
 
-The provider's internal tests for hpe_morpheus_instance, and where they went:
-
-  ported (as pins of the pure functions):
-    mappings_internal_test.go, instance_create_internal_test.go -- create
-        mappers, network id encoding, server-UUID check
-    instance_read_internal_test.go, config_bool_decode_test.go,
-    instance_image_id_internal_test.go, volume_size_internal_test.go,
-    connection_info_internal_test.go, user_data_internal_test.go -- the
-        import-path normalisers
-    instance_validate_internal_test.go -- the HVM host/affinity conflict
-    instance_update_internal_test.go -- the resize volume/interface builders
-    instance_update_evars_internal_test.go -- the evar diff and the
-        post-create option re-creation
-    instance_delete_internal_test.go -- the delete status classification,
-        busy statuses, fallback decision and request flags
-  deliberately not ported (Terraform plan/state mechanics with no Ansible
-  counterpart -- Ansible keeps no state and has no plan):
-    instance_plan_modifiers_internal_test.go, modify_plan_order_internal_test.go
-        -- plan modifiers and their ordering
-    clearable_test.go -- clears recorded in Terraform private state
-    instance_update_gate_internal_test.go -- the raw plan/state gate; here
-        an update makes a call only when plan_update() plans one
-    instance_wait_ip_internal_test.go -- backoff and context-cancellation
-        mechanics; the readiness rule itself is pinned (ip_ready)
+Not here, deliberately: the module keeps no state and has no plan, so there
+is nothing to test about plan modifiers, recorded clears or a plan/state
+gate -- an update makes a call only when plan_update() plans one. The
+wait-for-IP backoff mechanics are not pinned either; the readiness rule itself
+is (ip_ready).
 """
 
 from __future__ import annotations
@@ -183,7 +164,7 @@ def test_every_list_element_option_is_mapped(keys, options):
     assert set(keys) == set(options)
 
 
-def test_typed_blocks_match_the_provider_type_codes():
+def test_typed_blocks_match_the_provision_type_codes():
     assert {v.code for v in mi.VARIANTS.values()} == {"mvm-cluster", "vmware", "amazon", "azure", "hpe-baremetal-plugin.provision"}
 
 
@@ -226,7 +207,7 @@ def test_aws_is_ec2_is_a_string_and_security_groups_go_to_the_root():
     body = mi.create_payload(base_params(config_aws=block), {"resource_pool_id": "pool-1"}, "ubuntu")
 
     assert body["config"]["isEC2"] == "true"
-    assert body["config"]["kmsKeyId"] == ""  # always sent, "" when unset, as the provider
+    assert body["config"]["kmsKeyId"] == ""  # always sent, "" when unset
     assert "securityGroups" not in body["config"]
     assert body["securityGroups"] == [{"id": "sg-1"}]
 
@@ -343,8 +324,8 @@ def test_instance_context_name_is_sent_as_the_code_morpheus_stores():
 
 
 def test_user_data_is_read_only_when_set_and_compared_trimmed():
-    # user_data_internal_test.go: a non-empty string is read back as it is;
-    # absent, empty or not a string is unset.
+    # A non-empty string is read back as it is; absent, empty or not a string
+    # is unset.
     assert mi.read_hvm({"userData": "#cloud-config\npackages: [jq]"})["user_data"] == "#cloud-config\npackages: [jq]"
     for cfg in ({}, {"userData": ""}, {"userData": 42}):
         assert mi.read_hvm(cfg)["user_data"] is None
@@ -726,9 +707,9 @@ def test_a_readback_without_volumes_or_interfaces_cannot_be_resized_against(cont
     [((8, 1, 1), True), ((8, 0, 11), True), ((7, 9, 9), True), ((8, 1), True), ((8, 1, 2), False), ((8, 1, 2, 1), False), ((8, 2), False), ((9, 0, 1), False)],
 )
 def test_in_place_resize_needs_8_1_2(version, below):
-    # The provider's version gate (resource.go): below 8.1.2 a network_interfaces
-    # or service_plan_options change forces a replacement; the module refuses.
-    # The parsing and comparison themselves are version_check's, pinned there.
+    # Below 8.1.2 Morpheus cannot resize a network_interfaces or
+    # service_plan_options change in place; the module refuses. The parsing
+    # and comparison themselves are version_check's, pinned there.
     minimum = version_check.parse_minimum_version(mi.IN_PLACE_RESIZE_MIN_VERSION)
     assert minimum == (8, 1, 2)
     assert version_check.version_at_least(version, minimum) is not below
@@ -853,7 +834,7 @@ def test_busy_statuses():
         (400, None, True),
         (401, None, False),  # not signed in: a hard error, never the fallback
         (403, None, False),  # not allowed to delete: a hard error, never the fallback
-        (404, None, False),  # already gone: what a delete wants, as the provider's CheckDeleted
+        (404, None, False),  # already gone: what a delete wants
         (409, None, True),
         (200, {"success": False, "msg": "locked"}, True),
         (200, {"success": True}, False),

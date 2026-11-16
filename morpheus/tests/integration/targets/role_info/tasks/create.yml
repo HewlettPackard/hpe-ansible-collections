@@ -1,8 +1,6 @@
 ---
-# The fixtures the lookups read: the user and tenant roles of
-# TestAccMorpheusFindRoleVerifyAttributes (every attribute the data source
-# checks) and, as the master tenant, the multitenant role of
-# TestAccMorpheusFindRoleTenantCopies.
+# The fixtures the lookups read: a user and a tenant role with every
+# attribute and, as the master tenant, a multitenant role.
 
 - name: Create a user role with every attribute
   hpe.morpheus.role:
@@ -42,8 +40,8 @@
   register: role_info_mt
   when: morpheus_test_is_master | bool
 
-# TestAccMorpheusFindRoleById: the role is found by id, with its name.
-- name: TestAccMorpheusFindRoleById
+# The role is found by id, with its name.
+- name: Look up the role by id
   block:
     - name: Look up the user role by id
       hpe.morpheus.role_info:
@@ -57,10 +55,10 @@
           - role_info_by_id.role.id == role_info_user.role.id
           - role_info_by_id.role.name == role_info_user_name
 
-# TestAccMorpheusFindRoleByName: the same role is found by name. The API
-# matches the name case-insensitively, so a differently cased name finds it
-# too (the role module selects a role the same way).
-- name: TestAccMorpheusFindRoleByName
+# The same role is found by name. The API matches the name
+# case-insensitively, so a differently cased name finds it too (the role
+# module selects a role the same way).
+- name: Look up the role by name
   block:
     - name: Look up the user role by name
       hpe.morpheus.role_info:
@@ -79,10 +77,9 @@
           - role_info_by_name.role == role_info_by_id.role
           - role_info_by_upper_name.role == role_info_by_id.role
 
-# TestAccMorpheusFindRoleVerifyAttributes: every attribute of the user and
-# the tenant role, as the data source checks them, and the permissions as
+# Every attribute of the user and the tenant role, and the permissions as
 # hpe.morpheus.role reports them (the two share the read-side mapping).
-- name: TestAccMorpheusFindRoleVerifyAttributes
+- name: Verify every attribute the lookup returns
   block:
     - name: Look up the tenant role by name
       hpe.morpheus.role_info:
@@ -114,9 +111,9 @@
       loop_control:
         label: "{{ item.name }}"
 
-# TestAccMorpheusFindRoleTenantCopies: a multitenant master role reports its
-# tenant copies as a (possibly empty) list.
-- name: TestAccMorpheusFindRoleTenantCopies
+# A multitenant master role reports its tenant copies as a (possibly empty)
+# list.
+- name: Look up a multitenant role and its tenant copies
   when: morpheus_test_is_master | bool
   block:
     - name: Look up the multitenant role by name

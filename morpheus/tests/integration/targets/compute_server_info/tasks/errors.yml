@@ -2,9 +2,9 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindComputeServerNotFound: a name no server has fails the
+# A name no server has fails the
 # lookup.
-- name: TestAccMorpheusFindComputeServerNotFound
+- name: Look up a compute server that does not exist
   block:
     - name: Look up a compute server that does not exist
       hpe.morpheus.compute_server_info:
@@ -12,8 +12,8 @@
       register: compute_server_info_missing
       failed_when: "'no compute server found' not in (compute_server_info_missing.msg | default(''))"
 
-# Not from the provider: a name several servers share (a VM and its host, the
-# same name in two clouds) fails and lists their ids.
+# A name several servers share (a VM and its host, the same name in two
+# clouds) fails and lists their ids.
 - name: Say that the duplicate-name step is skipped
   ansible.builtin.debug:
     msg: No compute server name is shared on this appliance; the duplicate-name step is skipped.

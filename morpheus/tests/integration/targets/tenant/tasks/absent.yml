@@ -1,5 +1,5 @@
 ---
-# Delete the tenants children-first (TestAccMorpheusTenantTreeOk's destroy):
+# Delete the tenants of the hierarchy children first:
 # each delete waits until the appliance's background job has removed the
 # tenant (GET 404), so its parent can be deleted next.
 

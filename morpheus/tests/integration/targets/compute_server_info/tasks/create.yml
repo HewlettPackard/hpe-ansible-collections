@@ -83,9 +83,9 @@
       ansible.builtin.set_fact:
         compute_server_info_fixture: "{{ compute_server_info_raw.json.server }}"
 
-    # TestAccMorpheusFindComputeServerById: the server is found by id and its
-    # attributes are reported as the API reports them.
-    - name: TestAccMorpheusFindComputeServerById
+    # The server is found by id and its attributes are reported as the API
+    # reports them.
+    - name: Look up the compute server by id
       vars:
         raw: "{{ compute_server_info_fixture }}"
         found: "{{ compute_server_info_by_id.compute_server }}"
@@ -131,8 +131,8 @@
               - found.instance_id == ((raw.instance | default(none) or {}).id | default(none))
               - found.labels == (raw.labels | default(none) or []) | sort
 
-    # TestAccMorpheusFindComputeServerByName: the same server is found by name.
-    - name: TestAccMorpheusFindComputeServerByName
+    # The same server is found by name.
+    - name: Look up the compute server by name
       block:
         - name: Look up the compute server by name
           hpe.morpheus.compute_server_info:

@@ -1,11 +1,11 @@
 ---
-# As the provider's cluster tests, which are opt-in beyond capabilities.All
-# (skip.SkipByDefault: RUN_SKIPPED_BY_DEFAULT): the target builds a real HVM
-# cluster on the hosts the fixture names (see defaults/main.yml), which takes
-# most of an hour to build and tear down and holds the hosts while it runs.
-# It is therefore opt-in beyond "all": add hvm_cluster to
-# MORPHEUS_TEST_CAPABILITIES (`MORPHEUS_TEST_CAPABILITIES=all,hvm_cluster`)
-# and run it on its own (`make integration TARGETS=cluster`), never alongside
-# the provider's cluster tests on the same hosts.
+# The target builds a real HVM cluster on the hosts the fixture names (see
+# defaults/main.yml), which takes most of an hour to build and tear down and
+# holds the hosts while it runs. It is therefore opt-in beyond "all": add
+# hvm_cluster to MORPHEUS_TEST_CAPABILITIES
+# (`MORPHEUS_TEST_CAPABILITIES=all,hvm_cluster`) and run it on its own
+# (`make integration TARGETS=cluster`), never alongside anything else that
+# builds a cluster on the same hosts, such as another test suite on the
+# appliance.
 morpheus_test_required_capabilities:
   - hvm_cluster

@@ -1,12 +1,9 @@
 ---
-# TestAccMorpheusCloudResourceUpdate: apply changes to every changeable
-# field and re-apply (no effect). TestAccMorpheusCloudBackupProviderIds: the
-# update omits backup_provider_ids, which it leaves alone.
-# TestAccMorpheusCloudRemovedAttributesAreCleared: clear the clearable ones.
+# Change every changeable attribute and re-apply (no effect); the update
+# omits backup_provider_ids, which it leaves alone; clear the clearable ones.
 #
-# security_mode and enabled are only predicted (check_mode.yml), as in the
-# provider's tests: flipping them acts on the appliance beyond the cloud
-# object itself.
+# security_mode and enabled are only predicted (check_mode.yml): flipping
+# them acts on the appliance beyond the cloud object itself.
 
 - name: Change every changeable attribute in one update
   hpe.morpheus.cloud:
@@ -57,9 +54,8 @@
       - updated.diff.before.name == cloud_name
       - updated.diff.after.name == cloud_name_renamed
 
-# TestAccMorpheusCloudBackupProviderIds, second step: Terraform keeps the
-# applied value when the attribute is removed (computed, not clearable); an
-# update that omits it leaves it alone.
+# backup_provider_ids is not clearable: an update that omits it leaves it
+# alone.
 - name: Verify the update left the backup provider alone
   ansible.builtin.assert:
     that:
@@ -121,10 +117,8 @@
       - old_name is not changed
       - old_name.cloud is none
 
-# TestAccMorpheusCloudRemovedAttributesAreCleared (MORPH-17990): the
-# attributes the provider clears when they are removed from the
-# configuration (its clearableAttributes). An empty string (or list) clears
-# them; import_existing_vms is a choice and goes back to "off" instead.
+# Clearing (MORPH-17990): an empty string (or list) clears each clearable
+# attribute; import_existing_vms is a choice and goes back to "off" instead.
 
 - name: Clear the clearable attributes
   hpe.morpheus.cloud:

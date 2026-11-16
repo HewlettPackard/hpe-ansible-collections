@@ -2,9 +2,9 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindInstanceLayoutNotFound: a name no layout has fails the
+# A name no layout has fails the
 # lookup, and so does a known name with a version none of its layouts has.
-- name: TestAccMorpheusFindInstanceLayoutNotFound
+- name: Look up a instance type layout that does not exist
   block:
     - name: Look up a layout that does not exist
       hpe.morpheus.instance_type_layout_info:

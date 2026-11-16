@@ -1,42 +1,32 @@
 ---
-# Integration tests for hpe.morpheus.network_info, harvested from the Terraform
-# provider's acceptance tests for the hpe_morpheus_network data source
-# (terraform-provider-hpe/morpheus/framework/datasources/network/datasource_test.go):
+# Integration tests for hpe.morpheus.network_info.
 #
-#   TestNetworkDataSourceExample                     (:48-216)  -> create.yml (a network looked up by id and by
-#       (an acceptance test without the TestAcc prefix)             name; every attribute against a raw GET). The
-#                                                                   provider creates the network; this stack has no
-#                                                                   network module, so an existing network with a
-#                                                                   unique name is discovered instead.
-#   TestAccNetworkDataSourceCloudIDSelectsAmongTwins (:217-297) -> create.yml (name and id with the network's own
-#                                                                   cloud_id); errors.yml (the name with another
-#                                                                   cloud's id fails `not found in cloud`; the id
-#                                                                   with another cloud fails `belongs to cloud`).
-#                                                                   Twin-name step: no analogue - it needs Azure,
-#                                                                   two clouds seeing one VNet.
-#   TestAccNetworkDataSourceClusterIDScopesLookup    (:298-393) -> create.yml (by name and by id with cluster_id,
-#                                                                   on a cluster that has networks);
-#                                                                   errors.yml (cluster 2147483647: `in cluster
-#                                                                   2147483647` and `is not one of cluster
-#                                                                   2147483647's networks`). Skipped with a debug
-#                                                                   message when no cluster has networks.
-#   not found (no provider test)                                 -> errors.yml (unknown name and unknown id fail
-#                                                                   `no network found`)
-#   id/name selector validation (no provider test)               -> unit tests (refused before any API call)
+# create.yml   an existing network with a unique name is discovered (this
+#              collection creates none here) and looked up by id and by name,
+#              every attribute against a raw GET; cloud_id scopes a name
+#              lookup and checks an id lookup (the network's own cloud); by
+#              name and by id with cluster_id, on a cluster that has networks
+#              (skipped with a message when none does).
+# errors.yml   an unknown name and an unknown id fail `no network found`; the
+#              name with another cloud's id fails `not found in cloud` and the
+#              id with another cloud fails `belongs to cloud`; a cluster that
+#              does not exist (2147483647): `in cluster 2147483647` and `is
+#              not one of cluster 2147483647's networks`; a real cluster that
+#              has no networks (the service substitutes [-1] for its network
+#              ids, a different branch from a missing cluster), when the
+#              appliance has one.
+# The selector refusals (id/name validation) happen before any API call and
+# are unit tests (test_network_info.py).
 #
-# Beyond the provider's coverage: errors.yml also looks the fixture up in a
-# real cluster that has no networks (a different source branch from a missing
-# cluster), when the appliance has one.
+# Not exercised: two clouds seeing one network under the same name (needs
+# Azure, two clouds sharing a VNet).
 #
-# Divergences from the data source, deliberate: names are compared
-# case-insensitively, as the API's own name filter matches them (the data
-# source compares exactly on top of it, so a differently-cased name finds the
-# network here and nothing there); blank strings are reported as null, as the
-# other lookups report them (the data source keeps ""); the ambiguous-match
-# failure adds `candidates` naming each match's cloud. Error wording follows
-# the collection's lookup convention (`no network found ...`, `multiple
-# networks were returned ...`); the provider says `network X not found ...` /
-# `multiple networks found ...`.
+# Lookup rules, deliberate: names are compared case-insensitively, as the
+# API's own name filter matches them; blank strings are reported as null, as
+# the other lookups report them; the ambiguous-match failure adds
+# `candidates` naming each match's cloud. Error wording follows the
+# collection's lookup convention (`no network found ...`, `multiple networks
+# were returned ...`).
 #
 # Read-only: nothing is created, so there is nothing to clean up or keep and
 # no sweep registration. No capability is declared.

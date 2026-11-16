@@ -1,57 +1,37 @@
 ---
-# Integration tests for hpe.morpheus.user, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_user
-# (terraform-provider-hpe/morpheus/framework/resources/user/*_test.go, 20
-# TestAcc functions):
+# Integration tests for hpe.morpheus.user.
 #
-# resource_test.go
-#   TestAccMorpheusUserResourceExample                -> create.yml (every attribute; an explicit tenant_id,
-#                                                        looked up tenant-scoped)
-#   TestAccMorpheusUserResourceAllAttrsOk             -> create.yml (every attribute, re-run unchanged)
-#   TestAccMorpheusUserResourceRequiredAttrsOk        -> create.yml (required only, the API defaults)
-#   TestAccMorpheusUserResourceImportOk               -> create.yml (read back by id)
-#   TestAccMorpheusUserResourceUpdateOk               -> check_mode.yml (plan-detects-change steps),
-#                                                        update.yml (apply all changeable fields)
-#   TestAccMorpheusUserResourceUpdateTestIdOk         -> errors.yml (tenant_id is immutable)
-#   TestAccMorpheusUserResourceMissingEmail           -> errors.yml (create-time requirements)
-#   TestAccMorpheusUserResourceMissingPasswordWo      -> errors.yml (create-time requirements)
-#   TestAccMorpheusUserResourceMissingRoles           -> errors.yml (create-time requirements)
-#   TestAccMorpheusUserResourceMissingUsername        -> errors.yml (create-time requirements)
-#   TestAccMorpheusUserResourceUpdateNoTenantIdOk,
-#   TestAccMorpheusUserResourceUpdateLastNameWithoutTenantIdOk
-#                                                     -> the main flow never sets tenant_id after create
-#   TestAccMorpheusUserResourceRemoveOsUsernamesOk    -> update.yml: linux_username and windows_username
-#                                                        cleared ("" on the wire, MORPH-18061), then unchanged
-# clearable_test.go
-#   TestAccMorpheusUserRemovedAttributesAreCleared    -> update.yml: first_name and last_name cleared by the
-#                                                        update, unchanged on re-apply (MORPH-17990)
-# require_password_change_test.go
-#   TestAccMorpheusUserResourceRequirePasswordChangeOk
-#                                                     -> create.yml: created with require_password_change, the
-#                                                        password is expired and still signs in through the
-#                                                        API; update.yml: the user's own change (the flag
-#                                                        cleared through the API) is left alone, a new password
-#                                                        with the flag is temporary again, one without it is
-#                                                        not, and an unrelated change does not expire it
-#                                                        (MORPH-18374). No analogue for turning the flag on or
-#                                                        off for an existing user without a new password: the
-#                                                        module applies it only with a password it sends (its
-#                                                        notes) and keeps no state to tell a flag just turned
-#                                                        on from one that was always on, so re-applying it
-#                                                        would undo the user's own change on the next run
-# write_only_test.go
-#   TestAccMorpheusUserResourceWriteOnlyDigestOk      -> partial analogue: update.yml signs in to show a
-#                                                        password is sent with update_password=always and not
-#                                                        otherwise; check_mode.yml predicts both. No analogue
-#                                                        for the digest and version-marker bookkeeping, which
-#                                                        is Terraform state
-#   TestAccMorpheusUserResourceWriteOnlyImportPlainOk -> no analogue: import forms that seed Terraform's
-#   TestAccMorpheusUserResourceWriteOnlyImportWithDigestOk  password digest; reading by id (create.yml) is the
-#   TestAccMorpheusUserResourceWriteOnlyImportBadDigest     module's import
-#   TestAccMorpheusUserResourceWriteOnlyUpgradeOk     -> no analogue: migrates the state a released provider
-#                                                        wrote
+# create.yml   a user with every attribute, then with the required attributes
+#              only (the API's defaults for the rest); each re-run unchanged;
+#              read back by a bare id and by username; a user created in an
+#              explicit tenant; a user created with require_password_change
+#              (the password is marked expired and still signs in through the
+#              API -- the flag only redirects the next UI sign-in; MORPH-18374).
+# check_mode.yml  each single-field change predicted in check mode without
+#              touching the appliance; a changed password alone is predicted
+#              only with update_password=always.
+# update.yml   every changeable attribute changed in one update and the
+#              re-apply unchanged; first_name / last_name cleared and left
+#              cleared (MORPH-17990); the OS usernames cleared -- the API
+#              rejects an explicit null for these two, so the module sends ""
+#              (MORPH-18060 / MORPH-18061); a password reaches Morpheus only
+#              with update_password=always (shown by signing in); the
+#              require_password_change semantics: the user's own change (the
+#              flag cleared through the API) is left alone, a new password
+#              with the flag is temporary again, one without it is not, and an
+#              unrelated change does not expire it. The module applies the
+#              flag only with a password it sends and keeps no state to tell a
+#              flag just turned on from one that was always on, so it never
+#              re-applies it on its own -- that would undo the user's change.
+# errors.yml   a create refused when a create-time requirement (roles,
+#              username, email, password) is missing; tenant_id is immutable,
+#              so moving a user to another tenant is refused rather than
+#              recreated.
+# absent.yml   delete; delete again unchanged.
 #
-# sweeper (TestAccMorpheus* prefix)                   -> the always: block below
+# tenant_id is never sent after create in the main flow. The module keeps no
+# password digest or version marker: a password is never read back or
+# compared, only re-sent when asked.
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

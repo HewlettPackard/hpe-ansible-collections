@@ -1,22 +1,17 @@
 ---
-# Integration tests for hpe.morpheus.os_type_info, harvested from the
-# Terraform provider's acceptance tests for the hpe_morpheus_os_type data
-# source
-# (terraform-provider-hpe/morpheus/framework/datasources/ostype/datasource_test.go):
+# Integration tests for hpe.morpheus.os_type_info.
 #
-#   TestAccMorpheusFindOsTypeByName          (:34)  -> create.yml ("debian 12 64-bit" by name, the provider's checks)
-#   TestAccMorpheusFindOsTypeById            (:70)  -> create.yml (the same OS type by its discovered id)
-#   TestAccMorpheusFindOsTypeNotFound        (:128) -> errors.yml (an unknown name fails)
-#   TestAccMorpheusFindOsTypeNoSearchAttrs   (:168) -> unit test (refused before any API call):
-#                                                      test_os_type_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindOsTypeBothSearchAttrs (:206) -> unit test (refused before any API call):
-#                                                      test_os_type_info.py::test_id_and_name_are_refused_before_any_call
+# create.yml   the seeded "debian 12 64-bit" OS type is looked up by name and
+#              its attributes verified; the same OS type is looked up by its
+#              discovered id (ids differ between appliances, so the id is
+#              discovered with a raw API call first).
+# errors.yml   a name no OS type has fails the lookup.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_os_type_info.py).
 #
-# The provider looks up id 1 by id; ids differ between appliances, so
-# create.yml discovers the id of the seeded "debian 12 64-bit" OS type with a
-# raw API call and looks that up instead. OS types are seeded by the
-# appliance; the target makes no change at all, so there is no always:
-# cleanup, nothing for morpheus_test_keep to keep and nothing in sweep.yml.
+# OS types are seeded by the appliance; the target makes no change at all, so
+# there is no always: cleanup, nothing for morpheus_test_keep to keep and
+# nothing in sweep.yml.
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

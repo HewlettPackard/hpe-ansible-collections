@@ -1,12 +1,10 @@
 ---
-# The create-time requirements, the module's range/flag validation (the
-# provider's ValidateConfig), and the API's validation envelope: Morpheus
-# answers a duplicate code, a range whose minimum exceeds its maximum and an
-# impossible cores-per-socket value with HTTP 200 and success: false, which
-# the module reports as a failure (the provider only checks the HTTP status
-# and reports "id is nil" for the create case).
+# The create-time requirements, the module's range/flag validation, and the
+# API's validation envelope: Morpheus answers a duplicate code, a range whose
+# minimum exceeds its maximum and an impossible cores-per-socket value with
+# HTTP 200 and success: false, which the module reports as a failure.
 #
-# Module-specific, no provider analogue: the refusal to change what the API
+# The module's own rules: the refusal to change what the API
 # ignores on a plan Morpheus synchronised from a cloud (editable: false), and
 # the price set change it does apply to one; the refusal of a code change to
 # a code another plan carries (the API checks only at creation); and the
@@ -56,7 +54,7 @@
   register: bad_size_type
   failed_when: "bad_size_type.msg | default('') is not search('memory_size_type must be one of')"
 
-# The provider's ValidateConfig: a range only takes effect with its flag.
+# A range only takes effect with its flag.
 - name: Try a range while disabling its flag
   hpe.morpheus.service_plan:
     name: "{{ plan_name_missing }}"
@@ -188,8 +186,8 @@
   failed_when: non_editable_priced is failed or non_editable_priced is not changed
   when: plan_non_editable_ids | length > 0 and (non_editable_read.service_plan.price_set_ids | length > 0 or plan_price_set_list | length > 0)
 
-# A plan created without a ranges object, as the UI and the provider create
-# plans without a range: the API merges ranges only into an existing object
+# A plan created without a ranges object, as the UI creates plans without a
+# range: the API merges ranges only into an existing object
 # and nothing can add one later, so the module refuses config_ranges on such
 # a plan. The module always stores the object, hence the raw API here.
 - name: Create a plan without a ranges object through the raw API

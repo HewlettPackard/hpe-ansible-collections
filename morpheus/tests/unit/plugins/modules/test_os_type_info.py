@@ -9,9 +9,9 @@ unit-tested against a simulated Morpheus: they are covered by the integration
 target (tests/integration/targets/os_type_info/), which runs only against a
 live appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), and one pin per lookup or mapping rule the module codes around.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call, so a live appliance adds nothing), and one pin
+per lookup or mapping rule the module codes around.
 """
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ def test_booleans_are_true_or_false_never_null():
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindOsTypeNoSearchAttrs (datasources/ostype/datasource_test.go:168)."""
+    """No selector: refused before any call."""
     result = run_module(os_type_info_module.main, {})
 
     assert result["failed"]
@@ -92,7 +92,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindOsTypeBothSearchAttrs (datasources/ostype/datasource_test.go:206)."""
+    """Both selectors together: refused before any call."""
     result = run_module(os_type_info_module.main, {"id": 1, "name": "______"})
 
     assert result["failed"]
@@ -141,7 +141,7 @@ def test_more_matches_than_one_page_fail(sdk, run_module):
 
 
 def test_owner_is_reported_by_name_in_either_form():
-    """The spec types owner as a string or an {id, name} object; the provider reports the name."""
+    """The spec types owner as a string or an {id, name} object; the module reports the name."""
     assert mapped()["owner"] == "System"
     assert mapped(owner="System")["owner"] == "System"
     assert mapped(owner=None)["owner"] is None

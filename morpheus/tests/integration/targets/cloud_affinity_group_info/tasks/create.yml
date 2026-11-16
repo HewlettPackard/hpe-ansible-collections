@@ -1,5 +1,5 @@
 ---
-# TestAccMorpheusFindCloudAffinityGroupByName / ById: a group made with the
+# A group made with the
 # resource module on the fixture cloud and pool, looked up by name and by
 # id, every returned attribute asserted against the raw GET.
 

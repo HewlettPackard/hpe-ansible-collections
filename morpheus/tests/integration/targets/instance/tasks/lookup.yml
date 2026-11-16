@@ -1,6 +1,6 @@
 ---
-# Resolve one fixture object by name against the API, as the provider's data
-# sources do, into the fact named by lookup_fact. Fails unless exactly one
+# Resolve one fixture object by name against the API into the fact named by
+# lookup_fact. Fails unless exactly one
 # object of that name (and, for a layout, version) is listed.
 #
 #   lookup_what     what is looked up, for the messages

@@ -1,16 +1,11 @@
 ---
-# Integration tests for hpe.morpheus.group_info, harvested from the Terraform
-# provider's acceptance tests for the hpe_morpheus_group data source
-# (terraform-provider-hpe/morpheus/framework/datasources/group/datasource_test.go):
+# Integration tests for hpe.morpheus.group_info.
 #
-#   TestAccMorpheusFindGroupById            (:48-93)   -> create.yml (create a group, look it up by id)
-#   TestAccMorpheusFindGroupByName          (:94-139)  -> create.yml (the same group by name)
-#   TestAccMorpheusFindGroupNotFound        (:140-178) -> errors.yml (an unknown name fails)
-#   TestAccMorpheusFindGroupNoSearchAttrs   (:179-214) -> unit test (refused before any API call):
-#                                                         test_group_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindGroupBothSearchAttrs (:215-247) -> unit test (refused before any API call):
-#                                                         test_group_info.py::test_id_and_name_are_refused_before_any_call
-#   sweeper (TestAccMorpheus* prefix)                  -> the always: block below
+# create.yml   a group is created and looked up by id and by name; every
+#              returned attribute is asserted.
+# errors.yml   a name no group has fails the lookup.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_group_info.py).
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

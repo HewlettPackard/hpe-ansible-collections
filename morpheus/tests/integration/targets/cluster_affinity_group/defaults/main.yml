@@ -14,13 +14,10 @@ cluster_affinity_group_test_all_phases:
 
 # The fixture, by name: an existing HVM cluster to put the affinity group on,
 # and compute servers -- guest virtual machines, not the hypervisor hosts --
-# to make members of it. The provider's tests take the same by id
-# (TF_VAR_testacc_morpheus_affinity_cluster_id and
-# TF_VAR_testacc_morpheus_affinity_member_server_id[_2]); `make integration`
-# writes these in from MORPHEUS_TEST_AFFINITY_CLUSTER_NAME and
-# MORPHEUS_TEST_AFFINITY_SERVER_NAMES. There are no defaults, for the reason
-# the provider's variables have none: a guessed name turns a target that
-# should skip into one that fails against the API.
+# to make members of it. `make integration` writes these in from
+# MORPHEUS_TEST_AFFINITY_CLUSTER_NAME and MORPHEUS_TEST_AFFINITY_SERVER_NAMES.
+# There are no defaults: a guessed name turns a target that should skip into
+# one that fails against the API.
 #
 # Required (unset: the target is skipped, naming the variable).
 morpheus_test_affinity_cluster_name: ""   # an HVM (mvm-cluster) cluster; its affinity groups are what the target creates

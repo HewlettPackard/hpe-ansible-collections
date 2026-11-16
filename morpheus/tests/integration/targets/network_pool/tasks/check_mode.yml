@@ -1,8 +1,6 @@
 ---
-# TestAccMorpheusNetworkPoolResourceUpdateOk's in-place update plan
-# (ExpectResourceAction Update) and the clear plans of
-# TestAccMorpheusNetworkPoolRemovedAttributesAreCleared: each single-field
-# change is predicted in check mode without touching the appliance.
+# Each single-field change, and each clear, is predicted in check mode
+# without touching the appliance.
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:

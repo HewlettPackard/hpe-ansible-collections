@@ -1,6 +1,6 @@
 ---
 # Resolve the fixture's names to ids, as the cloud_affinity_group target's
-# fixtures.yml does (the provider's tests take them by id).
+# fixtures.yml does.
 
 - name: Look up the cloud
   ansible.builtin.include_tasks: lookup.yml

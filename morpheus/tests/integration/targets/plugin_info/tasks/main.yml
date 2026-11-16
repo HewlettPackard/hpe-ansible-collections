@@ -1,37 +1,26 @@
 ---
-# Integration tests for hpe.morpheus.plugin_info, harvested from the
-# Terraform provider's acceptance tests for the hpe_morpheus_plugin data
-# source (terraform-provider-hpe/morpheus/framework/datasources/plugin/datasource_test.go):
+# Integration tests for hpe.morpheus.plugin_info.
 #
-#   TestAccMorpheusPluginDataSourceByCodeOk     (:29)  -> create.yml (the discovered plugin by code:
-#                                                          id, code, status loaded, enabled, name,
-#                                                          version; plus every attribute against a
-#                                                          raw GET). WEAKENED: the provider asserts
-#                                                          is_prepackaged true; here it is asserted as
-#                                                          the raw GET reports it, because the API
-#                                                          carries isPrepackaged only after 9.0.1
-#                                                          (absent is false) -- "true" is never
-#                                                          asserted live on a 9.0.1 appliance
-#   TestAccMorpheusPluginDataSourceByIdOk       (:76)  -> create.yml (the same plugin by id: the
-#                                                          whole result equals the by-code one)
-#   TestAccMorpheusPluginDataSourceNotFoundErr  (:118) -> errors.yml ("no plugin found")
-#   TestAccMorpheusPluginDataSourceConflict     (:148) -> errors.yml (id and code together refused);
-#                                                          pinned also by
-#                                                          test_plugin_info.py::test_id_and_code_are_refused_before_any_call
-#   TestAccMorpheusPluginDataSourceNoSearchAttrs (:180) -> errors.yml (neither refused); pinned also by
-#                                                          test_plugin_info.py::test_no_selector_is_refused_before_any_call
+# create.yml   a loaded, enabled plugin discovered on the appliance (the
+#              prepackaged morpheus-infoblox-plugin when installed, otherwise
+#              another, so the target runs on appliances without Infoblox) is
+#              looked up by code: id, code, status loaded, enabled, name,
+#              version, and every attribute against a raw GET. is_prepackaged
+#              is asserted as the raw GET reports it: the API carries
+#              isPrepackaged only after 9.0.1 (absent is false). The same
+#              plugin by id equals the by-code result.
+# errors.yml   an unknown code ("no plugin found"); id and code together,
+#              and neither, refused -- also pinned before any API call by
+#              unit tests (test_plugin_info.py).
 #
-# Beyond the provider's coverage: the plugin target's create.yml reads the
-# skeleton plugin it installs back with plugin_info and asserts both modules
-# report it identically (the jar arguments aside).
+# The plugin target's create.yml additionally reads the skeleton plugin it
+# installs back with plugin_info and asserts both modules report it
+# identically (the jar arguments aside).
 #
-# The provider hardcodes the prepackaged code morpheus-infoblox-plugin;
-# create.yml prefers it and otherwise discovers another loaded, enabled
-# plugin, so the target runs on appliances without Infoblox.
-# The provider gates its tests on capabilities.Plugins because its plugin
-# tests install plugins appliance-wide; this target only reads, so it needs
-# no capability. It makes no change at all, so there is no always: cleanup,
-# nothing for morpheus_test_keep to keep and nothing to register in sweep.yml.
+# This target only reads, so it needs no capability (installing plugins is
+# appliance-wide; reading them is not). It makes no change at all, so there is
+# no always: cleanup, nothing for morpheus_test_keep to keep and nothing to
+# register in sweep.yml.
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

@@ -1,6 +1,6 @@
 ---
 # Named "create" for the phase knob, though it creates nothing: the cluster
-# looked up is discovered from the appliance (the provider hardcodes cluster 1).
+# looked up is discovered from the appliance.
 
 - name: List every cluster
   ansible.builtin.uri:
@@ -40,8 +40,8 @@
       leftover; the target needs one to look up.
   when: cluster_info_candidates | length == 0
 
-# The provider's checks of config.cpuArch & co. only hold for an HVM cluster:
-# prefer one, fall back to any cluster (and skip those checks).
+# The config.cpuArch & co. checks only hold for an HVM cluster: prefer one,
+# fall back to any cluster (and skip those checks).
 - name: Record the fixture
   ansible.builtin.set_fact:
     cluster_info_fixture: "{{ (cluster_info_hvm + cluster_info_candidates) | first }}"
@@ -71,9 +71,9 @@
       - status_message
       - worker_stats
 
-# TestAccMorpheusFindClusterById: the cluster is found by id and its
+# The cluster is found by id and its
 # attributes are reported as the API reports them.
-- name: TestAccMorpheusFindClusterById
+- name: Look up the cluster by id
   block:
     - name: Look up the cluster by id
       hpe.morpheus.cluster_info:
@@ -117,7 +117,7 @@
       vars:
         c: "{{ cluster_info_by_id.cluster }}"
 
-    - name: Verify the HVM configuration the provider checks (HVM clusters only)
+    - name: Verify the HVM configuration (HVM clusters only)
       ansible.builtin.assert:
         that:
           - c.config.cpuArch is string and c.config.cpuArch | length > 0
@@ -128,8 +128,8 @@
         c: "{{ cluster_info_by_id.cluster }}"
       when: cluster_info_is_hvm | bool
 
-# TestAccMorpheusFindClusterByName: the same cluster is found by name.
-- name: TestAccMorpheusFindClusterByName
+# The same cluster is found by name.
+- name: Look up the cluster by name
   block:
     - name: Look up the cluster by name
       hpe.morpheus.cluster_info:
@@ -143,9 +143,8 @@
           - (cluster_info_by_name.cluster | dict2items | rejectattr('key', 'in', cluster_info_volatile) | items2dict)
             == (cluster_info_by_id.cluster | dict2items | rejectattr('key', 'in', cluster_info_volatile) | items2dict)
 
-# TestAccMorpheusFindClusterByNameCaseInsensitive: the name in another case
-# finds the same cluster.
-- name: TestAccMorpheusFindClusterByNameCaseInsensitive
+# The name in another case finds the same cluster.
+- name: Look up the cluster by its name in another case
   block:
     - name: Look up the cluster by its name in another case
       hpe.morpheus.cluster_info:

@@ -2,16 +2,16 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindClusterAffinityGroupNotFound: a name no group of the
+# A name no group of the
 # cluster has fails the lookup.
-- name: TestAccMorpheusFindClusterAffinityGroupNotFound
+- name: Look up a cluster affinity group that does not exist
   hpe.morpheus.cluster_affinity_group_info:
     cluster_id: "{{ affinity_cluster_id }}"
     name: "{{ cluster_affinity_group_info_name_missing }}"
   register: cluster_affinity_group_info_missing
   failed_when: "'no cluster affinity group found' not in (cluster_affinity_group_info_missing.msg | default(''))"
 
-# Beyond the provider: a cluster the appliance does not know answers both
+# A cluster the appliance does not know answers both
 # paths with the same 404 (Cluster not found). Each fails with the
 # appliance's message, not as a missing group.
 - name: Look up an affinity group of a cluster that does not exist, by name
@@ -32,7 +32,7 @@
     cluster_affinity_group_info_no_cluster_by_id.status_code | default(0) != 404
     or 'Cluster not found' not in (cluster_affinity_group_info_no_cluster_by_id.msg | default(''))
 
-# Beyond the provider: since Morpheus 8.0.10 a name is not unique within a
+# Since Morpheus 8.0.10 a name is not unique within a
 # cluster. The resource module would find the existing group by its name,
 # so the twin is made with a raw POST.
 - name: Create a second group of the same name

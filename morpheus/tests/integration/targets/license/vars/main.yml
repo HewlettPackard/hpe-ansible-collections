@@ -1,10 +1,10 @@
 ---
-# As the provider's TestAccMorpheusLicenseInstalledKeyOk (capabilities.License):
-# the target uninstalls and re-installs the appliance's licence, which
+# The target uninstalls and re-installs the appliance's licence, which
 # disables every licensed feature for everyone while the licence is out. It
 # is therefore opt-in beyond "all": add license to MORPHEUS_TEST_CAPABILITIES
 # (`MORPHEUS_TEST_CAPABILITIES=all,license`), run it on its own
 # (`make integration TARGETS=license`) and never alongside other targets or
-# the provider's acceptance tests.
+# anything else that touches the licence, such as another test suite on the
+# appliance.
 morpheus_test_required_capabilities:
   - license

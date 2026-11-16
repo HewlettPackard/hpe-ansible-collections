@@ -1,45 +1,31 @@
 ---
-# Integration tests for hpe.morpheus.option_source_value_info, harvested from
-# the Terraform provider's acceptance tests for the hpe_morpheus_option_source_value
-# data source
-# (terraform-provider-hpe/morpheus/framework/datasources/optionsourcevalue/datasource_test.go).
+# Integration tests for hpe.morpheus.option_source_value_info.
 #
-# The fixture differs from the provider's. Its tests read the zonePools and
-# zoneNetworkOptions sources against the shared appliance's HVM cluster "Duck"
-# (cloud 1, layout 1193, pool-1, network-1), which exists on no other
-# appliance. Here the same behaviours are exercised on the `groups` source
-# (each value: name = the group's name, value = its id), against two groups
-# this run creates; the behaviours that only a provisioning source has run
-# when the optional context variables are set (defaults/main.yml).
+# The behaviours are exercised on the `groups` source (each value: name = the
+# group's name, value = its id) against two groups this run creates, so the
+# target runs on any appliance; the behaviours that only a provisioning
+# source has (zonePools, zoneNetworkOptions) run when the optional context
+# variables are set (defaults/main.yml) and are skipped with a message
+# otherwise.
 #
-#   TestAccMorpheusOptionSourceValueClusterPoolByName      -> create.yml (select a created group by name:
-#                                                             value is its id, attributes returned)
-#   TestAccMorpheusOptionSourceValueClusterPoolByValue     -> create.yml (select by value: the name comes back)
-#   TestAccMorpheusOptionSourceValueMultipleMatches        -> errors.yml (no filter: several groups fail the
-#                                                             lookup and are listed)
-#   TestAccMorpheusOptionSourceValueNoMatchListsValues     -> errors.yml (a missing name lists the values)
-#   TestAccMorpheusOptionSourceValueMissingContextHint     -> errors.yml, run only when
-#                                                             option_source_value_info_cloud_id is set
-#                                                             (zonePools with only a cloud); otherwise skipped.
-#                                                             Also pinned by test_option_source_value_info.py::
-#                                                             test_no_values_with_a_hint_or_the_parameters_sent
-#   TestAccMorpheusOptionSourceValueNetworkFromCollection  -> create.yml, run only when
-#                                                             option_source_value_info_cloud_id, _layout_id,
-#                                                             _pool_id and _network_id are set (needs a cloud
-#                                                             with a provisioning layout); otherwise skipped
+# create.yml   select a created group by name: value is its id, attributes
+#              returned; the lookup runs in check mode too; select by value:
+#              the name comes back; parameter_style top_level and config
+#              return the same value; with a provisioning context, an
+#              object-shaped source (zoneNetworkOptions) with a collection
+#              resolves a single network.
+# errors.yml   no filter: several groups fail the lookup and are listed; a
+#              missing name lists the values the source returned; a
+#              collection given for a list-shaped source fails; an unknown
+#              source fails on the server with HTTP 500 and the failure names
+#              the likely causes and shows the request; with a provisioning
+#              context, zonePools with only a cloud returns nothing and the
+#              failure names the missing context (also pinned by
+#              test_option_source_value_info.py), and zoneNetworkOptions
+#              without a collection names the lists available.
 #
-# Beyond the provider's tests: parameter_style top_level and config return the
-# same value on `groups` (create.yml); a collection given for a list-shaped
-# source fails (errors.yml); zoneNetworkOptions without a collection names the
-# lists available (errors.yml, gated as NetworkFromCollection); and, from the
-# plural data source's tests (the singular shares the request path),
-# TestAccMorpheusOptionSourceValuesUnknownSource -> errors.yml (an unknown
-# source fails on the server with HTTP 500; the failure names the likely
-# causes and shows the request).
-#
-# The data source has no sweeper (it creates nothing); the two groups are
-# removed in the always: block below and covered by tests/integration/sweep.yml
-# (prefix-named groups).
+# The module creates nothing; the two groups are removed in the always: block
+# below and covered by tests/integration/sweep.yml (prefix-named groups).
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

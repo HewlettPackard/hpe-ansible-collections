@@ -940,9 +940,9 @@ def list_network_pools(*pools: Dict[str, Any]) -> models.GetNetworkPoolsResponse
     return models.GetNetworkPoolsResponse.model_validate({"networkPools": list(pools)})
 
 
-# A service plan as GET /api/service-plans/{id} returns it (the provider's
-# required-attributes test plan, with an empty ranges object as the module
-# creates it); overrides use the same camelCase keys.
+# A service plan as GET /api/service-plans/{id} returns it (a plan created
+# with the required attributes only, with an empty ranges object as the
+# module creates it); overrides use the same camelCase keys.
 SERVICE_PLAN: Dict[str, Any] = {
     "id": 300,
     "name": "ansible-test-plan",

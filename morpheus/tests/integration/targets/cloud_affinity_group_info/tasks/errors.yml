@@ -2,7 +2,7 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindCloudAffinityGroupNotFound: a name no group on the
+# A name no group on the
 # cloud has fails the lookup.
 - name: Look up a group that does not exist
   hpe.morpheus.cloud_affinity_group_info:
@@ -11,8 +11,8 @@
   register: cloud_affinity_group_info_missing
   failed_when: "'no cloud affinity group found' not in (cloud_affinity_group_info_missing.msg | default(''))"
 
-# Beyond the provider: names are not unique since Morpheus 8.0.10, so a
-# second group of the same name makes the name lookup ambiguous; it fails
+# Names are not unique since Morpheus 8.0.10, so a second group of the same
+# name makes the name lookup ambiguous; it fails
 # listing both ids. The resource module would find the first group by name
 # rather than create another, so the namesake is created raw.
 - name: Create a second group of the same name

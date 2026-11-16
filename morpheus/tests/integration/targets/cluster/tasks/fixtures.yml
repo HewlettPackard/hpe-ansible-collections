@@ -1,8 +1,7 @@
 ---
-# Resolve the fixture's names to ids against the API, as the provider's tests
-# do through data sources (hpe_morpheus_cloud, _group, _key_pair and
-# _service_plan) -- the cluster layout too, which they hardcode by id (449).
-# Then the HVM 2.0 settings the layout takes, and the hosts.
+# Resolve the fixture's names to ids against the API: the cloud, group, key
+# pair, service plan and cluster layout. Then the HVM 2.0 settings the layout
+# takes, and the hosts.
 
 - name: Look up the cloud
   ansible.builtin.include_tasks: lookup.yml
@@ -49,8 +48,8 @@
     validate_certs: "{{ morpheus_validate_certs }}"
   register: cluster_plans
 
-# Stock plans share names across provision types; the provider's
-# hpe_morpheus_service_plan narrows the name to provision type "manual".
+# Stock plans share names across provision types; narrow the name to
+# provision type "manual".
 - name: Keep the service plans of that name
   ansible.builtin.set_fact:
     cluster_plan_matches: >-
@@ -71,7 +70,7 @@
       Expected exactly one service plan named {{ morpheus_test_cluster_plan_name | quote }} (of provision type manual);
       found {{ cluster_plan_matches | map(attribute='id') | list }}.
 
-# The provider's gate reads the clusterVersion from the layout itself.
+# The clusterVersion comes from the layout itself.
 - name: Read the cluster layout's version
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/library/cluster-layouts/{{ cluster_layout.id }}"
@@ -108,7 +107,7 @@
          if cluster_layout_hvm2 | bool
          else ('their refusal is asserted' if cluster_layout_versioned | bool else 'their steps are skipped') }}.
 
-# The provider names the hosts <cluster>-worker-<n>.
+# The hosts are named <cluster>-worker-<n>.
 - name: Name the hosts of the example cluster
   ansible.builtin.set_fact:
     cluster_ssh_hosts: "{{ cluster_ssh_hosts | default([]) + [{'name': cluster_name ~ '-worker-' ~ (host_index + 1), 'ip': item}] }}"

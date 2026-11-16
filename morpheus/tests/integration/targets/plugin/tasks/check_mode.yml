@@ -1,6 +1,6 @@
 ---
-# TestAccMorpheusPluginResourceJarPathOk, step 2 as a plan: upgrading to
-# 0.2.0 while disabling the plugin is predicted without touching the appliance.
+# Upgrading to 0.2.0 while disabling the plugin is predicted without touching
+# the appliance.
 
 - name: Predict the upgrade to 0.2.0 with enabled=false
   hpe.morpheus.plugin:

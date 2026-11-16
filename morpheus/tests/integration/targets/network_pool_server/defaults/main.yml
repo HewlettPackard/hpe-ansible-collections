@@ -9,12 +9,12 @@ network_pool_server_test_all_phases:
   - errors
   - absent
 
-# A reachable IPAM service (the provider's testhelpers.RequireIpamFixture,
-# TF_ACC_IPAM_*): Morpheus connects to the service on every create and update,
-# so nothing can be created without one. `make integration` writes these into
-# integration_config.yml from MORPHEUS_TEST_IPAM_* or TF_ACC_IPAM_*; the env
-# lookups serve plays run by hand. Any of type/url/username/password empty (or
-# app_id for a phpipam type) skips the target, as the provider's tests skip.
+# A reachable IPAM service: Morpheus connects to the service on every create
+# and update, so nothing can be created without one. `make integration`
+# writes these into integration_config.yml from MORPHEUS_TEST_IPAM_*; the
+# env lookups serve plays run by hand. Any of
+# type/url/username/password empty (or app_id for a phpipam type) skips the
+# target.
 morpheus_test_ipam_type: >-
   {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_IPAM_TYPE') | default(lookup('ansible.builtin.env', 'TF_ACC_IPAM_TYPE'), true) }}
 morpheus_test_ipam_url: >-
@@ -26,10 +26,10 @@ morpheus_test_ipam_password: >-
 morpheus_test_ipam_app_id: >-
   {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_IPAM_APP_ID') | default(lookup('ansible.builtin.env', 'TF_ACC_IPAM_APP_ID'), true) }}
 
-# A reachable phpIPAM service for phpipam.yml (the provider's
-# TestAccMorpheusNetworkPoolServerResourcePhpIpamOk, TF_ACC_PHPIPAM_*). Any of
-# url/app_id/username/password empty skips those steps; app_id_2 (a second
-# application on the service) is optional and enables the app_id change.
+# A reachable phpIPAM service for phpipam.yml (MORPHEUS_TEST_PHPIPAM_*). Any
+# of url/app_id/username/password empty skips those
+# steps; app_id_2 (a second application on the service) is optional and
+# enables the app_id change.
 morpheus_test_phpipam_url: >-
   {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PHPIPAM_URL') | default(lookup('ansible.builtin.env', 'TF_ACC_PHPIPAM_URL'), true) }}
 morpheus_test_phpipam_app_id: >-

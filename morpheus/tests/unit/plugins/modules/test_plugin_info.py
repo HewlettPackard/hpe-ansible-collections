@@ -6,8 +6,7 @@
 
 The lookups against the appliance (by code, by id, not found) are the
 integration target's (tests/integration/targets/plugin_info/). What is here:
-the module against its generated schema, the provider's selector-validation
-tests (refused before any API call, so a live appliance adds nothing), the
+the module against its generated schema, the selector refusals (refused before any API call, so a live appliance adds nothing), the
 boolean rule, and the pin that plugin and plugin_info report a plugin alike.
 """
 
@@ -75,7 +74,7 @@ def test_config_masked_secret_kept_hash_companion_dropped():
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusPluginDataSourceNoSearchAttrs (datasources/plugin/datasource_test.go:180)."""
+    """No selector: refused before any call."""
     with mock.patch.object(MorpheusModule, "request_json") as request_json:
         result = run_module(plugin_info_module.main, {})
 
@@ -85,7 +84,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_code_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusPluginDataSourceConflict (datasources/plugin/datasource_test.go:148)."""
+    """Both selectors together: refused before any call."""
     with mock.patch.object(MorpheusModule, "request_json") as request_json:
         result = run_module(plugin_info_module.main, {"id": 1, "code": "morpheus-infoblox-plugin"})
 

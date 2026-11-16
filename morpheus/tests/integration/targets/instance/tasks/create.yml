@@ -1,9 +1,7 @@
 ---
-# TestAccMorpheusInstanceResourceExampleOk (example.tf.tmpl) with the create
-# halves of UserGroupStorageProfile, EvarsOptionsOnCreate and
-# PortsRequireReplace folded into the one example instance: provision, assert
-# the returned object as the provider's checks assert on state, re-run
-# unchanged, read back by id (the import steps).
+# The example instance, with a user group, a storage profile, environment
+# variables with options and ports folded in: provision, assert the returned
+# object, re-run unchanged, read back by id.
 
 - name: Describe the example instance
   ansible.builtin.set_fact:
@@ -26,7 +24,7 @@
       layout_id: "{{ instance_layout_id | int }}"
       plan_id: "{{ instance_plan_id | int }}"
       instance_context: dev
-      # Cleared again in update.yml (RemovedAttributesAreCleared).
+      # Cleared again in update.yml.
       description: to be cleared
       labels: [ansible, acctest]
       user_group: "{{ instance_user_group_id | int }}"
@@ -97,8 +95,7 @@
       - created is changed
       - created.diff.before is none
       - created.instance.name == instance_name
-      # The layout's instance type and the layout itself (the provider's
-      # TestCheckResourceAttrPair against the layout data source).
+      # The layout's instance type and the layout itself.
       - created.instance.instance_type_id == instance_type_id | int
       - created.instance.layout_id == instance_layout_id | int
       - created.instance.cloud_id == instance_cloud_id | int
@@ -115,12 +112,12 @@
       - created.instance.network_interfaces | length == 1
       - created.instance.network_interfaces[0].network_id == instance_network_id | int
       - created.instance.network_interfaces[0].id is not none
-      # UserGroupStorageProfile
+      # The user group, and the volumes with their storage profile
       - created.instance.user_group == instance_user_group_id | int
       - created.instance.volumes | length == 2
       - created.instance.volumes[0].root_volume
       - created.instance.volumes[0].storage_profile == 'kvm-cache-none'
-      # VolumeActualSize's common case: the data volume is what was asked. Morpheus
+      # The common case: the data volume is what was asked. Morpheus
       # may grow the root to fit the image, so the root is at least what was asked.
       - created.instance.volumes[0].actual_size >= 10
       - created.instance.volumes[1].actual_size == 10
@@ -135,7 +132,7 @@
       - created.instance.config_hvm.image_id == instance_image_id | int
   when: instance_image_id | string | length > 0
 
-# EvarsOptionsOnCreate (MORPH-17657): the create request drops export and
+# MORPH-17657: the create request drops export and
 # masked, so the module re-applies them; they read back. A masked value is
 # hidden from the result, so only its options are asserted.
 - name: Verify the environment variables and their options
@@ -173,7 +170,7 @@
       - recreated_check is not changed
       - recreated_check.instance.id == instance_id | int
 
-# The ImportOk analogue: read by id alone.
+# Read back by id alone.
 - name: Read the instance back by id
   hpe.morpheus.instance:
     id: "{{ instance_id }}"
@@ -205,8 +202,9 @@
 - name: Note when the affinity group steps are skipped
   ansible.builtin.debug:
     msg: >-
-      Skipping the affinity group steps (AffinityGroupHVM/Import/RequiresReplace): they need the hvm and
-      affinity_group capabilities and morpheus_test_hvm_affinity_group_name.
+      Skipping the affinity group steps (an instance created in a group, read back by id, and the
+      refused change of group): they need the hvm and affinity_group capabilities and
+      morpheus_test_hvm_affinity_group_name.
   when: instance_affinity_group_id | string | length == 0
 
 - name: Provision the instance whose volume the platform grows
@@ -216,6 +214,6 @@
 - name: Note when the volume growth steps are skipped
   ansible.builtin.debug:
     msg: >-
-      Skipping VolumeActualSizeHVM: it needs the hvm capability and morpheus_test_hvm_growing_image_name
+      Skipping the check of a volume's actual size: it needs the hvm capability and morpheus_test_hvm_growing_image_name
       (an image whose raw size is just over its minimum disk).
   when: instance_growing_image_id | string | length == 0

@@ -16,13 +16,10 @@ cloud_affinity_group_test_all_phases:
 # MacStadium) cloud to put the affinity group on, a resource pool of type
 # Cluster on it -- Morpheus requires one for a cloud's group, the DRS rule
 # being created on that cluster -- and compute servers (guest virtual
-# machines, not the hypervisor hosts) to make members of it. The provider's
-# tests take the same by id (TF_VAR_testacc_morpheus_affinity_cloud_id,
-# _affinity_pool_id and _affinity_member_server_id[_2]); `make integration`
-# writes these in from MORPHEUS_TEST_AFFINITY_CLOUD_NAME, _POOL_NAME and
-# _CLOUD_SERVER_NAMES. There are no defaults, for the reason the provider's
-# variables have none: a guessed name turns a target that should skip into
-# one that fails against the API.
+# machines, not the hypervisor hosts) to make members of it. `make
+# integration` writes these in from MORPHEUS_TEST_AFFINITY_CLOUD_NAME,
+# _POOL_NAME and _CLOUD_SERVER_NAMES. There are no defaults: a guessed name
+# turns a target that should skip into one that fails against the API.
 #
 # Required (unset: the target is skipped, naming the variable).
 morpheus_test_affinity_cloud_name: ""   # the cloud; its affinity groups are what the target creates

@@ -9,9 +9,9 @@ unit-tested against a simulated Morpheus: they are covered by the
 integration target (tests/integration/targets/user_info/), which runs only
 against a live appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), and one pin per lookup rule the module codes around.
+What is here: the module against its generated schema, the two selector
+refusals (made before any API call, so a live appliance adds nothing), and
+one pin per lookup rule the module codes around.
 """
 
 from __future__ import annotations
@@ -101,11 +101,11 @@ def test_reports_the_shared_attributes_as_the_user_module_does():
     assert {name: info[name] for name in shared} == {name: resource[name] for name in shared}
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusUserDataSourceNoSearchAttrs (datasources/user/datasource_test.go:199)."""
+    """Neither id nor username: refused before any call."""
     result = run_module(user_info_module.main, {})
 
     assert result["failed"]
@@ -114,7 +114,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_username_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusUserDataSourceBothSearchAttrs (datasources/user/datasource_test.go:237)."""
+    """id and username together: refused before any call."""
     result = run_module(user_info_module.main, {"id": 1, "username": "testuser"})
 
     assert result["failed"]

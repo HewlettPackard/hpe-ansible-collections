@@ -1,8 +1,8 @@
 ---
-# TestAccMorpheusWhoamiDataSource: the four attributes the provider checks are
-# set, plus the shape of the tenant, roles and permissions.
+# id, username, email and the tenant are set, plus the shape of the tenant,
+# roles and permissions.
 
-- name: TestAccMorpheusWhoamiDataSource
+- name: Read the authenticated user and verify the result
   block:
     - name: Read the authenticated user
       hpe.morpheus.whoami_info:

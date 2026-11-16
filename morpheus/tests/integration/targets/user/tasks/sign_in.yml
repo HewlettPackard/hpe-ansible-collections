@@ -1,7 +1,7 @@
 ---
-# Sign in through the API as a test user (the provider's checkPassword): the
-# proof that a password was, or was not, sent to Morpheus, which never reads
-# one back. Fails unless each password signs in, or is refused, as expected.
+# Sign in through the API as a test user: the proof that a password was, or
+# was not, sent to Morpheus, which never reads one back. No module covers
+# POST /oauth/token, hence ansible.builtin.uri. Fails unless each password signs in, or is refused, as expected.
 # Include only when user_can_sign_in (main.yml).
 #
 #   sign_in_username  the user's username

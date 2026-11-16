@@ -36,7 +36,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_missing_user_fails(sdk, run_module):
-    """The data source's "user object missing from whoami response"."""
+    """A whoami response with no user object is an error, not an empty answer."""
     sdk.authentication.whoami.return_value = payloads.whoami(user=None)
 
     result = run_module(whoami_info_module.main, {})
@@ -60,8 +60,8 @@ USER_BOOLEANS = ["accountExpired", "accountLocked", "enabled", "isUsing2FA", "pa
 
 @pytest.mark.parametrize("unset", [payloads.ABSENT, None], ids=["key-left-out", "null"])
 def test_booleans_are_true_or_false_never_null(unset):
-    """A boolean the API leaves out of the response, or writes as null, is false, as
-    the provider reports it (no nullable booleans). Both shapes occur: the whoami
+    """A boolean the API leaves out of the response, or writes as null, is false
+    (no nullable booleans). Both shapes occur: the whoami
     view leaves a false isMasterAccount out, the user template writes nulls."""
     user = dict(payloads.WHOAMI_USER, **{name: unset for name in USER_BOOLEANS})
     mapped = whoami_info_module.whoami_from_api(payloads.whoami(isMasterAccount=unset, user=user)).to_dict(omit_none=False)

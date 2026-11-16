@@ -1,6 +1,5 @@
 ---
-# Beyond the provider's tests, whose validators reject these at plan time:
-# the create-time requirements, the configuration rules and choices, the HVM
+# The create-time requirements, the configuration rules and choices, the HVM
 # 2.0 network settings on an older layout, the provision-time refusals on the
 # cluster create.yml built -- the settings and sub-options through config_hvm
 # and an HVM cluster's free-form config alike -- and an id that does not

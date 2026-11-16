@@ -1,11 +1,7 @@
 ---
-# TestAccMorpheusCloudAffinityGroupResourceExampleOk: the example group
-# (example.tf.tmpl: the cloud, its pool, a name and KEEP_TOGETHER), every
-# attribute the provider checks -- active true although not given, the pool
-# as given -- applied again (the plan-only step), then read back by id (the
-# import step) and by name (the data source's
-# TestAccMorpheusFindCloudAffinityGroupById / ByName). Beyond the example
-# the group holds the fixture's first server from the start, where one is
+# A group (the cloud, its pool, a name and KEEP_TOGETHER), every attribute
+# asserted -- active true although not given, the pool as given -- applied
+# again unchanged, then read back by id and by name. The group holds the fixture's first server from the start, where one is
 # named: Morpheus 9.1 refuses a group with no members.
 
 - name: Describe the example group
@@ -94,8 +90,7 @@
       - created_again is not changed
       - created_again.cloud_affinity_group == cloud_affinity_group_created
 
-# The import step of the acceptance tests: a bare id reads the group back
-# unchanged (the module's equivalent of terraform import).
+# A bare id reads the group back unchanged.
 
 - name: Read the group back by id only
   hpe.morpheus.cloud_affinity_group:

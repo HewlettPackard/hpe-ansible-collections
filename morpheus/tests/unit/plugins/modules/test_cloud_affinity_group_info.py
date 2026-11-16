@@ -10,9 +10,9 @@ covered by the integration target
 (tests/integration/targets/cloud_affinity_group_info/), which runs only
 against a live appliance.
 
-What is here: the module against its generated schema, the provider's
-selector validation (refused before any API call, so a live appliance adds
-nothing), and the version gate the module applies before any affinity call.
+What is here: the module against its generated schema, the selector refusal
+(refused before any API call, so a live appliance adds nothing), and the
+version gate the module applies before any affinity call.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def test_the_selector_rule_is_added_by_hand():
 
 
 def test_cloud_id_alone_is_refused_before_any_call(sdk, request_json, run_module):
-    """TestAccMorpheusFindCloudAffinityGroupNoSearchAttrs (datasources/cloudaffinitygroup/datasource_test.go:159)."""
+    """No selector: refused before any call."""
     result = run_module(module.main, {"cloud_id": CLOUD_ID})
 
     assert result["failed"]
@@ -96,7 +96,7 @@ def test_blank_name_is_refused_before_any_call(sdk, request_json, run_module):
 
 
 def test_an_older_appliance_is_refused_before_any_affinity_call(sdk, request_json, run_module):
-    """As the provider's data source (MORPH-15506): the gate runs before the lookup."""
+    """The version gate (MORPH-15506) runs before the lookup."""
     sdk.authentication.whoami.return_value = payloads.whoami(build_version="8.0.9.4")
 
     result = run_module(module.main, {"cloud_id": CLOUD_ID, "name": "db-tier"})

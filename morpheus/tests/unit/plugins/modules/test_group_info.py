@@ -10,9 +10,9 @@ its own model of the appliance. They are covered by the integration target
 (tests/integration/targets/group_info/), which runs only against a live
 appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), and one pin per lookup rule the module codes around.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call, so a live appliance adds nothing), and one pin
+per lookup rule the module codes around.
 """
 
 from __future__ import annotations
@@ -45,11 +45,11 @@ def test_every_computed_field_is_returned():
     assert set(group_info_gen.COMPUTED_FIELDS) == set(mapped.to_dict(omit_none=False))
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindGroupNoSearchAttrs (datasources/group/datasource_test.go:179-214)."""
+    """No selector: refused before any call."""
     result = run_module(group_info_module.main, {})
 
     assert result["failed"]
@@ -58,7 +58,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindGroupBothSearchAttrs (datasources/group/datasource_test.go:215-247)."""
+    """Both selectors together: refused before any call."""
     result = run_module(group_info_module.main, {"id": 1, "name": "Production"})
 
     assert result["failed"]

@@ -1,25 +1,18 @@
 ---
-# Integration tests for hpe.morpheus.cluster_info, harvested from the Terraform
-# provider's acceptance tests for the hpe_morpheus_cluster data source
-# (terraform-provider-hpe/morpheus/framework/datasources/cluster/datasource_test.go):
+# Integration tests for hpe.morpheus.cluster_info.
 #
-#   TestAccMorpheusFindClusterById                (:35-82)   -> create.yml (a discovered cluster by id, every
-#                                                               attribute against a raw GET; the four config.*
-#                                                               checks only when the cluster is an HVM one)
-#   TestAccMorpheusFindClusterByName              (:83-135)  -> create.yml (the same cluster by name, equal to
-#                                                               the by-id result, incl. permissions.resource_pool)
-#   TestAccMorpheusFindClusterByNameCaseInsensitive (:136-172) -> create.yml (the name in swapped case)
-#   TestAccMorpheusFindClusterNotFound            (:173-207) -> errors.yml (an unknown name and an unknown id fail)
-#   TestAccMorpheusFindClusterNoSearchAttrs       (:208-240) -> unit test (refused before any API call):
-#                                                               test_cluster_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindClusterBothSearchAttrs     (:241-271) -> unit test (refused before any API call):
-#                                                               test_cluster_info.py::test_id_and_name_are_refused_before_any_call
+# create.yml   a cluster discovered on the appliance is looked up by id,
+#              every attribute compared against a raw GET (the config.*
+#              checks only when the cluster is an HVM one); the same cluster
+#              by name, equal to the by-id result including
+#              permissions.resource_pool; the name in swapped case finds it.
+# errors.yml   an unknown name and an unknown id fail.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_cluster_info.py).
 #
-# The provider's tests hardcode cluster 1 ("Duck"); this target discovers a
-# cluster on the appliance instead and creates nothing, so it has no cleanup
-# and registers nothing in sweep.yml.
-#
-# Needs a live appliance with at least one cluster; see
+# The target discovers a cluster and creates nothing, so it has no cleanup
+# and registers nothing in sweep.yml. Needs a live appliance with at least
+# one cluster; see
 # tests/integration/integration_config.yml.template.
 #
 # Knobs: morpheus_test_phases selects the phases (default: create, errors;

@@ -9,11 +9,11 @@ image_test_all_phases:
   - errors
   - absent
 
-# The storage bucket the images are uploaded to, looked up by name (the
-# provider's ImageStorageBucket("Local Storage")). Override it in
-# integration_config.yml, or with MORPHEUS_TEST_IMAGE_STORAGE_BUCKET /
-# TF_VAR_testacc_morpheus_image_storage_bucket through `make integration`.
+# The storage bucket the images are uploaded to, looked up by name. Override
+# it in
+# integration_config.yml, or with MORPHEUS_TEST_IMAGE_STORAGE_BUCKET through
+# `make integration`.
 morpheus_test_image_storage_bucket: Local Storage
 
-# The cloud image the provider's example.tf.tmpl and acceptance tests use.
+# The cloud image the tests download: small, public, cloud-init ready.
 image_url: https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/cloud/generic_alpine-3.22.2-x86_64-bios-cloudinit-r0.qcow2

@@ -21,12 +21,6 @@ pins that look at a request body stand that method in with
 ``RequestJsonStub``: it records the requests and answers them with canned
 JSON, the transport-level equivalent of the mocked ``sdk.roles`` methods.
 
-The provider's TestUnit* tests for hpe_morpheus_role:
-
-  TestUnitClearableClassificationIsComplete -> test_every_argument_is_classified
-  TestUnitClearableAttributesNeedNoRecord   -> no analogue: it pins a
-      Terraform private-state detail (Optional-not-Computed attributes need
-      no record of having been configured). Ansible keeps no state.
 """
 
 from __future__ import annotations
@@ -156,9 +150,9 @@ def test_every_argument_is_classified():
     assert set(role_module.ROLE_KEYS) == set(role_module.UPDATABLE_FIELDS)
     assert set(role_module.MASTER_ONLY_FIELDS) <= set(role_module.UPDATABLE_FIELDS)
 
-    # Every updatable attribute is clearable or records why it is not (the
-    # provider's clearable.Check): clearability is declared here, after the
-    # schema is generated, never derived from the generated choices.
+    # Every updatable attribute is clearable or records why it is not:
+    # clearability is declared here, after the schema is generated, never
+    # derived from the generated choices.
     clearable = set(role_module.CLEARABLE_STRINGS)
     not_clearable = set(role_module.NOT_CLEARABLE)
     assert clearable.isdisjoint(not_clearable)
@@ -304,7 +298,7 @@ class TestListChanges:
 
 def test_tenant_role_is_an_account_role_on_the_wire(sdk, run_module, request_json):
     """The API's name for a tenant role is "account" (the module uses the
-    newer name, as the provider does); it carries no multitenant flags, and
+    newer name); it carries no multitenant flags, and
     a cloud entry at the default access level is what a new role has anyway."""
     no_role(sdk, request_json, {"roleType": "account"}, globalZoneAccess="read", zones=[{"id": 1, "name": "hvm", "access": "full"}])
     sdk.clouds.get_clouds.return_value = payloads.get_cloud(1)
@@ -353,8 +347,7 @@ def test_terminal_access_aliases_are_normalised():
 
 def test_legacy_custom_default_access_reads_as_none():
     """Older roles may carry the legacy "custom" default access level, which
-    the API treats as "none" under the current permissions model (as the
-    provider does on import)."""
+    the API treats as "none" under the current permissions model."""
     response = payloads.get_role_full({"roleType": "account"}, globalAppTemplateAccess="custom")
     assert response.role is not None
 

@@ -11,8 +11,8 @@ by the integration target (tests/integration/targets/license/), which runs
 only against a live appliance.
 
 What is here: the module against its generated schema, the key derivations
-the appliance's own identification of a licence rests on (the provider's
-TestLicenseKeyID / TestKeyDigest), one pin per API quirk the module codes
+the appliance's own identification of a licence rests on, one pin per API
+quirk the module codes
 around, and the SDK contract the module has to work around.
 """
 
@@ -147,7 +147,7 @@ def test_values_are_carried_through_as_reported():
     """Nothing is normalised on the way out: a detail the licence does not
     specify is null, and so is an unlimited limit, because the appliance
     normalises a legacy licence's 0 to null itself (getLicenseConfig) before
-    it serialises the licence -- as the provider carries values through."""
+    it serialises the licence."""
     entry = sdk_models.GetLicenseInstalledLicense.model_validate(payloads.license_entry(maxInstances=5000, maxMemory=None, supportLevel=None))
     current = license_module.license_from_api(entry)
 
@@ -214,9 +214,9 @@ def test_never_uninstalls_without_a_whole_key_id(sdk, run_module):
 
 
 def test_install_posts_only_the_trimmed_key(sdk, run_module):
-    """The install body is {"license": <trimmed key>} and nothing else, as the
-    provider sends it: no installAction, so the appliance's default (replace)
-    applies -- stacking is deliberately not offered."""
+    """The install body is {"license": <trimmed key>} and nothing else: no
+    installAction, so the appliance's default (replace) applies -- stacking is
+    deliberately not offered."""
     calls: List[Dict[str, Any]] = []
 
     def request_json(method: str, path: str, body: Any = None) -> Any:

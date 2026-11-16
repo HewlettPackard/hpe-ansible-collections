@@ -1,7 +1,6 @@
 ---
-# Remove objects left on the appliance by failed integration runs: the
-# equivalent of the Terraform provider's `make sweep`. Everything the tests
-# create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
+# Remove objects left on the appliance by failed integration runs.
+# Everything the tests create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
 # Each removal carries on past a failure, and each listing returns one page
 # (a longer backlog is swept a page per run); whatever could not be removed,
 # and any kind with more left than one page listed, is reported at the end
@@ -57,9 +56,9 @@
       ignore_errors: true  # reported at the end
 
     # Tenants after users and before roles (a role in use as a tenant's base
-    # role cannot be deleted), and children before parents: as the provider's
-    # sortDeepestFirst, each tenant's depth is the length of its parent chain
-    # within the listing. The module waits for each delete's background job.
+    # role cannot be deleted), and children before parents: each tenant's
+    # depth is the length of its parent chain within the listing. The module
+    # waits for each delete's background job.
     - name: List tenants carrying the test prefix
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/accounts?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
@@ -287,8 +286,7 @@
         # A cluster type without affinity groups answers 404 (or 400), and a
         # cluster the token may not read 403. Every cluster on the appliance
         # is read here, not only the tests' own, so one that refuses is
-        # passed over -- as the provider's sweeper passes over any whose
-        # listing fails -- and the selection below takes the 200s.
+        # passed over and the selection below takes the 200s.
         status_code: [200, 400, 403, 404]
       loop: "{{ sweep_all_clusters.json.clusters | default([]) }}"
       loop_control:
@@ -376,9 +374,8 @@
       ignore_errors: true  # reported at the end
 
     # Clusters before groups: a group that still holds a cluster cannot be
-    # deleted. The module deletes a cluster forcibly, as the provider's
-    # sweeper does, and waits until Morpheus has removed it -- each can take
-    # many minutes.
+    # deleted. The module deletes a cluster forcibly and waits until Morpheus
+    # has removed it -- each can take many minutes.
     - name: List clusters carrying the test prefix
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/clusters?phrase={{ morpheus_test_prefix | urlencode }}&max=200"
@@ -585,8 +582,7 @@
 
     # The appliance answers success: true even when the removal failed (the
     # service swallows its own errors), so each layout is read back and must
-    # be gone -- as the provider's testhelpers.DeleteInstanceTypeLayout does.
-    # The delete is synchronous, so one read is enough.
+    # be gone. The delete is synchronous, so one read is enough.
     - name: Confirm each instance type layout is gone
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"
@@ -705,12 +701,11 @@
             {{ sweep_layout_gone.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
                | map(attribute='item') | list }}
 
-    # Plugins carry no name prefix: as the provider's sweeper
-    # (plugin/sweep/sweep.go, testPluginCodes), remove the plugin code the
-    # plugin target installs -- the inert skeleton plugin -- never a
-    # prepackaged plugin. The provider's sweeper also removes the Exchange's
-    # Vault plugin, which its own JarUrlOk test installs; this collection's
-    # tests never install it, so a Vault plugin here is the appliance's own.
+    # Plugins carry no name prefix: remove the plugin code the plugin target
+    # installs -- the inert skeleton plugin, whose code another test suite on
+    # the appliance may share -- never a prepackaged plugin, and never
+    # the Exchange's Vault plugin: this collection's tests never install it,
+    # so a Vault plugin here is the appliance's own.
     - name: List the plugins
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/plugins?max=1000"

@@ -1,11 +1,9 @@
 ---
-# TestAccMorpheusImageResourceUpdate: the in-place update (with a rename),
-# its idempotent re-apply, a task that names only the immutable attributes,
-# and the tag-set change. TestAccMorpheusImageRemovedAttributesAreCleared
-# (MORPH-17990): clearing the nullable attributes.
-# TestAccMorpheusImageResourceUpdatePassword: re-sending the SSH password.
+# The in-place update (with a rename), its idempotent re-apply, a task that
+# names only the immutable attributes, the tag-set change, clearing the
+# nullable attributes (MORPH-17990), and re-sending the SSH password.
 
-- name: Set the updated attributes (the provider's second Update step)
+- name: Set the updated attributes
   ansible.builtin.set_fact:
     image_update_args:
       id: "{{ image_id }}"
@@ -67,8 +65,7 @@
   args: "{{ image_update_args }}"
   register: updated_again
 
-# The provider's third step leaves the updatable attributes out of the
-# configuration; in Ansible an omitted argument leaves the attribute alone.
+# An omitted argument leaves the attribute alone.
 - name: Name only the immutable attributes, unchanged
   hpe.morpheus.image:
     name: "{{ image_name_renamed }}"
@@ -86,7 +83,7 @@
       - immutable_only is not changed
       - immutable_only.image == updated.image
 
-- name: Replace the tag set (the provider's last Update step keeps one tag)
+- name: Replace the tag set, keeping one tag
   hpe.morpheus.image:
     id: "{{ image_id }}"
     tags:
@@ -99,8 +96,7 @@
       - tags_replaced is changed
       - "tags_replaced.image.tags == [{'name': 'test-tag', 'value': 'true'}]"
 
-# MORPH-17990: the provider clears an attribute removed from the
-# configuration; here the clear is explicit.
+# Clearing is explicit: the empty value for each attribute (MORPH-17990).
 - name: Clear labels, min_disk, ssh_username, user_data and os_type_id
   hpe.morpheus.image:
     id: "{{ image_id }}"
@@ -139,7 +135,7 @@
       - cleared_read.image.min_ram == 2
       - cleared_again is not changed
 
-# TestAccMorpheusImageResourceUpdatePassword on the password image.
+# The SSH password, on the image created with one.
 - name: Change only the SSH password (update_password defaults to on_create)
   hpe.morpheus.image:
     name: "{{ image_name_password }}"

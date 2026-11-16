@@ -60,10 +60,10 @@ def test_every_computed_field_is_returned():
     assert all(value is not None for value in mapped.values()), mapped
     assert mapped["cloud_id"] == 1
     assert mapped["cluster_id"] == 3
-    assert mapped["labels"] == ["db", "web"]  # sorted: the data source's labels is a set, the module's list has a fixed order
+    assert mapped["labels"] == ["db", "web"]  # sorted: the module's list has a fixed order
 
 
-# -- selectors (the provider's ValidateConfig analogues) ---------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
@@ -117,7 +117,7 @@ def test_more_than_one_page_fails(sdk, run_module):
 
 
 def test_scope_is_named_in_the_failure(sdk, run_module):
-    """The filters appear in the message, as the provider's `not found in cluster N (cloud M)`."""
+    """The filters appear in the message: `not found in cluster N (cloud M)`."""
     sdk.networks.list_networks.return_value = payloads.list_networks()
 
     result = run_module(network_info_module.main, {"name": "Management", "cloud_id": 1, "cluster_id": 3})
@@ -130,7 +130,7 @@ def test_scope_is_named_in_the_failure(sdk, run_module):
 def test_cluster_check_with_more_than_one_page_fails_rather_than_guess(sdk, run_module):
     """An id lookup with cluster_id lists the cluster's networks narrowed to the network's
     own name; when the API reports more of them than the page holds, the module cannot
-    tell whether the network is among them and fails (the provider has no such guard)."""
+    tell whether the network is among them and fails."""
     sdk.networks.get_network.return_value = payloads.get_network(7, name="dup")
     sdk.networks.list_networks.return_value = payloads.list_networks(*[{"id": n, "name": "dup"} for n in range(100, 125)], total=26)
 
@@ -142,8 +142,8 @@ def test_cluster_check_with_more_than_one_page_fails_rather_than_guess(sdk, run_
 
 
 def test_ambiguous_name_lists_each_candidate_with_its_cloud(sdk, run_module):
-    """Twin networks: the failure carries `candidates` naming each match's cloud, the hint
-    the provider gives (`id (cloud N)`), so cloud_id can select one."""
+    """Twin networks: the failure carries `candidates` naming each match's cloud
+    (`id (cloud N)`), so cloud_id can select one."""
     sdk.networks.list_networks.return_value = payloads.list_networks(
         {"id": 7, "name": "vnet", "zone": {"id": 1}}, {"id": 9, "name": "vnet", "zone": {"id": 2}}
     )

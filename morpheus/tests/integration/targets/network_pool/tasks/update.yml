@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusNetworkPoolResourceUpdateOk: gateway, dns_domain and the
-# range change in place, then the plan-empty step (re-apply unchanged).
-# Beyond it: a rename by id (name updates in place in the provider too).
+# gateway, dns_domain and the range change in place, then re-apply
+# unchanged; a rename by id (name updates in place).
 
 - name: Update the gateway, DNS domain and range
   hpe.morpheus.network_pool:
@@ -57,9 +56,7 @@
       - network_pool_updated_again is not changed
       - network_pool_updated_again.network_pool == network_pool_updated.network_pool
 
-# TestAccMorpheusNetworkPoolRemovedAttributesAreCleared: removing the four
-# nullables clears each on the pool (the provider sends null); the module's
-# equivalent of removing them is the empty string.
+# The four nullables are cleared on the pool with the empty string.
 
 - name: Clear the DNS domain, gateway, netmask and subnet address
   hpe.morpheus.network_pool:

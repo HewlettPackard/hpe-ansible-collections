@@ -1,7 +1,7 @@
 ---
 # The fixture every lookup reads: a user with a value in every attribute the
-# provider's VerifyAttributes test sets (datasource_test.go:280), so each
-# assertion below checks a real value rather than null.
+# module returns, so each assertion below checks a real value rather than
+# null.
 
 - name: Create the user to look up
   hpe.morpheus.user:
@@ -17,9 +17,8 @@
     windows_username: "{{ user_info_username }}"
   register: user_info_created
 
-# TestAccMorpheusUserDataSourceFindByUsername / VerifyAttributes: the user is
-# found by username and every returned attribute is checked.
-- name: TestAccMorpheusUserDataSourceFindByUsername
+# The user is found by username and every returned attribute is checked.
+- name: Look up the user by username and verify every attribute
   block:
     - name: Look up the user by username
       hpe.morpheus.user_info:
@@ -51,8 +50,7 @@
           - found.tenant.name is string and found.tenant.name | length > 0
           - found.roles | map(attribute='id') | list == [user_info_role_id | int]
           - found.roles[0].authority is string
-          # No default persona can be assigned through the modules (as in the
-          # provider test, which leaves these checks commented out); it is
+          # No default persona can be assigned through the modules; it is
           # either null or a complete persona.
           - found.default_persona is none or found.default_persona.id is number
           - found.access.blueprints is sequence
@@ -86,8 +84,8 @@
         that:
           - user_info_by_upper.user == user_info_by_username.user
 
-# TestAccMorpheusUserDataSourceFindById: the same user is found by id.
-- name: TestAccMorpheusUserDataSourceFindById
+# The same user is found by id.
+- name: Look up the user by id
   block:
     - name: Look up the user by id
       hpe.morpheus.user_info:

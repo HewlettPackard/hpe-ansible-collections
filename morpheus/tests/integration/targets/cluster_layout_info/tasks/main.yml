@@ -1,27 +1,18 @@
 ---
-# Integration tests for hpe.morpheus.cluster_layout_info, harvested from the
-# Terraform provider's acceptance tests for the hpe_morpheus_cluster_layout
-# data source
-# (terraform-provider-hpe/morpheus/framework/datasources/clusterlayout/datasource_test.go):
+# Integration tests for hpe.morpheus.cluster_layout_info.
 #
-#   TestAccMorpheusFindClusterLayoutByName          (:34-78)   -> create.yml (a discovered layout by name)
-#   TestAccMorpheusFindClusterLayoutById            (:80-124)  -> create.yml (a discovered layout by id)
-#   TestAccMorpheusFindClusterLayoutNotFound        (:126-164) -> errors.yml (an unknown name fails)
-#   TestAccMorpheusFindClusterLayoutNoSearchAttrs   (:166-202) -> unit test (refused before any API call):
-#                                                                 test_cluster_layout_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindClusterLayoutBothSearchAttrs (:204-238) -> unit test (refused before any API call):
-#                                                                 test_cluster_layout_info.py::test_id_and_name_are_refused_before_any_call
+# create.yml   a layout discovered on the appliance -- the first whose name
+#              is unique there and is not a test leftover -- is looked up by
+#              name and by id.
+# errors.yml   an unknown name fails; a name several layouts share (the
+#              versions of a layout), when the appliance has one, fails with
+#              "multiple cluster layouts were returned" and the ids.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_cluster_layout_info.py).
 #
-# Beyond the provider's coverage (not harvested from it): errors.yml also
-# looks up a name several layouts share, when the appliance has one, and
-# expects the "multiple cluster layouts were returned" failure with the ids.
-#
-# The provider hardcodes its fixture (layout 449, "HVM 1.3 Cluster on
-# HVM/Ubuntu 24.04"). Layouts differ between appliances, so create.yml
-# discovers one instead: the first layout whose name is unique on the
-# appliance and is not a test leftover. Cluster layouts are seeded by the
-# appliance; the target makes no change at all, so there is no always:
-# cleanup and nothing for morpheus_test_keep to keep.
+# Cluster layouts are seeded by the appliance and differ between appliances,
+# hence the discovery. The target makes no change at all, so there is no
+# always: cleanup and nothing for morpheus_test_keep to keep.
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

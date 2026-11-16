@@ -1,8 +1,7 @@
 ---
-# TestAccMorpheusSettingBackupExampleOk: the example's values applied and read
-# back (step 1), then scheduled_backups and retention_count changed in place
-# (step 4). backup_appliance stays false: true creates a real appliance
-# database backup job.
+# A full set of values applied and read back, then scheduled_backups and
+# retention_count changed in place. backup_appliance stays false: true
+# creates a real appliance database backup job.
 
 - name: Apply the example's settings
   hpe.morpheus.setting_backup:

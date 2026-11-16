@@ -1,10 +1,8 @@
 ---
-# TestAccMorpheusNetworkResourceUpdateOk step 12 (comprehensive apply),
-# UpdateTenantIdsChange, TenantIdsUnsetUpdatesInPlace, the in-place
-# rename/cidr of UpdateNameChange, UpdateCidrChange and TypedChildNetwork (the
-# host type edits name and cidr in place), RemovedAttributesAreCleared and
-# RemovedDisplayNameClearsDespiteRename. Selects the network by id throughout:
-# its id never changes.
+# The comprehensive apply; tenant_ids changed in place and untouched when
+# omitted; name and cidr edited in place (the host type allows it); the
+# clears; a rename and a display_name clear in one run. Selects the network
+# by id throughout: its id never changes.
 
 - name: Apply many changes at once
   hpe.morpheus.network:
@@ -90,7 +88,7 @@
     that:
       - updated_again is not changed
 
-# TenantIdsUnsetUpdatesInPlace: omitting tenant_ids leaves them alone.
+# Omitting tenant_ids leaves them alone.
 
 - name: Change only the description
   hpe.morpheus.network:
@@ -105,7 +103,7 @@
       - tenants_untouched.network.description == 'Second description'
       - tenants_untouched.network.tenant_ids == updated.network.tenant_ids
 
-# UpdateTenantIdsChange: tenant_ids is the complete set, changed in place (*).
+# tenant_ids is the complete set, changed in place (*).
 
 - name: Narrow tenant_ids to the caller's tenant (*)
   hpe.morpheus.network:
@@ -122,7 +120,7 @@
       - tenants_narrowed.network.id == network_id | int
   when: network_other_tenant_id is defined
 
-# RemovedAttributesAreCleared: "" clears strings, 0 ids and the VLAN, [] lists.
+# "" clears strings, 0 ids and the VLAN, [] lists.
 # tenant_ids [] revokes every tenant but the owner, whom Morpheus keeps.
 
 - name: Clear the clearable attributes
@@ -195,10 +193,9 @@
       - cidr_cleared is changed
       - cidr_cleared.network.cidr is none
 
-# RemovedDisplayNameClearsDespiteRename (and the in-place rename of
-# UpdateNameChange/TypedChildNetwork): Morpheus fills an empty display name
-# from a new name unless the stored one is set -- so clearing a set display
-# name in the same request as the rename lands, as the provider's test shows.
+# Morpheus fills an empty display name from a new name unless the stored one
+# is set -- so clearing a set display name in the same request as the rename
+# lands.
 
 - name: Rename the network and clear its display name in one run
   hpe.morpheus.network:
@@ -235,10 +232,9 @@
       - renamed_again is not changed
       - renamed_again.network.display_name is none
 
-# No provider analogue (its display_name is computed, so it cannot ask for an
-# empty one): a rename onto an already empty display name. Morpheus fills the
-# new name in whatever the request says for displayName, so the module clears
-# it with a second update once the rename has landed.
+# A rename onto an already empty display name. Morpheus fills the new name in
+# whatever the request says for displayName, so the module clears it with a
+# second update once the rename has landed.
 
 - name: Rename the network again, keeping the empty display name
   hpe.morpheus.network:

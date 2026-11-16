@@ -1,20 +1,18 @@
 ---
-# Integration tests for hpe.morpheus.group, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_group
-# (terraform-provider-hpe/morpheus/framework/resources/group/resource_test.go
-# and clearable_test.go):
+# Integration tests for hpe.morpheus.group.
 #
-#   TestAccMorpheusGroupResourceExampleOk            -> create.yml (every attribute, read back by id and by name)
-#   TestAccMorpheusGroupResourceRequiredAttrsOk      -> create.yml (name only)
-#   TestAccMorpheusGroupResourceUpdateOk             -> check_mode.yml (plan-detects-change steps),
-#                                                       update.yml (apply all changeable fields)
-#   TestAccMorpheusGroupRemovedAttributesAreCleared  -> update.yml (clear code, location, labels and clouds)
-#   sweeper (TestAccMorpheus* prefix)                -> the always: block below
+# create.yml      a group with every attribute, read back by id and by name;
+#                 a group with the name only.
+# check_mode.yml  each single-field change predicted in check mode without
+#                 touching the appliance.
+# update.yml      every changeable attribute changed in one update and the
+#                 re-apply unchanged; code, location, labels and clouds
+#                 cleared.
+# absent.yml      delete; delete again unchanged.
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 # The cloud steps need a cloud the connection can see (setup_morpheus
-# discovers one; the acceptance tests hardcode cloud id 1) and are skipped
-# otherwise.
+# discovers one) and are skipped otherwise.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):

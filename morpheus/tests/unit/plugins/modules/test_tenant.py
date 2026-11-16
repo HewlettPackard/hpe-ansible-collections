@@ -11,16 +11,12 @@ against a simulated Morpheus: that is covered by the integration target
 
 What is here: the module against its generated schema, one pin per API quirk
 the module codes around, and the SDK serialisation contract it works around.
-
-The provider's unit tests for hpe_morpheus_tenant:
-
-  TestUnitClearableClassificationIsComplete -> test_every_argument_is_classified_once
-  TestApiFailure                            -> test_api_failure (the success: false
-      envelope of pre-8.1.0 appliances; on later appliances a rejection is an HTTP
-      400 which api_call() reports, so no live appliance can reach it)
-  TestUpgradeTenantStateV0toV1              -> no analogue: Terraform state migration
-  sweep/TestSortDeepestFirst(+Cycles)       -> no unit analogue: the ordering lives in
-      tests/integration/sweep.yml, which removes deeper tenants first
+Among them: every argument is classified as clearable or not
+(test_every_argument_is_classified_once), and the success: false envelope of
+pre-8.1.0 appliances is a failure (test_api_failure; on later appliances a
+rejection is an HTTP 400 which api_call() reports, so no live appliance can
+reach it). The order in which leftover tenants are removed, deeper ones
+first, lives in tests/integration/sweep.yml and has no unit test.
 """
 
 from __future__ import annotations
@@ -54,7 +50,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_every_argument_is_classified_once():
-    """TestUnitClearableClassificationIsComplete: a new argument fails until a human classifies it."""
+    """A new argument fails until a human classifies it."""
     clearable = set(tenant_module.CLEARABLE_STRINGS)
     not_clearable = set(tenant_module.NOT_CLEARABLE)
     controls = set(tenant_module.NOT_ATTRIBUTES)
@@ -90,7 +86,7 @@ def test_updatable_fields_route_to_the_wire():
     ],
 )
 def test_subdomain_rules(subdomain, error):
-    """TestAccMorpheusTenantInvalidSubdomain's rule (\\D) is not in CONSTRAINTS; the module enforces it."""
+    """The subdomain rule (\\D) is not in CONSTRAINTS; the module enforces it."""
     found = tenant_module.subdomain_error(subdomain)
 
     if error is None:
@@ -120,7 +116,7 @@ def test_numeric_subdomain_is_refused_before_any_call(sdk, run_module):
     ],
 )
 def test_master_tenant_is_refused_before_any_change(sdk, run_module, request_json, args, message):
-    """The provider's update.go/delete.go guards: Morpheus rejects disabling or deleting the
+    """The guards on the master tenant: Morpheus rejects disabling or deleting the
     master account with an opaque 400 and silently ignores a role assigned to it.
 
     Pinned here, with a canned master tenant, rather than in the integration target: a
@@ -138,10 +134,10 @@ def test_master_tenant_is_refused_before_any_change(sdk, run_module, request_jso
 
 
 # -- parent_id: refused before the create ---------------------------------------
-# The version gate (TestAccMorpheusTenantParentIdRequiresNewerAppliance) is live
-# only on an appliance below 8.1.0, and a non-master caller needs sub-tenant
-# credentials; neither is reachable from the integration target, so both are
-# pinned here. The gate itself is version_check.require, tested with the library.
+# The version gate is live only on an appliance below 8.1.0, and a non-master
+# caller needs sub-tenant credentials; neither is reachable from the
+# integration target, so both are pinned here. The gate itself is
+# version_check.require, tested with the library.
 
 
 def test_parent_id_is_refused_on_an_appliance_below_8_1_0(sdk, run_module):
@@ -168,7 +164,7 @@ def test_parent_id_is_refused_for_a_non_master_caller(sdk, run_module):
 
 
 # -- currency: checked against the list the appliance knows ----------------------
-# The provider's plan-time currency check. The list is a constant of each
+# The currency is checked before anything is sent. The list is a constant of each
 # Morpheus build and the accounts API stores a code without checking it; the
 # test appliance knows every code of the specification, so the refusal has
 # no live analogue. The option-source read goes through request_json (the
@@ -208,7 +204,7 @@ def test_an_unknown_currency_is_refused_before_the_update(sdk, run_module, reque
 
 
 def test_the_default_currency_is_checked_on_create(sdk, run_module, request_json):
-    """CREATE_DEFAULTS fills in USD, which is checked like a given code (the provider checks the planned value)."""
+    """CREATE_DEFAULTS fills in USD, which is checked like a given code."""
     sdk.tenants.list_tenants.return_value = payloads.list_tenants()
     request_json.responses = [{"data": [{"name": "Euro", "value": "EUR"}]}]
 
@@ -361,7 +357,7 @@ def test_update_sends_only_changes_with_null_clears(sdk, run_module, request_jso
     ],
 )
 def test_api_failure(body, failure):
-    """TestApiFailure: a 200 with success: false is a failure, described by msg and the sorted errors."""
+    """A 200 with success: false is a failure, described by msg and the sorted errors."""
     assert tenant_module.api_failure(body) == failure
 
 

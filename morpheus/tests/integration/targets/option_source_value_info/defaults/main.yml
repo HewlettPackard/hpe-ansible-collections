@@ -8,9 +8,9 @@ option_source_value_info_test_all_phases:
   - errors
 
 # Optional provisioning context for the zonePools / zoneNetworkOptions tests
-# (the provider's run against its HVM cluster "Duck": cloud 1, layout 1193,
-# pool-1). Set them in tests/integration/integration_config.yml to run those
-# tests; unset, the tests are skipped with a message.
+# (an HVM cluster's cloud, layout and pool). Set them in
+# tests/integration/integration_config.yml to run those tests; unset, the
+# tests are skipped with a message.
 #   option_source_value_info_cloud_id:   a cloud (enough for the missing-context hint)
 #   option_source_value_info_layout_id:  a layout whose provision type that cloud offers
 #   option_source_value_info_pool_id:    one of its resource pools, as pool-<id>

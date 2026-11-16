@@ -1,9 +1,8 @@
 ---
-# TestAccMorpheusClusterResourceHVMUpdateOk, the plan steps: each single
-# change is predicted in check mode without touching the appliance.
-# TestAccMorpheusClusterResourceWriteOnlyOk, the plan-only step after a new
-# password: a different SSH password alone is not a change -- Morpheus cannot
-# change it once the cluster is built (the provider replaces the cluster).
+# Each single change is predicted in check mode without touching the
+# appliance. A different SSH password alone is not a change -- Morpheus
+# cannot change it once the cluster is built, and the module never recreates
+# a cluster.
 
 - name: Build the list of single changes to predict
   ansible.builtin.set_fact:

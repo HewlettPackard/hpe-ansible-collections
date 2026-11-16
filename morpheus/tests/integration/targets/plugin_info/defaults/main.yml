@@ -7,7 +7,6 @@ plugin_info_test_all_phases:
   - create
   - errors
 
-# The provider's fixture (datasources/plugin/datasource_test.go,
-# testPluginCode): a plugin prepackaged with the appliance. Preferred when
-# installed; otherwise create.yml picks another loaded, enabled plugin.
+# A plugin prepackaged with the appliance. Preferred when installed;
+# otherwise create.yml picks another loaded, enabled plugin.
 plugin_info_preferred_code: morpheus-infoblox-plugin

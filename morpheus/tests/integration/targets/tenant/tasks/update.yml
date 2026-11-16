@@ -1,9 +1,9 @@
 ---
-# TestAccMorpheusTenantExampleOk (its update steps),
-# TestAccMorpheusTenantRemovedAttributesAreCleared and
-# TestAccMorpheusTenantTreeOk (the in-place update of every tenant).
+# The tenant with every attribute updated in place, the clearable strings of
+# the name-only tenant set and cleared, and every tenant of the hierarchy
+# updated in place.
 
-# -- TestAccMorpheusTenantExampleOk ----------------------------------------------
+# -- The tenant with every attribute ---------------------------------------------
 
 - name: Update description and account_name in place
   hpe.morpheus.tenant:
@@ -95,7 +95,7 @@
       - tenant_unrelated.tenant.customer_number == '54321'
       - tenant_unrelated.tenant.currency == 'EUR'
 
-# -- TestAccMorpheusTenantRemovedAttributesAreCleared ----------------------------
+# -- The clearable strings ---------------------------------------------------------
 
 - name: Set and clear every clearable string
   when: tenant_minimal_id is defined
@@ -157,7 +157,7 @@
         that:
           - tenant_minimal_cleared_again is not changed
 
-# -- TestAccMorpheusTenantTreeOk: every tenant updated in place --------------------
+# -- The hierarchy: every tenant updated in place ----------------------------------
 
 - name: Update every tenant of the tree in place
   when: tenant_tree is defined

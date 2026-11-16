@@ -1,5 +1,5 @@
 ---
-# TestAccMorpheusFindClusterAffinityGroupByName / ById: a group made with
+# A group made with
 # hpe.morpheus.cluster_affinity_group on the fixture cluster, looked up by
 # name and by id, every returned attribute checked against the resource
 # module's result and a raw GET.
@@ -24,13 +24,13 @@
     validate_certs: "{{ morpheus_validate_certs }}"
   register: cluster_affinity_group_info_raw
 
-- name: TestAccMorpheusFindClusterAffinityGroupByName
+- name: Look up the cluster affinity group by name
   hpe.morpheus.cluster_affinity_group_info:
     cluster_id: "{{ affinity_cluster_id }}"
     name: "{{ cluster_affinity_group_info_name }}"
   register: cluster_affinity_group_info_by_name
 
-- name: TestAccMorpheusFindClusterAffinityGroupById
+- name: Look up the cluster affinity group by id
   hpe.morpheus.cluster_affinity_group_info:
     cluster_id: "{{ affinity_cluster_id }}"
     id: "{{ cluster_affinity_group_info_id }}"

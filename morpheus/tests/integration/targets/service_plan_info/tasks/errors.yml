@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusFindServicePlanNoPlanFound: an unknown name (with the
-# provider's provision type, arm) fails; an unknown id fails too.
-- name: TestAccMorpheusFindServicePlanNoPlanFound
+# An unknown name (with provision type arm) fails; an unknown id fails too.
+- name: Look up service plans that do not exist
   block:
     - name: Look up a service plan name that does not exist
       hpe.morpheus.service_plan_info:

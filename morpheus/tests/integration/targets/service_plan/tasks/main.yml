@@ -1,63 +1,47 @@
 ---
-# Integration tests for hpe.morpheus.service_plan, harvested from the
-# Terraform provider's acceptance tests for hpe_morpheus_service_plan
-# (terraform-provider-hpe/morpheus/framework/resources/serviceplan/*_test.go):
+# Integration tests for hpe.morpheus.service_plan.
 #
-#   TestAccMorpheusServicePlanResourceRequiredAttrsOk  -> create.yml: a plan with only the required
-#       (resource_test.go)                                attributes; max_disks reads back unset
-#                                                         (MORPH-18341: the create request must not
-#                                                         carry the limits the task leaves out), the
-#                                                         spec defaults are applied, an idempotent
-#                                                         re-run, a read back by id (the ImportState
-#                                                         step), and the out-of-band API delete after
-#                                                         which a re-run recreates the plan
-#   TestAccMorpheusServicePlanResourceAllAttrsOk       -> create.yml: a plan with every attribute, the
-#       (resource_test.go)                                price set, the size types and all the ranges
-#   TestAccMorpheusServicePlanResourceExampleOk        -> create.yml: the example.tf.tmpl plan is the
-#       (resource_test.go)                                "ranges without the matching flags" variant
-#                                                         of the all-attributes plan; covered by the
-#                                                         update phase's config_ranges step instead
-#   TestAccMorpheusServicePlanResourceUpdateAllAttrsOk -> check_mode.yml: the "plan detects change"
-#       (update_test.go)                                  steps as a single-field check-mode loop,
-#                                                         appliance untouched afterwards;
-#                                                      -> update.yml: the comprehensive apply (incl.
-#                                                         the provision type change kvm <-> arm and the
-#                                                         ranges), its idempotent re-apply, and a task
-#                                                         that omits the updatable attributes
-#   TestAccMorpheusServicePlanRemovedAttributesAreCleared
-#       (clearable_test.go, MORPH-17990)               -> update.yml: clear description ("") and
-#                                                         price_set_ids ([]); cleared on read-back,
-#                                                         the re-run is idempotent
-#   TestUnitCreateOmits*/Sends* (create_internal_test.go)
-#                                                      -> create.yml asserts the stored result of the
-#                                                         same contract (max_disks unset, an explicit
-#                                                         max_cpu 0 stored); the request body itself is
-#                                                         pinned by the unit tests
-#   sweeper (sweep/sweep.go, TestAccMorpheus* prefix)  -> the always: block below, and the service
-#                                                         plan stanza in tests/integration/sweep.yml
+# create.yml      a plan with only the required attributes: max_disks reads
+#                 back unset (MORPH-18341: the create request must not carry
+#                 the limits the task leaves out -- a 0 made every instance on
+#                 the plan fail with "Number of volumes must be between 1 and
+#                 0"), the spec defaults applied, an idempotent re-run, a read
+#                 back by id, and the out-of-band API delete after which a
+#                 re-run recreates the plan; a plan with every attribute, the
+#                 price set, the size types and all the ranges (including the
+#                 per-disk size range).
+# check_mode.yml  each single-field change predicted in check mode, the
+#                 appliance untouched afterwards.
+# update.yml      the comprehensive apply (a rename, the provision type
+#                 change arm <-> kvm, the ranges), its idempotent re-apply, and
+#                 a task that omits the updatable attributes; description ("")
+#                 and price_set_ids ([]) cleared on read-back, the re-run
+#                 idempotent (MORPH-17990); max_disks: 0 clears the disk count
+#                 limit (an explicit null, as the UI sends). The comprehensive
+#                 update is also the first time ranges are set on the
+#                 required-attributes plan, which was created without any: the
+#                 API only merges ranges into a plan whose stored config
+#                 already has a ranges key and silently drops them otherwise,
+#                 so the module stores an empty ranges object at create time,
+#                 and this step proves it does its job.
+# errors.yml      the create-time requirements; a range set while the task
+#                 disables its flag is refused (a range only takes effect with
+#                 its flag); the API's validation envelope (HTTP 200 +
+#                 success: false) reported as a failure -- a duplicate code, a
+#                 range whose minimum exceeds its maximum, an impossible
+#                 cores-per-socket value; the refusal to change what the API
+#                 ignores on a cloud-synchronised (non-editable) plan, and the
+#                 price set change it does apply to one (predicted in check
+#                 mode, the appliance's plan untouched); the refusal of a code
+#                 change to a code another plan carries (the API checks only at
+#                 creation); the refusal to set config_ranges on a plan whose
+#                 stored config has keys but no ranges object (created through
+#                 the raw API, as the UI creates plans without ranges).
+# absent.yml      delete; delete again unchanged.
 #
-# Module-specific, no provider analogue (errors.yml / update.yml):
-#   - adding config_ranges to a plan created without any: the API only merges
-#     ranges into a plan whose stored config already has a ranges key and
-#     silently drops them otherwise, so the module stores an empty ranges
-#     object at create time; and the refusal to set config_ranges on a plan
-#     whose stored config has keys but no ranges object (created through the
-#     raw API, as the UI and the provider create plans without ranges)
-#   - the API's validation envelope (HTTP 200 + success: false) reported as a
-#     failure: a range whose minimum exceeds its maximum, a duplicate code
-#   - the refusal to change what the API ignores on a cloud-synchronised
-#     (non-editable) plan, and the price set change it does apply to one
-#     (predicted in check mode, the appliance's plan untouched)
-#   - the refusal of a code change to a code another plan carries (the API
-#     checks only at creation)
-#   - the refusal of a range set while the task disables its flag (the
-#     provider's ValidateConfig)
-#   - max_disks: 0 clearing the disk count limit (an explicit null, as the UI
-#     sends; a literal 0 is the MORPH-18341 plan)
-#
-# Fixtures are discovered rather than copied from the provider: the arm and
-# kvm provision types by code, the first price set the API lists (the
-# provider hardcodes price set 1), and a non-editable plan if there is one.
+# Fixtures are discovered: the arm and kvm provision types by code (seeded on
+# every appliance), the first price set the API lists, and a non-editable
+# plan if there is one.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):
@@ -82,14 +66,14 @@
     plan_name_missing: "{{ morpheus_test_prefix }}-plan-missing-{{ morpheus_test_run_id }}"
     plan_name_noranges: "{{ morpheus_test_prefix }}-plan-noranges-{{ morpheus_test_run_id }}"
     # Codes are unique among every plan that is not deleted, so they carry
-    # the run id too; the provider lower-cases the name for the code.
+    # the run id too (the lower-cased name).
     plan_code: "{{ morpheus_test_prefix }}-plan-{{ morpheus_test_run_id }}"
     plan_code_all: "{{ morpheus_test_prefix }}-plan-all-{{ morpheus_test_run_id }}"
     plan_code_missing: "{{ morpheus_test_prefix }}-plan-missing-{{ morpheus_test_run_id }}"
     plan_code_noranges: "{{ morpheus_test_prefix }}-plan-noranges-{{ morpheus_test_run_id }}"
 
-# The provider resolves provision_type_code through the API as the module
-# does; the tests only check that both codes exist on this appliance.
+# The module resolves provision_type_code through the API; the tests only
+# check that both codes exist on this appliance.
 - name: Discover the provision types the tests use
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/provision-types?code={{ item | urlencode }}"
@@ -110,8 +94,8 @@
   loop_control:
     label: "{{ item.item }}"
 
-# The provider's tests use price set 1; this appliance's first one is used
-# instead, and the price set steps are skipped when there is none.
+# This appliance's first price set; the price set steps are skipped when
+# there is none.
 - name: Discover a price set
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/price-sets?max=1"

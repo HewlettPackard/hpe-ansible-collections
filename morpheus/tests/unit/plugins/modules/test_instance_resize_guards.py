@@ -9,7 +9,7 @@ empty containerDetails, a server without them, or every volume filtered out
 -- gives the resize nothing to match the task's against, and it would send
 each as new, the root disk among them. And below Morpheus 8.1.2 a
 network_interfaces or service_plan_options change cannot be applied in place,
-so the module refuses it (the provider recreates the instance there). Neither
+so the module refuses it. Neither
 can be brought about on a live appliance -- the first needs an odd API
 answer, the second an old appliance -- so the integration target cannot
 reach them. This file simulates them instead, the same exception to the
@@ -214,9 +214,9 @@ def test_an_appliance_at_or_above_8_1_2_changes_interfaces_in_place(monkeypatch,
     ],
 )
 def test_an_unreadable_appliance_version_warns_and_proceeds(monkeypatch, run_module, sdk, answer, reason):
-    # As the provider, which skips the check when the version cannot be read.
-    # The warning says why (with the API's error when whoami failed) and
-    # what it means for this change.
+    # The check is skipped when the version cannot be read. The warning says
+    # why (with the API's error when whoami failed) and what it means for
+    # this change.
     if answer == "missing":
         sdk.authentication.whoami.return_value = payloads.whoami()
     else:

@@ -7,9 +7,8 @@
 The module shares its policy with cluster_affinity_group_member
 (module_utils/affinity.py), whose tests pin it; here the module against its
 hand-written schema, and that a membership change reaches the cloud's
-endpoint. The provider's hpe_morpheus_cloud_affinity_group_member tests
-(TestAccMorpheusCloudAffinityGroupMember, ...Coexists) are the
-cloud_affinity_group integration target's members phase.
+endpoint. The live behaviour is the cloud_affinity_group integration
+target's members phase.
 """
 
 from __future__ import annotations

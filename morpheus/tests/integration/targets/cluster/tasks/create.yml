@@ -1,21 +1,17 @@
 ---
-# TestAccMorpheusClusterResourceHVMExampleOk: build the HVM example
-# (example_hvm.tf.tmpl), check every attribute the provider checks, apply it
-# again (the provider's plan-only step), then read it back by id and by name
-# (the provider has no import; a read by id is the module's equivalent).
-# TestAccMorpheusClusterResourceWriteOnlyOk's build: with the hosts' SSH
+# Build the HVM cluster with every attribute, check each one, apply it again
+# unchanged, then read it back by id and by name. With the hosts' SSH
 # password in the fixture, the build sends it and reports write_only_revision.
 #
-# The example carries HVM 2.0 network settings, which Morpheus honours only
-# with a layout of clusterVersion 2.0 or greater (the provider's gate refuses
-# them for the 1.3 layout its tests use). They are built here with such a
-# layout, limited to those that cannot cut the hosts off while they are being
+# The build carries HVM 2.0 network settings, which Morpheus honours only
+# with a layout of clusterVersion 2.0 or greater. They are built here with
+# such a layout, limited to those that cannot cut the hosts off while they are being
 # built (the DNS servers and the proxy are changed in update.yml instead);
 # errors.yml asserts their refusal for an older layout.
 #
-# Beyond the example, the build sets vcpu_placement_mode, which the provider
-# never sends on create: only the create sets it on Morpheus 9.0.1, which
-# does not report it either (update.yml changes it where Morpheus can).
+# The build sets vcpu_placement_mode: only the create sets it on Morpheus
+# 9.0.1, which does not report it either (update.yml changes it where
+# Morpheus can).
 
 - name: Describe the example's configuration block
   ansible.builtin.set_fact:
@@ -158,8 +154,8 @@
       - created.cluster.server.management_net_interface == morpheus_test_cluster_management_interface
   when: morpheus_test_cluster_management_interface | length > 0
 
-# TestAccMorpheusClusterResourceWriteOnlyOk: the run that sends the password
-# reports when it did; one that sends none reports nothing.
+# The run that sends the password reports when it did; one that sends none
+# reports nothing.
 - name: Verify write_only_revision follows the password
   ansible.builtin.assert:
     that:
@@ -195,7 +191,7 @@
       - created_again is not changed
       - created_again.cluster == cluster_created
 
-# The import step: a bare id reads the cluster back unchanged. What Morpheus
+# Read back by id: a bare id reads the cluster back unchanged. What Morpheus
 # does not report (the server block, create_user) is null without the task.
 
 - name: Read the cluster back by id only

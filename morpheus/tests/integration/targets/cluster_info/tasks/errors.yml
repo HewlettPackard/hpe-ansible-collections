@@ -2,9 +2,9 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindClusterNotFound: a name no cluster has fails the lookup;
+# A name no cluster has fails the lookup;
 # so does an id no cluster has.
-- name: TestAccMorpheusFindClusterNotFound
+- name: Look up a cluster that does not exist
   block:
     - name: Look up a cluster name that does not exist
       hpe.morpheus.cluster_info:

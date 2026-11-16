@@ -1,64 +1,45 @@
 ---
 # Integration tests for hpe.morpheus.cloud_affinity_group and
-# hpe.morpheus.cloud_affinity_group_member, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_cloud_affinity_group
-# (terraform-provider-hpe/morpheus/framework/resources/cloudaffinitygroup/
-# resource_test.go), its singular data source
-# (framework/datasources/cloudaffinitygroup/datasource_test.go) and
-# hpe_morpheus_cloud_affinity_group_member
-# (framework/resources/cloudaffinitygroupmember/resource_test.go). They put
-# their groups on an existing VMware cloud, in a resource pool of type
-# Cluster; so does this target, on the ones its fixture names (see
-# defaults/main.yml). Every attribute a provider test checks is asserted
-# here, under the step named below. The steps are the cluster target's
-# (tests/integration/targets/cluster_affinity_group), which the cloud
-# modules share their policy with, plus the pool.
+# hpe.morpheus.cloud_affinity_group_member. The groups go on an existing
+# VMware cloud, in a resource pool of type Cluster, the ones the fixture
+# names (see defaults/main.yml). The steps are the cluster target's
+# (tests/integration/targets/cluster_affinity_group), which the cloud modules
+# share their policy with, plus the pool.
 #
-# resource_test.go (the group)
-#   TestAccMorpheusCloudAffinityGroupResourceExampleOk
-#                                     -> create.yml: the example.tf.tmpl group (cloud, pool, name,
-#                                        KEEP_TOGETHER), active true although not given, the
-#                                        spec's private visibility, the pool as given; re-run
-#                                        unchanged (the plan-only step); read back by id (the
-#                                        import step) and by name
-#   TestAccMorpheusCloudAffinityGroupResourceUpdateOk
-#                                     -> check_mode.yml: the rename predicted, nothing changed;
-#                                        update.yml: the rename applied in place (same id),
-#                                        re-run unchanged, found by the new name
-#   TestAccMorpheusCloudAffinityGroupResourceRequiresReplace
-#                                     -> errors.yml: a changed affinity_type, and beyond the
-#                                        provider's test a changed pool_id. The provider
-#                                        replaces the group; the module never recreates an
-#                                        object, so it refuses with nothing changed
-# datasource_test.go
-#   TestAccMorpheusFindCloudAffinityGroupByName / ById
-#                                     -> create.yml: the reads by name and by id
-#   TestAccMorpheusFindCloudAffinityGroupNotFound
-#                                     -> targets/cloud_affinity_group_info/tasks/errors.yml:
-#                                        the lookup fails with "no cloud affinity group
-#                                        found", as the provider's data source does (absent.yml
-#                                        checks something else: a name that no longer exists
-#                                        is no group for state=absent, not an error)
-#   TestAccMorpheusFindCloudAffinityGroupNoSearchAttrs
-#                                     -> errors.yml: neither id nor name is refused
-# resource_test.go (the member)
-#   TestAccMorpheusCloudAffinityGroupMember
-#                                     -> members.yml: a server put into the group, the API
-#                                        showing it there (the provider's checkMemberPresent),
-#                                        re-applied without effect, taken out, taken out again
-#   TestAccMorpheusCloudAffinityGroupMemberCoexists
-#                                     -> members.yml: a second server joined out of band
-#                                        survives the member task's re-application;
-#                                        update.yml: and the group module's own update
-# sweeper (sweep/, TestAcc* prefix)   -> the always: block below, and the affinity group
-#                                        section of tests/integration/sweep.yml
+# create.yml      a group (cloud, pool, name, KEEP_TOGETHER): active true
+#                 although not given, the spec's private visibility, the pool
+#                 as given; re-run unchanged; read back by id and by name. The
+#                 group holds the fixture's first server from the start, where
+#                 one is named: Morpheus 9.1 refuses a group with no members.
+# check_mode.yml  the rename predicted, nothing changed; each other in-place
+#                 change predicted the same way.
+# update.yml      the rename applied in place (same id), re-run unchanged,
+#                 found by the new name and no longer by the old; the active
+#                 flag and the visibility changed and changed back; the
+#                 membership -- server_ids as the servers the group must hold,
+#                 a member that joined out of band surviving the group's
+#                 updates, a missing member added. A PUT without the
+#                 membership would empty the group; the module never sends one.
+# members.yml     a server put into the group, the API showing it there,
+#                 re-applied without effect, taken out, taken out again; a
+#                 second server joined out of band survives the member task's
+#                 re-application; check mode, two servers in one task, one of
+#                 two taken out alone.
+# errors.yml      a blank name refused before anything is sent; a changed
+#                 affinity_type, and a changed pool, refused with the group
+#                 left as it is (the module never recreates an object); neither
+#                 id nor name; the create-time requirements, the pool among
+#                 them; the cloud; an id that does not exist; a mismatched
+#                 delete; a membership of a group, or a cloud, that does not
+#                 exist fails an add and satisfies a removal; a membership with
+#                 no server.
+# absent.yml      check mode, delete, delete again; a name that no longer
+#                 exists is no group for state=absent, not an error (the
+#                 lookup module's not-found error is the
+#                 cloud_affinity_group_info target's).
 #
-# Beyond the provider's tests, as the cluster target: a blank name and a
-# missing parent refused (the provider tests those on the cluster variant
-# only), the active and visibility changes, server_ids as the servers the
-# group must hold, several members managed in one task, the create-time
-# requirements -- the pool among them -- an id that does not exist, a
-# mismatched delete, and the deletion with check mode and idempotency.
+# The affinity group section of tests/integration/sweep.yml covers leftover
+# groups (a membership has no name to sweep by).
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):
@@ -113,8 +94,7 @@
 - name: Resolve the fixture
   ansible.builtin.include_tasks: fixtures.yml
 
-# Morpheus 9.1 refuses to create an affinity group with no members (the
-# provider's HVM fixture notes it), so from there the target needs a server
+# Morpheus 9.1 refuses to create an affinity group with no members, so from there the target needs a server
 # to build the group around, and skips -- rather than fail at the API --
 # without one. The build is what setup_morpheus's whoami reported.
 - name: Skip the target without a server on an appliance that requires one

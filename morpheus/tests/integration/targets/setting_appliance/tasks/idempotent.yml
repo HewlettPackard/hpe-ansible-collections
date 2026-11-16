@@ -1,7 +1,7 @@
 ---
-# The "plan after apply is empty" steps of every provider test: the desired
-# state applied again changes nothing -- the passwords included, which the
-# module compares by the digest the appliance reports rather than re-sending.
+# Idempotency: the desired state applied again changes nothing -- the
+# passwords included, which the module compares by the digest the appliance
+# reports rather than re-sending.
 
 - name: Apply the same desired state again
   hpe.morpheus.setting_appliance: {}

@@ -1,10 +1,8 @@
 ---
-# TestAccMorpheusTenantExampleOk (create, re-run, import),
-# TestAccMorpheusTenantRemovedAttributesAreCleared (its create, required-only
-# here) and TestAccMorpheusTenantTreeOk (the hierarchy).
+# A tenant with every attribute (create, re-run, read back by id), a tenant
+# from its name alone, and the hierarchy.
 
-# The base role, as the provider's RenderRoleTenantConfig makes it: a
-# tenant-scoped role, never a hardcoded role id.
+# The base role is a tenant-scoped role made here, never a hardcoded role id.
 - name: Create the tenant base role
   hpe.morpheus.role:
     name: "{{ tenant_role_name }}"
@@ -16,7 +14,7 @@
   ansible.builtin.set_fact:
     tenant_role_id: "{{ tenant_role.role.id }}"
 
-# -- TestAccMorpheusTenantExampleOk --------------------------------------------
+# -- A tenant with every attribute ---------------------------------------------
 
 - name: Create the tenant with every attribute
   hpe.morpheus.tenant:
@@ -83,7 +81,8 @@
       - rerun is not changed
       - rerun.tenant.id == created.tenant.id
 
-# ImportStateVerify: read by id with nothing else given.
+# Read by id with nothing else given: nothing changes, and what is read is
+# what was created.
 - name: Read the tenant back by id
   hpe.morpheus.tenant:
     id: "{{ tenant_id | int }}"
@@ -96,7 +95,7 @@
       - (imported.tenant | dict2items | rejectattr('key', 'in', ['last_updated', 'user_count', 'instance_count']) | items2dict)
         == (created.tenant | dict2items | rejectattr('key', 'in', ['last_updated', 'user_count', 'instance_count']) | items2dict)
 
-# -- TestAccMorpheusTenantRemovedAttributesAreCleared: the required-only create
+# -- A tenant from its name alone ------------------------------------------------
 
 - name: Create a tenant from its name alone
   when: morpheus_test_is_master | bool
@@ -126,7 +125,7 @@
           - minimal.tenant.customer_number == none
           - minimal.tenant.master == false
 
-# -- TestAccMorpheusTenantTreeOk: the hierarchy -----------------------------------
+# -- The hierarchy ---------------------------------------------------------------
 
 - name: Note when the tree is skipped
   ansible.builtin.debug:

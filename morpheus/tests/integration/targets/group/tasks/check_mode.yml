@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusGroupResourceUpdateOk, the "checks plan detects <field>
-# change" steps: each single-field change must be predicted in check mode
-# without touching the appliance.
+# Each single-field change must be predicted in check mode without touching
+# the appliance.
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:
@@ -49,7 +48,7 @@
       - (predicted.results | selectattr('item.cloud_ids', 'defined') | first).diff.before.cloud_ids == [cloud_a | int]
   when: cloud_a is defined
 
-# "checks plan has no effect": the current state offered again is not a change.
+# The current state offered again is not a change.
 
 - name: Offer the current state again
   hpe.morpheus.group:

@@ -1,7 +1,6 @@
 ---
-# The provider's ValidateConfig (role-type conflicts), RequiresReplace on
-# role_type, the master-tenant guard (MORPH-17516) and the API's own
-# validation of permission codes.
+# Role-type conflicts, the immutable role_type, the master-tenant guard
+# (MORPH-17516) and the API's own validation of permission codes.
 
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -161,8 +160,8 @@
       - after_refusals.role.role_type == 'user'
       - after_refusals.role.permissions.feature_permissions | selectattr('code', 'equalto', 'integrations-ansible') | map(attribute='access') | first == 'full'
 
-# TestAccMorpheusRoleResourceMultitenantRequiresMasterTenant_MORPH17516:
-# a sub-tenant caller is refused before anything is sent.
+# multitenant needs the master tenant (MORPH-17516): a sub-tenant caller is
+# refused before anything is sent.
 
 - name: Try to make the role multitenant as a sub-tenant
   hpe.morpheus.role:

@@ -1,26 +1,16 @@
 ---
-# Integration tests for hpe.morpheus.network_pool, harvested from the
-# Terraform provider's acceptance tests for hpe_morpheus_network_pool
-# (terraform-provider-hpe/morpheus/framework/resources/networkpool/
-# resource_test.go and clearable_test.go):
+# Integration tests for hpe.morpheus.network_pool (a morpheus-type pool,
+# which needs nothing but the appliance).
 #
-#   TestAccMorpheusNetworkPoolResourceExampleOk            -> create.yml (every attribute, re-run unchanged,
-#                                                             import step: read back by id; also by name)
-#   TestAccMorpheusNetworkPoolResourceUpdateOk             -> check_mode.yml (each change predicted, appliance untouched),
-#                                                             update.yml (gateway, dns_domain, ip_ranges in place;
-#                                                             re-apply unchanged)
-#   TestAccMorpheusNetworkPoolRemovedAttributesAreCleared  -> check_mode.yml (each clear predicted),
-#                                                             update.yml (dns_domain, gateway, netmask and
-#                                                             subnet_address cleared with ""; re-clear unchanged)
-#   sweeper (networkpool/sweep)                            -> the always: block below + tests/integration/sweep.yml
-#   TestUnitClearableClassificationIsComplete (unit)       -> tests/unit/plugins/modules/test_network_pool.py
-#
-# Beyond the provider's tests: errors.yml (create-time requirements, the
-# immutable type_code refused rather than replaced, an unknown id) and
-# absent.yml (Terraform's destroy step, with check mode and idempotency).
-#
-# A morpheus-type pool needs nothing but the appliance (the acceptance tests
-# use capabilities.All), so no capability is declared.
+# create.yml      every attribute; re-run unchanged; read back by id and by
+#                 name.
+# check_mode.yml  each change and each clear predicted, appliance untouched.
+# update.yml      gateway, dns_domain and ip_ranges changed in place, re-apply
+#                 unchanged; dns_domain, gateway, netmask and subnet_address
+#                 cleared with "", re-clear unchanged.
+# errors.yml      the create-time requirements; the immutable type_code
+#                 refused rather than replaced; an unknown id.
+# absent.yml      delete, with check mode and idempotency.
 #
 # Knobs (`make integration PHASES=... KEEP=1`):
 #   morpheus_test_phases  which phases to run, default all:

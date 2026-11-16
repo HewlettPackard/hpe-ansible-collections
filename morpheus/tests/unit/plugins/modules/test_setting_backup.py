@@ -12,10 +12,7 @@ answers as HTTP 200 with success:false, the empty update the API refuses, and
 the clear commands that stand for 0 on the two references, the refusal of
 backup_appliance: true outside the master tenant (Morpheus applies it to the
 master tenant's appliance backup) and the read-back check that catches a
-setting the API accepted but did not apply. Ported from the
-provider's TestUnit-style tests (settings_internal_test.go,
-settings_update_internal_test.go); the ModifyPlan and UpgradeState tests are
-Terraform-state mechanics (retention_days, the SDKv2 state) with no analogue.
+setting the API accepted but did not apply.
 """
 
 from __future__ import annotations

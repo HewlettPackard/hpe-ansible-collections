@@ -1,6 +1,6 @@
 ---
-# The "plan detects change" steps: each single-field change is predicted in
-# check mode, with its diff, without touching the appliance.
+# Each single-field change is predicted in check mode, with its diff, without
+# touching the appliance.
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:

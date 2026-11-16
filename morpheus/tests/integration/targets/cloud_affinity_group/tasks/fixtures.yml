@@ -1,7 +1,6 @@
 ---
-# Resolve the fixture's names to ids against the API, as the provider's
-# tests take them from the environment by id (TF_VAR_testacc_morpheus_affinity_cloud_id,
-# _affinity_pool_id, _affinity_member_server_id and _2).
+# Resolve the fixture's names to ids against the API (the fixture is named,
+# never given by id, so it is portable between appliances).
 
 - name: Look up the cloud
   ansible.builtin.include_tasks: lookup.yml
@@ -13,8 +12,7 @@
     lookup_fact: affinity_cloud
 
 # The cloud's resource pools are listed under the cloud; the pool must be
-# of type Cluster (the provider's AffinityPoolID says why: the DRS rule is
-# created on a cluster), so the exact-name matches are narrowed to those
+# of type Cluster (the DRS rule is created on a cluster), so the exact-name matches are narrowed to those
 # whatever their number: a lone pool of another type is not a tie to break,
 # as the cluster target's service plan is, but the wrong fixture, refused
 # here rather than by the API in create.

@@ -16,9 +16,9 @@
       lookups are skipped. Run the target as the master tenant to exercise them.
   when: not morpheus_test_is_master | bool
 
-# TestAccMorpheusFindTenantById: the tenant is found by id and its
+# The tenant is found by id and its
 # attributes are reported.
-- name: TestAccMorpheusFindTenantById
+- name: Look up the tenant by id
   when: morpheus_test_is_master | bool
   block:
     - name: Look up the tenant by id
@@ -39,8 +39,8 @@
           - tenant_info_by_id.tenant.user_count is number
           - tenant_info_by_id.tenant.date_created is match('^\d{4}-\d{2}-\d{2}T')
 
-# TestAccMorpheusFindTenantByName: the same tenant is found by name.
-- name: TestAccMorpheusFindTenantByName
+# The same tenant is found by name.
+- name: Look up the tenant by name
   when: morpheus_test_is_master | bool
   block:
     - name: Look up the tenant by name
@@ -50,8 +50,8 @@
 
     # The fixture is the shared calling tenant, so instance_count,
     # user_count and last_updated can move between the two lookups on a
-    # busy appliance: compare the attributes the provider's test asserts,
-    # which are stable, rather than the whole record.
+    # busy appliance: compare the stable attributes rather than the whole
+    # record.
     - name: Verify the tenant found by name is the one found by id
       ansible.builtin.assert:
         that:

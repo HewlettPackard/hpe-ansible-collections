@@ -7,12 +7,9 @@
 Installing, upgrading, enabling and removing a plugin is covered by the
 integration target (tests/integration/targets/plugin/) against a live
 appliance, not simulated here. What is here: the module against its
-generated schema, the jar handling ported from the provider's
-jar_internal_test.go (a loopback http.server stands in for httptest), the
-module's own decisions, and pins of the wire shapes it relies on.
-
-Not ported: the provider's plan_modifier_internal_test.go, which tests
-Terraform plan semantics (jar_sha256 known-after-apply) Ansible does not have.
+generated schema, the jar handling (a loopback http.server stands in for a
+remote jar), the module's own decisions, and pins of the wire shapes it
+relies on.
 """
 
 from __future__ import annotations
@@ -119,7 +116,7 @@ def test_resolve_jar_without_code(tmp_path):
         plugin_module.resolve_jar(make_jar(tmp_path, "Manifest-Version: 1.0\r\n\r\n"), None, None)
 
 
-# -- jar_url policy (the provider's jar_internal_test.go) ------------------------
+# -- jar_url policy ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -195,7 +192,7 @@ def test_download_refuses_names_resolving_to_blocked_addresses():
 
 
 def test_dial_refuses_blocked_addresses():
-    """The provider's DialContext check: the address the connection is made to."""
+    """The address the connection is actually made to is checked, not the hostname."""
     with mock.patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("169.254.169.254", 80))]):
         with pytest.raises(plugin_module.JarError, match="connecting to metadata.example: 169.254.169.254 is not an address"):
             plugin_module.dial_checked(("metadata.example", 80), 5, None, policy=plugin_module.JarFetchPolicy())
@@ -292,7 +289,7 @@ def test_download_follows_redirects_into_a_jar_temp_file(serve):
 
 
 def test_download_refuses_redirect_to_plain_http_without_sha(serve):
-    """Stricter than the provider: an https:// jar_url must not hand the download to plain http:// unverified.
+    """An https:// jar_url must not hand the download to plain http:// unverified.
 
     The test server has no TLS; the rule looks at the redirect's target only.
     """

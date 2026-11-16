@@ -1,55 +1,37 @@
 ---
-# Integration tests for hpe.morpheus.network_pool_server, harvested from the
-# Terraform provider's acceptance tests for hpe_morpheus_network_pool_server
-# (terraform-provider-hpe/morpheus/framework/resources/networkpoolserver/
-# resource_test.go, write_only_test.go, write_only_drift_test.go):
+# Integration tests for hpe.morpheus.network_pool_server, against a reachable
+# IPAM service (see "Gating" below).
 #
-#   TestAccMorpheusNetworkPoolServerResourceExampleOk  -> create.yml (every attribute of the Infoblox
-#                                                         example, Infoblox-only ones for an infoblox
-#                                                         fixture only; re-run unchanged; import step:
-#                                                         read back by id, and by name)
-#   TestAccMorpheusNetworkPoolServerResourceUpdateOk   -> check_mode.yml (each change predicted, the
-#                                                         appliance untouched), update.yml (enabled,
-#                                                         network_filter, service_throttle_rate in
-#                                                         place; re-apply unchanged)
-#   TestAccMorpheusNetworkPoolServerResourcePhpIpamOk  -> phpipam.yml, run with the create phase when
-#                                                         the phpIPAM knobs are set (missing app_id
-#                                                         refused, create, re-run unchanged, rename
-#                                                         keeps app_id, app_id change with app_id_2,
-#                                                         read back by id)
-#   TestAccMorpheusNetworkPoolServerResourceWriteOnlyOk
-#                                                      -> check_mode.yml / update.yml for what has an
-#                                                         analogue: a changed service_password alone is
-#                                                         not a change under update_password=on_create,
-#                                                         update_password=always re-sends it. The digest
-#                                                         matrix and the "<id>#digest" import form have
-#                                                         no analogue (Terraform state only); the
-#                                                         provider skips the test unless
-#                                                         TF_ACC_IPAM_ROTATABLE is set.
-#   TestAccMorpheusNetworkPoolServerResourceWriteOnlyDriftDetected
-#                                                      -> no analogue: out-of-band rotation detected by
-#                                                         the appliance's servicePasswordHash against a
-#                                                         baseline kept in Terraform private state; the
-#                                                         module keeps no state, and re-asserts the
-#                                                         password with update_password=always instead
-#                                                         (covered above).
-#   sweeper (networkpoolserver/sweep)                  -> the always: block below + tests/integration/sweep.yml
-#   clearable_internal_test.go / validate_internal_test.go (unit)
-#                                                      -> tests/unit/plugins/modules/test_network_pool_server.py
+# create.yml      every attribute, the Infoblox-only ones for an infoblox
+#                 fixture only; re-run unchanged; read back by id and by name.
+# check_mode.yml  each change predicted, the appliance untouched; a changed
+#                 service_password alone is not a change under
+#                 update_password=on_create, and update_password=always
+#                 predicts a re-send.
+# update.yml      enabled, network_filter and service_throttle_rate changed in
+#                 place, re-apply unchanged; update_password=always re-sends
+#                 the password; a rename by id; network_filter cleared with
+#                 "", re-clear unchanged.
+# errors.yml      the create-time requirements; the type rules refused before
+#                 any call; the immutable type_code refused rather than
+#                 replaced on update, and refused rather than deleted with
+#                 state=absent; an unknown id.
+# absent.yml      delete, with check mode and idempotency.
+# phpipam.yml     run with the create phase when the phpIPAM knobs are set: a
+#                 missing app_id refused, create, re-run unchanged, a rename
+#                 that keeps app_id, the app_id change (with a second
+#                 application only), read back by id, delete.
 #
-# Beyond the provider's tests: update.yml clears network_filter with "" (the
-# provider's clearable classification), errors.yml (create-time requirements,
-# the type rules refused before any call, the immutable type_code refused
-# rather than replaced on update and refused rather than deleted with
-# state=absent, an unknown id) and absent.yml (Terraform's destroy
-# step, with check mode and idempotency).
+# The module keeps no state between runs, so it cannot detect a service
+# password rotated out of band; update_password=always re-asserts it instead
+# (update.yml).
 #
-# Gating, as the provider's: capability network_pool (vars/main.yml) and a
-# reachable IPAM service (morpheus_test_ipam_*, from MORPHEUS_TEST_IPAM_* or
-# TF_ACC_IPAM_*; see defaults/main.yml) -- Morpheus connects to the service on
-# every create and update, so without one the target skips. The phpIPAM steps
-# additionally need morpheus_test_phpipam_* (MORPHEUS_TEST_PHPIPAM_* or
-# TF_ACC_PHPIPAM_*) and skip without them.
+# Gating: capability network_pool (vars/main.yml) and a reachable IPAM service
+# (morpheus_test_ipam_*, from MORPHEUS_TEST_IPAM_*; see
+# defaults/main.yml) -- Morpheus connects to the service on every create and
+# update, so without one the target skips. The phpIPAM steps additionally need
+# morpheus_test_phpipam_* (MORPHEUS_TEST_PHPIPAM_*) and
+# skip without them.
 #
 # Knobs (`make integration PHASES=... KEEP=1`):
 #   morpheus_test_phases  which phases to run, default all:
@@ -65,8 +47,8 @@
       ansible.builtin.debug:
         msg: >-
           Skipping: the IPAM fixture is not configured; set MORPHEUS_TEST_IPAM_TYPE, _URL, _USERNAME,
-          _PASSWORD (and _APP_ID for phpipam), or the provider's TF_ACC_IPAM_*. Morpheus connects to the
-          IPAM service on create, so nothing can be created without a reachable one.
+          _PASSWORD (and _APP_ID for phpipam). Morpheus connects to
+          the IPAM service on create, so nothing can be created without a reachable one.
     - name: End the target
       ansible.builtin.meta: end_host
   when: >-
@@ -88,8 +70,8 @@
     network_pool_server_type: "{{ morpheus_test_ipam_type | trim }}"
     # The fixture's application id, for a phpipam fixture only (omitted otherwise).
     network_pool_server_app_id: "{{ (morpheus_test_ipam_app_id | trim) if (morpheus_test_ipam_type | trim) == 'phpipam' else '' }}"
-    # Which type-specific attributes the fixture's type carries (the
-    # provider's stripInfobloxOnlyAttrs; the module refuses the others).
+    # Which type-specific attributes the fixture's type carries (the module
+    # refuses the others).
     network_pool_server_infoblox: "{{ (morpheus_test_ipam_type | trim) == 'infoblox' }}"
     network_pool_server_has_network_filter: "{{ (morpheus_test_ipam_type | trim) != 'solarwindsipam' }}"
     network_pool_server_phpipam_configured: >-
@@ -114,15 +96,15 @@
       loop_control:
         loop_var: phase
 
-    - name: Run the phpIPAM steps (TestAccMorpheusNetworkPoolServerResourcePhpIpamOk)
+    - name: Run the phpIPAM steps
       ansible.builtin.include_tasks: phpipam.yml
       when: network_pool_server_phpipam_configured | bool
 
     - name: Report the skipped phpIPAM steps
       ansible.builtin.debug:
         msg: >-
-          Skipped the phpIPAM steps: set MORPHEUS_TEST_PHPIPAM_URL, _APP_ID, _USERNAME and _PASSWORD
-          (or the provider's TF_ACC_PHPIPAM_*) to run them.
+          Skipped the phpIPAM steps: set MORPHEUS_TEST_PHPIPAM_URL, _APP_ID, _USERNAME and _PASSWORD to run
+          them.
       when: not network_pool_server_phpipam_configured | bool
 
   always:

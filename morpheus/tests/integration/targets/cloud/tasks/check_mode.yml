@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusCloudResourceUpdate, the "checks plan detects <field>
-# change" steps: each single-field change must be predicted in check mode
-# without touching the appliance.
+# Each single-field change must be predicted in check mode without touching
+# the appliance.
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:

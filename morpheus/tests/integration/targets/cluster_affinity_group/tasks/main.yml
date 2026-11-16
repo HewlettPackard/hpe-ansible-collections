@@ -1,73 +1,44 @@
 ---
 # Integration tests for hpe.morpheus.cluster_affinity_group and
-# hpe.morpheus.cluster_affinity_group_member, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_cluster_affinity_group
-# (terraform-provider-hpe/morpheus/framework/resources/clusteraffinitygroup/
-# resource_test.go and validation_test.go), its singular data source
-# (framework/datasources/clusteraffinitygroup/datasource_test.go) and
-# hpe_morpheus_cluster_affinity_group_member
-# (framework/resources/clusteraffinitygroupmember/resource_test.go). They
-# put their groups on an existing HVM cluster; so does this target, on the
-# one its fixture names (see defaults/main.yml). Every attribute a provider
-# test checks is asserted here, under the step named below.
+# hpe.morpheus.cluster_affinity_group_member. The groups go on an existing
+# HVM cluster, the one the fixture names (see defaults/main.yml).
 #
-# resource_test.go (the group)
-#   TestAccMorpheusClusterAffinityGroupResourceExampleOk
-#                                     -> create.yml: the example.tf.tmpl group (cluster, name,
-#                                        KEEP_TOGETHER), active true although not given, the
-#                                        spec's private visibility, the pool Morpheus assigns;
-#                                        re-run unchanged (the plan-only step); read back by
-#                                        id (the import step) and by name
-#   TestAccMorpheusClusterAffinityGroupResourceUpdateOk
-#                                     -> check_mode.yml: the rename predicted, nothing changed;
-#                                        update.yml: the rename applied in place (same id),
-#                                        re-run unchanged, found by the new name
-#   TestAccMorpheusClusterAffinityGroupResourceRequiresReplace
-#                                     -> errors.yml: a changed affinity_type. The provider
-#                                        replaces the group; the module never recreates an
-#                                        object, so it refuses with nothing changed
-# validation_test.go
-#   TestAccMorpheusClusterAffinityGroupResourceValidationEmptyName
-#                                     -> errors.yml: a blank name refused before anything is
-#                                        sent (the API would answer 403)
-# datasource_test.go
-#   TestAccMorpheusFindClusterAffinityGroupByName / ById
-#                                     -> targets/cluster_affinity_group_info/tasks/create.yml:
-#                                        the lookups by name and by id (create.yml here reads
-#                                        the group back the same ways, with this module)
-#   TestAccMorpheusFindClusterAffinityGroupNotFound
-#                                     -> targets/cluster_affinity_group_info/tasks/errors.yml:
-#                                        the lookup fails with "no cluster affinity group
-#                                        found", as the provider's data source does (absent.yml
-#                                        checks something else: a name that no longer exists
-#                                        is no group for state=absent, not an error)
-#   TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs
-#                                     -> tests/unit/plugins/modules/test_cluster_affinity_group_info.py::
-#                                        test_cluster_id_alone_is_refused_before_any_call
-#                                        (errors.yml here refuses the same for this module)
-# resource_test.go (the member)
-#   TestAccMorpheusClusterAffinityGroupMember
-#                                     -> members.yml: a server put into the group, the API
-#                                        showing it there (the provider's checkMemberPresent),
-#                                        re-applied without effect, taken out, taken out again
-#   TestAccMorpheusClusterAffinityGroupMemberCoexists
-#                                     -> members.yml: a second server joined out of band
-#                                        survives the member task's re-application;
-#                                        update.yml: and the group module's own update
-#   TestAccMorpheusClusterAffinityGroupMemberInvalidParent
-#                                     -> errors.yml: a group, or a cluster, that does not
-#                                        exist fails an add and satisfies a removal
-# sweeper (sweep/, TestAcc* prefix)   -> the always: block below, and the affinity group
-#                                        section of tests/integration/sweep.yml (a membership
-#                                        has no name to sweep by, as the provider notes)
+# create.yml      a group (cluster, name, KEEP_TOGETHER): active true although
+#                 not given, the spec's private visibility, the pool Morpheus
+#                 assigns; re-run unchanged; read back by id and by name with
+#                 this module. The group holds the fixture's first server from
+#                 the start, where one is named: Morpheus 9.1 refuses a group
+#                 with no members.
+# check_mode.yml  the rename predicted, nothing changed; each other in-place
+#                 change predicted the same way.
+# update.yml      the rename applied in place (same id), re-run unchanged,
+#                 found by the new name and no longer by the old; the active
+#                 flag and the visibility changed and changed back; the
+#                 membership -- server_ids as the servers the group must hold,
+#                 a member that joined out of band (as an instance provisioned
+#                 into the group would) surviving the group's updates, a
+#                 missing member added. A PUT without the membership would
+#                 empty the group; the module never sends one.
+# members.yml     a server put into the group, the API showing it there,
+#                 re-applied without effect, taken out, taken out again; a
+#                 second server joined out of band survives the member task's
+#                 re-application; check mode, two servers in one task, one of
+#                 two taken out alone.
+# errors.yml      a blank name refused before anything is sent (the API would
+#                 answer 403, MORPH-16730); a changed affinity_type refused,
+#                 the group left as it is (the module never recreates an
+#                 object); neither id nor name; the create-time requirements;
+#                 the cluster; an id that does not exist; a mismatched delete;
+#                 a membership with no server; a group, or a cluster, that
+#                 does not exist fails an add (MORPH-16734) and satisfies a
+#                 removal.
+# absent.yml      check mode, delete, delete again; a name that no longer
+#                 exists is no group for state=absent, not an error (the
+#                 lookup module's not-found error is the
+#                 cluster_affinity_group_info target's).
 #
-# Beyond the provider's tests, as for every target: the active and visibility
-# changes (update.yml), server_ids as the servers the group must hold -- the
-# members it holds beyond them survive its updates, the data-loss hazard the
-# provider guards in unit tests only -- several members managed in one task
-# (members.yml), errors.yml (create-time requirements, an id that does not
-# exist, a mismatched delete) and absent.yml (check mode, delete, delete
-# again).
+# The affinity group section of tests/integration/sweep.yml covers leftover
+# groups (a membership has no name to sweep by).
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):
@@ -114,8 +85,8 @@
 - name: Resolve the fixture
   ansible.builtin.include_tasks: fixtures.yml
 
-# Morpheus 9.1 refuses to create an affinity group with no members (the
-# provider's HVM fixture notes it), so from there the target needs a server
+# Morpheus 9.1 refuses to create an affinity group with no members, so from
+# there the target needs a server
 # to build the group around, and skips -- rather than fail at the API --
 # without one. The build is what setup_morpheus's whoami reported.
 - name: Skip the target without a server on an appliance that requires one

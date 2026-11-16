@@ -1,11 +1,8 @@
 ---
-# TestAccMorpheusClusterAffinityGroupResourceExampleOk: the example group
-# (example.tf.tmpl: the cluster, a name and KEEP_TOGETHER), every attribute
-# the provider checks -- active true although not given -- applied again
-# (the plan-only step), then read back by id (the import step) and by name
-# with this module (the data source's TestAccMorpheusFindClusterAffinityGroupById
-# / ByName are the cluster_affinity_group_info target's).
-# Beyond the example the group holds the fixture's first server from the
+# A group (the cluster, a name and KEEP_TOGETHER), every attribute asserted
+# -- active true although not given -- applied again unchanged, then read
+# back by id and by name with this module (the lookup module's own reads are
+# the cluster_affinity_group_info target's). The group holds the fixture's first server from the
 # start, where one is named: Morpheus 9.1 refuses a group with no members.
 
 - name: Describe the example group
@@ -93,8 +90,7 @@
       - created_again is not changed
       - created_again.cluster_affinity_group == affinity_group_created
 
-# The import step of the acceptance tests: a bare id reads the group back
-# unchanged (the module's equivalent of terraform import).
+# A bare id reads the group back unchanged.
 
 - name: Read the group back by id only
   hpe.morpheus.cluster_affinity_group:

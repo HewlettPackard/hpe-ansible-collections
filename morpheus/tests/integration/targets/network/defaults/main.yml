@@ -14,8 +14,8 @@ network_test_all_phases:
   - typed_hvm
 
 # The HVM fixtures that cannot be discovered by id: the virtual switch an OVS
-# port group attaches to and the host interface of an HVM data network (the
-# provider's acceptance tests use the same names). Override in
+# port group attaches to and the host interface of an HVM data network.
+# Override in
 # integration_config.yml for a cluster laid out differently.
 network_test_hvm_switch: Compute
 network_test_hvm_interface: bond0

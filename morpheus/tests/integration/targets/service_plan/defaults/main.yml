@@ -9,7 +9,7 @@ service_plan_test_all_phases:
   - errors
   - absent
 
-# The provision types the provider's tests use (seeded on every appliance):
-# plans are created on arm and moved to kvm by the update phase.
+# Two provision types seeded on every appliance: plans are created on arm
+# and moved to kvm by the update phase.
 service_plan_provision_type: arm
 service_plan_provision_type_updated: kvm

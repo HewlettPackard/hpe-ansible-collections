@@ -1,6 +1,6 @@
 ---
-# The module's own refusals (the provider's ValidateConfig and RequiresReplace,
-# and the create-time requirements), each before anything is changed.
+# The module's own refusals (the create-time requirements, the type rules
+# and the immutable type_code), each before anything is changed.
 
 - name: Create without a type
   hpe.morpheus.network_pool_server:

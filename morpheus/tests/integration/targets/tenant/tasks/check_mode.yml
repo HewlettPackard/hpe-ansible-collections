@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusTenantExampleOk, its "plan detects change" steps: each
-# single-field change must be predicted in check mode, with a diff, without
-# touching the appliance.
+# Each single-field change must be predicted in check mode, with a diff,
+# without touching the appliance.
 
 - name: Read the tenant before the predictions
   hpe.morpheus.tenant:

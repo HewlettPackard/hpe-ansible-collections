@@ -9,9 +9,9 @@ deliberately not unit-tested against a simulated Morpheus; they are covered
 by the integration target (tests/integration/targets/image_info/), which runs
 only against a live appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), and one pin per rule the module codes around.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call, so a live appliance adds nothing), and one pin
+per rule the module codes around.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def test_every_computed_field_is_returned():
     assert set(image_info_gen.COMPUTED_FIELDS) == set(mapped().to_dict(omit_none=False))
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
@@ -60,7 +60,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_image_type_alone_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusImageDatasourceByImageTypeOnly (datasources/image/image_test.go:122-148)."""
+    """image_type alone: refused before any call."""
     result = run_module(image_info_module.main, {"image_type": "qcow2"})
 
     assert result["failed"]
@@ -68,7 +68,7 @@ def test_image_type_alone_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusImageDatasourceBothAttrs (datasources/image/image_test.go:149-)."""
+    """Both selectors together: refused before any call."""
     result = run_module(image_info_module.main, {"id": 1, "name": "alpine"})
 
     assert result["failed"]
@@ -112,7 +112,7 @@ def test_more_matches_than_one_page_fail(sdk, run_module):
 
 
 def test_image_type_is_matched_exactly_over_an_aliased_result(sdk, run_module):
-    """The server's vmware also matches ovf/vmdk; the data source keeps only the exact type."""
+    """The server's vmware also matches ovf/vmdk; the lookup keeps only the exact type."""
     sdk.library.list_virtual_images.return_value = payloads.list_virtual_images(
         payloads.virtual_image(id=7, imageType="vmware"),
         payloads.virtual_image(id=8, imageType="ovf"),
@@ -158,7 +158,7 @@ BOOLEANS = [
 
 
 def test_booleans_are_true_or_false_never_null():
-    """An unset boolean is false, as the provider reports it (no nullable booleans)."""
+    """An unset boolean is false (no nullable booleans)."""
     unset = mapped(
         isAutoJoinDomain=None, isCloudInit=None, fipsEnabled=None, isForceCustomization=None, installAgent=None, isSysprep=None,
         systemImage=None, trialVersion=None, uefi=None, userDefined=None, userUploaded=None, virtioSupported=None, vmToolsInstalled=None,
@@ -173,7 +173,7 @@ def test_config_azure_is_null_for_a_non_azure_image():
 
 
 def test_config_azure_is_an_object_for_an_azure_image():
-    """As the data source: the object for azure-reference, its keys null when the config lacks them."""
+    """The object for azure-reference, its keys null when the config lacks them."""
     full = mapped(imageType="azure-reference", config={"publisher": "Canonical", "offer": "ubuntu", "sku": "22_04-lts", "version": "latest"})
     assert full.config_azure is not None
     assert full.config_azure.to_dict(omit_none=False) == {"publisher": "Canonical", "offer": "ubuntu", "sku": "22_04-lts", "version": "latest"}

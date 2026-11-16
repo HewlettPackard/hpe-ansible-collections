@@ -1,25 +1,21 @@
 ---
-# Integration tests for hpe.morpheus.license, harvested from the Terraform
-# provider's acceptance test for hpe_morpheus_license
-# (terraform-provider-hpe/morpheus/framework/resources/license/resource_test.go,
-# TestAccMorpheusLicenseInstalledKeyOk):
+# Integration tests for hpe.morpheus.license.
 #
-#   step 1 Create: the key is POSTed              -> create.yml: uninstall out of band, then
-#                                                    state=present installs it; id is the key id,
-#                                                    product_tier/account_name/start_date are read
-#                                                    back, key is never returned
-#   step 2 No drift                                -> create.yml: a re-run changes nothing
-#   step 3 Whitespace variant trims to the same    -> create.yml: "  key\n" changes nothing
-#   step 4 Uninstalled out of band -> re-created   -> check_mode.yml: predicted first (check mode,
-#                                                    appliance untouched), then re-installed
-#   step 6 A bogus key: posted, refused with       -> errors.yml: fails with the appliance's "Error
-#          "Error decoding license", state intact    decoding license"; the real key still plans empty
-#   step 7 Forget, then import by key id           -> create.yml: state=present with id only reads the
-#                                                    installed licence back (changed=false)
-#   destroy (uninstalls this key only)             -> absent.yml: state=absent by id, idempotent
+# create.yml      the licence is uninstalled out of band, then state=present
+#                 installs the key: id is the key id, product_tier /
+#                 account_name / start_date are read back, the key is never
+#                 returned; a re-run changes nothing; the key with surrounding
+#                 whitespace ("  key\n") changes nothing; state=present with
+#                 id only reads the installed licence back (changed=false).
+# check_mode.yml  uninstalled out of band, the re-install is predicted first
+#                 (check mode, appliance untouched), then applied.
+# errors.yml      a bogus key is posted and refused with the appliance's
+#                 "Error decoding license"; the real key still re-applies
+#                 unchanged.
+# absent.yml      state=absent by id uninstalls this key only; idempotent.
 #
-# The provider cannot exercise replacing the key with a second valid one (one
-# key per test appliance); neither can this target.
+# Replacing the key with a second valid one is not exercised: a test
+# appliance has one key.
 #
 # THIS TARGET TAKES THE APPLIANCE'S LICENCE OUT AND PUTS IT BACK. While it is
 # out every licensed feature is disabled for every user of the appliance, so:
@@ -38,8 +34,8 @@
 # key: hpe.morpheus.license with key=<the key> state=present.
 #
 # Needs a live appliance and its licence key (morpheus_test_license_key,
-# from MORPHEUS_TEST_LICENSE_KEY / TF_VAR_testacc_morpheus_license_key through
-# `make integration`); see tests/integration/integration_config.yml.template.
+# from MORPHEUS_TEST_LICENSE_KEY through `make integration`); see
+# tests/integration/integration_config.yml.template.
 #
 # Knobs (set via `make integration PHASES=...`, which writes them into
 # integration_config.yml, or directly in that file):
@@ -54,8 +50,8 @@
     - name: Report the missing key
       ansible.builtin.debug:
         msg: >-
-          Skipping: morpheus_test_license_key is not set (MORPHEUS_TEST_LICENSE_KEY /
-          TF_VAR_testacc_morpheus_license_key); the licence tests need the appliance's key.
+          Skipping: morpheus_test_license_key is not set (MORPHEUS_TEST_LICENSE_KEY); the licence tests need
+          the appliance's key.
     - name: End the target
       ansible.builtin.meta: end_host
   when: morpheus_test_license_key | trim | length == 0

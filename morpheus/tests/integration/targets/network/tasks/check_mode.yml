@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusNetworkResourceUpdateOk, steps 2-11 ("plan only - test
-# <field> change detection"): each single-field change must be predicted in
-# check mode, with the value in the diff, without touching the appliance.
+# Each single-field change must be predicted in check mode, with the value
+# in the diff, without touching the appliance.
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:

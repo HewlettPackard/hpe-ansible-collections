@@ -1,11 +1,8 @@
 ---
-# The provider's "plan detects change" steps, as single-field changes
-# predicted in check mode with diff, each on the example instance: the
-# update tests' fields (UpdateName, UpdateInstanceContext, UpdateTags,
-# RemovedAttributesAreCleared, the evars tests), the resizes
-# (ResizeKeepsInterfaceAndVolumeIdentity, PlanIdChangeResizes,
-# VolumeAddLeavesVolumeIdentityUnknown) and an added interface. Afterwards
-# the appliance must be untouched.
+# Single-field changes predicted in check mode with diff, each on the
+# example instance: the name, instance_context, tags, the clears, the evars,
+# the resizes (memory, plan_id, an added volume) and an added interface.
+# Afterwards the appliance must be untouched.
 
 - name: Read the instance before the predictions
   hpe.morpheus.instance:
@@ -24,21 +21,21 @@
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:
     single_field_changes:
-      - { name: "{{ instance_name_renamed }}" }                                  # UpdateName
+      - { name: "{{ instance_name_renamed }}" }                                  # the name
       - { description: changed }                                                # description change
       - { description: "" }                                                     # description cleared
-      - { instance_context: production }                                        # UpdateInstanceContext
+      - { instance_context: production }                                        # the environment
       - { labels: [] }                                                          # labels cleared
       - { labels: [aLabel1, aLabel2, aLabel3] }                                 # labels change
-      - { tags: [{ name: managed_by, value: ansible }, { name: acctest, value: "true" }] }   # UpdateTags
-      - { evars: [] }                                                           # EvarsRemove
-      - { evars: [{ name: APP_ENV, value: development }] }                      # EvarsModifyAndAdd
-      - { volumes: "{{ instance_volumes_plus_one }}" }                          # VolumeAdd...
+      - { tags: [{ name: managed_by, value: ansible }, { name: acctest, value: "true" }] }   # the tags
+      - { evars: [] }                                                           # every variable removed
+      - { evars: [{ name: APP_ENV, value: development }] }                      # the variables replaced
+      - { volumes: "{{ instance_volumes_plus_one }}" }                          # an added volume
       - { network_interfaces: "{{ instance_nics_plus_one }}" }                  # an added interface
 
 - name: Add the plan change when the resize plan was found
   ansible.builtin.set_fact:
-    single_field_changes: "{{ single_field_changes + [{'plan_id': instance_resize_plan_id | int}] }}"    # PlanIdChangeResizes
+    single_field_changes: "{{ single_field_changes + [{'plan_id': instance_resize_plan_id | int}] }}"    # the plan (a resize)
   when: instance_resize_plan_id | string | length > 0
 
 - name: Predict each single-field change in check mode
@@ -75,7 +72,7 @@
       - predicted.results[-1].instance.plan_id == instance_resize_plan_id | int
   when: instance_resize_plan_id | string | length > 0
 
-# ResizeKeepsInterfaceAndVolumeIdentity, out of the loop: on a plan without
+# The memory resize, out of the loop: on a plan without
 # customMaxMemory Morpheus keeps the plan's memory, and the module refuses
 # the custom value before any write -- in check mode too.
 - name: Predict the memory resize in check mode

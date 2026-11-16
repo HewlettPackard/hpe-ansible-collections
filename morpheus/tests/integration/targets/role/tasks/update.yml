@@ -1,8 +1,7 @@
 ---
-# TestAccMorpheusRoleResourceUserUpdateAllAttrsOk, the apply steps: change
-# every changeable attribute in one update, then apply the same desired
-# state again. TestAccMorpheusRoleRemovedAttributesAreCleared: description
-# and landing_url cleared with empty strings.
+# Change every changeable attribute in one update, then apply the same
+# desired state again; description and landing_url cleared with empty
+# strings.
 
 - name: Change every changeable attribute in one update
   hpe.morpheus.role:
@@ -193,8 +192,8 @@
       - one_feature.role.permissions.feature_permissions | selectattr('code', 'equalto', 'activity') | map(attribute='access') | first == 'none'
       - one_feature.role.permissions.persona_permissions | map(attribute='access') | list == ['none']
 
-# TestAccMorpheusRoleRemovedAttributesAreCleared (MORPH-17990), plus the
-# default persona, which the provider clears the same way.
+# Clearing (MORPH-17990): description, landing URL and the default persona,
+# all with the empty value.
 
 - name: Clear the description, landing URL and default persona
   hpe.morpheus.role:
@@ -229,8 +228,8 @@
     that:
       - cleared_again is not changed
 
-# TestAccMorpheusRoleResourceTenantUpdateAllAttrsOk: the tenant role's
-# cloud permission changes, and the default cloud access level.
+# The tenant role's cloud permission changes, and the default cloud access
+# level.
 
 - name: Update the tenant role
   hpe.morpheus.role:

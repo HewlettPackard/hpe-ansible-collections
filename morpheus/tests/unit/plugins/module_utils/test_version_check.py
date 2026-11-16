@@ -4,9 +4,9 @@
 
 """Appliance version checking (module_utils/version_check.py).
 
-parse_appliance_version() and version_at_least() pin the rows the Terraform
-provider's gate_test.go checks its own gate against, and what counts as no
-version at all. require() and at_least() pin the gate's policy: a hard gate
+parse_appliance_version() and version_at_least() pin the version shapes an
+appliance reports, and what counts as no version at all. require() and
+at_least() pin the gate's policy: a hard gate
 fails with the exact message and fails open on an unreadable version; the
 best-effort check treats an unknown version as "not at least".
 """
@@ -25,9 +25,8 @@ from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import Morph
 
 class TestApplianceVersion:
     """parse_appliance_version() and version_at_least(), behind
-    require(): the rows the provider's gate_test.go checks its own gate
-    against, and what counts as no version at all (the gate fails open on
-    those)."""
+    require(): the version shapes an appliance reports, and what counts as
+    no version at all (the gate fails open on those)."""
 
     @pytest.mark.parametrize(
         ("text", "parsed"),

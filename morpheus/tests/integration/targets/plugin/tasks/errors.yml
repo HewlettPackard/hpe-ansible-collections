@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusPluginResourceJarSha256MismatchErr, plus the checks the
-# provider makes at plan time (ExactlyOneOf of the jar sources, ModifyPlan's
-# validateJarURL): each fails before any API call.
+# A jar_sha256 mismatch, exactly one jar source, and jar_url validation:
+# each fails before any API call.
 
 - name: Read the plugin before the failing calls
   hpe.morpheus.plugin:

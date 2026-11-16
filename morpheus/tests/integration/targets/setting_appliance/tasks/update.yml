@@ -1,12 +1,10 @@
 ---
-# TestAccMorpheusSettingApplianceExampleOk (apply the example's values and
-# check every attribute), TestAccMorpheusSettingAppliance_updateEnvelope (an
-# in-place change is applied cleanly and read back: the PUT answers with a
-# success envelope only) and TestAccMorpheusSettingAppliance_roleIds (the two
-# default roles reach the appliance with registration off, on a first and on
-# a second pair).
+# Apply a full set of values and check every attribute; an in-place change
+# is applied cleanly and read back (the PUT answers with a success envelope
+# only); the two default roles reach the appliance with registration off, on
+# a first and on a second pair.
 
-- name: Apply the example's values
+- name: Apply the desired values
   hpe.morpheus.setting_appliance: {}
   args: "{{ settings_desired }}"
   diff: true
@@ -33,7 +31,7 @@
       - applied.setting_appliance.registration_enabled is false
       - applied.setting_appliance.default_role_id == role_pair_a.tenant | int
       - applied.setting_appliance.default_user_role_id == role_pair_a.user | int
-      # The settings beyond the provider's example.
+      # The shared-appliance-safe settings.
       - applied.setting_appliance.password_min_length == settings_desired.password_min_length | int
       - applied.setting_appliance.password_min_upper_case == settings_desired.password_min_upper_case | int
       - applied.setting_appliance.password_min_numbers == settings_desired.password_min_numbers | int

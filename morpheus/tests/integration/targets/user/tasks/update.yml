@@ -1,8 +1,7 @@
 ---
-# TestAccMorpheusUserResourceUpdateOk, "checks apply of changes to all
-# changeable fields" followed by "checks plan has no effect". The update
-# clears first_name and last_name, and the re-apply leaves them cleared
-# (TestAccMorpheusUserRemovedAttributesAreCleared, MORPH-17990).
+# Change every changeable attribute in one update, then re-apply unchanged.
+# The update clears first_name and last_name, and the re-apply leaves them
+# cleared (MORPH-17990).
 
 - name: Change every changeable attribute in one update
   hpe.morpheus.user:
@@ -144,9 +143,8 @@
       - password_always.diff.before.password == '<unknown>'
       - password_always.diff.after.password == '<updated>'
 
-# TestAccMorpheusUserResourceWriteOnlyDigestOk's analogue: a password goes to
-# Morpheus only with update_password=always. Without it a different password
-# is not a change, and the user keeps the one sent above.
+# A password goes to Morpheus only with update_password=always. Without it a
+# different password is not a change, and the user keeps the one sent above.
 
 - name: Run with a different password and the default update_password
   hpe.morpheus.user:
@@ -168,10 +166,9 @@
       "SomethingElse1!": false
   when: user_can_sign_in | bool
 
-# TestAccMorpheusUserResourceRemoveOsUsernamesOk. Clearing the OS usernames:
-# the API rejects an explicit null for these two with HTTP 500, so the module
-# sends an empty string, which reads back as null (MORPH-18060 /
-# MORPH-18061).
+# Clearing the OS usernames: the API rejects an explicit null for these two
+# with HTTP 500, so the module sends an empty string, which reads back as
+# null (MORPH-18060 / MORPH-18061).
 
 - name: Clear the Linux and Windows usernames
   hpe.morpheus.user:
@@ -201,14 +198,14 @@
     that:
       - os_names_cleared_again is not changed
 
-# -- TestAccMorpheusUserResourceRequirePasswordChangeOk (MORPH-18374) ----------
+# -- require_password_change (MORPH-18374) -------------------------------------
 # The user create.yml made with require_password_change. The module applies
 # the flag with a password it sends -- on create, and with
 # update_password=always -- and never on its own.
 
-# The user changes the password, which clears the flag; the provider stands
-# in for that through the API, as here. The task that created the user is
-# not a change, and does not expire the password again.
+# The user changes the password, which clears the flag; the API stands in
+# for the user here. The task that created the user is not a change, and
+# does not expire the password again.
 - name: Clear the expiry, as the user's own password change does
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/users/{{ expiring.user.id }}"
@@ -262,8 +259,8 @@
   when: user_can_sign_in | bool
 
 # Without require_password_change a new password is not a temporary one: the
-# flag is not sent, so the password stays unexpired (the provider clears the
-# flag first, as here).
+# flag is not sent, so the password stays unexpired (the flag is cleared
+# first, as above).
 - name: Clear the expiry again
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/users/{{ expiring.user.id }}"

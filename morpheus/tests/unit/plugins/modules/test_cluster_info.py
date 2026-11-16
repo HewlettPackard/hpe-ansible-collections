@@ -9,10 +9,10 @@ unit-tested against a simulated Morpheus; the integration target
 (tests/integration/targets/cluster_info/) covers them against a live
 appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call), one pin per lookup
-rule the module codes around, and the SDK contract that makes the module read
-the cluster as raw JSON.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call), one pin per lookup rule the module codes
+around, and the SDK contract that makes the module read the cluster as raw
+JSON.
 """
 
 from __future__ import annotations
@@ -63,11 +63,11 @@ def test_every_computed_field_is_returned():
     assert set(cluster_info_gen.COMPUTED_FIELDS) - {"config", "integrations", "tenants"} >= set(cluster_info_module.SCALARS)
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module, get_calls):
-    """TestAccMorpheusFindClusterNoSearchAttrs (datasources/cluster/datasource_test.go:208-240)."""
+    """No selector: refused before any call."""
     result = run_module(cluster_info_module.main, {})
 
     assert result["failed"]
@@ -76,7 +76,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module, get_calls):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module, get_calls):
-    """TestAccMorpheusFindClusterBothSearchAttrs (datasources/cluster/datasource_test.go:241-271)."""
+    """Both selectors together: refused before any call."""
     result = run_module(cluster_info_module.main, {"id": 1, "name": "Duck"})
 
     assert result["failed"]

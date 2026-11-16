@@ -1,6 +1,5 @@
 ---
-# TestAccMorpheusPluginResourceJarPathOk, step 2 applied: upgrade to 0.2.0
-# and disable. The re-run must not change anything: the upload re-enables the
+# Upgrade to 0.2.0 and disable. The re-run must not change anything: the upload re-enables the
 # plugin, and the module restores enabled=false after it.
 
 - name: Upgrade to 0.2.0 and disable the plugin

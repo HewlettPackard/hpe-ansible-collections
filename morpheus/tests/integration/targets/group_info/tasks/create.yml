@@ -10,9 +10,9 @@
     location: here
   register: group_info_created
 
-# TestAccMorpheusFindGroupById: the group is found by id and every returned
+# The group is found by id and every returned
 # attribute matches the created group.
-- name: TestAccMorpheusFindGroupById
+- name: Look up the group by id
   block:
     - name: Look up the group by id
       hpe.morpheus.group_info:
@@ -28,8 +28,8 @@
           - group_info_by_id.group.code == group_info_code
           - group_info_by_id.group.location == 'here'
 
-# TestAccMorpheusFindGroupByName: the same group is found by name.
-- name: TestAccMorpheusFindGroupByName
+# The same group is found by name.
+- name: Look up the group by name
   block:
     - name: Look up the group by name
       hpe.morpheus.group_info:

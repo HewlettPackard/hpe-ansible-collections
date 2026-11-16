@@ -4,8 +4,7 @@
 
 """API request/response tracing (module_utils/morpheus.py).
 
-The switch has the Terraform provider's semantics (MORPHEUS_API_HTTPTRACE
-set, to anything, turns tracing on; MORPHEUS_API_HTTPTRACE_SHOW_SECRETS needs
+The switch: MORPHEUS_API_HTTPTRACE set, to anything, turns tracing on; MORPHEUS_API_HTTPTRACE_SHOW_SECRETS needs
 an affirmative value), and the recorder is the SDK's ``debug_logger``. The
 recorder tests drive the real SDK over an ``httpx.MockTransport`` answering
 one canned response each: they pin what the SDK tells its debug logger -- the
@@ -51,7 +50,7 @@ class TestSwitch:
 
     @pytest.mark.parametrize("value", ["1", "true", "", "false", "0", "off"])
     def test_on_whenever_set(self, monkeypatch, value):
-        """Presence is the switch, as the provider's os.LookupEnv: even an empty or false value turns tracing on."""
+        """Presence is the switch: even an empty or false value turns tracing on."""
         monkeypatch.setenv(HTTPTRACE_ENV, value)
 
         assert httptrace_enabled() is True

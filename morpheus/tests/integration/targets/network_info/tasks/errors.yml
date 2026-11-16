@@ -15,9 +15,9 @@
   register: network_info_missing_id
   failed_when: "'no network found with id 2147483647' not in (network_info_missing_id.msg | default(''))"
 
-# TestAccNetworkDataSourceCloudIDSelectsAmongTwins: with another cloud the
+# With another cloud the
 # name is not found there, and the id fails `belongs to cloud`.
-- name: TestAccNetworkDataSourceCloudIDSelectsAmongTwins (another cloud)
+- name: Look the network up with another cloud's id
   when: network_info_other_cloud_ids | length > 0
   vars:
     network_info_wrong_cloud: "{{ network_info_other_cloud_ids[0] }}"
@@ -45,9 +45,9 @@
     msg: Every network is in the fixture's cloud; the wrong-cloud checks are skipped.
   when: network_info_other_cloud_ids | length == 0
 
-# TestAccNetworkDataSourceClusterIDScopesLookup: a cluster that does not exist
+# A cluster that does not exist
 # has no networks, so neither the name nor the id is found in it.
-- name: TestAccNetworkDataSourceClusterIDScopesLookup (missing cluster)
+- name: Look the network up in a cluster that does not exist
   when: network_info_cluster_fixture | length > 0
   block:
     - name: Look up the network by name in a cluster that does not exist
@@ -65,7 +65,7 @@
       failed_when: >-
         "is not one of cluster 2147483647's networks" not in (network_info_missing_cluster_id.msg | default(''))
 
-# Beyond the provider's coverage: a real cluster that has no networks. The
+# A real cluster that has no networks. The
 # service substitutes [-1] for its network ids (a different branch from a
 # missing cluster, which it also maps to [-1]), so nothing is found in it.
 - name: A cluster with no networks (discovered)

@@ -1,6 +1,6 @@
 ---
-# Resolve the HVM fixture's names to ids against the API, as the provider's
-# data sources do (example.tf.tmpl): cloud, cluster (and its resource pool),
+# Resolve the HVM fixture's names to ids against the API: cloud, cluster
+# (and its resource pool),
 # the network and datastore within the cluster, the layout by name and
 # version (and so the instance type), the kvm service plan, the image.
 
@@ -22,7 +22,7 @@
     lookup_name: "{{ morpheus_test_hvm_cluster_name }}"
     lookup_fact: instance_cluster
 
-# hpe_morpheus_cluster: permissions.resource_pool.id, the pool Morpheus made
+# The cluster's permissions.resource_pool.id, the pool Morpheus made
 # for the cluster; the instance's config_hvm.resource_pool_id is pool-<id>.
 - name: Read the cluster's resource pool
   ansible.builtin.uri:
@@ -45,7 +45,7 @@
   ansible.builtin.include_tasks: lookup.yml
   vars:
     lookup_what: layout
-    # The API does not filter by version (the provider's data source lists 5000).
+    # The API does not filter by version, so list generously.
     lookup_path: "/api/library/layouts?name={{ morpheus_test_hvm_layout_name | urlencode }}&max=5000"
     lookup_key: instanceTypeLayouts
     lookup_name: "{{ morpheus_test_hvm_layout_name }}"

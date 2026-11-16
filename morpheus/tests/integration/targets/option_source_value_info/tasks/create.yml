@@ -12,9 +12,9 @@
     name: "{{ option_source_value_info_group_b }}"
   register: option_source_value_info_created_b
 
-# TestAccMorpheusOptionSourceValueClusterPoolByName: one value selected by name,
+# One value selected by name,
 # in the form the API takes (value), with the source's other keys alongside.
-- name: TestAccMorpheusOptionSourceValueClusterPoolByName
+- name: Look up the option source value by name
   block:
     - name: Look up a group by name
       hpe.morpheus.option_source_value_info:
@@ -43,9 +43,8 @@
           - option_source_value_info_check is not changed
           - option_source_value_info_check.option_source_value == option_source_value_info_by_name.option_source_value
 
-# TestAccMorpheusOptionSourceValueClusterPoolByValue: selecting by value works
-# too, and the name comes back.
-- name: TestAccMorpheusOptionSourceValueClusterPoolByValue
+# Selecting by value works too, and the name comes back.
+- name: Select a group by value
   block:
     - name: Look up a group by value
       hpe.morpheus.option_source_value_info:
@@ -60,8 +59,7 @@
           - option_source_value_info_by_value.option_source_value.name == option_source_value_info_group_b
           - option_source_value_info_by_value.option_source_value.value == option_source_value_info_created_b.group.id | string
 
-# Beyond the provider: the parameter placements other than auto read the
-# same source (groups reads no parameter, so an unused key is sent).
+# The parameter placements other than auto read the same source (groups reads no parameter, so an unused key is sent).
 - name: Each parameter_style returns the same value
   block:
     - name: Look up the group with each parameter_style
@@ -83,16 +81,16 @@
       loop_control:
         label: "{{ item.item }}"
 
-# TestAccMorpheusOptionSourceValueNetworkFromCollection: an object-shaped source
-# with a collection resolves a single network. Needs a provisioning context.
-- name: TestAccMorpheusOptionSourceValueNetworkFromCollection (skipped)
+# An object-shaped source with a collection resolves a single network. Needs
+# a provisioning context.
+- name: Skip the network-from-collection lookup without a provisioning context
   ansible.builtin.debug:
     msg: >-
       Skipping: set option_source_value_info_cloud_id, _layout_id, _pool_id and
       _network_id (a cloud with a provisioning layout) to run it.
   when: not option_source_value_info_has_context | bool
 
-- name: TestAccMorpheusOptionSourceValueNetworkFromCollection
+- name: Resolve a network from the zoneNetworkOptions collection
   when: option_source_value_info_has_context | bool
   block:
     - name: Look up a network from zoneNetworkOptions

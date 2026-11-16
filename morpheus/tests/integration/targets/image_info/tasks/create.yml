@@ -1,6 +1,6 @@
 ---
-# TestAccMorpheusImageDatasource: one image (the provider's example template:
-# qcow2 from the Alpine URL, on the discovered bucket and linux OS type) looked
+# One image (qcow2 from the Alpine URL, on the discovered bucket and linux OS
+# type) looked
 # up by id, by name and by name + image_type. Downloads the image; expect
 # minutes.
 
@@ -48,7 +48,7 @@
   check_mode: true
   register: image_info_check
 
-- name: Verify the three lookups (the provider's checks)
+- name: Verify the three lookups
   ansible.builtin.assert:
     that:
       - image_info_by_id is not changed

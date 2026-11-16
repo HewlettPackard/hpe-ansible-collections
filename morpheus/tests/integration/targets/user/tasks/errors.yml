@@ -1,6 +1,6 @@
 ---
-# TestAccMorpheusUserResourceMissing{Roles,Username,Email,PasswordWo}:
-# a create is refused when a create-time requirement is missing.
+# A create is refused when a create-time requirement (roles, username,
+# email, password) is missing.
 
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -51,8 +51,8 @@
     that:
       - refused_cleanup is not changed
 
-# TestAccMorpheusUserResourceUpdateTestIdOk: Terraform plans a
-# delete/recreate when tenant_id changes; the module refuses instead.
+# tenant_id is immutable: moving a user to another tenant is refused, the
+# user is never deleted and recreated.
 
 - name: Try to move the user to another tenant
   hpe.morpheus.user:

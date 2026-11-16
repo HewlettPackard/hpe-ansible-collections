@@ -1,11 +1,9 @@
 ---
-# TestAccMorpheusNetworkPoolServerResourceUpdateOk, the apply steps: enabled,
-# network_filter and service_throttle_rate change in place (with the
-# password and the other attributes re-stated, as the update configuration
-# does), then the plan is empty. Beyond it: a rename by id, a password re-send
-# with update_password=always (the appliance re-validates it against the
-# service), and a clear of network_filter with "" (the provider's clearable
-# classification).
+# enabled, network_filter and service_throttle_rate change in place (with
+# the password and the other attributes re-stated), then a re-apply changes
+# nothing. After that: a password re-send with update_password=always (the
+# appliance re-validates it against the service), a rename by id, and a clear
+# of network_filter with "".
 
 - name: Apply the update configuration
   hpe.morpheus.network_pool_server: &network_pool_server_updated

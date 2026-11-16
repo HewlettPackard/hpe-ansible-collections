@@ -1,8 +1,6 @@
 ---
-# TestAccMorpheusRoleResourceAllAttrsOk / AllPermissionsUserRoleOk /
-# PermissionsDefaultAccessPermissionsOk: create a user role with every
-# attribute and every kind of permission the appliance offers, and verify
-# each one.
+# Create a user role with every attribute and every kind of permission the
+# appliance offers, and verify each one.
 
 - name: Create a user role with every attribute
   hpe.morpheus.role:
@@ -140,8 +138,7 @@
       - created_again.role.id == test_role_id | int
       - created_again.role == created.role
 
-# The module's equivalent of terraform import: a bare id, or the name,
-# reads the object back unchanged.
+# Read back: a bare id, or the name, reads the object back unchanged.
 
 - name: Read the role back by id only
   hpe.morpheus.role:
@@ -161,9 +158,9 @@
       - by_name is not changed
       - by_name.role.id == test_role_id | int
 
-# Cross-module consistency (not a TestAcc mapping): hpe.morpheus.role_info
-# reports the role exactly as hpe.morpheus.role does; the two share the
-# read-side mapping in module_utils/morpheus_role.py.
+# Cross-module consistency: hpe.morpheus.role_info reports the role exactly
+# as hpe.morpheus.role does; the two share the read-side mapping in
+# module_utils/morpheus_role.py.
 
 - name: Read the role with role_info by id
   hpe.morpheus.role_info:
@@ -185,8 +182,8 @@
       - role_test_info.role.tenant_copies == created.role.tenant_copies
       - role_test_info.role.default_persona.code == created.role.default_persona_code
 
-# TestAccMorpheusRoleResourceUserRequiredAttrsOk: only the name, API
-# defaults for the rest (CREATE_DEFAULTS: role_type user, multitenant false).
+# Only the name; the API's defaults for the rest (CREATE_DEFAULTS: role_type
+# user, multitenant false).
 
 - name: Create a role with only the required attributes
   hpe.morpheus.role:
@@ -218,8 +215,7 @@
     that:
       - minimal_again is not changed
 
-# TestAccMorpheusRoleResourceTenantRequiredAttrsOk / TenantAllPermissionsOk:
-# a tenant ("account") role, with a cloud permission when the appliance has
+# A tenant ("account") role, with a cloud permission when the appliance has
 # a public cloud. The API reports cloud permissions for public clouds only.
 
 - name: Create a tenant role

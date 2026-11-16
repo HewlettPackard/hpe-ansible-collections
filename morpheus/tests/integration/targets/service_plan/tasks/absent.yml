@@ -1,5 +1,5 @@
 ---
-# Deletion (Terraform's destroy step) with check mode and idempotency.
+# Deletion, with check mode and idempotency.
 # Morpheus soft-deletes a plan: it answers 404 afterwards, but still lists it
 # among the inactive plans, so a repeated delete by name must not find it.
 

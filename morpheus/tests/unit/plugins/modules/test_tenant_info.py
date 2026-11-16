@@ -10,9 +10,9 @@ its own model of the appliance. They are covered by the integration target
 (tests/integration/targets/tenant_info/), which runs only against a live
 appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), and one pin per lookup or mapping rule the module codes around.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call, so a live appliance adds nothing), and one pin
+per lookup or mapping rule the module codes around.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindTenantNoSearchAttrs (datasources/tenant/datasource_test.go:154-176)."""
+    """No selector: refused before any call."""
     result = run_module(tenant_info_module.main, {})
 
     assert result["failed"]
@@ -60,7 +60,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """Pins the generated MUTUALLY_EXCLUSIVE rule (the provider has no BothSearchAttrs test for tenant)."""
+    """Pins the generated MUTUALLY_EXCLUSIVE rule."""
     result = run_module(tenant_info_module.main, {"id": 1, "name": "Zodiac"})
 
     assert result["failed"]
@@ -69,7 +69,7 @@ def test_id_and_name_are_refused_before_any_call(sdk, run_module):
 
 
 def test_blank_name_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindTenantEmptyName (datasources/tenant/datasource_test.go:181-204).
+    """A blank name: refused before any call.
 
     The MORPH-16725 regression guard: an empty name is refused before any
     call rather than flowing into the lookup as "not found".

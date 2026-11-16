@@ -1,31 +1,18 @@
 ---
-# Integration tests for hpe.morpheus.image_info, harvested from the Terraform
-# provider's tests for the hpe_morpheus_image data source
-# (terraform-provider-hpe/morpheus/framework/datasources/image/):
+# Integration tests for hpe.morpheus.image_info.
 #
-#   TestAccMorpheusImageDatasource            (image_test.go:46-119)
-#                                             -> create.yml (create one image, look it up by id, by
-#                                                name and by name + image_type; the three results are
-#                                                identical and match the created image)
-#   TestAccMorpheusImageDatasourceByImageTypeOnly (image_test.go:121-147)
-#                                             -> unit test (refused before any API call):
-#                                                test_image_info.py::test_image_type_alone_is_refused_before_any_call
-#   TestAccMorpheusImageDatasourceBothAttrs   (image_test.go:148-175)
-#                                             -> unit test (refused before any API call):
-#                                                test_image_info.py::test_id_and_name_are_refused_before_any_call
-#   TestUnitImageTagsAreDistinguishable       (tags_test.go)
-#   TestUnitImageRepeatedTagsAreEqual         (tags_test.go)
-#   TestUnitImageTenantsAreDistinguishable    (tenants_test.go)
-#   TestUnitImageRepeatedTenantsAreEqual      (tenants_test.go)
-#                                             -> no analogue: Terraform set-type lowering mechanics
-#                                                (tftypes object state); the module returns plain lists
-#   (not-found, as the group_info target)     -> errors.yml (an unknown name fails with "no image found")
-#   sweeper (TestAccMorpheus* prefix)         -> the always: block below, and the virtual image
-#                                                stanza already in tests/integration/sweep.yml
+# create.yml   one image (qcow2 from the Alpine URL, on the discovered bucket
+#              and the linux OS type) is created and looked up by id, by name
+#              and by name + image_type; the three results are identical and
+#              match the created image; a lookup in check mode still runs.
+# errors.yml   a name no image has fails with "no image found".
+# The selector refusals (image_type alone, id and name together) happen
+# before any API call and are unit tests (test_image_info.py). Tags and
+# tenants are returned as plain lists.
 #
-# Fixtures are discovered rather than copied from the provider, as in the
-# image target: the storage bucket by name (morpheus_test_image_storage_bucket,
-# default "Local Storage") and the "linux" OS type through the API.
+# Fixtures are discovered, as in the image target: the storage bucket by name
+# (morpheus_test_image_storage_bucket, default "Local Storage") and the
+# "linux" OS type through the API.
 #
 # Needs a live appliance with outbound internet access: the create phase
 # makes it download the Alpine cloud image once, which takes minutes. See

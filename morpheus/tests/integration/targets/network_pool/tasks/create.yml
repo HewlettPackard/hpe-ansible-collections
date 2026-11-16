@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusNetworkPoolResourceExampleOk: create with every attribute
-# (example.tf.tmpl), verify each, re-apply (the plan-empty step), then the
-# import step (read back by id).
+# Create with every attribute, verify each, re-apply unchanged, then read
+# back by id.
 
 - name: Create a network pool with every attribute
   hpe.morpheus.network_pool:
@@ -59,7 +58,7 @@
       - network_pool_created_again is not changed
       - network_pool_created_again.network_pool == network_pool_created.network_pool
 
-# The import step: a bare id reads the object back unchanged.
+# Read back by id: a bare id reads the object back unchanged.
 
 - name: Read the network pool back by id only
   hpe.morpheus.network_pool:

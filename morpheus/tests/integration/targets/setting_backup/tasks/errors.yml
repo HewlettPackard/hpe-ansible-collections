@@ -1,7 +1,7 @@
 ---
-# TestAccMorpheusSettingBackup_updateEnvelope: a default schedule that does
-# not exist is refused as HTTP 200 with success:false, which the module
-# reports as a failure; plus the singleton's missing state argument.
+# A default schedule that does not exist is refused as HTTP 200 with
+# success:false, which the module reports as a failure; plus the singleton's
+# missing state argument.
 
 # Expected failures are written as `failed_when: <not the expected outcome>`.
 

@@ -61,9 +61,9 @@
     validate_certs: "{{ morpheus_validate_certs }}"
   register: network_info_raw
 
-# TestNetworkDataSourceExample: the network is found by id and by name, and
-# every attribute is reported as the API reports it.
-- name: TestNetworkDataSourceExample
+# The network is found by id and by name, and every attribute is reported as
+# the API reports it.
+- name: Look up the network by id and by name
   vars:
     raw: "{{ network_info_raw.json.network }}"
   block:
@@ -98,9 +98,8 @@
           - network_info_by_name is not changed
           - network_info_by_name.network == network_info_by_id.network
 
-# TestAccNetworkDataSourceCloudIDSelectsAmongTwins (the steps that need no
-# twins): cloud_id scopes a name lookup and checks an id lookup.
-- name: TestAccNetworkDataSourceCloudIDSelectsAmongTwins
+# cloud_id scopes a name lookup and checks an id lookup.
+- name: Look up the network within its own cloud
   block:
     - name: Look up the network by name in its own cloud
       hpe.morpheus.network_info:
@@ -120,8 +119,8 @@
           - network_info_by_name_cloud.network == network_info_by_id.network
           - network_info_by_id_cloud.network == network_info_by_id.network
 
-# TestAccNetworkDataSourceClusterIDScopesLookup: a cluster's network is found
-# by name and by id with cluster_id. Needs a cluster with networks of its own.
+# A cluster's network is found by name and by id with cluster_id. Needs a
+# cluster with networks of its own.
 - name: List the clusters
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/clusters?max=1000"
@@ -171,7 +170,7 @@
     msg: No cluster on the appliance has networks; the cluster_id lookups are skipped.
   when: network_info_cluster_fixture | length == 0
 
-- name: TestAccNetworkDataSourceClusterIDScopesLookup
+- name: Look up the network within its cluster
   when: network_info_cluster_fixture | length > 0
   block:
     - name: Look up the network by name among the cluster's networks

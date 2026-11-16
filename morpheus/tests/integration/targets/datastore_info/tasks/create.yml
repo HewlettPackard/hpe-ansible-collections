@@ -27,9 +27,8 @@
   ansible.builtin.set_fact:
     datastore_info_cluster_id: "{{ datastore_info_cluster_matches[0].id | int }}"
 
-# TestAccMorpheusFindDatastoreInCluster, step 1: by name within the cluster.
-# (Also the first half of TestAccMorpheusFindDatastoreById.)
-- name: TestAccMorpheusFindDatastoreInCluster (by name)
+# By name within the cluster.
+- name: Look up the datastore by name within its cluster
   block:
     - name: Look up the datastore by name within the cluster
       hpe.morpheus.datastore_info:
@@ -46,9 +45,9 @@
           - datastore_info_scoped.datastore.associated_resource_type == 'Cluster'
           - datastore_info_scoped.datastore.cluster_id == datastore_info_cluster_id | int
 
-# TestAccMorpheusFindDatastoreById: the same datastore by the id the scoped
+# The same datastore by the id the scoped
 # lookup produced, every returned attribute against the raw GET.
-- name: TestAccMorpheusFindDatastoreById
+- name: Look up the datastore by id
   block:
     - name: Look up the datastore by id
       hpe.morpheus.datastore_info:
@@ -106,9 +105,8 @@
           - (datastore_info_scoped.datastore | dict2items | rejectattr('key', 'in', ['cluster_id', 'free_space']) | items2dict)
             == (datastore_info_by_id.datastore | dict2items | rejectattr('key', 'in', ['cluster_id', 'free_space']) | items2dict)
 
-# TestAccMorpheusFindDatastoreInCluster, step 2: by id with the cluster (the
-# membership check accepts it).
-- name: TestAccMorpheusFindDatastoreInCluster (by id)
+# By id with the cluster (the membership check accepts it).
+- name: Look up the datastore by id within its cluster
   block:
     - name: Look up the datastore by id within the cluster
       hpe.morpheus.datastore_info:
@@ -123,11 +121,10 @@
           - datastore_info_scoped_by_id.datastore.id == datastore_info_scoped.datastore.id
           - datastore_info_scoped_by_id.datastore.cluster_id == datastore_info_cluster_id | int
 
-# TestAccMorpheusFindDatastoreByName: name alone. With one datastore of that
-# name the lookup finds it; with more (one per HVM cluster) it fails, naming
-# cluster_id and the candidates' ids. The API is asked which applies, as the
-# provider's ambiguousDatastoreOrNil does.
-- name: TestAccMorpheusFindDatastoreByName
+# Name alone. With one datastore of that name the lookup finds it; with more
+# (one per HVM cluster) it fails, naming cluster_id and the candidates' ids.
+# The API is asked which applies.
+- name: Look up the datastore by name
   block:
     - name: Count the datastores of that name
       ansible.builtin.uri:
@@ -161,8 +158,8 @@
       hpe.morpheus.datastore_info:
         name: "{{ morpheus_test_hvm_datastore_name }}"
       register: datastore_info_by_name
-      # Either outcome is right, decided by the count above as the provider's
-      # ambiguousDatastoreOrNil decides it; anything else fails here. (A plain
+      # Either outcome is right, decided by the count above; anything else
+      # fails here. (A plain
       # `failed_when: false` would hide which outcome happened: it forces the
       # registered result's `failed` to false.)
       failed_when: >-

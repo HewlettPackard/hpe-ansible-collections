@@ -12,12 +12,10 @@ against a live appliance.
 
 What is here: the module against its generated schema, the wire shape of the
 PUTs the API constrains, one pin per API quirk the module codes around, and
-the serialisation contracts of the SDK request models it relies on (the
-provider's TestSDKContract style).
+the serialisation contracts of the SDK request models it relies on.
 
-The provider has no TestUnit* tests for hpe_morpheus_group: its clearable
-classification is exercised live, by TestAccMorpheusGroupRemovedAttributesAreCleared,
-which the integration target's update.yml mirrors.
+The clearable classification is exercised live by the integration target's
+update.yml; the pin here only keeps the tables complete.
 """
 
 from __future__ import annotations
@@ -63,8 +61,7 @@ def test_every_argument_is_classified():
     """Every generated argument is routed to exactly one request: the group
     PUT or the update-zones PUT.
 
-    The analogue of the provider's clearable-classification tests: a
-    regenerated schema with a new attribute fails here until a human decides
+    A regenerated schema with a new attribute fails here until a human decides
     how the module manages it.
     """
     # id selects the group and state what to do with it; neither is an attribute.

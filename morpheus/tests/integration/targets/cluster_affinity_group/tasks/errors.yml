@@ -1,15 +1,10 @@
 ---
-# Refusals. TestAccMorpheusClusterAffinityGroupResourceValidationEmptyName:
-# a blank name refused before anything is sent (the API answers it with a
-# 403 that says nothing about the name, MORPH-16730).
-# TestAccMorpheusClusterAffinityGroupResourceRequiresReplace: a changed
-# affinity_type; the provider replaces the group, the module refuses it,
-# leaving the group as it is. TestAccMorpheusClusterAffinityGroupMemberInvalidParent,
-# at the end: a member of a group that does not exist. Beyond the provider's
-# tests: neither id nor name (the data source's
-# TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs is the
-# cluster_affinity_group_info unit test's), the create-time requirements,
-# the cluster, an id that does not exist, a membership with no server.
+# Refusals. A blank name refused before anything is sent (the API answers it
+# with a 403 that says nothing about the name, MORPH-16730); a changed
+# affinity_type refused, leaving the group as it is (the module never
+# recreates an object); a member of a group that does not exist, at the end;
+# neither id nor name; the create-time requirements; the cluster; an id that
+# does not exist; a membership with no server.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -71,7 +66,7 @@
     id: "{{ affinity_group_id }}"
   register: pre_refusal
 
-# The provider's RequiresReplace step: KEEP_TOGETHER to KEEP_SEPARATE.
+# affinity_type is immutable: KEEP_TOGETHER to KEEP_SEPARATE is refused.
 - name: Try to change the affinity type, with a change beside it
   hpe.morpheus.cluster_affinity_group:
     cluster_id: "{{ affinity_cluster_id }}"
@@ -149,11 +144,10 @@
       - post_refusal is not changed
       - post_refusal.cluster_affinity_group == pre_refusal.cluster_affinity_group
 
-# TestAccMorpheusClusterAffinityGroupMemberInvalidParent: a group that does
-# not exist fails an add (the provider's "cluster or affinity group not
+# A group that does not exist fails an add ("cluster or affinity group not
 # found", MORPH-16734) rather than succeed with nothing done, and so does a
 # cluster that does not exist; for a removal there is nothing to take out.
-# The server id is a literal, as the provider's: no server is touched.
+# The server id is a literal: no server is touched.
 
 - name: Try to put a server into an affinity group that does not exist
   hpe.morpheus.cluster_affinity_group_member:

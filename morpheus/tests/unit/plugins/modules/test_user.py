@@ -12,16 +12,11 @@ model of the appliance. It is covered by the integration target
 
 What is here: the module against its generated schema, one pin per API quirk
 the module codes around, and the serialisation contract of the SDK request
-model it relies on (the provider's TestSDKContract style).
+model it relies on.
 
-The provider's TestUnit* tests for hpe_morpheus_user:
-
-  TestUnitClearableClassificationIsComplete -> no analogue yet: the module
-      keeps its classification tables (UPDATABLE_FIELDS, CLEARABLE_STRINGS,
-      CLEARED_AS_EMPTY_STRING, PASSWORD_FIELDS) without a completeness test.
-  TestUnitClearableAttributesNeedNoRecord   -> no analogue: it pins a
-      Terraform private-state detail (Optional-not-Computed attributes need
-      no record of having been configured). Ansible keeps no state.
+Not here (yet): a completeness test over the module's classification tables
+(UPDATABLE_FIELDS, CLEARABLE_STRINGS, CLEARED_AS_EMPTY_STRING,
+PASSWORD_FIELDS).
 """
 
 from __future__ import annotations

@@ -1,11 +1,9 @@
 ---
 # Validation and refusals. Create-time requirements, choices and the
-# schema's constraints (the provider's schema validators); the provision-time
-# attributes Terraform replaces on change, which the module refuses instead
-# (UserGroupStorageProfile's user_group, HVMUserDataOk's and ImageIDHVM's
-# replacements, AffinityGroupRequiresReplace); removing the root volume; and
-# the "Invalid network" explanations
-# (InvalidNetworkExplained / InvalidNetworkListsSelectable).
+# schema's constraints; the provision-time attributes the module refuses to
+# change rather than recreate the instance (user_group, user_data, image_id,
+# the affinity group); removing the root volume; and the "Invalid network"
+# explanations.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -129,7 +127,7 @@
     - { args: { cloud_id: "{{ (instance_cloud_id | int) + 1000000 }}" }, field: cloud_id }
     - { args: { layout_id: "{{ (instance_layout_id | int) + 1000000 }}" }, field: layout_id }
     - { args: { instance_type_id: "{{ (instance_type_id | int) + 1000000 }}" }, field: instance_type_id }
-    # UserGroupStorageProfile: user_group forces replacement in Terraform.
+    # user_group is a provision-time attribute.
     - { args: { user_group: "{{ (instance_user_group_id | int) + 1000000 }}" }, field: user_group }
     - { args: { config_hvm: { resource_pool_id: "{{ instance_pool }}", no_agent: "{{ not (morpheus_test_hvm_no_agent | bool) }}" } },
         field: config_hvm.no_agent }
@@ -202,7 +200,7 @@
       - after_refusals.instance.volumes | map(attribute='name') | list == pre_refusals.instance.volumes | map(attribute='name') | list
       - after_refusals.instance.volumes | map(attribute='size') | list == pre_refusals.instance.volumes | map(attribute='size') | list
 
-# -- HVMUserDataOk / ImageIDHVM: a changed value replaces in Terraform ---------
+# -- user_data and image_id are provision-time attributes ----------------------
 
 - name: Try to change the user data of the instance that carries it
   hpe.morpheus.instance:
@@ -224,9 +222,9 @@
   failed_when: "image_changed.msg | default('') is not search(\"config_hvm.image_id can't be changed after the instance is created\")"
   when: instance_secondary_hvm | default(false) | bool
 
-# -- AffinityGroupRequiresReplace ----------------------------------------------
-# The provider drops the attribute to force a replacement; an omitted option
-# is not compared here, so the refusal is shown with a different group.
+# -- the affinity group is a provision-time attribute --------------------------
+# An omitted option is not compared, so the refusal is shown with a
+# different group.
 
 - name: Try to move the instance to another affinity group
   hpe.morpheus.instance:
@@ -238,12 +236,11 @@
   failed_when: "affinity_changed.msg | default('') is not search(\"config_hvm.affinity_group_id can't be changed after the instance is created\")"
   when: affinity.instance.id is defined
 
-# -- InvalidNetworkExplained / InvalidNetworkListsSelectable -------------------
-# Morpheus rejects these during validation, before anything is provisioned.
-# The provider's tests match the API's own `"networkInterfaces":"Invalid
-# network"` ahead of the explanation; the module reports the appliance's
-# validation errors as the `errors` key, with the explanation after the
-# message (api_call in module_utils/morpheus.py).
+# -- the "Invalid network" explanations ----------------------------------------
+# Morpheus rejects these during validation, before anything is provisioned:
+# the API answers `"networkInterfaces":"Invalid network"`; the module reports
+# the appliance's validation errors as the `errors` key, with the explanation
+# after the message (api_call in module_utils/morpheus.py).
 
 - name: Try to provision into the second cluster's pool with the first cluster's network
   hpe.morpheus.instance:
@@ -261,7 +258,7 @@
 
 - name: Note when the wrong-pool step is skipped
   ansible.builtin.debug:
-    msg: "Skipping InvalidNetworkExplained: morpheus_test_hvm_other_cluster_name is not set."
+    msg: "Skipping the network of another cluster: morpheus_test_hvm_other_cluster_name is not set."
   when: instance_other_pool | string | length == 0
 
 - name: Try to provision with a network that belongs to no resource pool
@@ -279,7 +276,7 @@
 
 - name: Note when the pool-less network step is skipped
   ansible.builtin.debug:
-    msg: "Skipping InvalidNetworkListsSelectable: morpheus_test_hvm_poolless_network_name is not set."
+    msg: "Skipping the network in no resource pool: morpheus_test_hvm_poolless_network_name is not set."
   when: instance_poolless_network_id | string | length == 0
 
 - name: Confirm the rejected creates left nothing behind

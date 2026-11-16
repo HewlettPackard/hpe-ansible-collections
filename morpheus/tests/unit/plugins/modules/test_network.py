@@ -14,30 +14,8 @@ What is here: the module's classification and routing tables against the
 generated schema, one pin per API quirk the module codes around, and the SDK
 serialisation contracts that decide which calls go through request_json().
 
-The provider's TestUnit* tests for hpe_morpheus_network:
-
-  TestUnitClearableClassificationIsComplete      -> test_clearable_classification_is_complete
-  TestUnitPoolClearRefusedWhereThePoolIsTheCluster -> test_zone_pool_clear_is_refused_where_the_pool_is_the_cluster
-  TestUnitModifyPlanClearOfImmutableCidrIsAReplacement
-                                                 -> test_change_the_type_would_ignore_fails (a clear goes
-                                                    through the same refusal as a change)
-  TestUnitCheckBlockMatchesType                  -> test_block_for_another_type_fails_with_a_suggestion
-  TestUnitCheckDeclared                          -> test_undeclared_block_attribute_fails,
-                                                    test_undeclared_config_key_warns
-  TestUnitImmutableAttributesExistInTheSchema    -> test_binding_tables_name_existing_arguments
-  TestUnitDeleteRefusedIsReportedNotSwallowed    -> test_refused_delete_is_retried_then_reported
-  TestUnitDeleteRefusedThenAccepted              -> test_refused_delete_then_accepted
-  TestUnitDeleteOfMissingNetworkIsNotAnError     -> no analogue: a missing network is the module's ordinary
-                                                    "absent" path (integration absent.yml)
-  TestUnitRefusalMessage                         -> test_refused_delete_is_retried_then_reported (the message)
-  TestUnitWaitForNetworkSettled                  -> test_create_waits_while_provisioning,
-                                                    test_failed_provisioning_reports_the_network
-  TestUnitConfiguredBlocksAreFoundByTag,
-  TestUnitResolveConfigInputsRoutesTheBlockForTheType,
-  TestUnitTypeSpecFallsBackToTheTable            -> no analogue: Terraform schema reflection and the
-                                                    generated type table the provider falls back to at plan
-                                                    time; the module always reads the live type
-  TestUnitUpgradeState*, TestUnitStash*          -> no analogue: Terraform state upgrades
+The module always reads the live network type rather than inferring it from
+the configuration, and keeps no state to upgrade.
 """
 
 from __future__ import annotations
@@ -121,11 +99,9 @@ def test_return_doc_matches_generated_schema():
 
 def test_every_argument_is_classified():
     """Every generated argument is classified exactly once: updatable, a typed
-    block, create-only, or not updatable with a reason.
-
-    The analogue of the provider's TestUnitClearableClassificationIsComplete:
-    a regenerated schema with a new attribute fails here until a human decides
-    how the module manages it.
+    block, create-only, or not updatable with a reason. A regenerated schema
+    with a new attribute fails here until a human decides how the module
+    manages it.
     """
     options = set(network_gen.ARGUMENT_SPEC)
     buckets = {
@@ -174,9 +150,8 @@ def test_every_typed_block_option_is_mapped():
 def test_variant_type_codes_are_unique():
     """No network type is served by two blocks, and every block has fields and a type.
 
-    The provider's tests hold the blocks against its harvested type
-    catalogue; VARIANTS copies them, which this cannot re-check without the
-    provider tree.
+    VARIANTS is a copy of the API's type catalogue; this cannot re-check it
+    against a live appliance.
     """
     seen: Dict[str, str] = {}
 
@@ -210,7 +185,7 @@ def test_updatable_fields_route_to_one_wire_key():
 
 
 def test_clearable_classification_is_complete():
-    """Every attribute the module updates is clearable one way, or not clearable with a reason (the provider's clearable.go)."""
+    """Every attribute the module updates is clearable one way, or not clearable with a reason."""
     managed = set(network_module.UPDATABLE_FIELDS)
     buckets = {
         "CLEARABLE_STRINGS": set(network_module.CLEARABLE_STRINGS),
@@ -233,7 +208,7 @@ def test_clearable_classification_is_complete():
 
 
 def test_binding_tables_name_existing_arguments():
-    """The bind tables copied from the provider's bind.go name real arguments and flags."""
+    """The bind tables name real arguments and flags."""
     options = set(network_gen.ARGUMENT_SPEC)
 
     assert set(network_module.ATTRIBUTE_FOR.values()) <= options
@@ -285,9 +260,9 @@ def test_undeclared_block_attribute_fails(sdk, run_module, request_json):
     request_json.assert_not_called()
 
 
-def test_deprecated_provider_attributes_are_not_generated():
-    """A deprecated provider attribute exists for the provider's existing configurations; the
-    collection has none, so the generator leaves it out: subnet_ip_server_id (an int, where Morpheus
+def test_deprecated_attributes_are_not_generated():
+    """A deprecated attribute in the generator's source schema exists only for existing
+    configurations; the collection has none, so the generator leaves it out: subnet_ip_server_id (an int, where Morpheus
     wants the DHCP profile's policy path) and the top-level connected_gateway are not arguments."""
     for block in ("config_nsxt", "config_nsx_cloud"):
         options = network_gen.ARGUMENT_SPEC[block]["options"]

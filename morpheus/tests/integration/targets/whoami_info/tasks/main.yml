@@ -1,9 +1,9 @@
 ---
-# Integration tests for hpe.morpheus.whoami_info, harvested from the Terraform
-# provider's acceptance tests for the hpe_morpheus_whoami data source
-# (terraform-provider-hpe/morpheus/framework/datasources/whoami/datasource_test.go):
+# Integration tests for hpe.morpheus.whoami_info.
 #
-#   TestAccMorpheusWhoamiDataSource -> create.yml (read the authenticated user)
+# create.yml   read the authenticated user: id, username, email and the
+#              tenant are set, plus the shape of the tenant, roles and
+#              permissions.
 #
 # There is no errors phase: the module takes no arguments, so nothing can fail
 # validation, and there is no selector that could miss. The one failure the

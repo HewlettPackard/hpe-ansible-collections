@@ -7,15 +7,14 @@ image_info_test_all_phases:
   - create
   - errors
 
-# As the provider's data source test (capabilities.All): nothing beyond the
-# appliance itself, but the create phase makes the appliance download the
+# Nothing beyond the appliance itself, but the create phase makes the appliance download the
 # Alpine cloud image, so it needs outbound internet access and takes minutes.
 morpheus_test_required_capabilities:
   - all
 
-# The storage bucket the image is uploaded to, looked up by name (the
-# provider's ImageStorageBucket("Local Storage")), as in the image target.
+# The storage bucket the image is uploaded to, looked up by name, as in the
+# image target.
 morpheus_test_image_storage_bucket: Local Storage
 
-# The cloud image the provider's image example template uses.
+# The cloud image the tests download: small, public, cloud-init ready.
 image_info_url: https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/cloud/generic_alpine-3.22.2-x86_64-bios-cloudinit-r0.qcow2

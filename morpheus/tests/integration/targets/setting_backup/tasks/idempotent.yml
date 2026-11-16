@@ -1,7 +1,6 @@
 ---
-# The empty plan after apply (TestAccMorpheusSettingBackupExampleOk step 2,
-# and the same-value half of _retentionDays), and the import analogue: a run
-# with no arguments reads the settings and changes nothing.
+# Idempotency: the settings applied again change nothing, and a run with no
+# arguments reads the settings and changes nothing.
 
 - name: Re-apply the updated settings
   hpe.morpheus.setting_backup:
@@ -13,7 +12,7 @@
     default_backup_storage_bucket_id: "{{ setting_backup_bucket_id if setting_backup_bucket_id is not none else omit }}"
   register: setting_backup_again
 
-- name: Read the settings with no arguments (the import analogue)
+- name: Read the settings with no arguments
   hpe.morpheus.setting_backup: {}
   register: setting_backup_imported
 

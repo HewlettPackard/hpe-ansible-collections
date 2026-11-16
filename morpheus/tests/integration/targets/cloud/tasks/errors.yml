@@ -1,8 +1,7 @@
 ---
-# TestAccMorpheusCloudResourceValidationRequiredAttrs / ValidationOneOf: a
-# create is refused when a create-time requirement is missing or a choice is
-# invalid. The tenant/type guards and the sub-tenant visibility rule
-# (TestAccMorpheusCloudVisibilityPublicRequiresMasterTenant_MORPH16419).
+# A create is refused when a create-time requirement is missing or a choice
+# is invalid; the tenant/type guards; visibility=public needs the master
+# tenant (MORPH-16419).
 
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.

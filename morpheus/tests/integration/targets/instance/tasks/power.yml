@@ -1,20 +1,18 @@
 ---
 # Power states (state=running|stopped|suspended) on the example instance, by
-# id, harvested from the provider's hpe_morpheus_instance_power_state test
-# TestAccMorpheusInstancePowerStateResourceRunning
-# (instancepowerstate/resource_test.go): running -> stopped -> running, each
-# step asserting the status the instance reaches, acting on the servers
-# (server=true) within power_timeout. Each apply is followed by a
-# re-run that must not be a change, and each change is first predicted in
-# check mode with the appliance left untouched. The phase ends with the
-# instance running, as it began, so the phases after it see it unchanged.
+# id: running -> stopped -> running, each step asserting the status the
+# instance reaches, acting on the servers (server=true) within power_timeout.
+# Each apply is followed by a re-run that must not be a change, and each
+# change is first predicted in check mode with the appliance left untouched.
+# The phase ends with the instance running, as it began, so the phases after
+# it see it unchanged.
 
 - name: Read the instance before the power changes
   hpe.morpheus.instance:
     id: "{{ instance_id }}"
   register: power_before
 
-# -- step 1: desired_state = running -------------------------------------------
+# -- step 1: state=running -----------------------------------------------------
 
 - name: Make sure the instance is running
   hpe.morpheus.instance:
@@ -153,10 +151,10 @@
       - power_started_again is not changed
       - power_started.warnings | default([]) | select('search', 'cloud sync may revert') | list | length == 0
 
-# -- suspended (beyond the provider's test) --------------------------------------
-# The provider's test never suspends. HVM, the only cloud this target runs
-# against, supports it (KvmProvisionService.suspendContainer: virsh suspend),
-# so the suspend is asserted like the stop and the start. A cloud without
+# -- suspended -------------------------------------------------------------------
+# HVM, the only cloud this target runs against, supports a suspend
+# (KvmProvisionService.suspendContainer: virsh suspend), so the suspend is
+# asserted like the stop and the start. A cloud without
 # suspend would not refuse: Morpheus accepts the request, leaves the instance
 # as it was and the module times out -- nothing a tolerated failure could
 # tell apart from a broken suspend, which is why none is tolerated here.

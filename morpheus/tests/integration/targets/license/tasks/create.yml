@@ -1,7 +1,7 @@
 ---
-# Step 1 (Create: the key is POSTed), step 2 (no drift), step 3 (a whitespace
-# variant trims to the same key) and step 7 (import by key id: with the key
-# never stored, the resource is re-adopted from the key id alone).
+# The key is POSTed on create; the same key again changes nothing; a
+# whitespace variant trims to the same key; and the licence is read back by
+# its key id alone, the key itself never being stored.
 
 - name: Make sure the licence is not installed, so that present installs it
   ansible.builtin.include_tasks: uninstall_out_of_band.yml
@@ -35,7 +35,7 @@
       - license_key_id in license_installed_key_ids
     quiet: true
 
-- name: Re-run with the same key (no drift)
+- name: Re-run with the same key
   hpe.morpheus.license:
     key: "{{ morpheus_test_license_key }}"
     state: present
@@ -47,7 +47,7 @@
     state: present
   register: whitespace
 
-- name: Read the licence back by key id alone (the import step)
+- name: Read the licence back by key id alone
   hpe.morpheus.license:
     id: "{{ license_key_id }}"
     state: present

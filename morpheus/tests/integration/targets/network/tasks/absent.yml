@@ -1,7 +1,6 @@
 ---
-# Deleting, and the DeleteOutOfBand step of
-# TestAccMorpheusNetworkResourceCreateOVSPortGroup (MORPH-18584): a network
-# deleted outside Ansible is absent, and state=present creates it anew.
+# Deleting; and a network deleted outside Ansible is absent, and
+# state=present creates it anew (MORPH-18584).
 
 - name: Delete the network in check mode
   hpe.morpheus.network:

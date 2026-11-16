@@ -1,27 +1,16 @@
 ---
-# Integration tests for hpe.morpheus.user_info, harvested from the Terraform
-# provider's acceptance tests for the hpe_morpheus_user data source
-# (terraform-provider-hpe/morpheus/framework/datasources/user/datasource_test.go):
+# Integration tests for hpe.morpheus.user_info.
 #
-#   TestAccMorpheusUserDataSourceFindByUsername     (:29)  -> create.yml (create a user, look it up by username)
-#   TestAccMorpheusUserDataSourceFindById           (:100) -> create.yml (the same user by id)
-#   TestAccMorpheusUserDataSourceVerifyAttributes   (:280) -> create.yml (the user is created with every
-#                                                             attribute and every returned attribute is
-#                                                             asserted; the provider gates the test on
-#                                                             capabilities.VDI, but only checks that
-#                                                             access.vdi_pools is a list, which needs no
-#                                                             VDI pool, so it runs everywhere here)
-#   TestAccMorpheusUserDataSourceNotFound           (:158) -> errors.yml (an unknown username fails)
-#   TestAccMorpheusUserDataSourceNoSearchAttrs      (:199) -> unit test (refused before any API call):
-#                                                             test_user_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusUserDataSourceBothSearchAttrs    (:237) -> unit test (refused before any API call):
-#                                                             test_user_info.py::test_id_and_username_are_refused_before_any_call
-#   sweeper (TestAccMorpheus* prefix)                      -> the always: block below; users are already
-#                                                             registered in tests/integration/sweep.yml
+# create.yml   a user created with every attribute is looked up by username
+#              and by id, and every returned attribute is asserted (including
+#              that access.vdi_pools is a list, which needs no VDI pool, so
+#              this runs everywhere).
+# errors.yml   a username no user has fails the lookup.
+# The selector refusals (neither id nor username, or both) happen before any
+# API call and are unit tests (test_user_info.py).
 #
-# The provider creates a role per run for the user (MORPH-16460); here the
-# role comes from setup_morpheus (an assignable user role), so the run
-# leaves no role behind.
+# The user's role comes from setup_morpheus (an assignable user role), so the
+# run leaves no role behind (MORPH-16460).
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

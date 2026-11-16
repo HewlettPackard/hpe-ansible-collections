@@ -2,8 +2,8 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindOsTypeNotFound: a name no OS type has fails the lookup.
-- name: TestAccMorpheusFindOsTypeNotFound
+# A name no OS type has fails the lookup.
+- name: Look up a os type that does not exist
   block:
     - name: Look up an OS type that does not exist
       hpe.morpheus.os_type_info:

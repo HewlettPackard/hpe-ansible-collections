@@ -1,12 +1,10 @@
 ---
-# TestAccMorpheusPluginResourceJarUrlOk: install a plugin by URL, verified
-# against its SHA-256, then remove it. The provider's test pulls the Morpheus
-# Exchange's Vault plugin, which takes over, and then removes, an appliance's
-# own Vault install. This phase pulls the inert skeleton plugin instead: the
-# same 0.1.0 jar as files/, from the provider's public repository pinned to a
-# commit. It runs after absent, so this is a fresh install, as in the
-# provider's test, and it is skipped when the URL cannot be fetched, as the
-# provider's test is when the Exchange cannot be reached.
+# Install a plugin by URL, verified against its SHA-256, then remove it. The
+# inert skeleton plugin is pulled (the same 0.1.0 jar as files/, from a public
+# repository pinned to a commit) rather than an Exchange plugin such as Vault,
+# which would take over, and then remove, an appliance's own install. It runs
+# after absent, so this is a fresh install, and it is skipped when the URL
+# cannot be fetched.
 
 - name: Check that the skeleton jar can be fetched by URL
   ansible.builtin.uri:

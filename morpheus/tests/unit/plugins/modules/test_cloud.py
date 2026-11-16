@@ -41,8 +41,7 @@ def test_every_argument_is_classified():
     """Every generated top-level option is classified exactly once: updatable,
     a configuration block, or deliberately not updatable with a reason.
 
-    Modelled on the Terraform provider's clearable-classification test: a
-    regenerated schema with a new attribute fails here until a human decides
+    A regenerated schema with a new attribute fails here until a human decides
     how the module manages it.
     """
     options = set(cloud_gen.ARGUMENT_SPEC)
@@ -86,7 +85,7 @@ def test_a_block_key_the_api_omits_reads_as_its_documented_default(sdk, run_modu
     API without certificateProvider, reads back without it and runs with the
     default. Reported as the documented default, a task stating it makes no
     request. The integration target creates such a cloud through the API
-    (create.yml, TestAccMorpheusCloudResourceImportOutOfBandFillsDefaults).
+    (create.yml).
     """
     sdk.clouds.get_clouds.return_value = payloads.get_cloud(
         42, visibility="private", zoneType={"code": "standard"}, config={"enableNetworkTypeSelection": "off"}

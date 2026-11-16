@@ -1,8 +1,7 @@
 ---
-# TestAccMorpheusNetworkPoolServerResourceExampleOk: create with every
-# attribute of the Infoblox example (example_infoblox.tf.tmpl), the
-# Infoblox-only ones for an infoblox fixture only, verify each, re-apply (the
-# plan-empty step), then the import step (read back by id).
+# Create with every attribute, the Infoblox-only ones for an infoblox
+# fixture only, verify each, re-apply unchanged, then read back by id and by
+# name.
 
 - name: Create a network pool server with every attribute
   hpe.morpheus.network_pool_server: &network_pool_server_full
@@ -66,8 +65,8 @@
   hpe.morpheus.network_pool_server: *network_pool_server_full
   register: network_pool_server_created_again
 
-# The status moves as the appliance syncs the service (the provider ignores
-# it on import for the same reason), so it is left out of the comparison.
+# The status moves as the appliance syncs the service, so it is left out of
+# the comparison.
 - name: Verify the second run changed nothing
   ansible.builtin.assert:
     that:
@@ -76,7 +75,7 @@
         network_pool_server_created_again.network_pool_server | dict2items | rejectattr('key', 'equalto', 'status') | list
         == network_pool_server_created.network_pool_server | dict2items | rejectattr('key', 'equalto', 'status') | list
 
-# The import step: a bare id reads the object back unchanged.
+# Read back by id: a bare id reads the object back unchanged.
 
 - name: Read the network pool server back by id only
   hpe.morpheus.network_pool_server:

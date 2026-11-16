@@ -1,5 +1,5 @@
 ---
-# Deletion (Terraform's destroy step) with check mode and idempotency. The
+# Deletion, with check mode and idempotency. The
 # appliance removes a cloud asynchronously: it may answer for a short while
 # with status "removing", which the module reports as absent.
 

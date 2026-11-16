@@ -2,10 +2,10 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusOptionSourceValueMultipleMatches: without a filter the source
+# Without a filter the source
 # returns every group (at least the two this run created), so the lookup fails
 # and lists the candidates.
-- name: TestAccMorpheusOptionSourceValueMultipleMatches
+- name: Look up the groups source with no filter
   block:
     - name: Look up groups without a filter
       hpe.morpheus.option_source_value_info:
@@ -32,9 +32,8 @@
             option_source_value_info_found | int > 10
             or (option_source_value_info_group_b ~ ' (' ~ option_source_value_info_created_b.group.id ~ ')') in option_source_value_info_multiple.msg
 
-# TestAccMorpheusOptionSourceValueNoMatchListsValues: a name nothing has fails
-# and lists what the source did return.
-- name: TestAccMorpheusOptionSourceValueNoMatchListsValues
+# A name nothing has fails and lists what the source did return.
+- name: Look up a name no value has
   block:
     - name: Look up a group that does not exist
       hpe.morpheus.option_source_value_info:
@@ -46,7 +45,7 @@
         or ('has name "' ~ option_source_value_info_name_missing ~ '"') not in option_source_value_info_missing.msg
         or 'None of the ' not in option_source_value_info_missing.msg
 
-# Beyond the provider: a collection does not apply to a list-shaped source.
+# A collection does not apply to a list-shaped source.
 - name: A collection on a list-shaped source fails
   hpe.morpheus.option_source_value_info:
     source: groups
@@ -56,11 +55,9 @@
   failed_when: >-
     'returns a list, so collection "networks" does not apply' not in (option_source_value_info_shape.msg | default(''))
 
-# TestAccMorpheusOptionSourceValuesUnknownSource (the plural data source's
-# test; the singular shares the request path): an unknown source fails on the
-# server with its generic error, and the failure names the likely causes and
-# shows the request.
-- name: TestAccMorpheusOptionSourceValuesUnknownSource
+# An unknown source fails on the server with its generic error, and the
+# failure names the likely causes and shows the request.
+- name: Look up an unknown source
   hpe.morpheus.option_source_value_info:
     source: noSuchOptionSource
     cloud_id: 1
@@ -71,14 +68,14 @@
     or 'GET /api/options/noSuchOptionSource?' not in option_source_value_info_unknown.msg
     or 'parameters sent: cloudId=1, zoneId=1' not in option_source_value_info_unknown.msg
 
-# TestAccMorpheusOptionSourceValueMissingContextHint: zonePools with only a
-# cloud returns nothing, and the failure names the missing context.
-- name: TestAccMorpheusOptionSourceValueMissingContextHint (skipped)
+# zonePools with only a cloud returns nothing, and the failure names the
+# missing context.
+- name: Skip the missing-context hint without a provisioning context
   ansible.builtin.debug:
     msg: "Skipping: set option_source_value_info_cloud_id to run it."
   when: option_source_value_info_cloud_id | string | length == 0
 
-- name: TestAccMorpheusOptionSourceValueMissingContextHint
+- name: Look up zonePools with only a cloud
   hpe.morpheus.option_source_value_info:
     source: zonePools
     cloud_id: "{{ option_source_value_info_cloud_id | int }}"
@@ -90,8 +87,8 @@
     or 'The source returned no values. zonePools requires a provisioning context: set layout_id or provision_type_code'
     not in option_source_value_info_hint.msg
 
-# Beyond the provider (its plural data source's test): zoneNetworkOptions
-# returns an object, and without a collection the failure names the lists.
+# zoneNetworkOptions returns an object, and without a collection the failure
+# names the lists.
 - name: An object-shaped source without a collection names the lists
   hpe.morpheus.option_source_value_info:
     source: zoneNetworkOptions

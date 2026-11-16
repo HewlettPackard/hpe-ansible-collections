@@ -1,68 +1,43 @@
 ---
-# Integration tests for hpe.morpheus.image, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_image
-# (terraform-provider-hpe/morpheus/framework/resources/image/*_test.go):
+# Integration tests for hpe.morpheus.image.
 #
-#   TestAccMorpheusImageResourceExampleOk                  -> create.yml: the example.tf.tmpl image
-#       (image_test.go)                                       (qcow2 from the Alpine 3.22 URL, labels,
-#                                                             user_data, ssh_username, min_ram/min_disk,
-#                                                             storage bucket, os type), the returned
-#                                                             object without ssh_password/url, an
-#                                                             idempotent re-run, a read back by id (the
-#                                                             ImportOk step), and the out-of-band API
-#                                                             delete after which a re-run recreates the
-#                                                             image (MORPH-18584)
-#   TestAccMorpheusImageResourceUpdate                     -> check_mode.yml: the "plan detects change"
-#       (update_test.go)                                      steps as a single-field check-mode loop,
-#                                                             appliance untouched afterwards;
-#                                                          -> update.yml: the in-place update incl.
-#                                                             rename, idempotent re-apply, a task that
-#                                                             omits the updatable attributes changes
-#                                                             nothing, the tag-set change;
-#                                                          -> errors.yml: the description change that
-#                                                             forces a replace in Terraform fails
-#                                                             (immutable) instead of recreating
-#   TestAccMorpheusImageResourceUpdatePassword             -> create.yml (an image created with an SSH
-#       (update_test.go)                                      password, required attributes only);
-#                                                          -> check_mode.yml: a changed ssh_password
-#                                                             alone is not a change under the default
-#                                                             update_password=on_create;
-#                                                          -> update.yml: update_password=always
-#                                                             re-sends it and reports a change; leaving
-#                                                             the password out changes nothing
-#   TestAccMorpheusImageRemovedAttributesAreCleared        -> update.yml: clear labels ([]), min_disk (0),
-#       (clearable_test.go, MORPH-17990)                      ssh_username (""), user_data (""),
-#                                                             os_type_id (0); cleared on read-back, the
-#                                                             re-run is idempotent, min_ram is kept
-#   TestAccMorpheusImageResourceValidationNegativeMinRam   -> errors.yml: min_ram -6 rejected by the
-#       (validation_test.go, MORPH-11809)                     schema CONSTRAINTS check
-#   TestAccMorpheusImageResourceValidationNegativeMinDisk  -> errors.yml: min_disk -6 likewise
-#       (validation_test.go, MORPH-11809)
-#   TestAccMorpheusImageVisibilityPublicRequiresMasterTenant_MORPH16419
-#       (image_test.go)                                    -> errors.yml: sub-tenant callers only
-#                                                             (skipped on the master tenant, as in the
-#                                                             provider)
-#   TestAccMorpheusImageResourceWriteOnlyOk                -> partial analogue: the password semantics in
-#       (write_only_test.go, MORPH-18005)                     check_mode.yml/update.yml, and create.yml
-#                                                             asserting the password is never returned.
-#                                                             No analogue for the rest: the in-process
-#                                                             RecordRequests inspection of the request
-#                                                             bodies, the digest-based change detection
-#                                                             and the deprecated version marker, and the
-#                                                             import forms -- all Terraform state
-#                                                             mechanics (Ansible has no state and cannot
-#                                                             compare a password it never reads back)
-#   TestAccMorpheusImageResourceWriteOnlyDriftDetected     -> no analogue: detecting an out-of-band
-#       (write_only_drift_test.go)                            password rotation compares the appliance's
-#                                                             sshPasswordHash with a baseline persisted in
-#                                                             Terraform's private state; the module keeps
-#                                                             no state between runs
-#   sweeper (sweep/sweep.go, TestAccMorpheus* prefix)      -> the always: block below, and the virtual
-#                                                             image stanza in tests/integration/sweep.yml
+# create.yml      a qcow2 image from the Alpine 3.22 cloud-image URL with
+#                 labels, user_data, ssh_username, min_ram / min_disk, a
+#                 storage bucket and an OS type; the returned object carries
+#                 neither ssh_password nor url; an idempotent re-run; read back
+#                 by id; deleted out of band through the API, after which a
+#                 re-run recreates it (MORPH-18584). A second image with the
+#                 required attributes only and an SSH password; the password
+#                 is never returned.
+# check_mode.yml  each single-field change predicted in check mode, the
+#                 appliance untouched afterwards; a changed ssh_password alone
+#                 is not a change under the default update_password=on_create.
+# update.yml      the in-place update including a rename, the idempotent
+#                 re-apply, a task that omits the updatable attributes changes
+#                 nothing, the tag-set change; labels ([]), min_disk (0),
+#                 ssh_username (""), user_data ("") and os_type_id (0) cleared
+#                 and read back cleared, min_ram kept, the re-run idempotent
+#                 (MORPH-17990); update_password=always re-sends the SSH
+#                 password and reports a change, leaving the password out
+#                 changes nothing (MORPH-18005).
+# errors.yml      min_ram / min_disk of -6 rejected by the schema CONSTRAINTS
+#                 check (MORPH-11809); the create-time requirements; the
+#                 immutable attributes (description among them) refused rather
+#                 than the image recreated; visibility=public needs the master
+#                 tenant (MORPH-16419; skipped on the master tenant); the
+#                 state=absent immutable-attribute guard -- a selector that
+#                 matches an image whose immutable attributes differ does not
+#                 delete it.
+# absent.yml      delete; delete again unchanged. The module waits until the
+#                 appliance no longer returns the image.
 #
-# Fixtures are discovered rather than copied from the provider: the storage
-# bucket by name (morpheus_test_image_storage_bucket, default "Local
-# Storage") and the "linux" OS type through the API.
+# The module keeps no password digest or version marker and never reads a
+# password back, so it cannot detect an out-of-band password rotation (it
+# only re-sends a password when asked).
+#
+# Fixtures are discovered: the storage bucket by name
+# (morpheus_test_image_storage_bucket, default "Local Storage") and the
+# "linux" OS type through the API.
 #
 # Needs a live appliance with outbound internet access: the create phase
 # makes it download the Alpine cloud image (twice), which takes minutes. See
@@ -89,12 +64,11 @@
     image_name_renamed: "{{ morpheus_test_prefix }}-image-{{ morpheus_test_run_id }}-renamed"
     image_name_password: "{{ morpheus_test_prefix }}-image-pw-{{ morpheus_test_run_id }}"
     image_name_missing: "{{ morpheus_test_prefix }}-image-missing-{{ morpheus_test_run_id }}"
-    # Sub-tenants cannot create public images (MORPH-16419); the provider's
-    # TenantVisibility.
+    # Sub-tenants cannot create public images (MORPH-16419).
     image_visibility: "{{ 'public' if morpheus_test_is_master | bool else 'private' }}"
 
-# The provider's tests read these through the hpe_morpheus_storage_bucket and
-# hpe_morpheus_os_type data sources.
+# Discover the fixtures. The OS type could come from hpe.morpheus.os_type_info
+# now that it exists; there is no storage-bucket lookup module yet.
 - name: Discover the storage bucket the images are uploaded to
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/storage-buckets?name={{ morpheus_test_image_storage_bucket | urlencode }}&max=100"

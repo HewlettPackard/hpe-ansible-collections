@@ -1,26 +1,21 @@
 ---
-# Integration tests for hpe.morpheus.tenant_info, harvested from the Terraform
-# provider's acceptance tests for the hpe_morpheus_tenant data source
-# (terraform-provider-hpe/morpheus/framework/datasources/tenant/datasource_test.go):
+# Integration tests for hpe.morpheus.tenant_info.
 #
-#   TestAccMorpheusFindTenantByName        (:59-105)  -> create.yml (the calling tenant by name)
-#   TestAccMorpheusFindTenantById          (:107-152) -> create.yml (the calling tenant by id)
-#   TestAccMorpheusFindTenantNoSearchAttrs (:154-176) -> unit test (refused before any API call):
-#                                                        test_tenant_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindTenantEmptyName     (:181-204) -> unit test (refused before any API call):
-#                                                        test_tenant_info.py::test_blank_name_is_refused_before_any_call
-#   TestAccMorpheusFindTenantNotFound      (:206-231) -> errors.yml (an unknown name fails)
+# create.yml   the calling tenant is looked up by name and by id (master
+#              tenant only: the API lets only a master-tenant caller look
+#              itself up).
+# errors.yml   a name no tenant has fails the lookup (either caller).
+# The selector refusals (no selector, a blank name) happen before any API
+# call and are unit tests (test_tenant_info.py).
 #
-# The provider creates a sub-tenant as its fixture. The fixture here is the
-# calling tenant (setup_morpheus records it from whoami), which keeps this
-# target read-only: it makes no change at all, so there is no always:
-# cleanup and nothing for morpheus_test_keep to keep. (The tenant module's
-# own target creates and deletes sub-tenants.) The API lets only a
+# The fixture is the calling tenant (setup_morpheus records it from whoami),
+# which keeps this target read-only: it makes no change at all, so there is
+# no always: cleanup and nothing for morpheus_test_keep to keep. (The tenant
+# module's own target creates and deletes sub-tenants.) The API lets only a
 # master-tenant caller look itself up, so create.yml runs its two lookups as
-# the master only (errors.yml runs for either caller). The provider's checks
-# of its fixture's subdomain and of currency == 'USD' are properties of the
-# sub-tenant it created, not of the calling tenant, and are asserted by type
-# instead.
+# the master only (errors.yml runs for either caller). Properties a
+# sub-tenant fixture would have (a subdomain, currency 'USD') are not
+# properties of the calling tenant and are asserted by type instead.
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #

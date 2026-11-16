@@ -4,8 +4,7 @@
 # Recommended: set environment variables and run `make integration`. It creates
 # the configuration for you (scripts/integration-config.sh) from MORPHEUS_API_URL,
 # MORPHEUS_API_TOKEN or MORPHEUS_API_USERNAME/MORPHEUS_API_PASSWORD,
-# MORPHEUS_API_VALIDATE_CERTS and MORPHEUS_TEST_CAPABILITIES -- or from the
-# Terraform provider's TF_VAR_testacc_morpheus_* / TF_ACC_CAPABILITIES.
+# MORPHEUS_API_VALIDATE_CERTS and MORPHEUS_TEST_CAPABILITIES.
 #
 # Alternatively copy this file to tests/integration/integration_config.yml
 # (git-ignored) and fill it in.
@@ -22,8 +21,8 @@ morpheus_test_capabilities: [all]
 # Optional: the storage bucket the image tests upload to (default "Local Storage").
 # morpheus_test_image_storage_bucket: Local Storage
 # Optional: names of the HVM resources used by the instance tests.
-# `make integration` fills these in from MORPHEUS_TEST_HVM_* or, as a fallback,
-# TF_VAR_testacc_morpheus_hvm_*. Without these settings, the instance target skips.
+# `make integration` fills these in from MORPHEUS_TEST_HVM_*. Without these
+# settings, the instance target skips.
 # morpheus_test_hvm_cloud_name: My HVM Cloud
 # morpheus_test_hvm_cluster_name: my-hvm-cluster
 # morpheus_test_hvm_network_name: my-vm-network
@@ -77,11 +76,12 @@ morpheus_test_capabilities: [all]
 # morpheus_test_affinity_cloud_server_names: db-1,db-2  # optional before Morpheus 9.1, as above
 # Optional: the plugin target installs plugins appliance-wide, so it needs the
 # capability "plugins": morpheus_test_capabilities: [all, plugins]. Never run it
-# alongside the provider's plugin acceptance tests (same skeleton plugin code).
+# alongside another test suite that installs the same skeleton plugin on the
+# appliance.
 # Optional: a reachable IPAM service for the network_pool_server target (the
 # appliance connects to it on every create and update; `make integration`
-# fills these in from MORPHEUS_TEST_IPAM_* / TF_ACC_IPAM_*). Unset, the target
-# skips. It needs the capability "network_pool", as the provider's tests do:
+# fills these in from MORPHEUS_TEST_IPAM_*). Unset, the target
+# skips. It needs the capability "network_pool":
 # morpheus_test_capabilities: [all, network_pool].
 # morpheus_test_ipam_type: infoblox
 # morpheus_test_ipam_url: https://infoblox.example.com/wapi/v2.12
@@ -89,7 +89,7 @@ morpheus_test_capabilities: [all]
 # morpheus_test_ipam_password: ""
 # morpheus_test_ipam_app_id: ""          # phpIPAM only
 # Optional: a phpIPAM service for that target's phpIPAM steps (from
-# MORPHEUS_TEST_PHPIPAM_* / TF_ACC_PHPIPAM_*); unset, those steps skip.
+# MORPHEUS_TEST_PHPIPAM_*); unset, those steps skip.
 # morpheus_test_phpipam_url: https://phpipam.example.com
 # morpheus_test_phpipam_app_id: morpheus
 # morpheus_test_phpipam_username: morpheus

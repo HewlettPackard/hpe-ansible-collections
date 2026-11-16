@@ -1,10 +1,8 @@
 ---
-# TestAccMorpheusServicePlanResourceUpdateAllAttrsOk: the comprehensive apply
-# (with a rename and the provision type change), its idempotent re-apply, and
-# a task that omits the updatable attributes.
-# TestAccMorpheusServicePlanRemovedAttributesAreCleared (MORPH-17990):
-# clearing the description, and the price sets alongside it; and, module
-# only, clearing the disk count limit with max_disks: 0.
+# The comprehensive apply (with a rename and the provision type change), its
+# idempotent re-apply, and a task that omits the updatable attributes;
+# clearing the description and the price sets alongside it (MORPH-17990);
+# clearing the disk count limit with max_disks: 0.
 #
 # The comprehensive update is also the first time ranges are set on the
 # required-attributes plan, which was created without any: the API only
@@ -12,7 +10,7 @@
 # this step proves the empty ranges object the module stores at create time
 # does its job.
 
-- name: Set the updated attributes (the provider's comprehensive update step)
+- name: Set the updated attributes
   ansible.builtin.set_fact:
     plan_update_args:
       id: "{{ plan_id }}"
@@ -93,8 +91,7 @@
   args: "{{ plan_update_args }}"
   register: updated_again
 
-# The provider's steps leave the updatable attributes out of the
-# configuration; in Ansible an omitted argument leaves the attribute alone.
+# An omitted argument leaves the attribute alone.
 - name: Name only the selector
   hpe.morpheus.service_plan:
     name: "{{ plan_name_renamed }}"
@@ -159,8 +156,7 @@
   ansible.builtin.set_fact:
     plan_settled: "{{ provision_type_restored.service_plan }}"
 
-# MORPH-17990: the provider clears an attribute removed from the
-# configuration; here the clear is explicit. The all-attributes plan carries
+# Clearing is explicit (MORPH-17990). The all-attributes plan carries
 # a description and (when the appliance has one) a price set.
 - name: Clear the description and the price sets
   hpe.morpheus.service_plan:

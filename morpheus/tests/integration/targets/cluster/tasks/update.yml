@@ -1,20 +1,17 @@
 ---
-# TestAccMorpheusClusterResourceHVMUpdateOk: every in-place change in one
-# update -- name, description, labels and the config_hvm sub-options
+# Every in-place change in one update -- name, description, labels and the
+# config_hvm sub-options
 # dynamic_placement, cpu_model, power_policy and vcpu_placement_mode (already
 # auto: the build set it) -- then applied again without effect, then the
 # description and labels cleared (MORPH-17990: the labels through the API's
 # labelArray) and cleared again without effect. Then vcpu_placement_mode
 # changed beside the description, where Morpheus reports and updates it
-# (from 9.0.2; not 9.0.1).
-# TestAccMorpheusClusterResourceWriteOnlyOk: an unrelated
-# change beside a different SSH password is applied in place.
-# TestAccMorpheusClusterResourceGenericUpdateOk: the configuration changed
-# through the free-form config (generic.yml repeats the whole test on a
-# cluster built that way). TestAccMorpheusClusterResourceWriteOnlyDriftDetected:
-# a host password changed on the appliance is not a change. Beyond the
-# provider's tests: a secret in the free-form config, at the top and nested
-# in a value, which Morpheus masks.
+# (from 9.0.2; not 9.0.1). An unrelated change beside a different SSH
+# password is applied in place. The configuration changed through the
+# free-form config (generic.yml repeats the whole test on a cluster built
+# that way). A host password changed on the appliance is not a change. A
+# secret in the free-form config, at the top and nested in a value, which
+# Morpheus masks.
 
 - name: Change every in-place attribute in one update
   hpe.morpheus.cluster:
@@ -104,9 +101,8 @@
       - old_name is not changed
       - old_name.cluster is none
 
-# The HVM 2.0 network settings are changed in place, as the provider
-# documents: Morpheus applies them to the hosts through its daily sync, after
-# this run has removed the cluster.
+# The HVM 2.0 network settings are changed in place: Morpheus applies them to
+# the hosts through its daily sync, after this run has removed the cluster.
 
 - name: Change the HVM 2.0 network settings in place
   hpe.morpheus.cluster:
@@ -218,8 +214,8 @@
          and placement_after.cluster.cpu_placement_mode == 'auto'
          and placement_after.cluster.description is none)
 
-# TestAccMorpheusClusterResourceGenericUpdateOk: the configuration changed
-# back through the free-form config, keyed as the API keys it.
+# The configuration changed back through the free-form config, keyed as the
+# API keys it.
 
 - name: Change the configuration through the free-form config
   hpe.morpheus.cluster:
@@ -359,12 +355,10 @@
       - nested_set.warnings is not defined
       - nested_set_again is not changed
 
-# TestAccMorpheusClusterResourceWriteOnlyDriftDetected: one host's SSH
-# password is changed on the appliance -- PUT /api/servers/{id}, as the
-# provider's test changes it; that changes the credential Morpheus keeps for
-# the host record, which goes with the cluster, not the host's own -- and
-# applying the task again is not a change. The provider reports the drift
-# from digests it keeps in state; the module keeps none.
+# One host's SSH password is changed on the appliance -- PUT /api/servers/{id};
+# that changes the credential Morpheus keeps for the host record, which goes
+# with the cluster, not the host's own -- and applying the task again is not
+# a change: the module keeps no password digest and never compares one.
 
 - name: Read the cluster's hosts
   ansible.builtin.uri:
@@ -414,7 +408,7 @@
         validate_certs: "{{ morpheus_validate_certs }}"
       register: drift_after
 
-    # As the provider's test: without a changed hash there is no drift to ignore.
+    # Without a changed hash there would be nothing to prove.
     - name: Verify the password changed on the appliance
       ansible.builtin.assert:
         that:

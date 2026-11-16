@@ -1,13 +1,11 @@
 ---
-# TestAccMorpheusCloudAffinityGroupResourceUpdateOk: the rename applied
-# in place (the same id afterwards), applied again without effect, the group
-# found by its new name and no longer by the old. Beyond the provider's
-# test: the active flag and the visibility, changed and changed back; and
-# the membership -- server_ids as the servers the group must hold, a member
-# that joined out of band (as an instance provisioned into the group would)
-# surviving the group's updates, and a missing member added. The provider
-# guards that hazard in unit tests only (its CRITICAL BEHAVIOUR 2: a PUT
-# without the membership empties the group).
+# The rename applied in place (the same id afterwards), applied again
+# without effect, the group found by its new name and no longer by the old;
+# the active flag and the visibility, changed and changed back; and the
+# membership -- server_ids as the servers the group must hold, a member that
+# joined out of band (as an instance provisioned into the group would)
+# surviving the group's updates, and a missing member added. A PUT without
+# the membership empties the group; the module never sends one.
 
 - name: Rename the group by id
   hpe.morpheus.cloud_affinity_group:
@@ -132,9 +130,8 @@
           - held.results[0].cloud_affinity_group.servers == cloud_affinity_server_ids[:1]
 
     # The second server joins out of band -- the whole list written back
-    # through the API, as the provider's TestAccMorpheusCloudAffinityGroupMemberCoexists
-    # joins its server, and as an instance provisioned into the group would
-    # (see out_of_band.yml).
+    # through the API, as an instance provisioned into the group would (see
+    # out_of_band.yml).
     - name: Join the second server out of band
       ansible.builtin.include_tasks: out_of_band.yml
       vars:

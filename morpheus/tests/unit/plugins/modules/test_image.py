@@ -12,15 +12,11 @@ model of the appliance. It is covered by the integration target
 
 What is here: the module against its generated schema, and one pin per API
 quirk the module codes around, mostly as serialisation-contract tests of the
-SDK request models (the provider's TestSDKContract style).
+SDK request models.
 
-The provider's TestUnit* tests for hpe_morpheus_image:
-
-  TestUnitClearableClassificationIsComplete -> test_every_argument_is_classified
-  TestUnitSshPasswordHash                   -> no analogue: it pins the digest
-      of the write-only SSH password kept in Terraform's private state to
-      detect drift. Ansible persists no state to compare a digest against;
-      the module re-sends the password only with update_password=always.
+The module keeps no digest of the SSH password and never compares one: it
+re-sends the password only with update_password=always, so there is no drift
+detection to test.
 """
 
 from __future__ import annotations
@@ -53,8 +49,7 @@ def test_every_argument_is_classified():
     """Every generated argument is classified exactly once: updatable, or
     deliberately not updatable with a reason.
 
-    The analogue of the provider's TestUnitClearableClassificationIsComplete:
-    a regenerated schema with a new attribute fails here until a human decides
+    A regenerated schema with a new attribute fails here until a human decides
     how the module manages it.
     """
     options = set(image_gen.ARGUMENT_SPEC)
@@ -98,7 +93,7 @@ def test_updatable_fields_route_to_one_wire_key():
 
 def test_every_generated_constraint_is_enforced():
     """The generic CONSTRAINTS check knows every bound kind the schema declares,
-    and rejects a negative size as the provider does (MORPH-11809)."""
+    and rejects a negative size (MORPH-11809)."""
     for rules in image_gen.CONSTRAINTS.values():
         assert set(rules) <= set(image_module.CONSTRAINT_KINDS)
 
@@ -176,9 +171,8 @@ def mapped(**overrides):
     return image_module.image_from_api(api_image)
 
 
-def test_config_azure_follows_the_provider_rule():
-    """The provider's image resource and data source agree, and so do image and image_info:
-    the object for an azure-reference image (its keys null when the API's config is not the
+def test_config_azure_is_the_azure_variant_or_null():
+    """image and image_info agree: the object for an azure-reference image (its keys null when the API's config is not the
     Azure variant), null for any other type."""
     assert mapped(imageType="qcow2").config_azure is None
 

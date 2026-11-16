@@ -10,9 +10,9 @@ its own model of the appliance. They are covered by the integration target
 (tests/integration/targets/cluster_layout_info/), which runs only against a
 live appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), and one pin per lookup or mapping rule the module codes around.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call, so a live appliance adds nothing), and one pin
+per lookup or mapping rule the module codes around.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindClusterLayoutNoSearchAttrs (datasources/clusterlayout/datasource_test.go:166-202)."""
+    """No selector: refused before any call."""
     result = run_module(cluster_layout_info_module.main, {})
 
     assert result["failed"]
@@ -64,7 +64,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindClusterLayoutBothSearchAttrs (datasources/clusterlayout/datasource_test.go:204-238)."""
+    """Both selectors together: refused before any call."""
     result = run_module(cluster_layout_info_module.main, {"id": 449, "name": NAME})
 
     assert result["failed"]

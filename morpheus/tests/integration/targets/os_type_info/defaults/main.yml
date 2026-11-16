@@ -7,6 +7,5 @@ os_type_info_test_all_phases:
   - create
   - errors
 
-# The OS type the provider's acceptance test looks up by name; the appliance
-# seeds it (owner System).
+# An OS type every appliance seeds (owner System), looked up by name.
 os_type_info_fixture_name: debian 12 64-bit

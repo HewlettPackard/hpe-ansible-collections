@@ -1,10 +1,9 @@
 ---
 # Shared setup for the hpe.morpheus integration targets: validate the
 # connection settings, obtain a token for raw API lookups, and discover the
-# appliance objects the tests need (the Terraform acceptance tests hardcode
-# role ids 1/3, key pair ids 100/101 and cloud id 1, and read the tenant from
-# hpe_morpheus_whoami; these are discovered instead). A target discovers its
-# own fixtures beyond these (the cloud target its group).
+# appliance objects the tests need: assignable roles, key pairs, clouds and
+# the calling tenant, never hardcoded ids. A target discovers its own
+# fixtures beyond these (the cloud target its group).
 
 - name: Skip this target when its capabilities are not available
   block:
@@ -12,7 +11,7 @@
       ansible.builtin.debug:
         msg: >-
           Skipping: needs capabilities {{ morpheus_test_required_capabilities }} but only
-          {{ morpheus_test_capabilities }} are available (MORPHEUS_TEST_CAPABILITIES / TF_ACC_CAPABILITIES).
+          {{ morpheus_test_capabilities }} are available (MORPHEUS_TEST_CAPABILITIES).
     - name: End the target
       ansible.builtin.meta: end_host
   when: morpheus_test_required_capabilities | difference(morpheus_test_capabilities) | length > 0
@@ -60,7 +59,7 @@
     morpheus_raw_token: "{{ morpheus_api_token if morpheus_api_token | length > 0 else morpheus_login.json.access_token }}"
   no_log: true
 
-- name: Discover the calling tenant (the Terraform tests' hpe_morpheus_whoami)
+- name: Discover the calling tenant
   ansible.builtin.uri:
     url: "{{ morpheus_api_url }}/api/whoami"
     headers:
@@ -75,9 +74,8 @@
     # Only the master tenant may create public clouds (MORPH-16419).
     morpheus_test_is_master: "{{ morpheus_whoami.json.isMasterAccount | default(false) | bool }}"
     # For the steps that need a minimum Morpheus version, compared with the
-    # version test (the provider's SkipUnlessApplianceVersionAtLeast). Empty
-    # when whoami does not report it: a target that needs the version fails
-    # on that (as the provider's tests do) rather than guessing one.
+    # version test. Empty when whoami does not report it: a target that needs
+    # the version fails on that rather than guessing one.
     morpheus_test_appliance_version: "{{ (morpheus_whoami.json.appliance | default({})).buildVersion | default('', true) }}"
 
 - name: Discover roles that can be assigned to users

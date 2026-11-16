@@ -10,14 +10,10 @@ by the integration target
 (tests/integration/targets/cluster_affinity_group_info/), which runs only
 against a live appliance.
 
-What is here: the module against its generated schema, the provider's
-selector-validation test (refused before any API call, so a live appliance
-adds nothing), and the version gate the module applies before any affinity
-call.
+What is here: the module against its generated schema, the selector refusal
+(refused before any API call, so a live appliance adds nothing), and the
+version gate the module applies before any affinity call.
 
-Provider unit tests (datasources/clusteraffinitygroup/datasource_internal_test.go):
-  TestUnitAffinityGroupAsStateResourcePermissionGroups -> test_every_computed_field_is_returned
-      (the mapping, resource permission groups included)
 """
 
 from __future__ import annotations
@@ -61,7 +57,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_required_one_of_is_added_by_hand():
-    """The generated schema carries no required_one_of (the provider's "at least one" is a Read-time error)."""
+    """The generated schema carries no required_one_of; the module adds one so the refusal is up front."""
     assert cluster_affinity_group_info_gen.REQUIRED_ONE_OF == []
 
     with mock.patch.object(module, "MorpheusModule", side_effect=RuntimeError("stop")) as constructor:
@@ -73,11 +69,11 @@ def test_required_one_of_is_added_by_hand():
     assert constructor.call_args.kwargs["required_one_of"] == [["id", "name"]]
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_cluster_id_alone_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindClusterAffinityGroupNoSearchAttrs (datasources/clusteraffinitygroup/datasource_test.go:151)."""
+    """No selector: refused before any call."""
     result = run_module(module.main, {"cluster_id": CLUSTER_ID})
 
     assert result["failed"]
@@ -98,7 +94,7 @@ def test_id_and_name_are_refused_before_any_call(sdk, run_module):
 
 
 def test_an_older_appliance_is_refused_before_any_affinity_call(sdk, run_module):
-    """As the provider's data source (versioncheck.Require): the gate runs before the lookup."""
+    """The version gate runs before the lookup."""
     sdk.authentication.whoami.return_value = payloads.whoami(build_version="8.0.9.4")
 
     result = run_module(module.main, {"cluster_id": CLUSTER_ID, "name": "web-tier"})
@@ -169,7 +165,7 @@ def test_an_unknown_cluster_fails_with_the_appliance_message_by_id_too(sdk, run_
 
 
 def test_an_unknown_group_is_still_not_found(sdk, run_module):
-    """TestAccMorpheusFindClusterAffinityGroupNotFound's phrase survives the 404 check for a group the cluster lacks."""
+    """The not-found phrase survives the 404 check for a group the cluster lacks."""
     sdk.clusters.get_cluster_affinity_group.side_effect = payloads.api_error("get_cluster_affinity_group", 404, "Affinity Group not found")
 
     result = run_module(module.main, {"cluster_id": CLUSTER_ID, "id": 4})

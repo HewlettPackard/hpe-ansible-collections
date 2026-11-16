@@ -1,7 +1,6 @@
 ---
-# As the provider's datastore data source tests: capabilities.All
-# (FindDatastoreById / ByName / NotFound). FindDatastoreInCluster is gated on
-# capabilities.HVM there; the target needs the HVM fixture for every lookup,
-# so it declares "all" as the instance target does for its HVM steps.
+# "all": the one fixture-free lookup runs on any appliance; the rest of the
+# target needs the HVM fixture (defaults/main.yml) and skips itself when the
+# variables are unset, as the instance target does for its HVM steps.
 morpheus_test_required_capabilities:
   - all

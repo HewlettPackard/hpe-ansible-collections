@@ -12,21 +12,19 @@ morpheus_api_password: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_PASSWORD'
 morpheus_api_tenant_subdomain: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_TENANT_SUBDOMAIN') }}"
 morpheus_validate_certs: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_VALIDATE_CERTS') | default('true', true) | bool }}"
 
-# Capability-based activation, as the Terraform provider's TF_ACC_CAPABILITIES:
-# a target declares the infrastructure it needs in
-# morpheus_test_required_capabilities (its vars/main.yml) and is skipped unless
-# every capability is listed in morpheus_test_capabilities. "all" marks tests
-# that need nothing beyond the appliance itself. Unlike the provider the
-# default grants "all", because running `make integration` is already an
-# explicit opt-in; exclude it on shared hardware with
-# MORPHEUS_TEST_CAPABILITIES=vmware (etc.).
+# Capability-based activation: a target declares the infrastructure it needs
+# in morpheus_test_required_capabilities (its vars/main.yml) and is skipped
+# unless every capability is listed in morpheus_test_capabilities. "all"
+# marks tests that need nothing beyond the appliance itself. The default
+# grants "all", because running `make integration` is already an explicit
+# opt-in; exclude it on shared hardware with MORPHEUS_TEST_CAPABILITIES=vmware
+# (etc.).
 morpheus_test_capabilities:
   - all
 morpheus_test_required_capabilities:
   - all
 
-# Prefix for objects the tests create, so leftovers are recognisable (the
-# Terraform acceptance tests use TestAccMorpheus* for the same reason).
+# Prefix for objects the tests create, so leftovers are recognisable.
 # `make integration MORPHEUS_TEST_PREFIX=...` / `make sweep MORPHEUS_TEST_PREFIX=...`
 # set it through integration_config.yml; the env lookup serves plays run by hand.
 morpheus_test_prefix: "{{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PREFIX') | default('ansible-test', true) }}"

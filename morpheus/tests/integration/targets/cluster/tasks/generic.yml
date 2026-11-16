@@ -1,14 +1,11 @@
 ---
-# TestAccMorpheusClusterResourceGenericExampleOk: the example built through
-# the free-form configuration and cluster_type_code
-# (example_generic_hvm.tf.tmpl), with every attribute the provider checks,
-# applied again without effect, and beyond the example with the
-# vcpuPlacementMode the update sets, which only the create sets on Morpheus
-# 9.0.1 (update.yml tests its change where Morpheus can make it).
-# TestAccMorpheusClusterResourceGenericUpdateOk:
-# name, description, labels and the configuration changed in one in-place
+# The cluster built through the free-form configuration and
+# cluster_type_code, every attribute asserted, applied again without effect,
+# with the vcpuPlacementMode the update sets, which only the create sets on
+# Morpheus 9.0.1 (update.yml tests its change where Morpheus can make it).
+# Name, description, labels and the configuration changed in one in-place
 # update through the free-form config, applied again without effect. Then
-# the cluster is deleted out of band, as HVMExampleOk's MORPH-18584 step
+# the cluster is deleted out of band, as absent.yml's MORPH-18584 step
 # deletes its own: the module waits for Morpheus to finish, and the example
 # is a cluster to create again.
 #
@@ -48,9 +45,9 @@
                      if morpheus_test_cluster_compute_interface_name | length > 0 else {})
            | combine({'overlayInterfaceName': morpheus_test_cluster_overlay_interface_name}
                      if morpheus_test_cluster_overlay_interface_name | length > 0 else {}) }}
-      # Logged in to as the first build logs in: the provider's example has
-      # only the key pair, which its hosts accept; hosts it does not log in
-      # to take the fixture's password as well.
+      # Logged in to as the first build logs in: the key pair, which its
+      # hosts accept; hosts it does not log in to take the fixture's password
+      # as well.
       server:
         service_plan_id: "{{ cluster_plan_id }}"
         ssh_port: 22
@@ -150,8 +147,6 @@
       # a password is sent, and write_only_revision reported, by the create alone
       - "generic_again.cluster == generic.cluster | combine({'write_only_revision': none})"
 
-# TestAccMorpheusClusterResourceGenericUpdateOk
-
 - name: Describe the update through the free-form configuration
   ansible.builtin.set_fact:
     cluster_generic_update:
@@ -211,8 +206,8 @@
       - generic_updated_again is not changed
       - generic_updated_again.cluster == generic_updated.cluster
 
-# HVMExampleOk's MORPH-18584 step: the cluster deleted out of band, through
-# the API, as the provider deletes it (force). A run while Morpheus is still
+# MORPH-18584: the cluster deleted out of band, through the API (force). A
+# run while Morpheus is still
 # removing it waits for it to go; one after that finds nothing; and the
 # example is a cluster to create again -- none of them an error.
 

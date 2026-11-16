@@ -9,16 +9,10 @@ The module shares its policy with cluster_affinity_group
 scope's own: the module against its generated schema, the pool a cloud's
 group is created with and cannot change, and the raw JSON the scope reads
 and writes -- the SDK's cloud models drop a resource permission site's id
-(TestSDKContract), as the provider found in its own SDK. The module's
+(TestSDKContract). The module's
 behaviour on a live appliance is covered by the cloud_affinity_group
 integration target, which needs a VMware cloud.
 
-The provider's unit tests for hpe_morpheus_cloud_affinity_group
-(resource_unit_test.go: TestResolveTenantIds, TestResolveResourcePermissions,
-TestCreateStateIsFullyKnown*, TestMapHostVmGroupOwner,
-TestImportStateMatchesCreateState) resolve Terraform's unknown values and have
-no analogue: Ansible keeps no state. clearable_internal_test.go's
-TestUnitClearableClassificationIsComplete -> test_every_argument_is_classified.
 """
 
 from __future__ import annotations
@@ -229,9 +223,8 @@ def test_a_create_without_an_id_fails_with_the_response(request_json, run_module
 
 
 def test_a_changed_pool_is_refused_with_nothing_sent(request_json, run_module):
-    """The pool scopes the DRS rule and cannot move (the provider replaces
-    the group for it); refused as the type is, on an update and on a delete
-    that names it."""
+    """The pool scopes the DRS rule and cannot move; refused as the type is,
+    on an update and on a delete that names it."""
     found_by_name(request_json, payloads.cloud_affinity_group())
 
     result = run_module(module.main, {**BY_NAME, "pool_id": 99})
@@ -284,8 +277,8 @@ def test_the_scope_reads_and_writes_the_zones_endpoints(request_json, run_module
     assert request_json.calls[0] == ("GET", GROUPS, None, {"max": 100, "offset": 0, "name": "db-tier"})
     assert request_json.calls[-1] == ("DELETE", GROUP, None, None)
 
-    # A delete Morpheus refused answers 200 with success false (the
-    # provider's MORPH-17987): read from the raw body, it fails the task.
+    # A delete Morpheus refused answers 200 with success false (MORPH-17987):
+    # read from the raw body, it fails the task.
     request_json.responses = [get(payloads.cloud_affinity_group()), {"success": False, "msg": "Affinity group is in use"}]
 
     result = run_module(module.main, {**BY_ID, "state": "absent"})

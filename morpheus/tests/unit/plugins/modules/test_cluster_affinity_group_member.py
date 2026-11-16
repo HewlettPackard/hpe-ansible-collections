@@ -10,22 +10,13 @@ the module against its own model of the appliance. It is covered by the
 members phase of the cluster_affinity_group integration target, which runs
 only against a live appliance with an HVM cluster and servers on it.
 
-What is here: the module against its schema -- hand-written, as the
-provider's resource is, so held to the module's documentation -- and one
+What is here: the module against its schema -- hand-written, so held to the
+module's documentation -- and one
 pin per API quirk: the read-modify-write of a membership the API only
 writes as a whole, what a PUT of it must carry, and the read-back that
 catches a concurrent writer.
 
-The provider's tests for hpe_morpheus_cluster_affinity_group_member:
-
-  resource_test.go
-    TestAccMorpheusClusterAffinityGroupMember          -> members.yml (live), test_a_member_is_added_to_the_membership_the_group_has
-    TestAccMorpheusClusterAffinityGroupMemberCoexists  -> members.yml (live), test_a_member_the_group_holds_is_not_written_again
-    TestAccMorpheusClusterAffinityGroupMemberInvalidParent
-                                                       -> test_a_missing_group_fails_an_add_and_satisfies_a_removal
-  clearable_internal_test.go
-    TestUnitClearableClassificationIsComplete          -> test_the_schema_is_the_documented_one (nothing is clearable: a
-                                                          membership has no attributes)
+Nothing is clearable: a membership has no attributes.
 """
 
 from __future__ import annotations
@@ -161,8 +152,8 @@ def test_a_member_is_removed_from_the_membership_the_group_has(sdk, run_module):
 def test_a_member_the_group_holds_is_not_written_again(sdk, run_module):
     """A server already in the group (or, for state=absent, already out of
     it) is nothing to send: rewriting the list would touch the other
-    members for no reason, and the provider's Coexists test is exactly a
-    re-apply that must leave a member added elsewhere alone."""
+    members for no reason; a re-apply must leave a member added elsewhere
+    alone."""
     sdk.clusters.get_cluster_affinity_group.return_value = payloads.get_cluster_affinity_group()
 
     result = run_module(module.main, {**BY_ID, "server_ids": [572308, 572309]})
@@ -238,8 +229,8 @@ def test_a_member_the_request_carried_but_the_group_lost_fails_the_task(sdk, run
 
 def test_a_missing_group_fails_an_add_and_satisfies_a_removal(sdk, run_module):
     """A cluster or group that does not exist is a failure for an add --
-    not a membership that is silently not there (the provider's
-    MORPH-16734) -- and nothing to remove from for state=absent. The API
+    not a membership that is silently not there (MORPH-16734) -- and nothing
+    to remove from for state=absent. The API
     answers 404 for a missing cluster as for a missing group, and the
     module tells the two apart by nothing but the status: both are the
     cluster having no such group (the errors phase of the integration

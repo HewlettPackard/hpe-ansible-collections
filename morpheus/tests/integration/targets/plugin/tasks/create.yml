@@ -1,6 +1,5 @@
 ---
-# TestAccMorpheusPluginResourceJarPathOk, step 1 (install 0.1.0 from
-# jar_path) and step 3 (import: here a read by id alone).
+# Install 0.1.0 from jar_path, then read it by id alone.
 
 - name: Install the skeleton plugin 0.1.0
   hpe.morpheus.plugin:
@@ -41,7 +40,7 @@
       - plugin_reinstalled.plugin.version == '0.1.0'
       - plugin_reinstalled.plugin.jar_sha256 == plugin_sha_010
 
-- name: Read the plugin by id alone (the provider's import)
+- name: Read the plugin by id alone
   hpe.morpheus.plugin:
     id: "{{ plugin_id }}"
   register: plugin_read
@@ -58,7 +57,7 @@
       - plugin_read.plugin.jar_url is none
       - plugin_read.plugin.jar_sha256 is none
 
-# Not from the provider: plugin and plugin_info share how a plugin is
+# Cross-module consistency: plugin and plugin_info share how a plugin is
 # reported (module_utils/morpheus_plugin.py), so the lookup reports the
 # installed plugin exactly as the read above did, the jar arguments aside.
 - name: Read the plugin back with plugin_info

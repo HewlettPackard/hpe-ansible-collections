@@ -1,30 +1,26 @@
 ---
-# Integration tests for hpe.morpheus.setting_appliance, harvested from the
-# Terraform provider's acceptance tests for hpe_morpheus_setting_appliance
-# (terraform-provider-hpe/morpheus/sdkv2/resources/setting/setting_appliance_resource_test.go):
+# Integration tests for hpe.morpheus.setting_appliance (the appliance
+# settings, a singleton; the module manages a subset of them).
 #
-#   TestAccMorpheusSettingApplianceExampleOk        -> update.yml (the example's values, read back),
-#                                                      idempotent.yml (the plan after apply is empty)
-#   TestAccMorpheusSettingAppliance_updateEnvelope  -> update.yml / idempotent.yml (api_allowed_origins
-#                                                      changed in place and read back; the PUT answers
-#                                                      with a success envelope only)
-#   TestAccMorpheusSettingAppliance_roleIds         -> update.yml (two pairs of default roles the run
-#                                                      creates, as the provider's test does, changed
-#                                                      in place with registration off)
-#   snapshotAndRestoreApplianceSettings             -> the snapshot below and the always: block
-#
-# Beyond the provider's tests (its resource manages 23 of the 53 settings):
-# update.yml also applies the settings that are safe to change on a shared
-# appliance (password policy, sessions, sync interval, option-list size,
-# Twilio; the HTTP deny list only when the appliance has none, as a
-# credential is set only when it holds none); check_mode.yml predicts the
-# single-field changes,
-# including the ones that are only ever predicted, never applied -- the
-# appliance URLs and the proxy host (they redirect the agents and the
-# appliance's outbound traffic the moment they are set), the retention
-# periods (lowering one purges data), user deactivation, the Agent, SSH and
-# Murph flags, the locale; clear.yml clears what update.yml set (the
-# collection's ""/0 convention), errors.yml the refusals.
+# update.yml      a full set of values applied and every attribute read back;
+#                 an in-place change applied cleanly and read back (the PUT
+#                 answers with a success envelope only); two pairs of default
+#                 roles the run creates, changed in place with registration
+#                 off; and the settings that are safe to change on a shared
+#                 appliance (password policy, sessions, sync interval,
+#                 option-list size, Twilio; the HTTP deny list only when the
+#                 appliance has none, as a credential is set only when it
+#                 holds none).
+# idempotent.yml  the re-apply changes nothing.
+# check_mode.yml  the single-field changes predicted, including the ones
+#                 that are only ever predicted, never applied -- the appliance
+#                 URLs and the proxy host (they redirect the agents and the
+#                 appliance's outbound traffic the moment they are set), the
+#                 retention periods (lowering one purges data), user
+#                 deactivation, the Agent, SSH and Murph flags, the locale.
+# clear.yml       clears what update.yml set (the collection's ""/0
+#                 convention).
+# errors.yml      the refusals.
 #
 # The settings are a singleton that applies to the whole appliance, so the
 # target needs the `settings` capability (vars/main.yml) and restores the
@@ -128,9 +124,8 @@
 - name: Derive the test fixtures
   ansible.builtin.set_fact:
     settings_host: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}.test.local"
-    # Two pairs of default roles -- a tenant role and a user role each, as
-    # the provider's TestAccMorpheusSettingAppliance_roleIds creates them --
-    # so that the second step changes both ids in place. Created below and
+    # Two pairs of default roles -- a tenant role and a user role each -- so
+    # that the second step changes both ids in place. Created below and
     # removed in the always: block; `make sweep` removes leftovers.
     settings_role_names:
       tenant_a: "{{ morpheus_test_prefix }}-settings-tenant-a-{{ morpheus_test_run_id }}"
@@ -177,9 +172,9 @@
 
     - name: Derive the values the update phase applies
       ansible.builtin.set_fact:
-        # The provider example's values, with this run's name in the free-form
-        # ones; registration stays off, as in the provider's role-ids test
-        # (enabling it opens the appliance to sign-ups), and the Docker flag is
+        # The desired values, with this run's name in the free-form ones;
+        # registration stays off (enabling it opens the appliance to
+        # sign-ups), and the Docker flag is
         # flipped so that it is a change whatever the appliance had.
         settings_desired:
           api_allowed_origins: "https://{{ settings_host }}"
@@ -199,12 +194,12 @@
           no_proxy: "{{ '10.0.0.0/8,localhost,127.0.0.1' if proxy_testable else omit }}"
           currency_provider: fixer
           # Unique per run, so that it is a change whatever the appliance
-          # holds: an appliance that ran the provider's example holds its key.
+          # holds.
           currency_provider_api_key: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}-currency-key"
           registration_enabled: false
           default_role_id: "{{ role_pair_a.tenant | int }}"
           default_user_role_id: "{{ role_pair_a.user | int }}"
-          # Beyond the provider's example: the settings that are safe to change
+          # The settings that are safe to change
           # on a shared appliance for the length of a run, each derived from
           # the snapshot so the run never loosens anything the appliance has
           # -- a stricter password policy (binds only new passwords), a session
@@ -242,8 +237,7 @@
   always:
     - name: Build the body that restores the snapshot
       ansible.builtin.set_fact:
-        # As the provider's applianceRestoreBody: the settings as read, with
-        # "" for the ones that were unset so that whatever the run set is
+        # The settings as read, with "" for the ones that were unset so that whatever the run set is
         # cleared again. The appliance URL is replayed only when there was one
         # (a blank would leave the agents without an install URL), and a
         # password is cleared only when there was none (the one the

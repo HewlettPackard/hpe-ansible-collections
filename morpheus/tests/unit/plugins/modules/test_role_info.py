@@ -11,11 +11,9 @@ its own model of the appliance. They are covered by the integration target
 appliance.
 
 What is here: the module against its generated schema and the read-side
-mapping it shares with the role module, the provider's two selector-validation
-tests (refused before any API call, so a live appliance adds nothing), and
-one pin per lookup rule the module codes around.
-
-The provider's data source has no TestUnit* tests.
+mapping it shares with the role module, the selector refusals (refused before
+any API call, so a live appliance adds nothing), and one pin per lookup rule
+the module codes around.
 """
 
 from __future__ import annotations
@@ -77,11 +75,11 @@ def test_shared_tables_cover_both_schemas():
     assert [(p.name, p.key, p.selector) for p in role_module.PERMISSION_LISTS] == [(p.name, p.key, p.selector) for p in role_info_module.PERMISSION_LISTS]
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindRoleNoSearchAttrs (datasources/role/datasource_test.go)."""
+    """No selector: refused before any call."""
     result = run_module(role_info_module.main, {})
 
     assert result["failed"]
@@ -90,7 +88,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindRoleBothSearchAttrs (datasources/role/datasource_test.go)."""
+    """Both selectors together: refused before any call."""
     result = run_module(role_info_module.main, {"id": 1, "name": "operators"})
 
     assert result["failed"]
@@ -141,7 +139,7 @@ def test_more_matches_than_one_page_fail(sdk, run_module):
 # -- the role object -----------------------------------------------------------
 
 
-def test_role_object_is_mapped_as_the_data_source_maps_it():
+def test_role_object_is_mapped_as_the_lookup_reports_it():
     """account -> tenant; default_persona a null object when absent and
     {code, id, name} when present; a blank description null; the legacy
     "custom" default access level none; tenant_copies always a list."""

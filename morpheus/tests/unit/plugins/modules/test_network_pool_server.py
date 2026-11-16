@@ -9,13 +9,9 @@ password handling) is covered by the integration target
 (tests/integration/targets/network_pool_server/) against a live appliance,
 not here.
 
-Provider TestUnit* / internal tests for hpe_morpheus_network_pool_server:
-
-  clearable_internal_test.go (classification complete) -> test_every_argument_is_classified
-  validate_internal_test.go (ValidateConfig)            -> test_type_rules (pure decision logic)
-  request_internal_test.go (typed request variants)     -> test_update_body_* (the body is built
-                                                           by hand, see the module's request_json() notes)
-  write_only_internal_test.go (digest mechanics)        -> no analogue: Terraform state only
+What is here: the module against its generated schema (every argument
+classified), the type rules as pure decision logic, and the update body the
+module builds by hand (see its request_json() notes).
 """
 
 from __future__ import annotations
@@ -99,9 +95,9 @@ def test_update_body_never_carries_enabled_unasked():
 
 
 def test_type_rules():
-    """The provider's ValidateConfig: phpIPAM needs app_id on create, other
-    types refuse it; Infoblox-only attributes refused for other typed
-    variants; plugin types take everything."""
+    """The type rules: phpIPAM needs app_id on create, other types refuse
+    it; Infoblox-only attributes refused for other typed variants; plugin
+    types take everything."""
     assert server_module.type_violations("phpipam", {}, creating=True)
     assert not server_module.type_violations("phpipam", {}, creating=False)
     assert server_module.type_violations("infoblox", {"app_id": "a"}, creating=False)

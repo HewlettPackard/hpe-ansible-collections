@@ -28,9 +28,8 @@
   ansible.builtin.set_fact:
     os_type_info_fixture_id: "{{ os_type_info_candidates[0].id }}"
 
-# TestAccMorpheusFindOsTypeByName: the seeded OS type is found by name and
-# its attributes are the ones the provider checks (osTypeChecks).
-- name: TestAccMorpheusFindOsTypeByName
+# The seeded OS type is found by name and its attributes verified.
+- name: Look up the os type by name
   block:
     - name: Look up the OS type by name
       hpe.morpheus.os_type_info:
@@ -68,9 +67,8 @@
         that:
           - os_type_info_by_upper_name.os_type == os_type_info_by_name.os_type
 
-# TestAccMorpheusFindOsTypeById: the same OS type is found by id (the
-# provider hardcodes id 1).
-- name: TestAccMorpheusFindOsTypeById
+# The same OS type is found by id.
+- name: Look up the os type by id
   block:
     - name: Look up the OS type by id
       hpe.morpheus.os_type_info:

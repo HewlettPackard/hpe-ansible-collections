@@ -1,35 +1,19 @@
 ---
-# Integration tests for hpe.morpheus.instance_type_layout_info, harvested from
-# the Terraform provider's acceptance tests for the
-# hpe_morpheus_instance_type_layout data source
-# (terraform-provider-hpe/morpheus/framework/datasources/instancetypelayout/datasource_test.go):
+# Integration tests for hpe.morpheus.instance_type_layout_info.
 #
-#   TestAccMorpheusFindInstanceTypeLayoutById          (:42-99)   -> create.yml (a created layout by id, every
-#                                                         returned attribute checked)
-#   TestAccMorpheusFindInstanceTypeLayoutByName        (:101-157) -> create.yml (a created layout by name; that
-#                                                         the higher-ordered of two same-name layouts is the
-#                                                         one picked, 5 over 0, is this target's addition)
-#   TestAccMorpheusFindInstanceTypeLayoutByNameAndVersion (:159-222) -> create.yml (two same-name layouts,
-#                                                         versions "1" and "2": version selects each)
-#   TestAccMorpheusFindInstanceTypeLayoutSortOrder     (:224-276) -> create.yml (a created layout read by id
-#                                                         reports its sort_order)
-#   TestAccMorpheusFindInstanceLayoutNotFound          (:278-317) -> errors.yml (an unknown name fails; so does
-#                                                         a known name with an unknown version)
-#   TestAccMorpheusFindInstanceTypeLayoutByNameAndVersionNoSearchAttrs (:319-355)
-#                                                      -> unit test (refused before any API call):
-#                                                         test_instance_type_layout_info.py::test_no_selector_is_refused_before_any_call
-#   TestAccMorpheusFindInstanceLayoutWithIdAndName     (:357-391) -> unit test (refused before any API call):
-#                                                         test_instance_type_layout_info.py::test_id_and_name_are_refused_before_any_call
-#   TestAccMorpheusFindInstanceLayoutWithIdAndVersion  (:393-427) -> unit test (refused before any API call):
-#                                                         test_instance_type_layout_info.py::test_id_and_version_are_refused_before_any_call
-#   TestAccMorpheusInstanceTypeLayoutInstanceType      (:433-462) -> create.yml (instance_type id/name/code of a
-#                                                         created layout; the provider's HVM layout is not needed)
-#   sweeper                                                       -> the always: block below + tests/integration/sweep.yml
-#
-# The collection has no module managing instance type layouts, so create.yml
-# creates the fixtures with raw API calls, as the provider's
-# testhelpers.CreateInstanceTypeLayout does: POST
-# /api/library/instance-types/{id}/layouts on a discovered instance type.
+# create.yml   two layouts of the same name on a discovered instance type,
+#              (a) version "1" sort order 0 and (b) version "2" sort order 5,
+#              are created with raw API calls (the collection has no module
+#              managing instance type layouts). A layout by id: every returned
+#              attribute matches the created layout, sort_order included; by
+#              name alone the higher-ordered of the two is picked (the
+#              module's documented rule); name + version selects each; the
+#              layout's instance_type id/name/code.
+# errors.yml   an unknown name fails; so does a known name with an unknown
+#              version.
+# The selector refusals (no selector, id with name, id with version) happen
+# before any API call and are unit tests
+# (test_instance_type_layout_info.py).
 #
 # Needs a live appliance; see tests/integration/integration_config.yml.template.
 #
@@ -93,9 +77,8 @@
 
     # The appliance answers the DELETE with success: true even when the
     # removal failed (the service logs and swallows its own errors), so the
-    # response is no evidence. As the provider's
-    # testhelpers.DeleteInstanceTypeLayout, read each layout back and expect
-    # 404; the delete is synchronous, so a single read is enough.
+    # response is no evidence. Read each layout back and expect 404; the
+    # delete is synchronous, so a single read is enough.
     - name: Confirm each layout is gone
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"

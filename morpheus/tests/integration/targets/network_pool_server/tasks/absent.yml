@@ -1,6 +1,5 @@
 ---
-# Terraform's destroy step: delete the pool server, predicted first in check
-# mode, then idempotently.
+# Delete the pool server, predicted first in check mode, then idempotently.
 
 - name: Predict the deletion
   hpe.morpheus.network_pool_server:

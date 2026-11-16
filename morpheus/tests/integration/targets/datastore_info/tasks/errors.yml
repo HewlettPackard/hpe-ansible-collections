@@ -2,10 +2,10 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# TestAccMorpheusFindDatastoreNotFound, the scoped half (the name alone runs
-# in main.yml, before the fixture check): a name no datastore of the
+# The scoped not-found (the name alone runs in main.yml, before the fixture
+# check): a name no datastore of the
 # fixture's cluster has fails the lookup.
-- name: TestAccMorpheusFindDatastoreNotFound
+- name: Look up a datastore that does not exist
   block:
     - name: Look up a datastore that does not exist within the cluster
       hpe.morpheus.datastore_info:
@@ -16,11 +16,10 @@
         ('no datastore found with name %r in cluster %d' % (datastore_info_name_missing, datastore_info_cluster_id | int))
         not in (datastore_info_missing_scoped.msg | default(''))
 
-# TestAccMorpheusFindDatastoreInCluster, steps 3 and 4: a cluster that does
-# not exist has no datastores (the cluster listing's 404, reported as not
+# A cluster that does not exist has no datastores (the cluster listing's 404, reported as not
 # found with the appliance's message), and the fixture's id is not one of its
 # datastores (the cluster-scoped read's 404: the membership failure).
-- name: TestAccMorpheusFindDatastoreInCluster (refusals)
+- name: Look up datastores in clusters that do not have them
   block:
     - name: Look up the datastore by name in a cluster that does not exist
       hpe.morpheus.datastore_info:

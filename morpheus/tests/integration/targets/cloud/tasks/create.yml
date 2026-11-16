@@ -1,13 +1,8 @@
 ---
-# TestAccMorpheusCloudResourceExampleOk: create the HVM example
-# (example.tf.tmpl) with every attribute and verify each one; then the
-# import step (read back by a bare id). TestAccMorpheusCloudResourceExampleGenericOk:
-# the same cloud through the free-form config and cloud_type_code.
-# TestAccMorpheusCloudBackupProviderIds: the example is assigned the internal
-# backup provider. TestAccMorpheusCloudBackupProviderIdsServerDefault: the
-# minimal cloud, created without one, gets Morpheus's.
-# TestAccMorpheusCloudResourceImportOutOfBandFillsDefaults: a cloud created
-# through the API, read back by id.
+# An HVM cloud with every attribute, verified and read back by a bare id; the
+# same cloud through the free-form config and cloud_type_code; the cloud is
+# assigned the internal backup provider; a minimal cloud created without one
+# gets Morpheus's; a cloud created through the API, read back by id.
 
 - name: Create an HVM cloud with every attribute
   hpe.morpheus.cloud:
@@ -74,7 +69,7 @@
       - created.cloud.group_id == cloud_group_id | int
   when: cloud_group_id is defined
 
-# TestAccMorpheusCloudBackupProviderIds: sent on create and read back.
+# The backup provider, sent on create and read back.
 - name: Verify the backup provider was assigned
   ansible.builtin.assert:
     that:
@@ -94,7 +89,7 @@
 - name: Note when the backup provider read-backs are skipped
   ansible.builtin.debug:
     msg: >-
-      Skipping the BackupProviderIds and BackupProviderIdsServerDefault read-backs:
+      Skipping the backup provider read-backs:
       {{ 'the appliance lists no backup provider' if cloud_backup_provider_id is not defined
          else 'Morpheus ' ~ morpheus_test_appliance_version ~ ' does not report the backup providers of a cloud (9.0.2 and later do)' }}.
   when: cloud_backup_provider_id is not defined or not cloud_reports_backup_providers | bool
@@ -140,8 +135,7 @@
       - created_again.cloud.id == cloud_id | int
       - created_again.cloud == created.cloud
 
-# The import step: a bare id reads the object back unchanged (the module's
-# equivalent of terraform import).
+# Read back by id: a bare id reads the object back unchanged.
 
 - name: Read the cloud back by id only
   hpe.morpheus.cloud:
@@ -165,8 +159,7 @@
       - by_name is not changed
       - by_name.cloud.id == cloud_id | int
 
-# TestAccMorpheusCloudResourceExampleGenericOk: the free-form configuration
-# with the cloud type given explicitly (example_generic.tf.tmpl).
+# The free-form configuration with the cloud type given explicitly.
 
 - name: Create a cloud through the free-form configuration
   hpe.morpheus.cloud:
@@ -291,8 +284,8 @@
     that:
       - minimal_again is not changed
 
-# TestAccMorpheusCloudBackupProviderIdsServerDefault: created without
-# backup_provider_ids, the cloud reads back the provider Morpheus assigns.
+# Created without backup_provider_ids, the cloud reads back the provider
+# Morpheus assigns.
 - name: Verify Morpheus assigned the minimal cloud its backup provider
   ansible.builtin.assert:
     that:
@@ -301,10 +294,9 @@
     - cloud_backup_provider_id is defined
     - cloud_reports_backup_providers | bool
 
-# TestAccMorpheusCloudResourceImportOutOfBandFillsDefaults (MORPH-16192): a
-# cloud created outside the module -- through the API, as the UI would --
-# without certificateProvider. Morpheus leaves a key that was never set out
-# of the response; read back by id (the import step), the module reports the
+# MORPH-16192: a cloud created outside the module -- through the API, as the
+# UI would -- without certificateProvider. Morpheus leaves a key that was
+# never set out of the response; read back by id, the module reports the
 # documented default, and a task stating that default is not a change.
 
 - name: Create a cloud through the API without certificateProvider

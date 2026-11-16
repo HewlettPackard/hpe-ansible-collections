@@ -1,74 +1,50 @@
 ---
-# Integration tests for hpe.morpheus.cluster, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_cluster
-# (terraform-provider-hpe/morpheus/framework/resources/cluster/*_test.go, 6
-# TestAcc functions). Each of them builds an HVM cluster on real hosts; so
-# does this target, on the hosts its fixture names (see defaults/main.yml).
-# Every attribute a provider test checks is asserted here, under the step
-# named below.
+# Integration tests for hpe.morpheus.cluster. Each phase builds or works on
+# a real HVM cluster on the hosts the fixture names (see defaults/main.yml).
 #
-# cluster_test.go
-#   TestAccMorpheusClusterResourceHVMExampleOk      -> create.yml: the example_hvm.tf.tmpl cluster (name,
-#                                                      description, cloud, group, layout, labels, config_hvm
-#                                                      create_user / dynamic_placement / cpu_arch / cpu_model /
-#                                                      power_policy, and the HVM 2.0 network settings when the
-#                                                      layout takes them; the server's plan, SSH port, user,
-#                                                      key pair, management interface, hosts, visibility and
-#                                                      tags), and beyond it vcpu_placement_mode, set on create
-#                                                      (only then on Morpheus 9.0.1, which does not report it);
-#                                                      check-mode prediction, re-run unchanged (the plan-only
-#                                                      step), read back by id and by name;
-#                                                      absent.yml: the MORPH-18584 step -- with the cluster
-#                                                      gone, the example is predicted as a create, not an error
-#                                                      (generic.yml deletes its cluster out of band, as the
-#                                                      provider's step does)
-#   TestAccMorpheusClusterResourceGenericExampleOk  -> generic.yml: the example_generic_hvm.tf.tmpl cluster
-#                                                      through the free-form config and cluster_type_code, with
-#                                                      every attribute the provider checks, re-run unchanged
-#   TestAccMorpheusClusterResourceHVMUpdateOk       -> check_mode.yml: each change predicted, nothing changed;
-#                                                      update.yml: name, description, labels and config_hvm
-#                                                      (dynamic_placement, cpu_model, power_policy,
-#                                                      vcpu_placement_mode) in one in-place update, re-run
-#                                                      unchanged, then description and labels cleared
-#                                                      (MORPH-17990), re-run unchanged. The build already set
-#                                                      vcpu_placement_mode; its change follows on its own,
-#                                                      beside the description, where Morpheus reports and
-#                                                      updates it (from 9.0.2; not 9.0.1)
-#   TestAccMorpheusClusterResourceGenericUpdateOk   -> generic.yml: name, description, labels and the free-form
-#                                                      config (cpuModel, dynamicPlacementMode, powerPolicy,
-#                                                      vcpuPlacementMode) in one in-place update of the generic
-#                                                      cluster, re-run unchanged; update.yml: the free-form
-#                                                      config on the cluster create.yml built, re-run unchanged
-# write_only_test.go
-#   TestAccMorpheusClusterResourceWriteOnlyOk       -> create.yml: a build that sends server.ssh_password
-#                                                      reports write_only_revision (with the optional
-#                                                      morpheus_test_cluster_ssh_password: the provider's test
-#                                                      builds with a password); check_mode.yml: a different
-#                                                      password alone is not a change; update.yml: an unrelated
-#                                                      change beside it is applied in place. The provider
-#                                                      replaces the cluster for a new password; the module
-#                                                      never recreates one, and Morpheus cannot change it.
-#                                                      The ssh_password_wo_version steps have no analogue: the
-#                                                      attribute is deprecated and left out of the module
-# write_only_drift_test.go
-#   TestAccMorpheusClusterResourceWriteOnlyDriftDetected
-#                                                   -> update.yml: one host's SSH password is changed on the
-#                                                      appliance as the provider's test changes it (PUT
-#                                                      /api/servers/{id}), and applying the task again is not a
-#                                                      change. The provider's drift warning has no analogue: it
-#                                                      compares digests kept in Terraform state; the module
-#                                                      keeps none and never compares the password
+# create.yml      an HVM cluster built with every attribute: name,
+#                 description, cloud, group, layout, labels, config_hvm
+#                 (create_user / dynamic_placement / cpu_arch / cpu_model /
+#                 power_policy, and the HVM 2.0 network settings when the
+#                 layout takes them), the server's plan, SSH port, user, key
+#                 pair, management interface, hosts, visibility and tags, and
+#                 vcpu_placement_mode (set on create; only then on Morpheus
+#                 9.0.1, which does not report it); check-mode prediction,
+#                 re-run unchanged, read back by id and by name. With the
+#                 optional morpheus_test_cluster_ssh_password the build sends
+#                 server.ssh_password and reports write_only_revision.
+# check_mode.yml  each change predicted, nothing changed; a different SSH
+#                 password alone is not a change (Morpheus cannot change it
+#                 once the cluster is built; the module never recreates one).
+# update.yml      name, description, labels and config_hvm (dynamic_placement,
+#                 cpu_model, power_policy, vcpu_placement_mode) in one in-place
+#                 update, re-run unchanged, then description and labels
+#                 cleared (MORPH-17990), re-run unchanged; vcpu_placement_mode
+#                 changed on its own, beside the description, where Morpheus
+#                 reports and updates it (from 9.0.2; not 9.0.1); an unrelated
+#                 change beside a different SSH password is applied in place;
+#                 the free-form config on the cluster create.yml built; one
+#                 host's SSH password changed on the appliance (PUT
+#                 /api/servers/{id}) and applying the task again is not a
+#                 change -- the module keeps no password digest and never
+#                 compares one; a secret in the free-form config, at the top
+#                 and nested in a value, set, kept, re-sent with
+#                 update_secrets=always, cleared.
+# errors.yml      the create-time requirements, the configuration rules and
+#                 choices, the HVM 2.0 network settings on an older layout,
+#                 the provision-time refusals, an id that does not exist, a
+#                 wait_timeout below 1.
+# absent.yml      check mode, a mismatched delete refused, delete and wait,
+#                 delete again; with the cluster gone, the build is predicted
+#                 as a create, not an error (MORPH-18584).
+# generic.yml     the cluster built through the free-form config and
+#                 cluster_type_code, every attribute asserted, re-run
+#                 unchanged; name, description, labels and the free-form
+#                 config (cpuModel, dynamicPlacementMode, powerPolicy,
+#                 vcpuPlacementMode) in one in-place update, re-run unchanged;
+#                 the cluster deleted out of band through the API.
 #
-# Beyond the provider's tests, as for every target: errors.yml (create-time
-# requirements, the configuration rules and choices, the HVM 2.0 network
-# settings on an older layout, provision-time refusals, an id that does not
-# exist, a wait_timeout below 1), absent.yml (check mode, a mismatched delete
-# refused, delete and wait, delete again) and update.yml's secret in the
-# free-form config (set, kept, re-sent with update_secrets=always, cleared;
-# and one nested in a value).
-#
-# sweeper (sweep/, TestAcc* prefix)                 -> the always: block below, and the cluster section of
-#                                                      tests/integration/sweep.yml
+# The cluster section of tests/integration/sweep.yml covers leftovers.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):

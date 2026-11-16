@@ -4,9 +4,8 @@
 
 """Pins of the "Invalid network" explanation (module_utils/morpheus_provisionhint.py).
 
-Ported from the Terraform provider's provisionhint_internal_test.go, pure
-parts only: recognising the rejection, reading the request, and the message.
-The clone and datastore cases have no module here and are not ported.
+Pure parts only: recognising the rejection, reading the request, and the
+message. The clone and datastore cases have no module here.
 """
 
 from __future__ import annotations
@@ -161,7 +160,7 @@ def test_selectable_from_options_requires_the_collection():
 
 
 def test_pool_option_is_named_for_every_typed_block():
-    # The message names whichever block set the pool; nothing Terraform-only.
+    # The message names whichever block set the pool.
     names = ("config_vmware.resource_pool_id", "config.resourcePoolId")
     text: List[str] = [ph.invalid_network(REJECTION, request(pool_option=name), get_network, None) for name in names]
     assert "set config_vmware.resource_pool_id to pool-<its id>" in text[0]

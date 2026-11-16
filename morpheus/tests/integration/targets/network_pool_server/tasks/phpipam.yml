@@ -1,11 +1,9 @@
 ---
-# TestAccMorpheusNetworkPoolServerResourcePhpIpamOk against the phpIPAM
-# service of morpheus_test_phpipam_*: a missing app_id is refused, then
-# create, re-run unchanged, rename (config.appId kept), the app_id change
-# (with morpheus_test_phpipam_app_id_2 only), the import step (read by id),
-# and delete. The provider's first step sends an empty app_id for the
-# appliance to refuse; the module refuses a missing or empty app_id itself,
-# before any call (the provider's ValidateConfig refuses it at plan time too).
+# A phpIPAM pool server, against the service of morpheus_test_phpipam_*: a
+# missing app_id is refused, then create, re-run unchanged, rename
+# (config.appId kept), the app_id change (with
+# morpheus_test_phpipam_app_id_2 only), a read back by id, and delete. The
+# module refuses a missing or empty app_id itself, before any call.
 
 - name: Create a phpIPAM pool server without app_id
   hpe.morpheus.network_pool_server:

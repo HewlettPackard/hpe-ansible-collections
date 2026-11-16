@@ -9,10 +9,8 @@ are deliberately not unit-tested against a simulated Morpheus; they are covered
 by the integration target (tests/integration/targets/option_source_value_info/).
 
 What is here: the module against its hand-written schema, the refusals made
-before any API call, and the API edge cases the module codes around, ported
-from the provider's utils/optionsource/optionsource_internal_test.go
-(TestUnit*). The response bodies are the provider's, as a 9.0.1 appliance
-returns them, abbreviated.
+before any API call, and the API edge cases the module codes around. The
+response bodies are a 9.0.1 appliance's, abbreviated.
 """
 
 from __future__ import annotations
@@ -78,7 +76,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_every_typed_argument_is_in_the_schema():
-    """TestUnitTypedKeysCoverEveryTypedField: each typed argument exists and reaches the request."""
+    """Each typed argument exists and reaches the request."""
     typed = [entry[0] for entry in osv.TYPED_KEYS]
 
     assert set(typed) <= set(schema.ARGUMENT_SPEC)
@@ -109,7 +107,7 @@ def test_refused_before_any_call(run_module, request_json, args, message):
     request_json.assert_not_called()
 
 
-# -- the request (TestUnitRequestPathAndQuery, TestUnitMergeParameters) ------------
+# -- the request: path, query and merged parameters ---------------------------------
 
 
 def test_path():
@@ -191,7 +189,7 @@ def test_the_request_sent(run_module, request_json):
     request_json.assert_called_once_with("GET", "/api/options/groups", query=[("config[cloudId]", "1"), ("config[zoneId]", "1")])
 
 
-# -- TestUnitServerSetParameters --------------------------------------------------
+# -- parameters the server sets ------------------------------------------------------
 
 
 def test_server_set_parameters():
@@ -249,7 +247,7 @@ def test_another_server_failure_is_reported_plainly(run_module, request_json):
     assert "unknown source name" not in result["msg"]
 
 
-# -- the response (TestUnitParseData*) ------------------------------------------------
+# -- the response: parsing the data ----------------------------------------------------
 
 
 def test_header_rows_are_dropped_and_attributes_stringified():
@@ -294,7 +292,7 @@ def test_other_shapes():
     assert len(osv.parse_data("x", [{"name": "h", "isGroup": "true"}, {"name": "n", "value": "v"}], None)) == 1
 
 
-# -- the result (TestUnitMissingContextHint, datasource.go's cardinality) -------------
+# -- the result: cardinality and the missing-context hint -------------------------------
 
 
 def test_missing_context_hint():

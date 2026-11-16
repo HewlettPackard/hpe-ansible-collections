@@ -61,8 +61,8 @@
     service_plan_info_fixture_cloud_id: "{{ service_plan_info_candidates[0].zones[0].id }}"
     service_plan_info_other_cloud_id: "{{ (service_plan_info_candidates[0].zones | map(attribute='id') | max) + 1000000 }}"
 
-# TestAccMorpheusFindServicePlanById: the plan is found by id.
-- name: TestAccMorpheusFindServicePlanById
+# The plan is found by id.
+- name: Look up the service plan by id
   block:
     - name: Look up the service plan by id
       hpe.morpheus.service_plan_info:
@@ -78,8 +78,8 @@
           - service_plan_info_by_id.service_plan.provision_type_code == service_plan_info_fixture_type
           - service_plan_info_by_id.service_plan.cloud_id is none
 
-# TestAccMorpheusFindServicePlanByName: the same plan by name and provision type.
-- name: TestAccMorpheusFindServicePlanByName
+# The same plan by name and provision type.
+- name: Look up the service plan by name
   block:
     - name: Look up the service plan by name and provision type
       hpe.morpheus.service_plan_info:
@@ -106,8 +106,8 @@
           - service_plan_info_check is not changed
           - service_plan_info_check.service_plan == service_plan_info_by_id.service_plan
 
-# The cloud_id example (example-name-provision-cloud.tf.tmpl): the plan is
-# found by name in a cloud it is available in, and cloud_id is echoed back.
+# With cloud_id: the plan is found by name in a cloud it is available in,
+# and cloud_id is echoed back.
 - name: Look up the service plan by name in a cloud
   block:
     - name: Look up the service plan by name, provision type and cloud
@@ -126,9 +126,9 @@
           - (service_plan_info_in_cloud.service_plan | dict2items | rejectattr('key', 'equalto', 'cloud_id') | items2dict)
             == (service_plan_info_by_id.service_plan | dict2items | rejectattr('key', 'equalto', 'cloud_id') | items2dict)
 
-# TestAccMorpheusFindServicePlanVerifyAttributes: every attribute against the
+# Every attribute against the
 # plan as GET /api/service-plans/{id} reports it.
-- name: TestAccMorpheusFindServicePlanVerifyAttributes
+- name: Verify every attribute the lookup returns
   block:
     - name: Read the service plan from the API
       ansible.builtin.uri:
@@ -167,8 +167,7 @@
         plan: "{{ service_plan_info_by_id.service_plan }}"
         raw: "{{ service_plan_info_raw.json.servicePlan }}"
 
-# TestAccMorpheusFindServicePlanVerifyAttributes, the config_ranges block: the
-# fixture above has no custom ranges (no seeded plan does), so a plan that has
+# The config_ranges block: the fixture above has no custom ranges (no seeded plan does), so a plan that has
 # them is looked up by id - any plan, test leftovers included, since a lookup
 # changes nothing - and every range is compared with the API's. Skipped with a
 # message when the appliance has no such plan: the fact is then null (an
@@ -181,7 +180,7 @@
          | selectattr('config.ranges', 'defined') | selectattr('config.ranges')
          | map(attribute='id') | first | default(none) }}
 
-- name: TestAccMorpheusFindServicePlanVerifyAttributes (config_ranges)
+- name: Verify config_ranges on a plan that has custom ranges
   when: service_plan_info_ranged_id is not none
   block:
     - name: Read a plan with custom ranges from the API

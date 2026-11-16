@@ -1,6 +1,6 @@
 ---
 # The fixtures both lookups read: a group, and an HVM cloud assigned to it
-# (the cloud target's create.yml shape, the provider's example cloud).
+# (the same shape the cloud target's create.yml makes).
 
 - name: Create the group the cloud is assigned to
   hpe.morpheus.group:
@@ -33,11 +33,10 @@
       enable_network_type_selection: false
   register: cloud_info_created
 
-# TestAccMorpheusFindCloudById: the cloud is found by id; its attributes
-# match the created cloud, and the config is read back from the API (the
-# provider's three round-trip checks: two values from config_hvm, and
+# The cloud is found by id; its attributes match the created cloud, and the
+# config is read back from the API (two values from config_hvm, and
 # applianceUrl, a top-level argument the API folds into the config).
-- name: TestAccMorpheusFindCloudById
+- name: Look up the cloud by id and verify its config round-trips
   block:
     - name: Look up the cloud by id
       hpe.morpheus.cloud_info:
@@ -62,8 +61,8 @@
           - cloud_info_by_id.cloud.config.enableNetworkTypeSelection == 'off'
           - cloud_info_by_id.cloud.config.applianceUrl == 'https://somewhere.com'
 
-# TestAccMorpheusFindCloudByName: the same cloud is found by name.
-- name: TestAccMorpheusFindCloudByName
+# The same cloud is found by name.
+- name: Look up the cloud by name
   block:
     - name: Look up the cloud by name
       hpe.morpheus.cloud_info:

@@ -1,11 +1,11 @@
 ---
-# As the provider's cloud affinity group tests, which gate on the
-# capability "affinity_group" beside "vmware": the appliance must be
+# Gated on the capability "affinity_group" beside "vmware": the appliance
+# must be
 # Morpheus 8.0.10 or later and the cloud one of the types Morpheus enables
 # affinity groups on (vmware, vmwareCloudAws, macstadium), which an
 # appliance that advertises clouds cannot be assumed to have. Add both to
-# MORPHEUS_TEST_CAPABILITIES (`MORPHEUS_TEST_CAPABILITIES=all,vmware,affinity_group`,
-# or TF_ACC_CAPABILITIES) and name the cloud and its pool in
+# MORPHEUS_TEST_CAPABILITIES (`MORPHEUS_TEST_CAPABILITIES=all,vmware,affinity_group`)
+# and name the cloud and its pool in
 # MORPHEUS_TEST_AFFINITY_CLOUD_NAME and MORPHEUS_TEST_AFFINITY_POOL_NAME.
 morpheus_test_required_capabilities:
   - vmware

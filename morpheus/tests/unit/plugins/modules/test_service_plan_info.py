@@ -9,12 +9,10 @@ deliberately not unit-tested against a simulated Morpheus; they are covered by
 the integration target (tests/integration/targets/service_plan_info/), which
 runs only against a live appliance.
 
-What is here: the module against its generated schema, the provider's four
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), its TestServicePlanInCloud as a pure test of the cloud filter,
-and one pin per lookup rule the module codes around: the listing 404 fallback
-(the provider's servicePlanFromListEntry, TestServicePlanFromListEntry*) and
-the more-than-one-page guard.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call, so a live appliance adds nothing), the cloud
+filter as a pure function, and one pin per lookup rule the module codes
+around: the listing 404 fallback and the more-than-one-page guard.
 """
 
 from __future__ import annotations
@@ -81,11 +79,11 @@ def test_config_ranges_is_null_without_ranges():
     assert module_under_test.service_plan_from_api(plan, None).config_ranges is None
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindServicePlanNoSearchAttrs (datasources/serviceplan/datasource_test.go)."""
+    """No selector: refused before any call."""
     result = run_module(module_under_test.main, {})
 
     assert result["failed"]
@@ -94,7 +92,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindServicePlanBothSearchAttrs (datasources/serviceplan/datasource_test.go)."""
+    """Both selectors together: refused before any call."""
     result = run_module(module_under_test.main, {"id": 1, "name": "_____", "provision_type_code": "______"})
 
     assert result["failed"]
@@ -103,7 +101,7 @@ def test_id_and_name_are_refused_before_any_call(sdk, run_module):
 
 
 def test_provision_type_alone_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindServicePlanByProvisionOnly (datasources/serviceplan/datasource_test.go)."""
+    """provision_type_code alone: refused before any call."""
     result = run_module(module_under_test.main, {"provision_type_code": "arm"})
 
     assert result["failed"]
@@ -120,7 +118,7 @@ def test_name_without_provision_type_is_refused_before_any_call(sdk, run_module)
 
 
 def test_cloud_id_alone_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindServicePlanByCloudIdOnly (datasources/serviceplan/datasource_test.go)."""
+    """cloud_id alone: refused before any call."""
     result = run_module(module_under_test.main, {"cloud_id": 1})
 
     assert result["failed"]
@@ -140,7 +138,7 @@ def test_blank_name_is_refused_before_any_call(sdk, run_module):
 
 
 def test_plan_in_cloud():
-    """TestServicePlanInCloud (datasources/serviceplan/cloud_internal_test.go)."""
+    """The cloud filter as a pure function."""
 
     def plan(*zone_ids: int) -> models.ListServicePlansServicePlan:
         return models.ListServicePlansServicePlan.model_validate({"id": 1, "zones": [{"id": z} for z in zone_ids]})
@@ -153,8 +151,8 @@ def test_plan_in_cloud():
 
 def test_listed_plan_whose_read_404s_is_reported_from_the_listing(sdk, run_module):
     """Some appliances answer GET /api/service-plans/{id} with 404 for a plan
-    the listing returned; the provider reads the listing entry instead
-    (servicePlanFromListEntry, TestServicePlanFromListEntry). The entry is
+    the listing returned; the module reads the listing entry instead. The
+    entry is
     round-tripped into the GET shape with no field lost."""
     sdk.provisioning.list_provision_types.return_value = payloads.list_provision_types("arm")
     sdk.service_plans.list_service_plans.return_value = payloads.list_service_plans(payloads.service_plan(**FULL_PLAN))

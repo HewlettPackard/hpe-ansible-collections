@@ -1,41 +1,32 @@
 ---
-# Integration tests for hpe.morpheus.plugin, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_plugin
-# (terraform-provider-hpe/morpheus/framework/resources/plugin/plugin_test.go):
+# Integration tests for hpe.morpheus.plugin.
 #
-#   TestAccMorpheusPluginResourceJarPathOk
-#     step 1 install 0.1.0 from jar_path         -> create.yml: code, version, status loaded,
-#                                                   enabled, name, id, jar_sha256; re-run unchanged
-#     step 2 upgrade to 0.2.0, enabled = false    -> check_mode.yml (predicted, appliance untouched)
-#                                                   and update.yml (applied; re-run unchanged, which
-#                                                   restores enabled after the upload re-enabled it)
-#     step 3 import (ImportStateVerify)           -> create.yml: read by id alone, changed=false,
-#                                                   jar fields null
-#   (not from the provider)                     -> create.yml: plugin_info reads the installed
-#                                                   plugin back and reports it identically
-#   TestAccMorpheusPluginResourceJarSha256MismatchErr
-#                                                 -> errors.yml: "checksum mismatch", nothing uploaded;
-#                                                   plus the plan-time checks of jar_url (ModifyPlan /
-#                                                   validateJarURL) and the ExactlyOneOf of the jar
-#                                                   sources, each failing before any API call
-#   TestAccMorpheusPluginResourceJarUrlOk         -> jar_url.yml: the skeleton plugin 0.1.0 by URL
-#                                                   (the provider's public repository, pinned),
-#                                                   verified against its SHA-256, after absent so
-#                                                   it is a fresh install; re-run unchanged; removed.
-#                                                   The provider's test pulls the Exchange's Vault
-#                                                   plugin, which would take over an appliance's own.
-#                                                   Skipped when the URL is unreachable, as the
-#                                                   provider skips when the Exchange is
-#   sweeper hpe_morpheus_plugin                    -> absent.yml (delete by id, then idempotent) and
-#   (plugin/sweep/sweep.go, testPluginCodes)          the always: block below; tests/integration/sweep.yml
-#                                                   removes the skeleton plugin's code
+# The fixture is an inert skeleton plugin (files/, two versions), whose code
+# is shared with another test suite so that both sweepers recognise it; see
+# defaults/main.yml.
 #
-# Not harvested: the provider's plan_modifier_internal_test.go (Terraform plan
-# semantics of jar_sha256) has no Ansible analogue; its jar_internal_test.go
-# is ported to the unit tests.
+# create.yml      install 0.1.0 from jar_path: code, version, status loaded,
+#                 enabled, name, id, jar_sha256; re-run unchanged; read by id
+#                 alone (changed=false, jar fields null); plugin_info reads the
+#                 installed plugin back and reports it identically.
+# check_mode.yml  the upgrade to 0.2.0 with enabled=false predicted, appliance
+#                 untouched.
+# update.yml      the upgrade applied; re-run unchanged, which restores
+#                 enabled=false after the upload re-enabled the plugin.
+# errors.yml      a jar_sha256 mismatch ("checksum mismatch", nothing
+#                 uploaded); jar_url validation and the exactly-one-of the jar
+#                 sources, each failing before any API call.
+# absent.yml      remove by id (waits until the appliance no longer returns
+#                 it), then idempotent.
+# jar_url.yml     install 0.1.0 by URL, verified against its SHA-256, after
+#                 absent so it is a fresh install; re-run unchanged; removed.
+#                 Skipped when the URL is unreachable. (The inert skeleton is
+#                 pulled rather than an Exchange plugin such as Vault, which
+#                 would take over an appliance's own install.)
 #
 # Plugins are appliance-wide: the target needs the capability "plugins" (see
-# vars/main.yml) and must not run alongside the provider's plugin tests.
+# vars/main.yml) and must not run alongside anything else that installs the
+# skeleton plugin on the same appliance.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):
@@ -83,8 +74,8 @@
     that:
       - plugin_preexisting.json.plugins | default([]) | selectattr('code', 'equalto', plugin_code) | list | length == 0
     fail_msg: >-
-      The skeleton plugin {{ plugin_code }} is already installed: another run (this target or the provider's
-      plugin acceptance tests) is using it or left it behind. Remove it with `make sweep` once nothing uses it.
+      The skeleton plugin {{ plugin_code }} is already installed: another run (this target, or another test
+      suite on this appliance) is using it or left it behind. Remove it with `make sweep` once nothing uses it.
 
 - name: Run the selected phases of the plugin module tests
   module_defaults:
@@ -96,7 +87,7 @@
     # create always runs, because the later phases (but jar_url) depend on
     # the plugin it installs. setup_morpheus's default lists only the standard
     # phases, so jar_url joins when every one of them is selected (the default
-    # full run, as the provider runs JarUrlOk with the rest) or when named.
+    # full run) or when named.
     - name: Run phase
       ansible.builtin.include_tasks: "{{ phase }}.yml"
       loop: >-

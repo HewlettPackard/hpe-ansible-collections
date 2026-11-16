@@ -1,19 +1,16 @@
 ---
-# TestAccMorpheusNetworkResourceCreateOVSPortGroup,
-# TestAccMorpheusNetworkTypedOVSPortGroupLifecycle and
-# TestAccMorpheusNetworkTypedHVMDataNetwork: the typed configuration blocks of
-# the HVM network plugin. Needs an HVM cluster (capability hvm) with its
-# hidden "HVM Network Server" (capability network_server), discovered rather
-# than hardcoded (the provider uses cloud 17, pool 153047, server 7834): the
+# The typed configuration blocks of the HVM network plugin: an OVS port group
+# and an HVM data network. Needs an HVM cluster (capability hvm) with its
+# hidden "HVM Network Server" (capability network_server), discovered: the
 # server names its cluster, and the cluster is the pool the network form
-# offers under that name. Where the provider plans a replacement (a new
-# switch_id, a new vlan_id on the data network) the module fails instead.
+# offers under that name. A change the type cannot make in place (a new
+# switch_id, a new vlan_id on the data network) fails rather than recreates.
 
 - name: Skip unless the hvm and network_server capabilities are available
   ansible.builtin.debug:
     msg: >-
       Skipping typed_hvm: needs capabilities [hvm, network_server] but only {{ morpheus_test_capabilities }}
-      are available (MORPHEUS_TEST_CAPABILITIES / TF_ACC_CAPABILITIES).
+      are available (MORPHEUS_TEST_CAPABILITIES).
   when: not (['hvm', 'network_server'] | difference(morpheus_test_capabilities) | length == 0)
 
 - name: Run the HVM typed-block tests
@@ -85,7 +82,7 @@
           ansible.builtin.set_fact:
             network_hvm_vlan: "{{ 3000 + (morpheus_test_run_id | hash('md5') | int(base=16)) % 400 }}"
 
-        # CreateOVSPortGroup / TypedOVSPortGroupLifecycle: create.
+        # An OVS port group: create.
         - name: Create an OVS port group with config_ovs_port_group
           hpe.morpheus.network: &ovs
             name: "{{ network_name_ovs }}"
@@ -128,7 +125,7 @@
             that:
               - ovs_again is not changed
 
-        # TypedOVSPortGroupLifecycle: update in place.
+        # The OVS port group: update in place.
         - name: Add a VLAN trunk in place
           hpe.morpheus.network:
             id: "{{ ovs.network.id }}"
@@ -151,7 +148,7 @@
               - ovs_trunks.network.config_from_api.hvmVlanTrunks == '100,200,300'
               - ovs_trunks_again is not changed
 
-        # TypedOVSPortGroupLifecycle: the replace step. switchId is not editable
+        # The OVS port group: the replace step. switchId is not editable
         # on ovsPortGroup; Morpheus would accept and ignore a new one.
         - name: Move the port group to another switch
           hpe.morpheus.network:
@@ -173,7 +170,7 @@
               - ovs_read is not changed
               - ovs_read.network.switch_id == network_test_hvm_switch
 
-        # TypedHVMDataNetwork.
+        # An HVM data network.
         - name: Create an HVM data network with config_hvm_data
           hpe.morpheus.network: &hvm_data
             name: "{{ network_name_hvm_data }}"

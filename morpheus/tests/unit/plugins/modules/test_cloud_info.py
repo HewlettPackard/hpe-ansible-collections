@@ -10,9 +10,9 @@ proves the module against its own model of the appliance. They are covered by
 the integration target (tests/integration/targets/cloud_info/), which runs
 only against a live appliance.
 
-What is here: the module against its generated schema, the provider's two
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), one pin per lookup rule the module codes around, and the
+What is here: the module against its generated schema, the two selector
+refusals (made before any API call, so a live appliance adds nothing), one
+pin per lookup rule the module codes around, and the
 serialisation contract of the SDK configuration union it flattens.
 """
 
@@ -55,11 +55,11 @@ def test_every_computed_field_is_returned():
     assert set(cloud_info_gen.COMPUTED_FIELDS) == set(mapped.to_dict(omit_none=False))
 
 
-# -- selectors (ported from the provider) ------------------------------------
+# -- selectors ---------------------------------------------------------------
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindCloudNoSearchAttrs (datasources/cloud/datasource_test.go:284-321)."""
+    """Neither id nor name: refused before any call."""
     result = run_module(cloud_info_module.main, {})
 
     assert result["failed"]
@@ -68,7 +68,7 @@ def test_no_selector_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindCloudBothSearchAttrs (datasources/cloud/datasource_test.go:322-356)."""
+    """id and name together: refused before any call."""
     result = run_module(cloud_info_module.main, {"id": 1, "name": "vmware"})
 
     assert result["failed"]

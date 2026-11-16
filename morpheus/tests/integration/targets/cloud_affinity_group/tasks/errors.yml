@@ -1,13 +1,10 @@
 ---
-# Refusals, as the cluster target's (the provider tests a blank name and a
-# missing parent on its cluster variant only; the modules behave alike).
-# TestAccMorpheusCloudAffinityGroupResourceRequiresReplace: a changed
-# affinity_type; the provider replaces the group, the module refuses it,
-# leaving the group as it is -- and so for the pool, which the provider
-# replaces the group for too. TestAccMorpheusFindCloudAffinityGroupNoSearchAttrs:
-# neither id nor name. Beyond the provider's tests: the create-time
-# requirements, the pool among them, the cloud, an id that does not exist,
-# a membership of a group that does not exist, a membership with no server.
+# Refusals, as the cluster target's (the modules behave alike). A blank
+# name; a changed affinity_type, and a changed pool, refused with the group
+# left as it is (the module never recreates an object); neither id nor name;
+# the create-time requirements, the pool among them; the cloud; an id that
+# does not exist; a membership of a group that does not exist; a membership
+# with no server.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -78,8 +75,8 @@
     id: "{{ cloud_affinity_group_id }}"
   register: pre_refusal
 
-# The provider's RequiresReplace step: KEEP_TOGETHER to KEEP_SEPARATE; and
-# the pool, which the provider replaces the group for too.
+# affinity_type and the pool are immutable: KEEP_TOGETHER to KEEP_SEPARATE,
+# and another pool, are refused.
 - name: Try to change the affinity type, with a change beside it
   hpe.morpheus.cloud_affinity_group:
     cloud_id: "{{ affinity_cloud_id }}"
@@ -111,10 +108,9 @@
       - post_refusal.cloud_affinity_group == pre_refusal.cloud_affinity_group
 
 # A group that does not exist fails an add rather than succeed with nothing
-# done (the cluster variant's TestAccMorpheusClusterAffinityGroupMemberInvalidParent,
-# MORPH-16734; the provider's cloud member lacks the check), and so does a
-# cloud that does not exist; for a removal there is nothing to take out.
-# The server id is a literal, as the provider's: no server is touched.
+# done (as the cluster variant does, MORPH-16734), and so does a cloud that
+# does not exist; for a removal there is nothing to take out. The server id
+# is a literal: no server is touched.
 
 - name: Try to put a server into an affinity group that does not exist
   hpe.morpheus.cloud_affinity_group_member:

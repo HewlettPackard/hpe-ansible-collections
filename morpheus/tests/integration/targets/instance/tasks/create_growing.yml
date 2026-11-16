@@ -1,9 +1,8 @@
 ---
-# TestAccMorpheusInstanceResourceVolumeActualSizeHVM (MORPH-16949): on an
-# image whose raw size is just over its minimum disk, a 10 GB request is
+# MORPH-16949: on an image whose raw size is just over its minimum disk, a 10 GB request is
 # accepted and grown to 11 GB. The module returns what exists (actual_size
 # 11); a re-run asking for 10 is satisfied -- never a shrink -- and the read
-# back by id (the import step) agrees.
+# back by id agrees.
 
 - name: Describe the instance on the growing image
   ansible.builtin.set_fact:

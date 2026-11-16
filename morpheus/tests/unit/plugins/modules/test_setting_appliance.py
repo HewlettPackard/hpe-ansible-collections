@@ -17,10 +17,6 @@ the roles that must travel with the registration flag, the exchange URL the
 API resets and will not take back, the refusal it answers as HTTP 200 -- and the
 SDK contract that sends the PUT through request_json() rather than the
 generated request model.
-
-The provider's tests for hpe_morpheus_setting_appliance are acceptance tests
-only (resource_test.go: the example, the update envelope, the role ids); the
-integration target mirrors them.
 """
 
 from __future__ import annotations
@@ -86,8 +82,7 @@ def test_every_argument_is_classified():
     """Every generated argument is compared one way -- as a string, an
     integer, a boolean or a password digest -- and has one API name.
 
-    The analogue of the provider's clearable-classification tests: a
-    regenerated schema with a new attribute fails here until a human decides
+    A regenerated schema with a new attribute fails here until a human decides
     how the module manages it.
     """
     # A singleton: the generator adds no state argument (the resource has no
@@ -386,7 +381,7 @@ def test_the_currency_key_is_compared_by_value_but_never_reported(sdk, put, run_
 def test_the_registration_flag_and_the_default_roles_travel_together(sdk, put, run_module):
     """The API validates the roles of the request it receives, and only when
     the flag it receives is true, so whichever of the three changes, the
-    other two go with it (the Terraform resource sends them the same way);
+    other two go with it;
     a run that would leave registration on without a role fails before the
     PUT, as the API would refuse it."""
     existing_settings(sdk, registrationEnabled=False, defaultRoleId="5", defaultUserRoleId="10")
@@ -488,8 +483,8 @@ def test_a_refusal_answered_as_http_200_is_a_failure(sdk, put, run_module):
 
 def test_there_is_no_state_argument(sdk, put, run_module):
     """A singleton: there is nothing to create or delete, so the generated
-    schema has no state argument (the Terraform resource's destroy only
-    forgets the state) and AnsibleModule rejects one before any API call."""
+    schema has no state argument, and AnsibleModule rejects one before any
+    API call."""
     result = run_module(settings_module.main, {"state": "absent"})
 
     assert result["failed"] is True

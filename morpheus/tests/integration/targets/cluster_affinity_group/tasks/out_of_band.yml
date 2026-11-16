@@ -1,7 +1,6 @@
 ---
 # Write the group's membership from outside the module: the whole list
-# through the API, as the provider's joinOutOfBand does and as an instance
-# provisioned into the group would. The group's name, active flag and
+# through the API, as an instance provisioned into the group would. The group's name, active flag and
 # visibility go with it as the group has them: the API leaves alone what a
 # PUT does not carry, so they change nothing, and the step does not rest on
 # that where a module's write would not.

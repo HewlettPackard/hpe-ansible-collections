@@ -1,6 +1,5 @@
 ---
-# TestAccMorpheusClusterAffinityGroupResourceUpdateOk, the plan step: the
-# rename predicted in check mode without touching the appliance. Beyond it,
+# The rename predicted in check mode without touching the appliance, and
 # each other change the module makes in place, predicted the same way.
 
 - name: Build the list of single changes to predict

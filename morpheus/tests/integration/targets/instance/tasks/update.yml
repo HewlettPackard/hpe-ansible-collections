@@ -1,8 +1,7 @@
 ---
-# The provider's update tests, applied to the example instance by id, each
-# followed by a re-run that must not be a change (the provider's empty
-# re-plan). Every step gives only the options it changes: the module
-# compares only what the task gives.
+# The updates, applied to the example instance by id, each followed by a
+# re-run that must not be a change. Every step gives only the options it
+# changes: the module compares only what the task gives.
 
 - name: Read the instance before the updates
   hpe.morpheus.instance:
@@ -16,7 +15,7 @@
     instance_nic_ids: "{{ before_update.instance.network_interfaces | map(attribute='id') | list }}"
     instance_nic_names: "{{ before_update.instance.network_interfaces | map(attribute='name') | list }}"
 
-# -- UpdateName, NameOnlyUpdateMakesOnlyUpdateCall -----------------------------
+# -- rename --------------------------------------------------------------------
 
 - name: Rename the instance
   hpe.morpheus.instance:
@@ -34,9 +33,9 @@
     name: "{{ instance_name_renamed }}"
   register: renamed_again
 
-# The provider's call recorder proves the rename made only the update call;
-# a play cannot see the calls, so the evidence is that nothing a resize
-# would touch moved.
+# A play cannot see which API calls the module made, so the evidence that
+# the rename made only the update call is that nothing a resize would touch
+# moved.
 - name: Verify the rename
   ansible.builtin.assert:
     that:
@@ -59,7 +58,7 @@
       - found_renamed is not changed
       - found_renamed.instance.id == instance_id | int
 
-# -- TimeoutsOnlyUpdateMakesNoCall -------------------------------------------
+# -- a wait_timeout-only change is not a change --------------------------------
 
 - name: Re-run with only a different wait_timeout
   hpe.morpheus.instance:
@@ -73,7 +72,7 @@
     that:
       - timeouts_only is not changed
 
-# -- UpdateInstanceContext ---------------------------------------------------
+# -- instance_context ----------------------------------------------------------
 
 - name: Change the instance context
   hpe.morpheus.instance:
@@ -95,9 +94,9 @@
       - context_changed.instance.instance_context == 'production'
       - context_again is not changed
 
-# -- UpdateTags, TagUpdateDoesNotChurnPlan -----------------------------------
+# -- tags; the volumes and interfaces unchanged by it --------------------------
 
-- name: Describe the five tags of the provider's MultipleTags
+- name: Describe five tags
   ansible.builtin.set_fact:
     instance_five_tags:
       - { name: ansible, value: "true" }
@@ -130,7 +129,7 @@
       - tagged.instance.network_interfaces | map(attribute='id') | list == instance_nic_ids
       - tagged.instance.network_interfaces | map(attribute='name') | list == instance_nic_names
 
-# -- RemovedAttributesAreCleared (MORPH-17990) -------------------------------
+# -- clearing description and labels (MORPH-17990) -----------------------------
 
 - name: Clear the description and the labels
   hpe.morpheus.instance:
@@ -163,10 +162,10 @@
       - after_clear.instance.description is none or after_clear.instance.description == ''
       - after_clear.instance.labels | default([], true) | length == 0
 
-# -- PortsRequireReplace ---------------------------------------------------------
-# Terraform replaces the instance when ports change. Ports are applied when
-# the instance is created and never compared (the module's notes), so a task
-# giving other ports is not a change -- and the module never recreates.
+# -- ports ---------------------------------------------------------------------
+# Ports are applied when the instance is created and never compared (the
+# module's notes), so a task giving other ports is not a change -- and the
+# module never recreates an instance.
 
 - name: Give other ports to the existing instance
   hpe.morpheus.instance:
@@ -181,7 +180,7 @@
     that:
       - ports_changed is not changed
 
-# -- EvarsModifyAndAdd (MORPH-610) -------------------------------------------
+# -- evars: modify two, add one (MORPH-610) ------------------------------------
 
 - name: Set two environment variables
   hpe.morpheus.instance:
@@ -219,7 +218,7 @@
       - (evars_modified.instance.evars | selectattr('name', 'equalto', 'API_KEY') | first).value == 'test-key-123'
       - evars_modified_again is not changed
 
-# -- EvarsOptionsUpdate (MORPH-17657) ----------------------------------------
+# -- evars: masked and export options (MORPH-17657) ----------------------------
 
 - name: Set two plain variables
   hpe.morpheus.instance:
@@ -257,7 +256,7 @@
       - not region.export
       - evars_toggled_again is not changed
 
-# -- ResizeKeepsInterfaceAndVolumeIdentity -----------------------------------
+# -- the memory resize keeps the interface and volume ids ----------------------
 
 # On a plan without customMaxMemory Morpheus keeps the plan's memory whatever
 # is sent (InstanceService.resizeInstance), so the module refuses the value
@@ -318,7 +317,7 @@
   ansible.builtin.set_fact:
     instance_held_memory: "{{ 2048 if instance_plan_custom_memory | bool else instance_plan_memory_mb | int }}"
 
-# -- EvarsOnlyUpdateKeepsServicePlanOptions ----------------------------------
+# -- an evars-only update keeps service_plan_options ---------------------------
 
 - name: Set a variable beside the resized memory
   hpe.morpheus.instance:
@@ -355,9 +354,9 @@
       - stage_two.instance.service_plan_options.max_memory == instance_held_memory | int
       - stage_two_again is not changed
 
-# -- EvarsRemove (MORPH-612) -------------------------------------------------
-# Terraform removes the evars block; the module's complete-set argument
-# clears with an empty list (an omitted evars leaves them alone).
+# -- evars: remove them all (MORPH-612) ----------------------------------------
+# The module's complete-set argument clears with an empty list (an omitted
+# evars leaves them alone).
 
 - name: Remove every environment variable
   hpe.morpheus.instance:
@@ -379,7 +378,7 @@
       - evars_removed.instance.evars | default([], true) | length == 0
       - evars_removed_again is not changed
 
-# -- PlanIdChangeResizes -----------------------------------------------------
+# -- a plan_id change resizes --------------------------------------------------
 
 - name: Change the service plan
   hpe.morpheus.instance:
@@ -401,9 +400,9 @@
       - replanned is changed
       - replanned.diff.before.plan_id == instance_plan_id | int
       - replanned.instance.plan_id == instance_resize_plan_id | int
-      # The resize keeps the volumes and the interfaces: what
-      # ResizeKeepsInterfaceAndVolumeIdentity checks, whose memory resize a
-      # plan without customMaxMemory refuses above.
+      # The resize keeps the volumes and the interfaces. (A memory resize
+      # would show the same; a plan without customMaxMemory refuses it,
+      # above.)
       - replanned.instance.volumes | map(attribute='id') | list == instance_volume_ids
       - replanned.instance.network_interfaces | map(attribute='id') | list == instance_nic_ids
       - replanned_again is not changed
@@ -411,10 +410,10 @@
 
 - name: Note when the plan change is skipped
   ansible.builtin.debug:
-    msg: "Skipping PlanIdChangeResizes: morpheus_test_hvm_resize_plan_name is empty."
+    msg: "Skipping the plan_id resize: morpheus_test_hvm_resize_plan_name is empty."
   when: instance_resize_plan_id | string | length == 0
 
-# -- VolumeAddLeavesVolumeIdentityUnknown, and growing the added volume ------
+# -- adding a volume, then growing it; the existing volumes keep their ids -----
 
 - name: Read the instance before the volume changes
   hpe.morpheus.instance:
@@ -489,7 +488,7 @@
       - volume_grown_again is not changed
       - volume_not_shrunk is not changed
 
-# -- power states (TestAccMorpheusInstancePowerStateResourceRunning) ----------
+# -- power states --------------------------------------------------------------
 # Part of the update phase rather than a phase of its own: setup_morpheus
 # defaults morpheus_test_phases to the canonical resource phases, so a phase
 # named otherwise would be silently deselected.

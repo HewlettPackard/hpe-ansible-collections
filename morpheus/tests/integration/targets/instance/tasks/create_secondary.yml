@@ -1,15 +1,12 @@
 ---
-# TestAccMorpheusInstanceResourceWaitForIPAddress: a second instance with
-# wait_for_ip_address, and always the agent (the agent reports the guest's
-# address), with the fixture image when there is one -- a layout without an
-# image of its own boots nothing and never reports an address.
+# A second instance with wait_for_ip_address, and always the agent (the
+# agent reports the guest's address), with the fixture image when there is
+# one -- a layout without an image of its own boots nothing and never reports
+# an address.
 #
-# With the hvm capability and the image, the same instance carries the
-# TestAccMorpheusInstanceResourceImageIDHVM and
-# TestAccMorpheusInstanceHVMUserDataOk create steps (both render
-# example_hvm.tf.tmpl, which always sets image_id): image_id and a cloud-init
-# user_data read back, also by id (their import steps), and a re-run is
-# unchanged. Their "change replaces" steps are refusals in errors.yml.
+# With the hvm capability and the image, the same instance carries
+# config_hvm.image_id and a cloud-init user_data, read back, also by id, and
+# a re-run is unchanged. Changing either is a refusal in errors.yml.
 
 - name: Decide whether the image_id and user_data steps run
   ansible.builtin.set_fact:
@@ -25,7 +22,7 @@
 - name: Note when the image_id and user_data steps are skipped
   ansible.builtin.debug:
     msg: >-
-      Skipping the ImageIDHVM and HVMUserDataOk steps: they need the hvm capability and
+      Skipping the image_id and user_data steps: they need the hvm capability and
       morpheus_test_hvm_image_name.
   when: not instance_secondary_hvm | bool
 
@@ -86,7 +83,7 @@
   args: "{{ instance_secondary_args }}"
   register: secondary_again
 
-- name: Read it back by id (the import steps)
+- name: Read it back by id
   hpe.morpheus.instance:
     id: "{{ secondary.instance.id }}"
   register: secondary_read

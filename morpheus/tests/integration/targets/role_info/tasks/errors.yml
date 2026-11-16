@@ -2,9 +2,8 @@
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 
-# The data source fails on a role it cannot find (consts.ErrorNoRoleFound);
-# so does the lookup, by name and by id.
-- name: TestAccMorpheusFindRoleNotFound
+# The lookup fails on a role it cannot find, by name and by id.
+- name: Look up a role that does not exist
   block:
     - name: Look up a role name that does not exist
       hpe.morpheus.role_info:

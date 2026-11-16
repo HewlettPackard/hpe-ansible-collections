@@ -1,8 +1,8 @@
 ---
-# Step 4 (uninstalled out of band: the plan is a create) as a check-mode
-# prediction first, then the real re-install; and the destroy predicted in
-# check mode. The appliance is read directly after each prediction to show
-# it was not touched.
+# A licence uninstalled out of band: its install as a check-mode prediction
+# first, then the real re-install; and the removal predicted in check mode.
+# The appliance is read directly after each prediction to show it was not
+# touched.
 
 - name: Uninstall the licence out of band
   ansible.builtin.include_tasks: uninstall_out_of_band.yml

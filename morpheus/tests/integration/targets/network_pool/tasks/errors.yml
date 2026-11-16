@@ -1,8 +1,7 @@
 ---
 # Refusals: create-time requirements (CREATE_REQUIRED), an IPv6 pool type
-# (ip_ranges cannot carry its CIDR), the immutable type_code (the provider's
-# RequiresReplace) failing rather than replacing the pool, and an unknown id
-# never turned into a create.
+# (ip_ranges cannot carry its CIDR), the immutable type_code failing rather
+# than replacing the pool, and an unknown id never turned into a create.
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
 

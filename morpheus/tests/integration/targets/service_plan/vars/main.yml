@@ -1,6 +1,5 @@
 ---
-# As the provider's service plan tests (capabilities.All): nothing beyond the
-# appliance itself. The price set assertions use the first price set the API
+# Nothing beyond the appliance itself. The price set assertions use the first price set the API
 # lists and are skipped when the appliance has none; the non-editable refusal
 # is checked against a cloud-synchronised plan when the appliance has one.
 morpheus_test_required_capabilities:

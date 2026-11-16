@@ -1,9 +1,7 @@
 ---
-# As the provider's plugin acceptance tests (capabilities.Plugins): plugins
-# are installed appliance-wide, for every tenant and user, so the target is
-# opt-in beyond "all": add plugins to MORPHEUS_TEST_CAPABILITIES
-# (`MORPHEUS_TEST_CAPABILITIES=all,plugins`). Never run it alongside the
-# provider's plugin acceptance tests on the same appliance: both install the
-# same skeleton plugin code.
+# Plugins are installed appliance-wide, for every tenant and user, so the
+# target is opt-in beyond "all": add plugins to MORPHEUS_TEST_CAPABILITIES
+# (`MORPHEUS_TEST_CAPABILITIES=all,plugins`). Never run it alongside another
+# test suite that installs the same skeleton plugin code on the appliance.
 morpheus_test_required_capabilities:
   - plugins

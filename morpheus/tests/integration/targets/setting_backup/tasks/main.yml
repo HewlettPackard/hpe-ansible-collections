@@ -1,39 +1,24 @@
 ---
-# Integration tests for hpe.morpheus.setting_backup, harvested from the
-# Terraform provider's acceptance tests for hpe_morpheus_setting_backup
-# (terraform-provider-hpe/morpheus/framework/resources/settingbackup/resource_test.go):
+# Integration tests for hpe.morpheus.setting_backup (the backup settings, a
+# singleton).
 #
-#   TestAccMorpheusSettingBackupExampleOk       -> update.yml (the example's values applied and read
-#                                                  back, then scheduled_backups=false and
-#                                                  retention_count=7 changed in place),
-#                                                  idempotent.yml (the empty plan after apply; a run
-#                                                  with no arguments is the import analogue)
-#                                                  The provider creates an execute schedule and a
-#                                                  local storage bucket for the two default ids;
-#                                                  the collection has no modules for those, so the
-#                                                  target points the defaults at an existing
-#                                                  schedule and bucket it discovers (one that is not
-#                                                  already the default) and skips those steps when
-#                                                  the appliance has none. The ids' API path is in
-#                                                  any case covered by errors.yml (refusal) and
-#                                                  check_mode.yml / clear.yml (the clear commands).
-#   TestAccMorpheusSettingBackup_retentionDays  -> no analogue: it tests the deprecated retention_days
-#                                                  alias (and Terraform's conflict validator), which the
-#                                                  generator drops; the module has retention_count only.
-#                                                  Its "same value is no change" half is idempotent.yml.
-#   TestAccMorpheusSettingBackup_updateEnvelope -> errors.yml (a default schedule that does not exist,
-#                                                  999999999, refused as HTTP 200 success:false, is a
-#                                                  failure carrying the appliance's errors, and the
-#                                                  settings are untouched)
-#   TestAccMorpheusSettingBackup_upgradeFromSDKv2 -> no analogue: Terraform state upgrade from the
-#                                                  SDKv2 resource; Ansible keeps no state.
-#   snapshotAndRestoreBackupSettings /
-#   backupRestoreBody                           -> the snapshot below and the always: block
-#
-# Beyond the provider's tests: check_mode.yml predicts each single-field
-# change (diff included) and verifies the appliance untouched; clear.yml
-# clears the two references with 0 (the collection's convention, sent as the
-# API's clearDefaultSchedule / clearDefaultStorageBucket).
+# update.yml      a full set of values applied and read back, then
+#                 scheduled_backups and retention_count changed in place. The
+#                 default schedule and storage bucket are pointed at an
+#                 existing schedule and bucket the target discovers (one that
+#                 is not already the default); those steps are skipped when
+#                 the appliance has none.
+# idempotent.yml  the re-apply changes nothing; a run with no arguments reads
+#                 the settings and changes nothing.
+# check_mode.yml  each single-field change predicted, with its diff, the
+#                 appliance untouched.
+# clear.yml       the two references cleared with 0 (the collection's
+#                 convention, sent as the API's clearDefaultSchedule /
+#                 clearDefaultStorageBucket).
+# errors.yml      a default schedule that does not exist (999999999) is
+#                 refused by the API as HTTP 200 with success:false: a failure
+#                 carrying the appliance's errors, the settings untouched; a
+#                 singleton has no state argument.
 #
 # backup_appliance is only ever set false: true makes Morpheus create a real
 # appliance database backup job. The module's refusal of backup_appliance: true
@@ -111,9 +96,9 @@
   always:
     - name: Build the body that restores the snapshot
       ansible.builtin.set_fact:
-        # As the provider's backupRestoreBody: the flags always, the retention
-        # only when there was one (a null is ignored by the API), the
-        # references by id or cleared with the clear commands.
+        # The flags always, the retention only when there was one (a null is
+        # ignored by the API), the references by id or cleared with the clear
+        # commands.
         setting_backup_restore: >-
           {{ {'backupsEnabled': setting_backup_before.backupsEnabled | default(false) | bool,
               'createBackups': setting_backup_before.createBackups | default(false) | bool,

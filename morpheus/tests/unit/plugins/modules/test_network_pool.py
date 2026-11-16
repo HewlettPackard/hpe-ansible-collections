@@ -12,9 +12,6 @@ What is here: the module against its generated schema, one pin per API quirk
 the module codes around, and the serialisation contract of the SDK request
 models its create and update go through.
 
-Provider TestUnit* tests for hpe_morpheus_network_pool:
-
-  TestUnitClearableClassificationIsComplete -> test_every_argument_is_classified
 """
 
 from __future__ import annotations
@@ -62,8 +59,7 @@ def test_return_doc_matches_generated_schema():
 
 def test_every_argument_is_classified():
     """Every generated argument is updatable or not-updatable with a reason,
-    and every updatable one clearable or not-clearable with a reason (the
-    provider's TestUnitClearableClassificationIsComplete)."""
+    and every updatable one clearable or not-clearable with a reason."""
     options = set(network_pool_gen.ARGUMENT_SPEC) - {"id", "state"}
     buckets = {
         "UPDATABLE_FIELDS": set(pool_module.UPDATABLE_FIELDS),
@@ -107,9 +103,8 @@ def test_updatable_fields_are_request_fields_the_get_reports_back():
 
 
 def test_clears_go_out_as_null_with_the_name(sdk, run_module):
-    """The provider clears the four nullables with an explicit null
-    (clearable.Clear), and sends the name in every PUT; the payload holds
-    nothing the task did not change."""
+    """The four nullables are cleared with an explicit null, and the name goes
+    in every PUT; the payload holds nothing the task did not change."""
     existing_pool(sdk)
 
     run_module(pool_module.main, {"id": 400, "dns_domain": "", "gateway": "", "netmask": "255.255.255.0"})
@@ -127,8 +122,8 @@ def test_a_partial_ip_range_keeps_the_other_address(sdk, run_module):
 
 
 def test_name_lookup_is_exact_although_the_api_filter_is_not(sdk, run_module):
-    """GET /api/networks/pools?name= is not an exact match (the provider's
-    data source matches client-side), so a similarly named pool is not this one."""
+    """GET /api/networks/pools?name= is not an exact match, so the module
+    matches client-side and a similarly named pool is not this one."""
     sdk.networks.get_network_pools.return_value = payloads.list_network_pools(payloads.network_pool(name="lab-pool-2"))
 
     result = run_module(pool_module.main, {"name": "lab-pool", "state": "absent"})

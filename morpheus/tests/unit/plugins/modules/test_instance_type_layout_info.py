@@ -9,10 +9,9 @@ deliberately not unit-tested against a simulated Morpheus; they are covered by
 the integration target (tests/integration/targets/instance_type_layout_info/),
 which runs only against a live appliance.
 
-What is here: the module against its generated schema, the provider's three
-selector-validation tests (refused before any API call, so a live appliance
-adds nothing), and one pure test of the selection rule the module codes
-instead of the shared find_one.
+What is here: the module against its generated schema, the selector refusals
+(refused before any API call, so a live appliance adds nothing), and one pure
+test of the selection rule the module codes instead of the shared find_one.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ def test_every_computed_field_is_returned():
 
 
 def test_no_selector_is_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindInstanceTypeLayoutByNameAndVersionNoSearchAttrs (datasources/instancetypelayout/datasource_test.go:319-355).
+    """No selector: refused before any call.
 
     Also pins the hand-added required_one_of: the generated schema has none.
     """
@@ -78,7 +77,7 @@ def test_version_alone_is_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_name_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindInstanceLayoutWithIdAndName (datasources/instancetypelayout/datasource_test.go:357-391)."""
+    """id and name together: refused before any call."""
     result = run_module(layout_info_module.main, {"id": 1257, "name": NAME})
 
     assert result["failed"]
@@ -87,7 +86,7 @@ def test_id_and_name_are_refused_before_any_call(sdk, run_module):
 
 
 def test_id_and_version_are_refused_before_any_call(sdk, run_module):
-    """TestAccMorpheusFindInstanceLayoutWithIdAndVersion (datasources/instancetypelayout/datasource_test.go:393-427)."""
+    """id and version together: refused before any call."""
     result = run_module(layout_info_module.main, {"id": 1257, "version": "1"})
 
     assert result["failed"]

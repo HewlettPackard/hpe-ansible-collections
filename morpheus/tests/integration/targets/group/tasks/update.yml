@@ -1,7 +1,6 @@
 ---
-# TestAccMorpheusGroupResourceUpdateOk, "checks apply of changes to all
-# changeable fields" followed by "checks plan has no effect", then
-# TestAccMorpheusGroupRemovedAttributesAreCleared.
+# Change every changeable attribute in one update, re-apply unchanged, then
+# clear the optional attributes.
 
 - name: Change every changeable attribute in one update
   hpe.morpheus.group:
@@ -78,9 +77,8 @@
       - old_name is not changed
       - old_name.group is none
 
-# TestAccMorpheusGroupRemovedAttributesAreCleared: every optional attribute
-# removed from the configuration is cleared on the appliance. The module's
-# equivalent of removing it is the empty value.
+# Every optional attribute can be cleared on the appliance: the module clears
+# with the empty value.
 
 - name: Clear the code, location, labels and clouds
   hpe.morpheus.group:

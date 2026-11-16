@@ -1,149 +1,80 @@
 ---
-# Integration tests for hpe.morpheus.instance, harvested from the Terraform
-# provider's acceptance tests for hpe_morpheus_instance
-# (terraform-provider-hpe/morpheus/framework/resources/instance/*_test.go, 33
-# TestAcc functions). Only HVM can be exercised live, against the provider's
-# HVM fixture (testhelpers/hvm_fixture.go), found by name -- see
-# defaults/main.yml for the variables and what an unset one skips.
+# Integration tests for hpe.morpheus.instance. Only HVM is exercised live,
+# against an HVM fixture found by name -- see defaults/main.yml for the
+# variables and what an unset one skips.
 #
-# resource_test.go
-#   TestAccMorpheusInstanceResourceExampleOk          -> create.yml: the example.tf.tmpl instance (two volumes,
-#                                                        per-run group, pool-<cluster pool>), the returned object
-#                                                        (name, layout's instance type, layout, pool, status),
-#                                                        check-mode prediction, re-run unchanged (also in check
-#                                                        mode with diff), read back by id
-#   TestAccMorpheusInstanceResourceUserGroupStorageProfile
-#                                                     -> create.yml: user_group (a per-run user group) and the root
-#                                                        volume's storage_profile kvm-cache-none, read back;
-#                                                        errors.yml: user_group cannot change
-#   TestAccMorpheusInstanceResourceUpdateName         -> update.yml: rename by id, re-run unchanged
-#   TestAccMorpheusInstanceResourceUpdateInstanceContext
-#                                                     -> update.yml: instance_context dev -> production
-#   TestAccMorpheusInstanceResourceUpdateTags         -> update.yml: tags 1 -> 5
-#   TestAccMorpheusInstanceResourceWaitForIPAddress   -> create.yml (create_secondary.yml): a second instance with
-#                                                        wait_for_ip_address and the agent; connection_info[0] is
-#                                                        a real address, not a placeholder
-#   TestAccMorpheusInstanceResourceAzureExampleOk     -> no analogue: Azure (capabilities.Azure; only HVM is
-#   TestAccMorpheusInstanceResourceAzureSubnet           exercised live, no Azure credentials)
-# clearable_test.go
-#   TestAccMorpheusInstanceRemovedAttributesAreCleared
-#                                                     -> update.yml: description "" and labels [] clear them, the
-#                                                        re-run is unchanged (Terraform's "attribute removed" is an
-#                                                        explicit clear here; an omitted option is left alone)
-# resource_evars_ports_test.go
-#   TestAccMorpheusInstanceResourceEvarsRemove        -> update.yml: evars [] removes every variable
-#   TestAccMorpheusInstanceResourceEvarsModifyAndAdd  -> update.yml: two values change and a third is added
-#   TestAccMorpheusInstanceResourcePortsRequireReplace
-#                                                     -> create.yml: ports at create (returned as given);
-#                                                        update.yml: a task without ports is unchanged. No analogue
-#                                                        for the replacement: the module neither compares ports
-#                                                        nor recreates instances (documented: ports are applied at
-#                                                        create and never compared)
-#   TestAccMorpheusInstanceResourceEvarsOptionsOnCreate
-#                                                     -> create.yml: masked / export=false / defaults-only variables
-#                                                        read back with their options (MORPH-17657)
-#   TestAccMorpheusInstanceResourceEvarsOptionsUpdate -> update.yml: masked on and export off for existing
-#                                                        variables, values unchanged, then unchanged on re-run
-#   TestAccMorpheusInstanceResourceEvarsOnlyUpdateKeepsServicePlanOptions
-#                                                     -> update.yml: an evars-only change after the max_memory
-#                                                        resize leaves service_plan_options.max_memory alone
-# resource_update_gate_test.go
-#   TestAccMorpheusInstanceResourceTimeoutsOnlyUpdateMakesNoCall
-#                                                     -> update.yml: a re-run changing only wait_timeout is not a
-#                                                        change (the module's timeout is not instance state)
-#   TestAccMorpheusInstanceResourceNameOnlyUpdateMakesOnlyUpdateCall
-#                                                     -> update.yml: the rename reports changed with the volumes,
-#                                                        interfaces and plan untouched. The in-process call
-#                                                        recorder (UpdateCallObserver) has no analogue: a live
-#                                                        play cannot observe which API calls the module made
-#   TestAccMorpheusInstanceResourcePlanIdChangeResizes
-#                                                     -> check_mode.yml (predicted) and update.yml: plan_id changes
-#                                                        to morpheus_test_hvm_resize_plan_name, read back, with the
-#                                                        volume and interface ids unchanged
-# resource_plan_stability_test.go
-#   TestAccMorpheusInstanceResourceTagUpdateDoesNotChurnPlan
-#                                                     -> update.yml: after the tag change the volume and interface
-#                                                        ids and names are the ones create returned. "(known after
-#                                                        apply)" plan churn is Terraform-only
-#   TestAccMorpheusInstanceResourceResizeKeepsInterfaceAndVolumeIdentity
-#                                                     -> check_mode.yml (predicted) and update.yml:
-#                                                        service_plan_options.max_memory 2048 resizes, the volume
-#                                                        and interface ids survive. On a plan without
-#                                                        customMaxMemory (every seeded plan) both phases assert the
-#                                                        module's refusal ("does not allow a custom max_memory")
-#                                                        and that the memory is still the plan's own: Morpheus
-#                                                        keeps the plan's memory there whatever is sent
-#                                                        (InstanceService.resizeInstance), so the resize could
-#                                                        never converge. EvarsOnlyUpdateKeepsServicePlanOptions
-#                                                        then holds the plan's own memory instead of 2048, and
-#                                                        the volume and interface ids are checked across the
-#                                                        plan_id resize (PlanIdChangeResizes) instead
-#   TestAccMorpheusInstanceResourceVolumeAddLeavesVolumeIdentityUnknown
-#                                                     -> check_mode.yml (predicted) and update.yml: a volume is
-#                                                        added (and then grown); the existing volumes keep their
-#                                                        ids. The plan-unknown half is Terraform-only
-# resource_user_data_test.go
-#   TestAccMorpheusInstanceHVMUserDataOk              -> create.yml (create_secondary.yml, hvm capability + image):
-#                                                        config_hvm.user_data sent, read back starting
-#                                                        "#cloud-config", re-run unchanged, read back by id;
-#                                                        errors.yml: a changed user_data is refused (Terraform
-#                                                        replaces; the module never recreates)
-# resource_image_id_test.go
-#   TestAccMorpheusInstanceResourceImageIDHVM         -> create.yml (create_secondary.yml, hvm capability + image):
-#                                                        config_hvm.image_id read back, also by id (the import
-#                                                        guard); errors.yml: a changed image_id is refused
-#   TestAccMorpheusInstanceResourceImageIDVMware      -> no analogue: VMware (capabilities.VMware)
-# resource_volume_actual_size_test.go
-#   TestAccMorpheusInstanceResourceVolumeActualSizeHVM
-#                                                     -> create.yml (create_growing.yml, hvm capability + growing
-#                                                        image): a 10 GB request reads back actual_size 11, and a
-#                                                        re-run asking 10 is unchanged (no shrink planned)
-#   TestAccMorpheusInstanceResourceVolumeActualSizeVMware
-#                                                     -> no analogue: VMware. Its common case (actual_size equals
-#                                                        the request) is asserted on the HVM example in create.yml
-# resource_affinity_group_test.go
-#   TestAccMorpheusInstanceResourceAffinityGroupHVM   -> create.yml (create_affinity.yml, hvm + affinity_group
-#                                                        capabilities + group): the instance's compute server is
-#                                                        among the affinity group's servers
-#   TestAccMorpheusInstanceResourceAffinityGroupImport
-#                                                     -> create.yml (create_affinity.yml): read back by id carries
-#                                                        config_hvm.affinity_group_id
-#   TestAccMorpheusInstanceResourceAffinityGroupRequiresReplace
-#                                                     -> errors.yml: a different affinity_group_id is refused, not
-#                                                        replaced; affinity_group_id with kvm_host_id is refused
-#   TestAccMorpheusInstanceResourceAffinityGroupVMware
-#                                                     -> no analogue: VMware (and hardcoded vCenter ids)
-# resource_aws_import_test.go
-#   TestAccMorpheusInstanceResourceAWSImport          -> no analogue: AWS (capabilities.AWS; no AWS cloud)
-# resource_invalid_network_test.go
-#   TestAccMorpheusInstanceInvalidNetworkExplained    -> errors.yml (morpheus_test_hvm_other_cluster_name): the
-#                                                        "Invalid network" explanation for the other cluster's pool
-#   TestAccMorpheusInstanceInvalidNetworkListsSelectable
-#                                                     -> errors.yml (morpheus_test_hvm_poolless_network_name): the
-#                                                        explanation lists the networks Morpheus would accept
-# hpe_morpheus_instance_power_state (instancepowerstate/resource_test.go, 1 TestAcc function),
-# ported as state=running|stopped|suspended of this module:
-#   TestAccMorpheusInstancePowerStateResourceRunning  -> update.yml (power.yml, included at its end): running (no action when already running),
-#                                                        then stop and start, each first predicted in check mode
-#                                                        with the appliance untouched, applied, and re-run
-#                                                        unchanged; state=present leaves it stopped. Beyond the
-#                                                        provider: suspend then resume, predicted, applied and
-#                                                        re-run the same way (HVM supports suspend; asserted, not
-#                                                        tolerated), and a suspend of the stopped instance refused
-#                                                        with it left stopped. The test's own HVM instance is the
-#                                                        example instance here; its destroy-is-no-op step has no
-#                                                        analogue (no separate object)
-# Beyond the provider's tests, as for every target: errors.yml (create-time
-# requirements, choices, schema constraints, provision-time refusals,
-# removing the root volume) and absent.yml (check mode, delete, delete again).
+# create.yml      the example instance (two volumes, a per-run group,
+#                 pool-<cluster pool>, a per-run user_group, the root volume's
+#                 storage_profile kvm-cache-none, ports, and masked /
+#                 export=false / defaults-only environment variables read back
+#                 with their options, MORPH-17657): the returned object (name,
+#                 the layout's instance type, layout, pool, status), check-mode
+#                 prediction, re-run unchanged (also in check mode with diff),
+#                 read back by id; actual_size equals the request.
+#   create_secondary.yml  a second instance with wait_for_ip_address and the
+#                 agent: connection_info[0] is a real address, not a
+#                 placeholder; with the hvm capability and an image, the same
+#                 instance carries config_hvm.image_id and a cloud-init
+#                 user_data, read back (also by id), re-run unchanged.
+#   create_growing.yml  (hvm capability + growing image) a 10 GB request on an
+#                 image just over its minimum disk reads back actual_size 11,
+#                 and a re-run asking 10 is unchanged -- never a shrink
+#                 (MORPH-16949).
+#   create_affinity.yml  (hvm + affinity_group capabilities + group) an
+#                 instance placed with config_hvm.affinity_group_id: its compute
+#                 server is among the affinity group's servers; the read back
+#                 by id carries the attribute.
+# check_mode.yml  each single-field change predicted with diff on the example
+#                 instance -- the updates below, the resizes, an added volume
+#                 and interface -- the appliance untouched afterwards.
+# update.yml      rename by id, re-run unchanged, the volumes, interfaces and
+#                 plan untouched; a re-run changing only wait_timeout is not a
+#                 change (the timeout is not instance state); instance_context
+#                 dev -> production; tags 1 -> 5, the volume and interface ids
+#                 and names unchanged afterwards; description "" and labels []
+#                 clear them, re-run unchanged (an omitted option is left
+#                 alone; MORPH-17990); a task without ports is unchanged (ports
+#                 are applied at create and never compared; the module never
+#                 recreates); evars: two values change and a third is added
+#                 (MORPH-610), masked on and export off for existing variables
+#                 with values unchanged (MORPH-17657), an evars-only change
+#                 after the memory resize leaves service_plan_options.max_memory
+#                 alone, evars [] removes every variable (MORPH-612);
+#                 service_plan_options.max_memory 2048 resizes with the volume
+#                 and interface ids surviving -- on a plan without
+#                 customMaxMemory (every seeded plan) the module's refusal
+#                 ("does not allow a custom max_memory") is asserted instead,
+#                 and that the memory is still the plan's own: Morpheus keeps
+#                 the plan's memory whatever is sent, so the resize could never
+#                 converge; plan_id changes to morpheus_test_hvm_resize_plan_name,
+#                 read back, the volume and interface ids unchanged; a volume
+#                 is added and then grown, the existing volumes keep their ids.
+#   power.yml     (included at the end of update.yml) the power states, on the
+#                 example instance: state=running is no action when it is
+#                 already running; the stop and the start, each predicted in
+#                 check mode with the appliance untouched, applied, and re-run
+#                 unchanged; state=present leaves a stopped instance stopped;
+#                 a suspend of the stopped instance is refused with it left
+#                 stopped; suspend and resume, predicted, applied and re-run
+#                 the same way (HVM supports suspend, so it is asserted, not
+#                 tolerated). The phase ends with the instance running.
+# errors.yml      the create-time requirements, choices and schema
+#                 constraints; the provision-time attributes refused rather
+#                 than the instance recreated (user_group, user_data, image_id,
+#                 a different affinity_group_id; affinity_group_id with
+#                 kvm_host_id); removing the root volume; the "Invalid network"
+#                 explanation for another cluster's pool
+#                 (morpheus_test_hvm_other_cluster_name) and the one that lists
+#                 the networks Morpheus would accept
+#                 (morpheus_test_hvm_poolless_network_name).
+# absent.yml      check mode, delete, delete again; the module waits until
+#                 each instance (and its servers) are gone.
 #
-# sweeper (sweep/, TestAcc* prefix)                   -> the always: block below, and the instance and
-#                                                        user-group sections of tests/integration/sweep.yml
+# Not exercised live: Azure, VMware and AWS instances (no credentials for
+# those clouds).
 #
-# The "plan-only" re-apply steps of the provider's tests (ExpectNonEmptyPlan:
-# false) are the re-runs asserting changed == false. Import steps are reads by
-# id. The plan-modifier assertions (ExpectKnownValue / ExpectUnknownValue)
-# and the call recorder are Terraform/in-process mechanics with no analogue.
+# The instance and user-group sections of tests/integration/sweep.yml cover
+# leftovers.
 #
 # Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
 # integration_config.yml, or directly in that file):
@@ -178,7 +109,7 @@
         msg: >-
           Skipping: the instance target provisions against the HVM fixture, and {{ instance_missing_fixture | join(', ') }}
           {{ 'is' if instance_missing_fixture | length == 1 else 'are' }} not set
-          (MORPHEUS_TEST_HVM_* / TF_VAR_testacc_morpheus_hvm_*; see the target's defaults/main.yml).
+          (MORPHEUS_TEST_HVM_*; see the target's defaults/main.yml).
 
     - name: End the target
       ansible.builtin.meta: end_host
@@ -221,8 +152,8 @@
           - "{{ instance_cloud_id }}"
       register: instance_group
 
-    # The provider's user group is the sdkv2 hpe_morpheus_user_group; the
-    # collection has no module for it, so it is made through the API.
+    # The collection has no user-group module yet, so the group is made
+    # through the API.
     - name: Create the user group the example instance is provisioned with
       ansible.builtin.uri:
         url: "{{ morpheus_api_url }}/api/user-groups"

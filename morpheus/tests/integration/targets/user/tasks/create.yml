@@ -1,6 +1,5 @@
 ---
-# TestAccMorpheusUserResourceExample / TestAccMorpheusUserResourceAllAttrsOk:
-# create with every attribute (example.tf.tmpl) and verify each one.
+# Create with every attribute and verify each one.
 
 - name: Create a user with every attribute
   hpe.morpheus.user:
@@ -75,8 +74,7 @@
       - created_again.user.id == user_id | int
       - created_again.user == created.user
 
-# TestAccMorpheusUserResourceImportOk: a bare id reads the object back
-# unchanged (the module's equivalent of terraform import).
+# A bare id reads the object back unchanged.
 
 - name: Read the user back by id only
   hpe.morpheus.user:
@@ -112,8 +110,7 @@
       - by_username is not changed
       - by_username.user.id == user_id | int
 
-# TestAccMorpheusUserResourceRequiredAttrsOk: only the create-required
-# attributes, API defaults for the rest.
+# Only the create-required attributes; the API's defaults for the rest.
 
 - name: Create a user with only the required attributes
   hpe.morpheus.user:
@@ -151,8 +148,8 @@
     that:
       - minimal_again is not changed
 
-# TestAccMorpheusUserResourceExample sets tenant_id explicitly: create in
-# the caller's own tenant by id and look the user up tenant-scoped.
+# An explicit tenant_id: create in the caller's own tenant by id and look
+# the user up tenant-scoped.
 
 - name: Create a user with an explicit tenant_id
   hpe.morpheus.user:
@@ -178,11 +175,10 @@
       - tenant_user_again is not changed
       - tenant_user_again.user.id == tenant_user.user.id
 
-# TestAccMorpheusUserResourceRequirePasswordChangeOk (MORPH-18374), first
-# step: created with require_password_change, the password is marked expired.
-# The flag only redirects the next UI sign-in, so the password still signs in
-# through the API. The re-run is not a change (the provider's empty re-plan);
-# update.yml continues with this user.
+# require_password_change (MORPH-18374): created with it, the password is
+# marked expired. The flag only redirects the next UI sign-in, so the password
+# still signs in through the API. The re-run is not a change; update.yml
+# continues with this user.
 
 - name: Create a user who must change the password at the first sign-in
   hpe.morpheus.user:

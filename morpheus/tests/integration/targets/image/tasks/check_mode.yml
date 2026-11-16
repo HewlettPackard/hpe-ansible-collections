@@ -1,9 +1,7 @@
 ---
-# TestAccMorpheusImageResourceUpdate, the "plan detects change" steps: each
-# single-field change must be predicted in check mode without touching the
-# appliance. TestAccMorpheusImageResourceUpdatePassword /
-# TestAccMorpheusImageResourceWriteOnlyOk: a changed SSH password alone is not
-# a change under the default update_password=on_create.
+# Each single-field change must be predicted in check mode without touching
+# the appliance. A changed SSH password alone is not a change under the
+# default update_password=on_create.
 
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:
