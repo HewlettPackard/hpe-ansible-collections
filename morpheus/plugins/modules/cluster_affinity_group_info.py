@@ -240,6 +240,7 @@ cluster_affinity_group:
 
 from typing import TYPE_CHECKING, List, Optional, Tuple, Union
 
+from ansible_collections.hpe.morpheus.plugins.module_utils import version_check
 from ansible_collections.hpe.morpheus.plugins.module_utils.affinity import (
     AFFINITY_GROUP_MIN_VERSION,
     ClusterAffinityGroups,
@@ -424,7 +425,7 @@ def main() -> None:
     )
 
     cluster_id: int = module.params["cluster_id"]
-    module.require_appliance_version(FEATURE, AFFINITY_GROUP_MIN_VERSION)
+    version_check.require(module, FEATURE, AFFINITY_GROUP_MIN_VERSION)
     found, partial = lookup(module, cluster_id)
     group = cluster_affinity_group_from_api(found, cluster_id, partial)
 

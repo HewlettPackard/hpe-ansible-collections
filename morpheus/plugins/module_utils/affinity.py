@@ -33,6 +33,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Dict, Generator, Iterable, List, Optional, Set, Tuple, cast
 
+from ansible_collections.hpe.morpheus.plugins.module_utils import version_check
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, unset_to_none
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import cloud_affinity_group_gen, cluster_affinity_group_gen
 
@@ -47,7 +48,7 @@ if TYPE_CHECKING:
 # twice after that: 8.0.9 made the pool required, and 8.0.10 dropped the
 # constraint that a name be unique per cluster and pool. 8.0.10 is therefore
 # the first release the modules can rely on, and the one they check for
-# (MorpheusModule.require_appliance_version). The provider gates on the same
+# (version_check.require). The provider gates on the same
 # value (MORPH-15506); a unit test holds this one to the documented text.
 AFFINITY_GROUP_MIN_VERSION = "8.0.10"
 
@@ -1290,7 +1291,7 @@ class AffinityGroupManager:
     # -- the states -----------------------------------------------------------
 
     def ensure_present(self) -> Dict[str, Any]:
-        self.module.require_appliance_version(self.feature, AFFINITY_GROUP_MIN_VERSION)
+        version_check.require(self.module, self.feature, AFFINITY_GROUP_MIN_VERSION)
         current = self.find()
 
         if current is None:
@@ -1348,7 +1349,7 @@ class AffinityGroupManager:
         return {"changed": True, self.groups.result_key: self.result(updated), "diff": {"before": self.result(latest), "after": self.result(updated)}}
 
     def ensure_absent(self) -> Dict[str, Any]:
-        self.module.require_appliance_version(self.feature, AFFINITY_GROUP_MIN_VERSION)
+        version_check.require(self.module, self.feature, AFFINITY_GROUP_MIN_VERSION)
         current = self.find()
 
         if current is None:
@@ -1571,7 +1572,7 @@ class AffinityGroupMemberManager:
     # -- the state ------------------------------------------------------------
 
     def run(self) -> Dict[str, Any]:
-        self.module.require_appliance_version(self.feature, AFFINITY_GROUP_MIN_VERSION)
+        version_check.require(self.module, self.feature, AFFINITY_GROUP_MIN_VERSION)
         current = self.find()
 
         if current is None:

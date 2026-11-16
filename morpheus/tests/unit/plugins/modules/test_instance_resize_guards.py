@@ -207,14 +207,16 @@ def test_an_appliance_at_or_above_8_1_2_changes_interfaces_in_place(monkeypatch,
 
 
 @pytest.mark.parametrize(
-    "answer, warning",
+    "answer, reason",
     [
-        ("missing", "the appliance did not report its version"),
-        ("error", "could not read the appliance version"),
+        ("missing", "the appliance reports no version (None)"),
+        ("error", "the appliance version could not be read ("),
     ],
 )
-def test_an_unreadable_appliance_version_warns_and_proceeds(monkeypatch, run_module, sdk, answer, warning):
+def test_an_unreadable_appliance_version_warns_and_proceeds(monkeypatch, run_module, sdk, answer, reason):
     # As the provider, which skips the check when the version cannot be read.
+    # The warning says why (with the API's error when whoami failed) and
+    # what it means for this change.
     if answer == "missing":
         sdk.authentication.whoami.return_value = payloads.whoami()
     else:
@@ -228,8 +230,10 @@ def test_an_unreadable_appliance_version_warns_and_proceeds(monkeypatch, run_mod
     assert not result.get("failed"), result
     assert result["changed"] is True
     assert len(warnings) == 1
-    assert warnings[0].startswith("instance 500 (web-01): %s" % warning)
+    assert warnings[0].startswith("instance 500 (web-01): %s" % reason)
     assert warnings[0].endswith("network_interfaces is changed in place regardless, which needs Morpheus 8.1.2 or later")
+    if answer == "error":
+        assert "HTTP 500 from GET /api/whoami" in warnings[0]
 
 
 def test_the_version_is_not_read_for_other_changes(monkeypatch, run_module, sdk):

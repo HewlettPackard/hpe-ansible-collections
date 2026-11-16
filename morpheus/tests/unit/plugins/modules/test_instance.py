@@ -65,6 +65,7 @@ from ansible.module_utils.testing import patch_module_args
 
 from ansible_collections.hpe.morpheus.plugins.doc_fragments import instance_gen as instance_doc_fragment
 from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus_instance as mi
+from ansible_collections.hpe.morpheus.plugins.module_utils import version_check
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import instance_gen
 from ansible_collections.hpe.morpheus.plugins.modules import instance as instance_module
 from ansible_collections.hpe.morpheus.tests.unit import payloads
@@ -721,21 +722,16 @@ def test_a_readback_without_volumes_or_interfaces_cannot_be_resized_against(cont
 
 
 @pytest.mark.parametrize(
-    "text, version",
-    [("8.1.2", (8, 1, 2)), ("9.0.1", (9, 0, 1)), ("8.0.11-1", (8, 0, 11)), ("v8.1", (8, 1)), ("7", (7,)), ("", None), ("dev", None), (None, None), (812, None)],
-)
-def test_parse_version(text, version):
-    assert mi.parse_version(text) == version
-
-
-@pytest.mark.parametrize(
     "version, below",
     [((8, 1, 1), True), ((8, 0, 11), True), ((7, 9, 9), True), ((8, 1), True), ((8, 1, 2), False), ((8, 1, 2, 1), False), ((8, 2), False), ((9, 0, 1), False)],
 )
 def test_in_place_resize_needs_8_1_2(version, below):
     # The provider's version gate (resource.go): below 8.1.2 a network_interfaces
     # or service_plan_options change forces a replacement; the module refuses.
-    assert mi.version_below(version, mi.IN_PLACE_RESIZE_MIN_VERSION) is below
+    # The parsing and comparison themselves are version_check's, pinned there.
+    minimum = version_check.parse_minimum_version(mi.IN_PLACE_RESIZE_MIN_VERSION)
+    assert minimum == (8, 1, 2)
+    assert version_check.version_at_least(version, minimum) is not below
     assert mi.version_gated_fields(["plan_id", "volumes", "network_interfaces", "service_plan_options"]) == ["network_interfaces", "service_plan_options"]
     assert mi.version_gated_fields(["plan_id", "volumes"]) == []
 

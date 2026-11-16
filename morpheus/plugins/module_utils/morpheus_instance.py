@@ -18,7 +18,6 @@ read-back (Ansible keeps no state, so every read is an import).
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, cast
 
@@ -1869,33 +1868,13 @@ def unmatched_collections(desired: Dict[str, Any], current: Dict[str, Any]) -> L
 # Below this appliance version Morpheus cannot change an instance's network
 # interfaces or service plan options in place: the provider (resource.go,
 # checkForAttributeUpdate) forces a replacement there; this module refuses.
-IN_PLACE_RESIZE_MIN_VERSION = (8, 1, 2)
+# Parsed and compared by module_utils/version_check.py.
+IN_PLACE_RESIZE_MIN_VERSION = "8.1.2"
 VERSION_GATED_RESIZE_FIELDS = ("network_interfaces", "service_plan_options")
-
-
-def parse_version(text: Any) -> Optional[Tuple[int, ...]]:
-    """The leading numeric components of a build version ("8.1.2", "9.0.1-1"), or None for anything else."""
-    if not isinstance(text, str):
-        return None
-
-    match = re.match(r"\s*v?(\d+(?:\.\d+)*)", text)
-
-    return None if match is None else tuple(int(part) for part in match.group(1).split("."))
-
-
-def version_below(version: Tuple[int, ...], minimum: Tuple[int, ...]) -> bool:
-    """Numeric comparison, missing components counting as 0 (8.1 is 8.1.0)."""
-    width = max(len(version), len(minimum))
-
-    return version + (0,) * (width - len(version)) < minimum + (0,) * (width - len(minimum))
 
 
 def version_gated_fields(resize_fields: List[str]) -> List[str]:
     return [name for name in resize_fields if name in VERSION_GATED_RESIZE_FIELDS]
-
-
-def version_text(version: Tuple[int, ...]) -> str:
-    return ".".join(str(part) for part in version)
 
 
 def plan_update(desired: Dict[str, Any], current: Dict[str, Any]) -> UpdatePlan:

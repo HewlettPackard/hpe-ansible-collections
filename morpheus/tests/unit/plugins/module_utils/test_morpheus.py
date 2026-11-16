@@ -465,43 +465,6 @@ class TestPoll:
         assert checks == [100.0, 105.0, 110.0, 112.0]
 
 
-class TestApplianceVersion:
-    """parse_appliance_version() and version_at_least(), behind
-    require_appliance_version(): the rows the provider's gate_test.go checks
-    its own gate against, and what counts as no version at all (the gate
-    fails open on those)."""
-
-    @pytest.mark.parametrize(
-        ("text", "parsed"),
-        [
-            ("8.0.10", (8, 0, 10)),
-            ("9.0.2.18", (9, 0, 2, 18)),
-            ("8.0.10-rc1", (8, 0, 10)),
-            ("8.0.10+build.7", (8, 0, 10)),
-            (" 8.0.10 ", (8, 0, 10)),
-            ("v8.0.10", (8, 0, 10)),
-        ],
-    )
-    def test_parses_the_numeric_segments(self, text: str, parsed: Tuple[int, ...]):
-        assert morpheus_utils.parse_appliance_version(text) == parsed
-
-    @pytest.mark.parametrize("text", [None, "", "9", "dev", "unknown", 9, {"buildVersion": "9.0.1"}])
-    def test_anything_without_two_numeric_segments_is_no_version(self, text: Any):
-        assert morpheus_utils.parse_appliance_version(text) is None
-
-    @pytest.mark.parametrize("version", ["8.0.8", "8.0.9", "8.0.9.4", "7.0.4", "8.0.1"])
-    def test_blocks_below_the_minimum(self, version: str):
-        assert not morpheus_utils.version_at_least(morpheus_utils.parse_appliance_version(version) or (), (8, 0, 10))
-
-    @pytest.mark.parametrize("version", ["8.0.10", "8.0.10.1", "8.0.11", "8.1.0", "9.0.2.18", "8.0.10-rc1", " 8.0.10 ", "8.0.100"])
-    def test_allows_at_or_above_the_minimum(self, version: str):
-        assert morpheus_utils.version_at_least(morpheus_utils.parse_appliance_version(version) or (), (8, 0, 10))
-
-    def test_a_missing_segment_counts_as_zero(self):
-        assert morpheus_utils.version_at_least((8, 0, 10), (8, 0, 10, 0))
-        assert not morpheus_utils.version_at_least((8, 0, 10), (8, 0, 10, 1))
-
-
 class Failed(Exception):
     """fail_json() called: the module would have exited with these arguments."""
 

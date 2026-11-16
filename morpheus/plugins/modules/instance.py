@@ -1085,7 +1085,8 @@ from urllib.parse import quote
 
 from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus_instance as mi
 from ansible_collections.hpe.morpheus.plugins.module_utils import morpheus_provisionhint as hint
-from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, may_have_been_acted_on, unset_to_none
+from ansible_collections.hpe.morpheus.plugins.module_utils import version_check
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, may_have_been_acted_on
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import instance_gen as schema
 
 InstanceModel = schema.InstanceModel
@@ -2254,7 +2255,9 @@ class InstanceManager:
         below 8.1.2 a network_interfaces or service_plan_options change forces
         a replacement there. This module never recreates, so it refuses. An
         appliance whose version cannot be read is warned about and the change
-        sent, as the provider skips the check then.
+        sent, as the provider skips the check then; the warning carries why
+        the version is unknown (the API's error, when whoami failed) and what
+        that means for this change.
         """
         gated = mi.version_gated_fields(resize_fields)
 
@@ -2262,35 +2265,20 @@ class InstanceManager:
             return
 
         changing = " and ".join(gated)
-
-        try:
-            whoami = self.module.sdk.authentication.whoami()
-        except Exception as err:  # noqa: BLE001 - an API failure fails open, as the provider does; anything else propagates
-            if not self.module.is_api_error(err):
-                raise
-
-            self.module.warn(
-                "%s: could not read the appliance version (%s); %s is changed in place regardless, which needs Morpheus %s or later"
-                % (what, self.module.describe_api_error(err), changing, mi.version_text(mi.IN_PLACE_RESIZE_MIN_VERSION))
-            )
-            return
-
-        appliance = getattr(whoami, "appliance", None)
-        text = unset_to_none(getattr(appliance, "build_version", None)) if appliance is not None else None
-        version = mi.parse_version(text)
+        minimum = version_check.parse_minimum_version(mi.IN_PLACE_RESIZE_MIN_VERSION)
+        version, reported, reason = version_check.appliance_version(self.module, what)
 
         if version is None:
             self.module.warn(
-                "%s: the appliance did not report its version; %s is changed in place regardless, which needs Morpheus %s or later"
-                % (what, changing, mi.version_text(mi.IN_PLACE_RESIZE_MIN_VERSION))
+                "%s: %s; %s is changed in place regardless, which needs Morpheus %s or later" % (what, reason, changing, mi.IN_PLACE_RESIZE_MIN_VERSION)
             )
             return
 
-        if mi.version_below(version, mi.IN_PLACE_RESIZE_MIN_VERSION):
+        if not version_check.version_at_least(version, minimum):
             self.module.fail_json(
                 msg="%s: changing %s in place needs Morpheus %s or later; this appliance is %s; the module does not recreate instances"
-                % (what, changing, mi.version_text(mi.IN_PLACE_RESIZE_MIN_VERSION), text),
-                appliance_version=text,
+                % (what, changing, mi.IN_PLACE_RESIZE_MIN_VERSION, reported),
+                appliance_version=reported,
                 instance=instance_result(current),
             )
 

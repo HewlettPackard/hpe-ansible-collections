@@ -250,6 +250,7 @@ cloud_affinity_group:
 
 from typing import Any, Dict, List, Optional, Tuple
 
+from ansible_collections.hpe.morpheus.plugins.module_utils import version_check
 from ansible_collections.hpe.morpheus.plugins.module_utils.affinity import AFFINITY_GROUP_MIN_VERSION, CloudAffinityGroups, group_dict
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_lookup import find_one
@@ -411,7 +412,7 @@ def main() -> None:
         module.fail_json(msg="name must not be empty")
 
     # Before any affinity call, as the provider's data source (MORPH-15506).
-    module.require_appliance_version(FEATURE, AFFINITY_GROUP_MIN_VERSION)
+    version_check.require(module, FEATURE, AFFINITY_GROUP_MIN_VERSION)
 
     cloud_id = module.params["cloud_id"]
     found, partial = lookup(module, cloud_id)
