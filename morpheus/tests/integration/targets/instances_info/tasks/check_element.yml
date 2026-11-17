@@ -1,0 +1,33 @@
+---
+# Assert that a listing returned exactly the instance this run created, with
+# the fields every element carries.
+#
+#   instances_info_check   the registered result of hpe.morpheus.instances_info
+#   instances_info_how     how it was listed, for the messages
+
+- name: Verify the listing {{ instances_info_how }}
+  ansible.builtin.assert:
+    that:
+      - instances_info_check is not changed
+      - instances_info_check.instances | length == 1
+      - element.name == instances_info_name
+      - element.status == 'running'
+      - element.environment == 'dev'
+      - element.labels == [instances_info_label]
+      - element.uuid is string and element.uuid | length > 0
+      - element.date_created is match('^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
+      - element.tenant_id is not none
+      - element.created_by.username is string and element.created_by.username | length > 0
+      - element.servers | length == 1
+      - element.containers | length == 1
+      - element.id == instances_info_id | int
+      - element.plan.id == instances_info_created.instance.plan_id
+      - element.instance_type.id == instances_info_created.instance.instance_type_id
+      - element.layout.id == instances_info_created.instance.layout_id
+      - element.cloud.id == instances_info_created.instance.cloud_id
+      - element.group.id == instances_info_created.instance.group_id
+      - element.cloud.name == instances_info_cloud_name
+      - element.plan.name == instances_info_plan_name
+    fail_msg: "Listing {{ instances_info_how }} returned {{ instances_info_check.instances }}"
+  vars:
+    element: "{{ instances_info_check.instances | first | default({}) }}"

@@ -1,0 +1,53 @@
+---
+# Resolve the HVM fixture's names to the objects the instance is provisioned
+# from, with the collection's lookup modules.
+
+- name: Look up the cloud
+  hpe.morpheus.cloud_info:
+    name: "{{ morpheus_test_hvm_cloud_name }}"
+  register: instances_info_cloud
+
+- name: Look up the cluster
+  hpe.morpheus.cluster_info:
+    name: "{{ morpheus_test_hvm_cluster_name }}"
+  register: instances_info_cluster
+
+- name: Look up the network within the cluster
+  hpe.morpheus.network_info:
+    name: "{{ morpheus_test_hvm_network_name }}"
+    cluster_id: "{{ instances_info_cluster.cluster.id }}"
+  register: instances_info_network
+
+- name: Look up the layout by name and version
+  hpe.morpheus.instance_type_layout_info:
+    name: "{{ morpheus_test_hvm_layout_name }}"
+    version: "{{ morpheus_test_hvm_layout_version | string }}"
+  register: instances_info_layout
+
+- name: Look up the kvm service plan
+  hpe.morpheus.service_plan_info:
+    name: "{{ morpheus_test_hvm_plan_name }}"
+    provision_type_code: kvm
+  register: instances_info_plan
+
+- name: Look up the datastore within the cluster
+  hpe.morpheus.datastore_info:
+    name: "{{ morpheus_test_hvm_datastore_name }}"
+    cluster_id: "{{ instances_info_cluster.cluster.id }}"
+  register: instances_info_datastore
+  when: morpheus_test_hvm_datastore_name | length > 0
+
+- name: Record the fixture ids
+  ansible.builtin.set_fact:
+    instances_info_cloud_id: "{{ instances_info_cloud.cloud.id | int }}"
+    instances_info_cloud_name: "{{ instances_info_cloud.cloud.name }}"
+    instances_info_pool: "pool-{{ instances_info_cluster.cluster.permissions.resource_pool.id }}"
+    instances_info_network_id: "{{ instances_info_network.network.id | int }}"
+    instances_info_layout_id: "{{ instances_info_layout.instance_type_layout.id | int }}"
+    instances_info_type_id: "{{ instances_info_layout.instance_type_layout.instance_type.id | int }}"
+    instances_info_plan_id: "{{ instances_info_plan.service_plan.id | int }}"
+    instances_info_plan_name: "{{ instances_info_plan.service_plan.name }}"
+    # The datastore when the fixture names one, else automatic selection.
+    instances_info_placement: >-
+      {{ {'datastore_id': instances_info_datastore.datastore.id | int}
+         if morpheus_test_hvm_datastore_name | length > 0 else {'datastore_auto_selection': 'auto'} }}

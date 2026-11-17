@@ -1,0 +1,5 @@
+---
+# The target provisions one virtual machine on the HVM fixture's cluster (see
+# defaults/main.yml); nothing beyond the appliance and that fixture.
+morpheus_test_required_capabilities:
+  - all

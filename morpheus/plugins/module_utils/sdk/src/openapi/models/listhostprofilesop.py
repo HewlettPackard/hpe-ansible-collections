@@ -87,6 +87,8 @@ r"""Aggregated compliance status across all attached hosts. Highest severity win
 
 class ListHostProfilesHostProfileTypedDict(TypedDict):
     id: NotRequired[int]
+    code: NotRequired[Nullable[str]]
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
     name: NotRequired[str]
     description: NotRequired[Nullable[str]]
     enabled: NotRequired[bool]
@@ -98,6 +100,9 @@ class ListHostProfilesHostProfileTypedDict(TypedDict):
 
 class ListHostProfilesHostProfile(BaseModel):
     id: Optional[int] = None
+
+    code: OptionalNullable[str] = UNSET
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
 
     name: Optional[str] = None
 
@@ -117,9 +122,17 @@ class ListHostProfilesHostProfile(BaseModel):
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
-            ["id", "name", "description", "enabled", "serverCount", "complianceStatus"]
+            [
+                "id",
+                "code",
+                "name",
+                "description",
+                "enabled",
+                "serverCount",
+                "complianceStatus",
+            ]
         )
-        nullable_fields = set(["description"])
+        nullable_fields = set(["code", "description"])
         serialized = handler(self)
         m = {}
 

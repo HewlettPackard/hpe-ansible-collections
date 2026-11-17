@@ -42,10 +42,20 @@ class ListJobsRequestTypedDict(TypedDict):
     r"""Filter by name"""
     item_source: NotRequired[ItemSource]
     r"""Source filter, restricts query to only load jobs of specified source."""
-    labels: NotRequired[str]
-    r"""Filter by label(s), matches records that contain any of the specified labels"""
-    all_labels: NotRequired[str]
-    r"""Filter by label(s), matches records that contain all of the specified labels"""
+    labels: NotRequired[List[str]]
+    r"""Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
+    all_labels: NotRequired[List[str]]
+    r"""Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
 
 
 class ListJobsRequest(BaseModel):
@@ -93,17 +103,27 @@ class ListJobsRequest(BaseModel):
     r"""Source filter, restricts query to only load jobs of specified source."""
 
     labels: Annotated[
-        Optional[str],
+        Optional[List[str]],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
-    r"""Filter by label(s), matches records that contain any of the specified labels"""
+    r"""Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
 
     all_labels: Annotated[
-        Optional[str],
+        Optional[List[str]],
         pydantic.Field(alias="allLabels"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
-    r"""Filter by label(s), matches records that contain all of the specified labels"""
+    r"""Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):

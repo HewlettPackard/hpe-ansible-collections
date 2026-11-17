@@ -11,6 +11,7 @@ must not import either.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -37,6 +38,54 @@ def to_rfc3339(value: Optional[datetime]) -> Optional[str]:
         value = value.astimezone(timezone.utc)
 
     return value.strftime(RFC3339)
+
+
+# An RFC 3339 timestamp, split where fromisoformat before Python 3.11 was
+# stricter than the RFC: it took no "Z" and only a fraction of three or six
+# digits. The date-time and offset grammar is left to fromisoformat.
+_RFC3339 = re.compile(r"^(?P<time>\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2})(?:\.(?P<fraction>\d+))?(?P<zone>[Zz]|[+-]\d{2}:\d{2})$")
+
+
+def from_rfc3339(text: str) -> Optional[datetime]:
+    """An RFC 3339 timestamp as an aware datetime, or None when ``text`` is not one.
+
+    The inverse of to_rfc3339, for a timestamp a task passes in. The parsing
+    is the standard library's, given the text in the form isoformat writes
+    (see as_isoformat): Python 3.11 made fromisoformat accept the whole RFC
+    3339 form, but the SDK supports 3.10, where it did not. fromisoformat
+    also accepts a naive time, which RFC 3339 does not, so that is refused
+    here.
+    """
+    try:
+        value = datetime.fromisoformat(as_isoformat(text))
+    except ValueError:
+        return None
+
+    return value if value.tzinfo is not None else None
+
+
+def as_isoformat(text: str) -> str:
+    """An RFC 3339 timestamp in the form ``datetime.isoformat`` writes; other text unchanged.
+
+    ``Z`` becomes ``+00:00`` and a fraction is padded or cut to six digits -
+    the two RFC 3339 forms fromisoformat refused before Python 3.11. Text that
+    is not an RFC 3339 timestamp is returned as it is, for fromisoformat to
+    refuse itself.
+    """
+    match = _RFC3339.match(text)
+
+    if match is None:
+        return text
+
+    time, fraction, zone = match.group("time", "fraction", "zone")
+
+    if zone in ("Z", "z"):
+        zone = "+00:00"
+
+    if fraction is not None:
+        time += "." + fraction[:6].ljust(6, "0")
+
+    return time + zone
 
 
 def flag(value: Any) -> bool:

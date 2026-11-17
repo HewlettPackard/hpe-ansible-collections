@@ -1,0 +1,34 @@
+---
+# Invalid filters are refused before anything is listed. Expected failures
+# are written as `failed_when: <not the expected message>`, so the refusal
+# shows as ok and anything else fails the run.
+
+- name: Refuse a filter on a field the module does not filter on
+  hpe.morpheus.instances_info:
+    filter:
+      - name: hostname
+        values:
+          - x
+  register: instances_info_bad_field
+  failed_when: >-
+    instances_info_bad_field is not failed
+    or 'value of name must be one of' not in (instances_info_bad_field.msg | default(''))
+
+- name: Refuse an invalid regular expression
+  hpe.morpheus.instances_info:
+    filter:
+      - name: name
+        values:
+          - "("
+  register: instances_info_bad_regexp
+  failed_when: >-
+    instances_info_bad_regexp is not failed
+    or 'invalid regular expression "(" for filter "name"' not in (instances_info_bad_regexp.msg | default(''))
+
+- name: Refuse a last_updated that is not an RFC 3339 timestamp
+  hpe.morpheus.instances_info:
+    last_updated: yesterday
+  register: instances_info_bad_last_updated
+  failed_when: >-
+    instances_info_bad_last_updated is not failed
+    or 'invalid last_updated "yesterday"' not in (instances_info_bad_last_updated.msg | default(''))

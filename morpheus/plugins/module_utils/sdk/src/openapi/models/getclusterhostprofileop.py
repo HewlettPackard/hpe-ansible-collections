@@ -58,7 +58,9 @@ r"""Aggregated compliance status across all attached hosts. Highest severity win
 class GetClusterHostProfileMultipathTypedDict(TypedDict):
     enabled: NotRequired[bool]
     find_multipaths: NotRequired[bool]
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
     user_friendly_names: NotRequired[bool]
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
 
 class GetClusterHostProfileMultipath(BaseModel):
@@ -67,10 +69,12 @@ class GetClusterHostProfileMultipath(BaseModel):
     find_multipaths: Annotated[
         Optional[bool], pydantic.Field(alias="findMultipaths")
     ] = None
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
 
     user_friendly_names: Annotated[
         Optional[bool], pydantic.Field(alias="userFriendlyNames")
     ] = None
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -89,13 +93,22 @@ class GetClusterHostProfileMultipath(BaseModel):
         return m
 
 
+GetClusterHostProfileTransport = Union[
+    Literal[
+        "tcp",
+        "iser",
+    ],
+    UnrecognizedStr,
+]
+
+
 class GetClusterHostProfileIscsiTypedDict(TypedDict):
-    transport: NotRequired[str]
+    transport: NotRequired[GetClusterHostProfileTransport]
     chap_enabled: NotRequired[bool]
 
 
 class GetClusterHostProfileIscsi(BaseModel):
-    transport: Optional[str] = None
+    transport: Optional[GetClusterHostProfileTransport] = None
 
     chap_enabled: Annotated[Optional[bool], pydantic.Field(alias="chapEnabled")] = None
 
@@ -146,12 +159,14 @@ class GetClusterHostProfileStorage(BaseModel):
 class GetClusterHostProfileNtpTypedDict(TypedDict):
     enabled: NotRequired[bool]
     servers: NotRequired[List[str]]
+    r"""Set of NTP servers for host time synchronization."""
 
 
 class GetClusterHostProfileNtp(BaseModel):
     enabled: Optional[bool] = None
 
     servers: Optional[List[str]] = None
+    r"""Set of NTP servers for host time synchronization."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -238,17 +253,21 @@ class GetClusterHostProfileLogging(BaseModel):
 
 class GetClusterHostProfileCPUTypedDict(TypedDict):
     power_management: NotRequired[str]
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
     hyper_threading: NotRequired[bool]
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
 
 class GetClusterHostProfileCPU(BaseModel):
     power_management: Annotated[
         Optional[str], pydantic.Field(alias="powerManagement")
     ] = None
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
 
     hyper_threading: Annotated[
         Optional[bool], pydantic.Field(alias="hyperThreading")
     ] = None
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -270,12 +289,14 @@ class GetClusterHostProfileCPU(BaseModel):
 class GetClusterHostProfileHugePagesTypedDict(TypedDict):
     enabled: NotRequired[bool]
     size: NotRequired[str]
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
 
 class GetClusterHostProfileHugePages(BaseModel):
     enabled: Optional[bool] = None
 
     size: Optional[str] = None
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -328,17 +349,22 @@ GetClusterHostProfileSelinux = Union[
     ],
     UnrecognizedStr,
 ]
+r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
 
 class GetClusterHostProfileSecurityTypedDict(TypedDict):
     selinux: NotRequired[GetClusterHostProfileSelinux]
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
     fips: NotRequired[bool]
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
 
 class GetClusterHostProfileSecurity(BaseModel):
     selinux: Optional[GetClusterHostProfileSelinux] = None
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
     fips: Optional[bool] = None
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -444,14 +470,25 @@ class GetClusterHostProfilePackageVersions(BaseModel):
 
 
 class GetClusterHostProfileBaselineTypedDict(TypedDict):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: NotRequired[str]
+    additional_packages: NotRequired[str]
+    r"""Additional packages to install, one per line in package=version format."""
     package_versions: NotRequired[GetClusterHostProfilePackageVersionsTypedDict]
 
 
 class GetClusterHostProfileBaseline(BaseModel):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: Annotated[Optional[str], pydantic.Field(alias="kernelVersion")] = (
         None
     )
+
+    additional_packages: Annotated[
+        Optional[str], pydantic.Field(alias="additionalPackages")
+    ] = None
+    r"""Additional packages to install, one per line in package=version format."""
 
     package_versions: Annotated[
         Optional[GetClusterHostProfilePackageVersions],
@@ -460,7 +497,9 @@ class GetClusterHostProfileBaseline(BaseModel):
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["kernelVersion", "packageVersions"])
+        optional_fields = set(
+            ["kernelVersion", "additionalPackages", "packageVersions"]
+        )
         serialized = handler(self)
         m = {}
 
@@ -481,6 +520,7 @@ class GetClusterHostProfileConfigTypedDict(TypedDict):
     storage: NotRequired[GetClusterHostProfileStorageTypedDict]
     system: NotRequired[GetClusterHostProfileSystemTypedDict]
     baseline: NotRequired[GetClusterHostProfileBaselineTypedDict]
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
 
 class GetClusterHostProfileConfig(BaseModel):
@@ -491,6 +531,7 @@ class GetClusterHostProfileConfig(BaseModel):
     system: Optional[GetClusterHostProfileSystem] = None
 
     baseline: Optional[GetClusterHostProfileBaseline] = None
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -608,6 +649,8 @@ class GetClusterHostProfileHost(BaseModel):
 
 class GetClusterHostProfileHostProfileTypedDict(TypedDict):
     id: NotRequired[int]
+    code: NotRequired[Nullable[str]]
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
     name: NotRequired[str]
     description: NotRequired[Nullable[str]]
     enabled: NotRequired[bool]
@@ -625,6 +668,9 @@ class GetClusterHostProfileHostProfileTypedDict(TypedDict):
 
 class GetClusterHostProfileHostProfile(BaseModel):
     id: Optional[int] = None
+
+    code: OptionalNullable[str] = UNSET
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
 
     name: Optional[str] = None
 
@@ -659,6 +705,7 @@ class GetClusterHostProfileHostProfile(BaseModel):
         optional_fields = set(
             [
                 "id",
+                "code",
                 "name",
                 "description",
                 "enabled",
@@ -670,7 +717,7 @@ class GetClusterHostProfileHostProfile(BaseModel):
                 "hosts",
             ]
         )
-        nullable_fields = set(["description"])
+        nullable_fields = set(["code", "description"])
         serialized = handler(self)
         m = {}
 

@@ -692,7 +692,8 @@ class AddVDIPoolsMultipartNetworkInterface(BaseModel):
 class AddVDIPoolsMultipartBackupTypedDict(TypedDict):
     create_backup: NotRequired[bool]
     job_action: NotRequired[str]
-    job_retention_count: NotRequired[str]
+    job_retention_count: NotRequired[int]
+    r"""Number of backups the backup job retains, an integer. The block is stored as the client sent it, so a pool created by a client that sent the count as a numeric string returns it as that string."""
     provider_backup_type: NotRequired[Nullable[int]]
 
 
@@ -704,8 +705,9 @@ class AddVDIPoolsMultipartBackup(BaseModel):
     job_action: Annotated[Optional[str], pydantic.Field(alias="jobAction")] = None
 
     job_retention_count: Annotated[
-        Optional[str], pydantic.Field(alias="jobRetentionCount")
+        Optional[int], pydantic.Field(alias="jobRetentionCount")
     ] = None
+    r"""Number of backups the backup job retains, an integer. The block is stored as the client sent it, so a pool created by a client that sent the count as a numeric string returns it as that string."""
 
     provider_backup_type: Annotated[
         OptionalNullable[int], pydantic.Field(alias="providerBackupType")

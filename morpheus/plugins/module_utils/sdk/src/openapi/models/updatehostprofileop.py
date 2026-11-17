@@ -21,7 +21,9 @@ from typing_extensions import Annotated, NotRequired, TypedDict
 class UpdateHostProfileMultipathTypedDict(TypedDict):
     enabled: NotRequired[bool]
     find_multipaths: NotRequired[bool]
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
     user_friendly_names: NotRequired[bool]
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
 
 class UpdateHostProfileMultipath(BaseModel):
@@ -30,10 +32,12 @@ class UpdateHostProfileMultipath(BaseModel):
     find_multipaths: Annotated[
         Optional[bool], pydantic.Field(alias="findMultipaths")
     ] = None
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
 
     user_friendly_names: Annotated[
         Optional[bool], pydantic.Field(alias="userFriendlyNames")
     ] = None
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -52,13 +56,19 @@ class UpdateHostProfileMultipath(BaseModel):
         return m
 
 
+UpdateHostProfileTransport = Literal[
+    "tcp",
+    "iser",
+]
+
+
 class UpdateHostProfileIscsiTypedDict(TypedDict):
-    transport: NotRequired[str]
+    transport: NotRequired[UpdateHostProfileTransport]
     chap_enabled: NotRequired[bool]
 
 
 class UpdateHostProfileIscsi(BaseModel):
-    transport: Optional[str] = None
+    transport: Optional[UpdateHostProfileTransport] = None
 
     chap_enabled: Annotated[Optional[bool], pydantic.Field(alias="chapEnabled")] = None
 
@@ -109,12 +119,14 @@ class UpdateHostProfileStorage(BaseModel):
 class UpdateHostProfileNtpTypedDict(TypedDict):
     enabled: NotRequired[bool]
     servers: NotRequired[List[str]]
+    r"""Set of NTP servers for host time synchronization."""
 
 
 class UpdateHostProfileNtp(BaseModel):
     enabled: Optional[bool] = None
 
     servers: Optional[List[str]] = None
+    r"""Set of NTP servers for host time synchronization."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -198,17 +210,21 @@ class UpdateHostProfileLogging(BaseModel):
 
 class UpdateHostProfileCPUTypedDict(TypedDict):
     power_management: NotRequired[str]
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
     hyper_threading: NotRequired[bool]
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
 
 class UpdateHostProfileCPU(BaseModel):
     power_management: Annotated[
         Optional[str], pydantic.Field(alias="powerManagement")
     ] = None
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
 
     hyper_threading: Annotated[
         Optional[bool], pydantic.Field(alias="hyperThreading")
     ] = None
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -230,12 +246,14 @@ class UpdateHostProfileCPU(BaseModel):
 class UpdateHostProfileHugePagesTypedDict(TypedDict):
     enabled: NotRequired[bool]
     size: NotRequired[str]
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
 
 class UpdateHostProfileHugePages(BaseModel):
     enabled: Optional[bool] = None
 
     size: Optional[str] = None
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -285,17 +303,22 @@ UpdateHostProfileSelinux = Literal[
     "permissive",
     "disabled",
 ]
+r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
 
 class UpdateHostProfileSecurityTypedDict(TypedDict):
     selinux: NotRequired[UpdateHostProfileSelinux]
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
     fips: NotRequired[bool]
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
 
 class UpdateHostProfileSecurity(BaseModel):
     selinux: Optional[UpdateHostProfileSelinux] = None
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
     fips: Optional[bool] = None
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -401,14 +424,25 @@ class UpdateHostProfilePackageVersions(BaseModel):
 
 
 class UpdateHostProfileBaselineTypedDict(TypedDict):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: NotRequired[str]
+    additional_packages: NotRequired[str]
+    r"""Additional packages to install, one per line in package=version format."""
     package_versions: NotRequired[UpdateHostProfilePackageVersionsTypedDict]
 
 
 class UpdateHostProfileBaseline(BaseModel):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: Annotated[Optional[str], pydantic.Field(alias="kernelVersion")] = (
         None
     )
+
+    additional_packages: Annotated[
+        Optional[str], pydantic.Field(alias="additionalPackages")
+    ] = None
+    r"""Additional packages to install, one per line in package=version format."""
 
     package_versions: Annotated[
         Optional[UpdateHostProfilePackageVersions],
@@ -417,7 +451,9 @@ class UpdateHostProfileBaseline(BaseModel):
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["kernelVersion", "packageVersions"])
+        optional_fields = set(
+            ["kernelVersion", "additionalPackages", "packageVersions"]
+        )
         serialized = handler(self)
         m = {}
 
@@ -438,6 +474,7 @@ class UpdateHostProfileConfigTypedDict(TypedDict):
     storage: NotRequired[UpdateHostProfileStorageTypedDict]
     system: NotRequired[UpdateHostProfileSystemTypedDict]
     baseline: NotRequired[UpdateHostProfileBaselineTypedDict]
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
 
 class UpdateHostProfileConfig(BaseModel):
@@ -448,6 +485,7 @@ class UpdateHostProfileConfig(BaseModel):
     system: Optional[UpdateHostProfileSystem] = None
 
     baseline: Optional[UpdateHostProfileBaseline] = None
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -551,6 +589,8 @@ class UpdateHostProfileResponseTypedDict(TypedDict):
     r"""Updated host profile (summary — no config or versions)"""
 
     id: NotRequired[int]
+    code: NotRequired[Nullable[str]]
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
     name: NotRequired[str]
     description: NotRequired[Nullable[str]]
     enabled: NotRequired[bool]
@@ -564,6 +604,9 @@ class UpdateHostProfileResponse(BaseModel):
     r"""Updated host profile (summary — no config or versions)"""
 
     id: Optional[int] = None
+
+    code: OptionalNullable[str] = UNSET
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
 
     name: Optional[str] = None
 
@@ -583,9 +626,17 @@ class UpdateHostProfileResponse(BaseModel):
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
-            ["id", "name", "description", "enabled", "serverCount", "complianceStatus"]
+            [
+                "id",
+                "code",
+                "name",
+                "description",
+                "enabled",
+                "serverCount",
+                "complianceStatus",
+            ]
         )
-        nullable_fields = set(["description"])
+        nullable_fields = set(["code", "description"])
         serialized = handler(self)
         m = {}
 

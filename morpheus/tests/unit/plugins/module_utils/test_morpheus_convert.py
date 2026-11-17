@@ -11,7 +11,15 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from openapi.types import UNSET
 
-from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import flag, is_secret_key, to_bool, to_onoff, to_rfc3339
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus_convert import (
+    as_isoformat,
+    flag,
+    from_rfc3339,
+    is_secret_key,
+    to_bool,
+    to_onoff,
+    to_rfc3339,
+)
 
 
 @pytest.mark.parametrize(
@@ -57,6 +65,41 @@ def test_is_secret_key(key, expected):
 )
 def test_to_rfc3339(value, expected):
     assert to_rfc3339(value) == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # The forms fromisoformat refused before Python 3.11: "Z", and a
+        # fraction of other than three or six digits. Pinned as the rewrite,
+        # since on a current interpreter the parse would pass without it.
+        ("2026-01-31T00:00:00Z", "2026-01-31T00:00:00+00:00"),
+        ("2026-01-31t00:00:00z", "2026-01-31t00:00:00+00:00"),
+        ("2026-01-31T00:00:00.1Z", "2026-01-31T00:00:00.100000+00:00"),
+        ("2026-01-31T00:00:00.123456789+02:00", "2026-01-31T00:00:00.123456+02:00"),
+        # Already in isoformat's form, or not a timestamp at all: unchanged.
+        ("2026-01-31T00:00:00+02:00", "2026-01-31T00:00:00+02:00"),
+        ("2026-01-31T00:00:00", "2026-01-31T00:00:00"),
+        ("yesterday", "yesterday"),
+    ],
+)
+def test_as_isoformat(text, expected):
+    assert as_isoformat(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("2026-01-31T00:00:00Z", datetime(2026, 1, 31, tzinfo=timezone.utc)),
+        ("2026-01-31T01:00:00.5+01:00", datetime(2026, 1, 31, 1, 0, 0, 500000, tzinfo=timezone(timedelta(hours=1)))),
+        # RFC 3339 requires an offset; the standard library alone would take a naive time.
+        ("2026-01-31T00:00:00", None),
+        ("2026-13-01T00:00:00Z", None),
+        ("yesterday", None),
+    ],
+)
+def test_from_rfc3339(text, expected):
+    assert from_rfc3339(text) == expected
 
 
 @pytest.mark.parametrize("value, expected", [(True, True), (False, False), (None, False), (UNSET, False), ("true", False), (1, False)])

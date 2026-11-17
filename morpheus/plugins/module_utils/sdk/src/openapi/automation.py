@@ -4261,8 +4261,8 @@ class Automation(BaseSDK):
         direction: Optional[models.ListTasksDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -4282,8 +4282,16 @@ class Automation(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -4307,8 +4315,8 @@ class Automation(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
         )
 
         req = self._build_request(
@@ -4377,8 +4385,8 @@ class Automation(BaseSDK):
         direction: Optional[models.ListTasksDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -4398,8 +4406,16 @@ class Automation(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -4423,8 +4439,8 @@ class Automation(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
         )
 
         req = self._build_request_async(
@@ -5458,8 +5474,8 @@ class Automation(BaseSDK):
         direction: Optional[models.ListWorkflowsDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         type_: Optional[models.ListWorkflowsType] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
@@ -5477,8 +5493,16 @@ class Automation(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param type: Filter by Workflow Type
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
@@ -5502,8 +5526,8 @@ class Automation(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
             type=type_,
         )
 
@@ -5572,8 +5596,8 @@ class Automation(BaseSDK):
         direction: Optional[models.ListWorkflowsDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         type_: Optional[models.ListWorkflowsType] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
@@ -5591,8 +5615,16 @@ class Automation(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param type: Filter by Workflow Type
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
@@ -5616,8 +5648,8 @@ class Automation(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
             type=type_,
         )
 

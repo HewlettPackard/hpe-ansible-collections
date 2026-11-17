@@ -7,7 +7,7 @@ from openapi import errors, models, utils
 from openapi._hooks import HookContext
 from openapi.types import BaseModel, OptionalNullable, UNSET
 from openapi.utils.unmarshal_json_response import unmarshal_json_response
-from typing import Any, Mapping, Optional, Union, cast
+from typing import Any, Iterable, List, Mapping, Optional, Union, cast
 
 
 class SecurityPackages(BaseSDK):
@@ -22,8 +22,8 @@ class SecurityPackages(BaseSDK):
         direction: Optional[models.ListSecurityPackagesDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -40,8 +40,16 @@ class SecurityPackages(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -64,8 +72,8 @@ class SecurityPackages(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
         )
 
         req = self._build_request(
@@ -135,8 +143,8 @@ class SecurityPackages(BaseSDK):
         direction: Optional[models.ListSecurityPackagesDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
         server_url: Optional[str] = None,
         timeout_ms: Optional[int] = None,
@@ -153,8 +161,16 @@ class SecurityPackages(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param retries: Override the default retry configuration for this method
         :param server_url: Override the default server URL for this method
         :param timeout_ms: Override the default request timeout configuration for this method in milliseconds
@@ -177,8 +193,8 @@ class SecurityPackages(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
         )
 
         req = self._build_request_async(

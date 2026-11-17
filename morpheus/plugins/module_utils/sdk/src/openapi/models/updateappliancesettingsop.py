@@ -127,6 +127,8 @@ class UpdateApplianceSettingsApplianceSettingsTypedDict(TypedDict):
     r"""Comma-delimited dashboard IDs to display"""
     enable_murph: NotRequired[bool]
     r"""Enable Murph AI services"""
+    host_profile_compliance_schedule_id: NotRequired[str]
+    r"""ID of the execute schedule used for host profile compliance scans. If unset or blank, the appliance falls back to the built-in \"daily at midnight\" schedule."""
 
 
 class UpdateApplianceSettingsApplianceSettings(BaseModel):
@@ -396,6 +398,11 @@ class UpdateApplianceSettingsApplianceSettings(BaseModel):
     enable_murph: Annotated[Optional[bool], pydantic.Field(alias="enableMurph")] = None
     r"""Enable Murph AI services"""
 
+    host_profile_compliance_schedule_id: Annotated[
+        Optional[str], pydantic.Field(alias="hostProfileComplianceScheduleId")
+    ] = None
+    r"""ID of the execute schedule used for host profile compliance scans. If unset or blank, the appliance falls back to the built-in \"daily at midnight\" schedule."""
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -458,6 +465,7 @@ class UpdateApplianceSettingsApplianceSettings(BaseModel):
                 "exchangeUrl",
                 "dashboardsToDisplay",
                 "enableMurph",
+                "hostProfileComplianceScheduleId",
             ]
         )
         nullable_fields = set(

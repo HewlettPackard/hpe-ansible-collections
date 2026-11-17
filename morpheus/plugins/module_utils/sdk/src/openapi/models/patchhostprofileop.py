@@ -22,7 +22,9 @@ from typing_extensions import Annotated, NotRequired, TypedDict
 class PatchHostProfileMultipathRequestTypedDict(TypedDict):
     enabled: NotRequired[bool]
     find_multipaths: NotRequired[bool]
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
     user_friendly_names: NotRequired[bool]
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
 
 class PatchHostProfileMultipathRequest(BaseModel):
@@ -31,10 +33,12 @@ class PatchHostProfileMultipathRequest(BaseModel):
     find_multipaths: Annotated[
         Optional[bool], pydantic.Field(alias="findMultipaths")
     ] = None
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
 
     user_friendly_names: Annotated[
         Optional[bool], pydantic.Field(alias="userFriendlyNames")
     ] = None
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -53,13 +57,19 @@ class PatchHostProfileMultipathRequest(BaseModel):
         return m
 
 
+PatchHostProfileTransportRequest = Literal[
+    "tcp",
+    "iser",
+]
+
+
 class PatchHostProfileIscsiRequestTypedDict(TypedDict):
-    transport: NotRequired[str]
+    transport: NotRequired[PatchHostProfileTransportRequest]
     chap_enabled: NotRequired[bool]
 
 
 class PatchHostProfileIscsiRequest(BaseModel):
-    transport: Optional[str] = None
+    transport: Optional[PatchHostProfileTransportRequest] = None
 
     chap_enabled: Annotated[Optional[bool], pydantic.Field(alias="chapEnabled")] = None
 
@@ -110,12 +120,14 @@ class PatchHostProfileStorageRequest(BaseModel):
 class PatchHostProfileNtpRequestTypedDict(TypedDict):
     enabled: NotRequired[bool]
     servers: NotRequired[List[str]]
+    r"""Set of NTP servers for host time synchronization."""
 
 
 class PatchHostProfileNtpRequest(BaseModel):
     enabled: Optional[bool] = None
 
     servers: Optional[List[str]] = None
+    r"""Set of NTP servers for host time synchronization."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -199,17 +211,21 @@ class PatchHostProfileLoggingRequest(BaseModel):
 
 class PatchHostProfileCPURequestTypedDict(TypedDict):
     power_management: NotRequired[str]
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
     hyper_threading: NotRequired[bool]
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
 
 class PatchHostProfileCPURequest(BaseModel):
     power_management: Annotated[
         Optional[str], pydantic.Field(alias="powerManagement")
     ] = None
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
 
     hyper_threading: Annotated[
         Optional[bool], pydantic.Field(alias="hyperThreading")
     ] = None
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -231,12 +247,14 @@ class PatchHostProfileCPURequest(BaseModel):
 class PatchHostProfileHugePagesRequestTypedDict(TypedDict):
     enabled: NotRequired[bool]
     size: NotRequired[str]
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
 
 class PatchHostProfileHugePagesRequest(BaseModel):
     enabled: Optional[bool] = None
 
     size: Optional[str] = None
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -286,17 +304,22 @@ PatchHostProfileSelinuxRequest = Literal[
     "permissive",
     "disabled",
 ]
+r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
 
 class PatchHostProfileSecurityRequestTypedDict(TypedDict):
     selinux: NotRequired[PatchHostProfileSelinuxRequest]
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
     fips: NotRequired[bool]
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
 
 class PatchHostProfileSecurityRequest(BaseModel):
     selinux: Optional[PatchHostProfileSelinuxRequest] = None
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
     fips: Optional[bool] = None
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -402,14 +425,25 @@ class PatchHostProfilePackageVersionsRequest(BaseModel):
 
 
 class PatchHostProfileBaselineRequestTypedDict(TypedDict):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: NotRequired[str]
+    additional_packages: NotRequired[str]
+    r"""Additional packages to install, one per line in package=version format."""
     package_versions: NotRequired[PatchHostProfilePackageVersionsRequestTypedDict]
 
 
 class PatchHostProfileBaselineRequest(BaseModel):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: Annotated[Optional[str], pydantic.Field(alias="kernelVersion")] = (
         None
     )
+
+    additional_packages: Annotated[
+        Optional[str], pydantic.Field(alias="additionalPackages")
+    ] = None
+    r"""Additional packages to install, one per line in package=version format."""
 
     package_versions: Annotated[
         Optional[PatchHostProfilePackageVersionsRequest],
@@ -418,7 +452,9 @@ class PatchHostProfileBaselineRequest(BaseModel):
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["kernelVersion", "packageVersions"])
+        optional_fields = set(
+            ["kernelVersion", "additionalPackages", "packageVersions"]
+        )
         serialized = handler(self)
         m = {}
 
@@ -439,6 +475,7 @@ class PatchHostProfileConfigRequestTypedDict(TypedDict):
     storage: NotRequired[PatchHostProfileStorageRequestTypedDict]
     system: NotRequired[PatchHostProfileSystemRequestTypedDict]
     baseline: NotRequired[PatchHostProfileBaselineRequestTypedDict]
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
 
 class PatchHostProfileConfigRequest(BaseModel):
@@ -449,6 +486,7 @@ class PatchHostProfileConfigRequest(BaseModel):
     system: Optional[PatchHostProfileSystemRequest] = None
 
     baseline: Optional[PatchHostProfileBaselineRequest] = None
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -551,7 +589,9 @@ r"""Aggregated compliance status across all attached hosts. Highest severity win
 class PatchHostProfileMultipathResponseTypedDict(TypedDict):
     enabled: NotRequired[bool]
     find_multipaths: NotRequired[bool]
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
     user_friendly_names: NotRequired[bool]
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
 
 class PatchHostProfileMultipathResponse(BaseModel):
@@ -560,10 +600,12 @@ class PatchHostProfileMultipathResponse(BaseModel):
     find_multipaths: Annotated[
         Optional[bool], pydantic.Field(alias="findMultipaths")
     ] = None
+    r"""Enables automatic multipath detection in /etc/multipath.conf."""
 
     user_friendly_names: Annotated[
         Optional[bool], pydantic.Field(alias="userFriendlyNames")
     ] = None
+    r"""Uses /dev/mapper/mpathX aliases instead of raw WWIDs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -582,13 +624,22 @@ class PatchHostProfileMultipathResponse(BaseModel):
         return m
 
 
+PatchHostProfileTransportResponse = Union[
+    Literal[
+        "tcp",
+        "iser",
+    ],
+    UnrecognizedStr,
+]
+
+
 class PatchHostProfileIscsiResponseTypedDict(TypedDict):
-    transport: NotRequired[str]
+    transport: NotRequired[PatchHostProfileTransportResponse]
     chap_enabled: NotRequired[bool]
 
 
 class PatchHostProfileIscsiResponse(BaseModel):
-    transport: Optional[str] = None
+    transport: Optional[PatchHostProfileTransportResponse] = None
 
     chap_enabled: Annotated[Optional[bool], pydantic.Field(alias="chapEnabled")] = None
 
@@ -639,12 +690,14 @@ class PatchHostProfileStorageResponse(BaseModel):
 class PatchHostProfileNtpResponseTypedDict(TypedDict):
     enabled: NotRequired[bool]
     servers: NotRequired[List[str]]
+    r"""Set of NTP servers for host time synchronization."""
 
 
 class PatchHostProfileNtpResponse(BaseModel):
     enabled: Optional[bool] = None
 
     servers: Optional[List[str]] = None
+    r"""Set of NTP servers for host time synchronization."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -731,17 +784,21 @@ class PatchHostProfileLoggingResponse(BaseModel):
 
 class PatchHostProfileHostProfileCPUTypedDict(TypedDict):
     power_management: NotRequired[str]
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
     hyper_threading: NotRequired[bool]
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
 
 class PatchHostProfileHostProfileCPU(BaseModel):
     power_management: Annotated[
         Optional[str], pydantic.Field(alias="powerManagement")
     ] = None
+    r"""CPU frequency scaling governor. Use performance for hypervisors to prevent VM CPU throttling."""
 
     hyper_threading: Annotated[
         Optional[bool], pydantic.Field(alias="hyperThreading")
     ] = None
+    r"""Enable simultaneous multi-threading (SMT/HT) on host CPUs."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -763,12 +820,14 @@ class PatchHostProfileHostProfileCPU(BaseModel):
 class PatchHostProfileHugePagesResponseTypedDict(TypedDict):
     enabled: NotRequired[bool]
     size: NotRequired[str]
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
 
 class PatchHostProfileHugePagesResponse(BaseModel):
     enabled: Optional[bool] = None
 
     size: Optional[str] = None
+    r"""Huge page size: 2M (standard) or 1G (large). Requires host reboot to change."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -821,17 +880,22 @@ PatchHostProfileSelinuxResponse = Union[
     ],
     UnrecognizedStr,
 ]
+r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
 
 class PatchHostProfileSecurityResponseTypedDict(TypedDict):
     selinux: NotRequired[PatchHostProfileSelinuxResponse]
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
     fips: NotRequired[bool]
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
 
 class PatchHostProfileSecurityResponse(BaseModel):
     selinux: Optional[PatchHostProfileSelinuxResponse] = None
+    r"""SELinux enforcement mode. Ubuntu uses AppArmor instead; set to disabled for Ubuntu-based HVM nodes."""
 
     fips: Optional[bool] = None
+    r"""Enables FIPS 140-2 cryptographic compliance. Requires reboot and is not reversible without reinstall."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -937,14 +1001,25 @@ class PatchHostProfilePackageVersionsResponse(BaseModel):
 
 
 class PatchHostProfileBaselineResponseTypedDict(TypedDict):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: NotRequired[str]
+    additional_packages: NotRequired[str]
+    r"""Additional packages to install, one per line in package=version format."""
     package_versions: NotRequired[PatchHostProfilePackageVersionsResponseTypedDict]
 
 
 class PatchHostProfileBaselineResponse(BaseModel):
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
+
     kernel_version: Annotated[Optional[str], pydantic.Field(alias="kernelVersion")] = (
         None
     )
+
+    additional_packages: Annotated[
+        Optional[str], pydantic.Field(alias="additionalPackages")
+    ] = None
+    r"""Additional packages to install, one per line in package=version format."""
 
     package_versions: Annotated[
         Optional[PatchHostProfilePackageVersionsResponse],
@@ -953,7 +1028,9 @@ class PatchHostProfileBaselineResponse(BaseModel):
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
-        optional_fields = set(["kernelVersion", "packageVersions"])
+        optional_fields = set(
+            ["kernelVersion", "additionalPackages", "packageVersions"]
+        )
         serialized = handler(self)
         m = {}
 
@@ -974,6 +1051,7 @@ class PatchHostProfileHostProfileConfigTypedDict(TypedDict):
     storage: NotRequired[PatchHostProfileStorageResponseTypedDict]
     system: NotRequired[PatchHostProfileHostProfileSystemTypedDict]
     baseline: NotRequired[PatchHostProfileBaselineResponseTypedDict]
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
 
 class PatchHostProfileHostProfileConfig(BaseModel):
@@ -984,6 +1062,7 @@ class PatchHostProfileHostProfileConfig(BaseModel):
     system: Optional[PatchHostProfileHostProfileSystem] = None
 
     baseline: Optional[PatchHostProfileBaselineResponse] = None
+    r"""Specify package versions to enforce on all hosts in the assigned cluster. Values are pre-filled by Capture from Host."""
 
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
@@ -1038,6 +1117,8 @@ class PatchHostProfileVersion(BaseModel):
 
 class PatchHostProfileHostProfileTypedDict(TypedDict):
     id: NotRequired[int]
+    code: NotRequired[Nullable[str]]
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
     name: NotRequired[str]
     description: NotRequired[Nullable[str]]
     enabled: NotRequired[bool]
@@ -1052,6 +1133,9 @@ class PatchHostProfileHostProfileTypedDict(TypedDict):
 
 class PatchHostProfileHostProfile(BaseModel):
     id: Optional[int] = None
+
+    code: OptionalNullable[str] = UNSET
+    r"""Read-only unique code identifying the profile; 'host-profile.hvm.default' marks the immutable seeded default (rejects update/delete/attach)"""
 
     name: Optional[str] = None
 
@@ -1078,6 +1162,7 @@ class PatchHostProfileHostProfile(BaseModel):
         optional_fields = set(
             [
                 "id",
+                "code",
                 "name",
                 "description",
                 "enabled",
@@ -1087,7 +1172,7 @@ class PatchHostProfileHostProfile(BaseModel):
                 "versions",
             ]
         )
-        nullable_fields = set(["description"])
+        nullable_fields = set(["code", "description"])
         serialized = handler(self)
         m = {}
 

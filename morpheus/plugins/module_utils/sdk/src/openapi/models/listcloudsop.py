@@ -80,8 +80,13 @@ class ListCloudsRequestTypedDict(TypedDict):
     r"""Search phrase for partial matches on name or description"""
     name: NotRequired[str]
     r"""Filter by name"""
-    labels: NotRequired[str]
-    r"""Filter by label(s), matches records that contain any of the specified labels"""
+    labels: NotRequired[List[str]]
+    r"""Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
     include_tenants: NotRequired[bool]
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
     tenant_id: NotRequired[int]
@@ -149,10 +154,15 @@ class ListCloudsRequest(BaseModel):
     r"""Filter by name"""
 
     labels: Annotated[
-        Optional[str],
+        Optional[List[str]],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
-    r"""Filter by label(s), matches records that contain any of the specified labels"""
+    r"""Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
 
     include_tenants: Annotated[
         Optional[bool],

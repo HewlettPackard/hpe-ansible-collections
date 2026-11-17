@@ -19,13 +19,57 @@ from typing import Any, Dict, List, Literal, Optional, Union
 from typing_extensions import Annotated, NotRequired, TypeAliasType, TypedDict
 
 
+ListInstancesDirection = Literal[
+    "asc",
+    "desc",
+]
+r"""Sort direction, use 'desc' to reverse sort"""
+
+
 class ListInstancesRequestTypedDict(TypedDict):
     max: NotRequired[int]
     r"""Maximum number of records to return"""
     offset: NotRequired[int]
     r"""Offset records, the number of records to skip, for paginating requests"""
+    sort: NotRequired[str]
+    r"""Sort order, the name of the property to sort by"""
+    direction: NotRequired[ListInstancesDirection]
+    r"""Sort direction, use 'desc' to reverse sort"""
+    id: NotRequired[List[int]]
+    r"""Filter by instance ID. Repeatable — supply the parameter more than once to fetch several instances in one request, for example `?id=94&id=95`.
+
+    Optional. When omitted, instances are not restricted by ID and all instances matching the other filters are returned.
+    """
+    uuid: NotRequired[List[str]]
+    r"""Filter by instance UUID. Repeatable — supply the parameter more than once to fetch several instances in one request. Matching is exact.
+
+    Optional. When omitted, instances are not restricted by UUID.
+    """
     name: NotRequired[str]
     r"""Filter by name"""
+    display_name: NotRequired[List[str]]
+    r"""Filter by display name. Repeatable — supply the parameter more than once to match any of several display names.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?displayName=web-%`. This is not a regular expression.
+
+    Optional. When omitted, no display name filter is applied.
+    """
+    external_name: NotRequired[List[str]]
+    r"""Filter by the instance's underlying `name` — the value the API returns as `name` — ignoring any display name. Repeatable — supply the parameter more than once to match any of several names.
+
+    Use this rather than `name` when instances carry display names: `name` matches `displayName` where one is set and only falls back to `name` where there is none, whereas this parameter always matches `name`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?externalName=web-%`. This is not a regular expression.
+
+    Optional. When omitted, no filter is applied.
+    """
+    description: NotRequired[List[str]]
+    r"""Filter by description. Repeatable — supply the parameter more than once to match any of several descriptions.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?description=%production%`. This is not a regular expression.
+
+    Optional. When omitted, no description filter is applied.
+    """
     phrase: NotRequired[str]
     r"""Search phrase for partial matches on name or description"""
     zone_id: NotRequired[int]
@@ -34,12 +78,36 @@ class ListInstancesRequestTypedDict(TypedDict):
     r"""The Group ID (Site ID) for Filtering"""
     plan_id: NotRequired[int]
     r"""The Plan ID for Filtering"""
+    plan: NotRequired[List[str]]
+    r"""Filter by service plan name. Repeatable — supply the parameter more than once to match any of several plans.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?plan=2 CPU%`. This is not a regular expression. To filter by plan ID or code use `planId` or `planCode`.
+
+    Optional. When omitted, no plan filter is applied.
+    """
+    plan_code: NotRequired[List[str]]
+    r"""Filter by service plan code. Repeatable — supply the parameter more than once to match any of several plans.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?planCode=vm-%`. This is not a regular expression. To filter by plan ID or name use `planId` or `plan`.
+
+    Optional. When omitted, no plan filter is applied.
+    """
     server_id: NotRequired[int]
     r"""The Server ID for Filtering"""
     parent_server_id: NotRequired[int]
     r"""The Parent Server (Hypervisor) ID for Filtering"""
+    container_id: NotRequired[List[int]]
+    r"""Filter by container ID: returns the instances that own any of the given containers. Repeatable — supply the parameter more than once to match several containers.
+
+    Optional. When omitted, instances are not restricted by container.
+    """
     instance_type: NotRequired[str]
     r"""The Instance Type Code for Filtering"""
+    instance_category: NotRequired[List[str]]
+    r"""Filter by the category of the instance type, for example `os` or `web`. Repeatable — supply the parameter more than once to match any of several categories. Matching is exact. To filter by the instance type itself use `instanceType`.
+
+    Optional. When omitted, no category filter is applied.
+    """
     last_updated: NotRequired[datetime]
     r"""Date filter, restricts query to only load resources updated more recently than the date specified (ISO 8601)"""
     created_by: NotRequired[int]
@@ -50,6 +118,13 @@ class ListInstancesRequestTypedDict(TypedDict):
     r"""The instance status for filtering."""
     environment: NotRequired[str]
     r"""The environment for filtering."""
+    instance_level: NotRequired[str]
+    r"""Filter by instance level, for example `user` (the level of provisioned instances), `system` or `vdi`. Matching is exact.
+
+    System instances are excluded unless `includeSystem=true` is also passed, so `instanceLevel=system` on its own returns nothing.
+    """
+    include_system: NotRequired[bool]
+    r"""If true, system-level instances (`instanceLevel` of `system`), which are excluded by default, are included in the results. Only honoured for the master tenant; other tenants never see system instances."""
     show_deleted: NotRequired[bool]
     r"""If true, includes instances in pending removal status."""
     deleted: NotRequired[bool]
@@ -70,16 +145,28 @@ class ListInstancesRequestTypedDict(TypedDict):
     r"""Filter by shutdownDays less than or equal to the specified value"""
     shutdown_days_min: NotRequired[str]
     r"""Filter by shutdownDays greater than or equal to the specified value"""
-    labels: NotRequired[str]
-    r"""Filter by label(s), matches records that contain any of the specified labels"""
-    all_labels: NotRequired[str]
-    r"""Filter by label(s), matches records that contain all of the specified labels"""
+    labels: NotRequired[List[str]]
+    r"""Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
+    all_labels: NotRequired[List[str]]
+    r"""Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
     tags_name: NotRequired[str]
     r"""Filter by tags (metadata). This allows filtering by a tag name and value(s)
 
     """
     details: NotRequired[bool]
     r"""Include details=true to return more details about the instance and its container(s) and server(s), ie. instancePrice, apps, powerSchedule, isScalable, instanceThreshold, containerDetails.server."""
+    summary_details: NotRequired[bool]
+    r"""Include a summary of each instance's containers as `containerDetails` (the default). Pass `summaryDetails=false` to omit `containerDetails` for a lighter response when listing many instances. Has no effect when `details=true`, which returns the full container details instead."""
     include_tenants: NotRequired[bool]
     r"""Optional ability to include all subtenant resources when calling from a master tenant user"""
     tenant_id: NotRequired[int]
@@ -99,11 +186,78 @@ class ListInstancesRequest(BaseModel):
     ] = 0
     r"""Offset records, the number of records to skip, for paginating requests"""
 
+    sort: Annotated[
+        Optional[str],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = "name"
+    r"""Sort order, the name of the property to sort by"""
+
+    direction: Annotated[
+        Optional[ListInstancesDirection],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = "asc"
+    r"""Sort direction, use 'desc' to reverse sort"""
+
+    id: Annotated[
+        Optional[List[int]],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by instance ID. Repeatable — supply the parameter more than once to fetch several instances in one request, for example `?id=94&id=95`.
+
+    Optional. When omitted, instances are not restricted by ID and all instances matching the other filters are returned.
+    """
+
+    uuid: Annotated[
+        Optional[List[str]],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by instance UUID. Repeatable — supply the parameter more than once to fetch several instances in one request. Matching is exact.
+
+    Optional. When omitted, instances are not restricted by UUID.
+    """
+
     name: Annotated[
         Optional[str],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
     r"""Filter by name"""
+
+    display_name: Annotated[
+        Optional[List[str]],
+        pydantic.Field(alias="displayName"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by display name. Repeatable — supply the parameter more than once to match any of several display names.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?displayName=web-%`. This is not a regular expression.
+
+    Optional. When omitted, no display name filter is applied.
+    """
+
+    external_name: Annotated[
+        Optional[List[str]],
+        pydantic.Field(alias="externalName"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by the instance's underlying `name` — the value the API returns as `name` — ignoring any display name. Repeatable — supply the parameter more than once to match any of several names.
+
+    Use this rather than `name` when instances carry display names: `name` matches `displayName` where one is set and only falls back to `name` where there is none, whereas this parameter always matches `name`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?externalName=web-%`. This is not a regular expression.
+
+    Optional. When omitted, no filter is applied.
+    """
+
+    description: Annotated[
+        Optional[List[str]],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by description. Repeatable — supply the parameter more than once to match any of several descriptions.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?description=%production%`. This is not a regular expression.
+
+    Optional. When omitted, no description filter is applied.
+    """
 
     phrase: Annotated[
         Optional[str],
@@ -132,6 +286,29 @@ class ListInstancesRequest(BaseModel):
     ] = None
     r"""The Plan ID for Filtering"""
 
+    plan: Annotated[
+        Optional[List[str]],
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by service plan name. Repeatable — supply the parameter more than once to match any of several plans.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?plan=2 CPU%`. This is not a regular expression. To filter by plan ID or code use `planId` or `planCode`.
+
+    Optional. When omitted, no plan filter is applied.
+    """
+
+    plan_code: Annotated[
+        Optional[List[str]],
+        pydantic.Field(alias="planCode"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by service plan code. Repeatable — supply the parameter more than once to match any of several plans.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?planCode=vm-%`. This is not a regular expression. To filter by plan ID or name use `planId` or `plan`.
+
+    Optional. When omitted, no plan filter is applied.
+    """
+
     server_id: Annotated[
         Optional[int],
         pydantic.Field(alias="serverId"),
@@ -146,12 +323,32 @@ class ListInstancesRequest(BaseModel):
     ] = None
     r"""The Parent Server (Hypervisor) ID for Filtering"""
 
+    container_id: Annotated[
+        Optional[List[int]],
+        pydantic.Field(alias="containerId"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by container ID: returns the instances that own any of the given containers. Repeatable — supply the parameter more than once to match several containers.
+
+    Optional. When omitted, instances are not restricted by container.
+    """
+
     instance_type: Annotated[
         Optional[str],
         pydantic.Field(alias="instanceType"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
     r"""The Instance Type Code for Filtering"""
+
+    instance_category: Annotated[
+        Optional[List[str]],
+        pydantic.Field(alias="instanceCategory"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by the category of the instance type, for example `os` or `web`. Repeatable — supply the parameter more than once to match any of several categories. Matching is exact. To filter by the instance type itself use `instanceType`.
+
+    Optional. When omitted, no category filter is applied.
+    """
 
     last_updated: Annotated[
         Optional[datetime],
@@ -185,6 +382,23 @@ class ListInstancesRequest(BaseModel):
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
     r"""The environment for filtering."""
+
+    instance_level: Annotated[
+        Optional[str],
+        pydantic.Field(alias="instanceLevel"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = None
+    r"""Filter by instance level, for example `user` (the level of provisioned instances), `system` or `vdi`. Matching is exact.
+
+    System instances are excluded unless `includeSystem=true` is also passed, so `instanceLevel=system` on its own returns nothing.
+    """
+
+    include_system: Annotated[
+        Optional[bool],
+        pydantic.Field(alias="includeSystem"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = False
+    r"""If true, system-level instances (`instanceLevel` of `system`), which are excluded by default, are included in the results. Only honoured for the master tenant; other tenants never see system instances."""
 
     show_deleted: Annotated[
         Optional[bool],
@@ -256,17 +470,27 @@ class ListInstancesRequest(BaseModel):
     r"""Filter by shutdownDays greater than or equal to the specified value"""
 
     labels: Annotated[
-        Optional[str],
+        Optional[List[str]],
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
-    r"""Filter by label(s), matches records that contain any of the specified labels"""
+    r"""Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
 
     all_labels: Annotated[
-        Optional[str],
+        Optional[List[str]],
         pydantic.Field(alias="allLabels"),
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = None
-    r"""Filter by label(s), matches records that contain all of the specified labels"""
+    r"""Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+    Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+    Optional. When omitted, no label filter is applied.
+    """
 
     tags_name: Annotated[
         Optional[str],
@@ -282,6 +506,13 @@ class ListInstancesRequest(BaseModel):
         FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
     ] = False
     r"""Include details=true to return more details about the instance and its container(s) and server(s), ie. instancePrice, apps, powerSchedule, isScalable, instanceThreshold, containerDetails.server."""
+
+    summary_details: Annotated[
+        Optional[bool],
+        pydantic.Field(alias="summaryDetails"),
+        FieldMetadata(query=QueryParamMetadata(style="form", explode=True)),
+    ] = True
+    r"""Include a summary of each instance's containers as `containerDetails` (the default). Pass `summaryDetails=false` to omit `containerDetails` for a lighter response when listing many instances. Has no effect when `details=true`, which returns the full container details instead."""
 
     include_tenants: Annotated[
         Optional[bool],
@@ -303,19 +534,32 @@ class ListInstancesRequest(BaseModel):
             [
                 "max",
                 "offset",
+                "sort",
+                "direction",
+                "id",
+                "uuid",
                 "name",
+                "displayName",
+                "externalName",
+                "description",
                 "phrase",
                 "zoneId",
                 "siteId",
                 "planId",
+                "plan",
+                "planCode",
                 "serverId",
                 "parentServerId",
+                "containerId",
                 "instanceType",
+                "instanceCategory",
                 "lastUpdated",
                 "createdBy",
                 "agentInstalled",
                 "status",
                 "environment",
+                "instanceLevel",
+                "includeSystem",
                 "showDeleted",
                 "deleted",
                 "expireDate",
@@ -330,6 +574,7 @@ class ListInstancesRequest(BaseModel):
                 "allLabels",
                 "tags.name",
                 "details",
+                "summaryDetails",
                 "includeTenants",
                 "tenantId",
             ]
@@ -821,7 +1066,8 @@ class ListInstancesConfigLayout(BaseModel):
 class ListInstancesBackupTypedDict(TypedDict):
     create_backup: NotRequired[bool]
     job_action: NotRequired[str]
-    job_retention_count: NotRequired[str]
+    job_retention_count: NotRequired[int]
+    r"""Number of backups the instance's backup job retains. The appliance writes an integer when it fills the backup settings from the tenant's defaults at provision time. The block is stored as the creating client sent it, so an instance created by a client that sent the count as a numeric string returns it as that string."""
     provider_backup_type: NotRequired[Nullable[int]]
 
 
@@ -833,8 +1079,9 @@ class ListInstancesBackup(BaseModel):
     job_action: Annotated[Optional[str], pydantic.Field(alias="jobAction")] = None
 
     job_retention_count: Annotated[
-        Optional[str], pydantic.Field(alias="jobRetentionCount")
+        Optional[int], pydantic.Field(alias="jobRetentionCount")
     ] = None
+    r"""Number of backups the instance's backup job retains. The appliance writes an integer when it fills the backup settings from the tenant's defaults at provision time. The block is stored as the creating client sent it, so an instance created by a client that sent the count as a numeric string returns it as that string."""
 
     provider_backup_type: Annotated[
         OptionalNullable[int], pydantic.Field(alias="providerBackupType")

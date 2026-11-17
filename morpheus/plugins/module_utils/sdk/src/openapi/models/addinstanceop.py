@@ -2280,7 +2280,8 @@ class AddInstanceConfigLayout(BaseModel):
 class AddInstanceBackupTypedDict(TypedDict):
     create_backup: NotRequired[bool]
     job_action: NotRequired[str]
-    job_retention_count: NotRequired[str]
+    job_retention_count: NotRequired[int]
+    r"""Number of backups the instance's backup job retains. The appliance writes an integer when it fills the backup settings from the tenant's defaults at provision time. The block is stored as the creating client sent it, so an instance created by a client that sent the count as a numeric string returns it as that string."""
     provider_backup_type: NotRequired[Nullable[int]]
 
 
@@ -2292,8 +2293,9 @@ class AddInstanceBackup(BaseModel):
     job_action: Annotated[Optional[str], pydantic.Field(alias="jobAction")] = None
 
     job_retention_count: Annotated[
-        Optional[str], pydantic.Field(alias="jobRetentionCount")
+        Optional[int], pydantic.Field(alias="jobRetentionCount")
     ] = None
+    r"""Number of backups the instance's backup job retains. The appliance writes an integer when it fills the backup settings from the tenant's defaults at provision time. The block is stored as the creating client sent it, so an instance created by a client that sent the count as a numeric string returns it as that string."""
 
     provider_backup_type: Annotated[
         OptionalNullable[int], pydantic.Field(alias="providerBackupType")

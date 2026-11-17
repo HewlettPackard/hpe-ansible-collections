@@ -440,7 +440,7 @@ class Clouds(BaseSDK):
         direction: Optional[models.ListCloudsDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
         include_tenants: Optional[bool] = False,
         tenant_id: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
@@ -464,7 +464,11 @@ class Clouds(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
         :param include_tenants: Optional ability to include all subtenant resources when calling from a master tenant user
         :param tenant_id: Filter by Tenant ID. Only available to the master account.
         :param retries: Override the default retry configuration for this method
@@ -492,7 +496,7 @@ class Clouds(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
             include_tenants=include_tenants,
             tenant_id=tenant_id,
         )
@@ -565,7 +569,7 @@ class Clouds(BaseSDK):
         direction: Optional[models.ListCloudsDirection] = "asc",
         phrase: Optional[str] = None,
         name: Optional[str] = None,
-        labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
         include_tenants: Optional[bool] = False,
         tenant_id: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
@@ -589,7 +593,11 @@ class Clouds(BaseSDK):
         :param direction: Sort direction, use 'desc' to reverse sort
         :param phrase: Search phrase for partial matches on name or description
         :param name: Filter by name
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
         :param include_tenants: Optional ability to include all subtenant resources when calling from a master tenant user
         :param tenant_id: Filter by Tenant ID. Only available to the master account.
         :param retries: Override the default retry configuration for this method
@@ -617,7 +625,7 @@ class Clouds(BaseSDK):
             direction=direction,
             phrase=phrase,
             name=name,
-            labels=labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
             include_tenants=include_tenants,
             tenant_id=tenant_id,
         )

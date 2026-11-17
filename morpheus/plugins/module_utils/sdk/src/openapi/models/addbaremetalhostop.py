@@ -491,7 +491,8 @@ class AddBaremetalHostSSHKeyPair(BaseModel):
 
 
 class AddBaremetalHostStatsTypedDict(TypedDict):
-    ts: NotRequired[datetime]
+    ts: NotRequired[str]
+    r"""When the statistics were sampled. An ISO 8601 timestamp whose UTC offset is written either as `Z` or as `+0000`, depending on what reported the statistics, so it is not always a valid RFC 3339 date-time."""
     free_swap: NotRequired[int]
     used_swap: NotRequired[int]
     cpu_idle_time: NotRequired[int]
@@ -511,7 +512,8 @@ class AddBaremetalHostStatsTypedDict(TypedDict):
 
 
 class AddBaremetalHostStats(BaseModel):
-    ts: Optional[datetime] = None
+    ts: Optional[str] = None
+    r"""When the statistics were sampled. An ISO 8601 timestamp whose UTC offset is written either as `Z` or as `+0000`, depending on what reported the statistics, so it is not always a valid RFC 3339 date-time."""
 
     free_swap: Annotated[Optional[int], pydantic.Field(alias="freeSwap")] = None
 

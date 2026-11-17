@@ -117,6 +117,7 @@ class ListApplianceSettingsApplianceSettingsTypedDict(TypedDict):
     vme_appliance: NotRequired[bool]
     latest_windows_agent_version: NotRequired[str]
     latest_linux_agent_version: NotRequired[str]
+    host_profile_compliance_schedule_id: NotRequired[Nullable[str]]
 
 
 class ListApplianceSettingsApplianceSettings(BaseModel):
@@ -356,6 +357,10 @@ class ListApplianceSettingsApplianceSettings(BaseModel):
         Optional[str], pydantic.Field(alias="latestLinuxAgentVersion")
     ] = None
 
+    host_profile_compliance_schedule_id: Annotated[
+        OptionalNullable[str], pydantic.Field(alias="hostProfileComplianceScheduleId")
+    ] = UNSET
+
     @model_serializer(mode="wrap")
     def serialize_model(self, handler):
         optional_fields = set(
@@ -423,6 +428,7 @@ class ListApplianceSettingsApplianceSettings(BaseModel):
                 "vmeAppliance",
                 "latestWindowsAgentVersion",
                 "latestLinuxAgentVersion",
+                "hostProfileComplianceScheduleId",
             ]
         )
         nullable_fields = set(
@@ -472,6 +478,7 @@ class ListApplianceSettingsApplianceSettings(BaseModel):
                 "currencyKey",
                 "enabledZoneTypes",
                 "dashboardsToDisplay",
+                "hostProfileComplianceScheduleId",
             ]
         )
         serialized = handler(self)

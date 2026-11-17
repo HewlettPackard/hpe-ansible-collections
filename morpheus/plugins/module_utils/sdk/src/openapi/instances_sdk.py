@@ -443,19 +443,32 @@ class InstancesSDK(BaseSDK):
         *,
         max: Optional[int] = 25,
         offset: Optional[int] = 0,
+        sort: Optional[str] = "name",
+        direction: Optional[models.ListInstancesDirection] = "asc",
+        id: Optional[Iterable[int]] = None,
+        uuid: Optional[Iterable[str]] = None,
         name: Optional[str] = None,
+        display_name: Optional[Iterable[str]] = None,
+        external_name: Optional[Iterable[str]] = None,
+        description: Optional[Iterable[str]] = None,
         phrase: Optional[str] = None,
         zone_id: Optional[int] = None,
         site_id: Optional[int] = None,
         plan_id: Optional[int] = None,
+        plan: Optional[Iterable[str]] = None,
+        plan_code: Optional[Iterable[str]] = None,
         server_id: Optional[int] = None,
         parent_server_id: Optional[int] = None,
+        container_id: Optional[Iterable[int]] = None,
         instance_type: Optional[str] = None,
+        instance_category: Optional[Iterable[str]] = None,
         last_updated: Optional[datetime] = None,
         created_by: Optional[int] = None,
         agent_installed: Optional[bool] = None,
         status: Optional[str] = None,
         environment: Optional[str] = None,
+        instance_level: Optional[str] = None,
+        include_system: Optional[bool] = False,
         show_deleted: Optional[bool] = False,
         deleted: Optional[bool] = None,
         expire_date: Optional[str] = None,
@@ -466,10 +479,11 @@ class InstancesSDK(BaseSDK):
         shutdown_date_min: Optional[str] = None,
         shutdown_days: Optional[str] = None,
         shutdown_days_min: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         tags_name: Optional[str] = None,
         details: Optional[bool] = False,
+        summary_details: Optional[bool] = True,
         include_tenants: Optional[bool] = False,
         tenant_id: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
@@ -484,19 +498,64 @@ class InstancesSDK(BaseSDK):
 
         :param max: Maximum number of records to return
         :param offset: Offset records, the number of records to skip, for paginating requests
+        :param sort: Sort order, the name of the property to sort by
+        :param direction: Sort direction, use 'desc' to reverse sort
+        :param id: Filter by instance ID. Repeatable — supply the parameter more than once to fetch several instances in one request, for example `?id=94&id=95`.
+
+            Optional. When omitted, instances are not restricted by ID and all instances matching the other filters are returned.
+        :param uuid: Filter by instance UUID. Repeatable — supply the parameter more than once to fetch several instances in one request. Matching is exact.
+
+            Optional. When omitted, instances are not restricted by UUID.
         :param name: Filter by name
+        :param display_name: Filter by display name. Repeatable — supply the parameter more than once to match any of several display names.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?displayName=web-%`. This is not a regular expression.
+
+            Optional. When omitted, no display name filter is applied.
+        :param external_name: Filter by the instance's underlying `name` — the value the API returns as `name` — ignoring any display name. Repeatable — supply the parameter more than once to match any of several names.
+
+            Use this rather than `name` when instances carry display names: `name` matches `displayName` where one is set and only falls back to `name` where there is none, whereas this parameter always matches `name`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?externalName=web-%`. This is not a regular expression.
+
+            Optional. When omitted, no filter is applied.
+        :param description: Filter by description. Repeatable — supply the parameter more than once to match any of several descriptions.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?description=%production%`. This is not a regular expression.
+
+            Optional. When omitted, no description filter is applied.
         :param phrase: Search phrase for partial matches on name or description
         :param zone_id: The Cloud ID (Zone ID) for Filtering
         :param site_id: The Group ID (Site ID) for Filtering
         :param plan_id: The Plan ID for Filtering
+        :param plan: Filter by service plan name. Repeatable — supply the parameter more than once to match any of several plans.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?plan=2 CPU%`. This is not a regular expression. To filter by plan ID or code use `planId` or `planCode`.
+
+            Optional. When omitted, no plan filter is applied.
+        :param plan_code: Filter by service plan code. Repeatable — supply the parameter more than once to match any of several plans.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?planCode=vm-%`. This is not a regular expression. To filter by plan ID or name use `planId` or `plan`.
+
+            Optional. When omitted, no plan filter is applied.
         :param server_id: The Server ID for Filtering
         :param parent_server_id: The Parent Server (Hypervisor) ID for Filtering
+        :param container_id: Filter by container ID: returns the instances that own any of the given containers. Repeatable — supply the parameter more than once to match several containers.
+
+            Optional. When omitted, instances are not restricted by container.
         :param instance_type: The Instance Type Code for Filtering
+        :param instance_category: Filter by the category of the instance type, for example `os` or `web`. Repeatable — supply the parameter more than once to match any of several categories. Matching is exact. To filter by the instance type itself use `instanceType`.
+
+            Optional. When omitted, no category filter is applied.
         :param last_updated: Date filter, restricts query to only load resources updated more recently than the date specified (ISO 8601)
         :param created_by: The User ID for Filtering
         :param agent_installed: Filter instances by if agent is installed or not on the associated servers.
         :param status: The instance status for filtering.
         :param environment: The environment for filtering.
+        :param instance_level: Filter by instance level, for example `user` (the level of provisioned instances), `system` or `vdi`. Matching is exact.
+
+            System instances are excluded unless `includeSystem=true` is also passed, so `instanceLevel=system` on its own returns nothing.
+        :param include_system: If true, system-level instances (`instanceLevel` of `system`), which are excluded by default, are included in the results. Only honoured for the master tenant; other tenants never see system instances.
         :param show_deleted: If true, includes instances in pending removal status.
         :param deleted: If true, only deleted resources or instances in pending removal status are returned.
         :param expire_date: Filter by expireDate less than or equal to specified date
@@ -507,11 +566,20 @@ class InstancesSDK(BaseSDK):
         :param shutdown_date_min: Filter by shutdownDate greater than or equal to the specified date
         :param shutdown_days: Filter by shutdownDays less than or equal to the specified value
         :param shutdown_days_min: Filter by shutdownDays greater than or equal to the specified value
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param tags_name: Filter by tags (metadata). This allows filtering by a tag name and value(s)
 
         :param details: Include details=true to return more details about the instance and its container(s) and server(s), ie. instancePrice, apps, powerSchedule, isScalable, instanceThreshold, containerDetails.server.
+        :param summary_details: Include a summary of each instance's containers as `containerDetails` (the default). Pass `summaryDetails=false` to omit `containerDetails` for a lighter response when listing many instances. Has no effect when `details=true`, which returns the full container details instead.
         :param include_tenants: Optional ability to include all subtenant resources when calling from a master tenant user
         :param tenant_id: Filter by Tenant ID. Only available to the master account.
         :param retries: Override the default retry configuration for this method
@@ -532,19 +600,32 @@ class InstancesSDK(BaseSDK):
         request = models.ListInstancesRequest(
             max=max,
             offset=offset,
+            sort=sort,
+            direction=direction,
+            id=utils.unmarshal(id, Optional[List[int]]),
+            uuid=utils.unmarshal(uuid, Optional[List[str]]),
             name=name,
+            display_name=utils.unmarshal(display_name, Optional[List[str]]),
+            external_name=utils.unmarshal(external_name, Optional[List[str]]),
+            description=utils.unmarshal(description, Optional[List[str]]),
             phrase=phrase,
             zone_id=zone_id,
             site_id=site_id,
             plan_id=plan_id,
+            plan=utils.unmarshal(plan, Optional[List[str]]),
+            plan_code=utils.unmarshal(plan_code, Optional[List[str]]),
             server_id=server_id,
             parent_server_id=parent_server_id,
+            container_id=utils.unmarshal(container_id, Optional[List[int]]),
             instance_type=instance_type,
+            instance_category=utils.unmarshal(instance_category, Optional[List[str]]),
             last_updated=last_updated,
             created_by=created_by,
             agent_installed=agent_installed,
             status=status,
             environment=environment,
+            instance_level=instance_level,
+            include_system=include_system,
             show_deleted=show_deleted,
             deleted=deleted,
             expire_date=expire_date,
@@ -555,10 +636,11 @@ class InstancesSDK(BaseSDK):
             shutdown_date_min=shutdown_date_min,
             shutdown_days=shutdown_days,
             shutdown_days_min=shutdown_days_min,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
             tags_name=tags_name,
             details=details,
+            summary_details=summary_details,
             include_tenants=include_tenants,
             tenant_id=tenant_id,
         )
@@ -624,19 +706,32 @@ class InstancesSDK(BaseSDK):
         *,
         max: Optional[int] = 25,
         offset: Optional[int] = 0,
+        sort: Optional[str] = "name",
+        direction: Optional[models.ListInstancesDirection] = "asc",
+        id: Optional[Iterable[int]] = None,
+        uuid: Optional[Iterable[str]] = None,
         name: Optional[str] = None,
+        display_name: Optional[Iterable[str]] = None,
+        external_name: Optional[Iterable[str]] = None,
+        description: Optional[Iterable[str]] = None,
         phrase: Optional[str] = None,
         zone_id: Optional[int] = None,
         site_id: Optional[int] = None,
         plan_id: Optional[int] = None,
+        plan: Optional[Iterable[str]] = None,
+        plan_code: Optional[Iterable[str]] = None,
         server_id: Optional[int] = None,
         parent_server_id: Optional[int] = None,
+        container_id: Optional[Iterable[int]] = None,
         instance_type: Optional[str] = None,
+        instance_category: Optional[Iterable[str]] = None,
         last_updated: Optional[datetime] = None,
         created_by: Optional[int] = None,
         agent_installed: Optional[bool] = None,
         status: Optional[str] = None,
         environment: Optional[str] = None,
+        instance_level: Optional[str] = None,
+        include_system: Optional[bool] = False,
         show_deleted: Optional[bool] = False,
         deleted: Optional[bool] = None,
         expire_date: Optional[str] = None,
@@ -647,10 +742,11 @@ class InstancesSDK(BaseSDK):
         shutdown_date_min: Optional[str] = None,
         shutdown_days: Optional[str] = None,
         shutdown_days_min: Optional[str] = None,
-        labels: Optional[str] = None,
-        all_labels: Optional[str] = None,
+        labels: Optional[Iterable[str]] = None,
+        all_labels: Optional[Iterable[str]] = None,
         tags_name: Optional[str] = None,
         details: Optional[bool] = False,
+        summary_details: Optional[bool] = True,
         include_tenants: Optional[bool] = False,
         tenant_id: Optional[int] = None,
         retries: OptionalNullable[utils.RetryConfig] = UNSET,
@@ -665,19 +761,64 @@ class InstancesSDK(BaseSDK):
 
         :param max: Maximum number of records to return
         :param offset: Offset records, the number of records to skip, for paginating requests
+        :param sort: Sort order, the name of the property to sort by
+        :param direction: Sort direction, use 'desc' to reverse sort
+        :param id: Filter by instance ID. Repeatable — supply the parameter more than once to fetch several instances in one request, for example `?id=94&id=95`.
+
+            Optional. When omitted, instances are not restricted by ID and all instances matching the other filters are returned.
+        :param uuid: Filter by instance UUID. Repeatable — supply the parameter more than once to fetch several instances in one request. Matching is exact.
+
+            Optional. When omitted, instances are not restricted by UUID.
         :param name: Filter by name
+        :param display_name: Filter by display name. Repeatable — supply the parameter more than once to match any of several display names.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?displayName=web-%`. This is not a regular expression.
+
+            Optional. When omitted, no display name filter is applied.
+        :param external_name: Filter by the instance's underlying `name` — the value the API returns as `name` — ignoring any display name. Repeatable — supply the parameter more than once to match any of several names.
+
+            Use this rather than `name` when instances carry display names: `name` matches `displayName` where one is set and only falls back to `name` where there is none, whereas this parameter always matches `name`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?externalName=web-%`. This is not a regular expression.
+
+            Optional. When omitted, no filter is applied.
+        :param description: Filter by description. Repeatable — supply the parameter more than once to match any of several descriptions.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?description=%production%`. This is not a regular expression.
+
+            Optional. When omitted, no description filter is applied.
         :param phrase: Search phrase for partial matches on name or description
         :param zone_id: The Cloud ID (Zone ID) for Filtering
         :param site_id: The Group ID (Site ID) for Filtering
         :param plan_id: The Plan ID for Filtering
+        :param plan: Filter by service plan name. Repeatable — supply the parameter more than once to match any of several plans.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?plan=2 CPU%`. This is not a regular expression. To filter by plan ID or code use `planId` or `planCode`.
+
+            Optional. When omitted, no plan filter is applied.
+        :param plan_code: Filter by service plan code. Repeatable — supply the parameter more than once to match any of several plans.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard, for example `?planCode=vm-%`. This is not a regular expression. To filter by plan ID or name use `planId` or `plan`.
+
+            Optional. When omitted, no plan filter is applied.
         :param server_id: The Server ID for Filtering
         :param parent_server_id: The Parent Server (Hypervisor) ID for Filtering
+        :param container_id: Filter by container ID: returns the instances that own any of the given containers. Repeatable — supply the parameter more than once to match several containers.
+
+            Optional. When omitted, instances are not restricted by container.
         :param instance_type: The Instance Type Code for Filtering
+        :param instance_category: Filter by the category of the instance type, for example `os` or `web`. Repeatable — supply the parameter more than once to match any of several categories. Matching is exact. To filter by the instance type itself use `instanceType`.
+
+            Optional. When omitted, no category filter is applied.
         :param last_updated: Date filter, restricts query to only load resources updated more recently than the date specified (ISO 8601)
         :param created_by: The User ID for Filtering
         :param agent_installed: Filter instances by if agent is installed or not on the associated servers.
         :param status: The instance status for filtering.
         :param environment: The environment for filtering.
+        :param instance_level: Filter by instance level, for example `user` (the level of provisioned instances), `system` or `vdi`. Matching is exact.
+
+            System instances are excluded unless `includeSystem=true` is also passed, so `instanceLevel=system` on its own returns nothing.
+        :param include_system: If true, system-level instances (`instanceLevel` of `system`), which are excluded by default, are included in the results. Only honoured for the master tenant; other tenants never see system instances.
         :param show_deleted: If true, includes instances in pending removal status.
         :param deleted: If true, only deleted resources or instances in pending removal status are returned.
         :param expire_date: Filter by expireDate less than or equal to specified date
@@ -688,11 +829,20 @@ class InstancesSDK(BaseSDK):
         :param shutdown_date_min: Filter by shutdownDate greater than or equal to the specified date
         :param shutdown_days: Filter by shutdownDays less than or equal to the specified value
         :param shutdown_days_min: Filter by shutdownDays greater than or equal to the specified value
-        :param labels: Filter by label(s), matches records that contain any of the specified labels
-        :param all_labels: Filter by label(s), matches records that contain all of the specified labels
+        :param labels: Filter by label. Repeatable — supply the parameter more than once to match records carrying any of the labels, for example `?labels=web&labels=db`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. To require every label rather than any, use `allLabels`.
+
+            Optional. When omitted, no label filter is applied.
+        :param all_labels: Filter by label, requiring every label given. Repeatable — supply the parameter more than once to match only records carrying all of the labels, for example `?allLabels=web&allLabels=production`.
+
+            Matching is a case-insensitive SQL `like`, so `%` acts as a wildcard. Given together with `labels`, both must hold. To match any label rather than every one, use `labels`.
+
+            Optional. When omitted, no label filter is applied.
         :param tags_name: Filter by tags (metadata). This allows filtering by a tag name and value(s)
 
         :param details: Include details=true to return more details about the instance and its container(s) and server(s), ie. instancePrice, apps, powerSchedule, isScalable, instanceThreshold, containerDetails.server.
+        :param summary_details: Include a summary of each instance's containers as `containerDetails` (the default). Pass `summaryDetails=false` to omit `containerDetails` for a lighter response when listing many instances. Has no effect when `details=true`, which returns the full container details instead.
         :param include_tenants: Optional ability to include all subtenant resources when calling from a master tenant user
         :param tenant_id: Filter by Tenant ID. Only available to the master account.
         :param retries: Override the default retry configuration for this method
@@ -713,19 +863,32 @@ class InstancesSDK(BaseSDK):
         request = models.ListInstancesRequest(
             max=max,
             offset=offset,
+            sort=sort,
+            direction=direction,
+            id=utils.unmarshal(id, Optional[List[int]]),
+            uuid=utils.unmarshal(uuid, Optional[List[str]]),
             name=name,
+            display_name=utils.unmarshal(display_name, Optional[List[str]]),
+            external_name=utils.unmarshal(external_name, Optional[List[str]]),
+            description=utils.unmarshal(description, Optional[List[str]]),
             phrase=phrase,
             zone_id=zone_id,
             site_id=site_id,
             plan_id=plan_id,
+            plan=utils.unmarshal(plan, Optional[List[str]]),
+            plan_code=utils.unmarshal(plan_code, Optional[List[str]]),
             server_id=server_id,
             parent_server_id=parent_server_id,
+            container_id=utils.unmarshal(container_id, Optional[List[int]]),
             instance_type=instance_type,
+            instance_category=utils.unmarshal(instance_category, Optional[List[str]]),
             last_updated=last_updated,
             created_by=created_by,
             agent_installed=agent_installed,
             status=status,
             environment=environment,
+            instance_level=instance_level,
+            include_system=include_system,
             show_deleted=show_deleted,
             deleted=deleted,
             expire_date=expire_date,
@@ -736,10 +899,11 @@ class InstancesSDK(BaseSDK):
             shutdown_date_min=shutdown_date_min,
             shutdown_days=shutdown_days,
             shutdown_days_min=shutdown_days_min,
-            labels=labels,
-            all_labels=all_labels,
+            labels=utils.unmarshal(labels, Optional[List[str]]),
+            all_labels=utils.unmarshal(all_labels, Optional[List[str]]),
             tags_name=tags_name,
             details=details,
+            summary_details=summary_details,
             include_tenants=include_tenants,
             tenant_id=tenant_id,
         )

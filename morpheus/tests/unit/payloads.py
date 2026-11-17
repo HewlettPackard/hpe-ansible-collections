@@ -1307,3 +1307,52 @@ def list_cluster_datastores(*datastores: Dict[str, Any]) -> models.ListClusterDa
     return models.ListClusterDatastoresResponse.model_validate(
         {"datastores": list(datastores), "meta": {"size": len(datastores), "total": len(datastores), "offset": 0, "max": 100}}
     )
+
+
+LISTED_INSTANCE: Dict[str, Any] = {
+    "id": 94,
+    "uuid": "5f0c1c8e-6b8e-4f43-9d0e-0c6f3c1f2a94",
+    "accountId": 1,
+    "tenant": {"id": 1, "name": "Root"},
+    "instanceType": {"id": 5, "code": "mvm", "category": "os", "name": "HVM", "image": "/assets/hvm.svg"},
+    "group": {"id": 3, "name": "dev-group"},
+    "cloud": {"id": 2, "name": "hvm", "type": "mvm"},
+    "cluster": {"id": 4, "name": "Duck", "type": {"id": 7, "code": "mvm-cluster", "name": "HVM Cluster"}},
+    "containers": [301],
+    "servers": [201],
+    "connectionInfo": [{"ip": "10.0.0.5", "name": "ssh", "port": 22}],
+    "layout": {"id": 11, "name": "Single HVM", "provisionTypeId": 8, "provisionTypeCode": "kvm"},
+    "plan": {"id": 21, "code": "kvm-vm-1024", "name": "1 CPU, 1GB Memory"},
+    "name": "web-01",
+    "displayName": "web-01",
+    "description": "a web server",
+    "environment": "dev",
+    "labels": ["web"],
+    "tags": [{"name": "team", "value": "infra"}],
+    "maxMemory": 1073741824,
+    "maxStorage": 10737418240,
+    "maxCores": 1,
+    "coresPerSocket": 1,
+    "maxCpu": 1,
+    "hourlyCost": 0.0123,
+    "hourlyPrice": 0.0246,
+    "dateCreated": "2026-03-04T05:06:07Z",
+    "hostName": "web-01",
+    "networkLevel": "container",
+    "instanceContext": "dev",
+    "locked": False,
+    "status": "running",
+    "isBusy": False,
+    "createdBy": {"id": 1, "username": "admin"},
+    "owner": {"id": 1, "username": "admin"},
+}
+
+
+def listed_instance(**overrides: Any) -> Dict[str, Any]:
+    """An instance as GET /api/instances lists it, with ``overrides`` applied (ABSENT drops a key)."""
+    return without_absent({**LISTED_INSTANCE, **overrides})
+
+
+def list_instances(*instances: Dict[str, Any], total: Optional[int] = None) -> Dict[str, Any]:
+    """The JSON of GET /api/instances listing ``instances`` (built with ``listed_instance()``), which the module reads raw."""
+    return {"instances": list(instances), "meta": {"size": len(instances), "total": len(instances) if total is None else total, "offset": 0, "max": 1000}}
