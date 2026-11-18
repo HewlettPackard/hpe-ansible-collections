@@ -36,6 +36,12 @@ morpheus_test_hvm_resize_plan_name: "1 CPU, 2GB Memory"
 # it: without the agent the appliance must SSH into the guest to apply
 # environment variables, which hangs where it has no route.
 morpheus_test_hvm_no_agent: false
+# true also provisions an instance whose task lists a data volume before the
+# root volume and re-applies the identical task (MORPH-20900). Off by
+# default: the appliance takes tens of minutes over such a provision (the
+# guest gets no address, so Morpheus waits out its network and finalize
+# steps) where the root-first ones take about a minute.
+morpheus_test_hvm_data_first: false
 
 # Seconds the module waits for a provision, a resize or an IP address (one
 # deadline per task), and for a delete.

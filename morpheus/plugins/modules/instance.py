@@ -35,12 +35,19 @@ description:
     complete set when given; an empty list clears them. An empty
     O(description) clears it.
   - A resize waits until the instance is back in the status it had (C(running)
-    or C(stopped)). Volumes are matched to the existing ones by position when
-    the counts are equal, otherwise by name; an existing volume can only grow
-    (a smaller requested size is already satisfied), a volume left out is
-    removed, and removing the root volume is refused. Interfaces are matched
-    by position; an existing interface can change its network or interface
-    type, one left out is removed. Morpheus does not report the type of a
+    or C(stopped)). Volumes are matched to the existing ones by name, then one
+    flagged O(volumes[].root_volume) that no name matched to the root volume,
+    then an unnamed, unflagged one to the volume at its position - or, when
+    that position is already taken, to the next data volume left - so a
+    volume the task names, or flags as the root, is the same volume wherever
+    the task lists it (the read-back has the root volume first), and a root
+    volume the task leaves unidentified is refused rather than given to
+    another entry. An existing volume can only grow (a smaller requested size
+    is already satisfied), a volume left out is removed, and removing the
+    root volume is refused.
+    Interfaces are matched by position; an existing interface can change its
+    network or interface type, one left out is removed. Morpheus does not
+    report the type of a
     child (bond) interface, so there O(network_interfaces[].child_virtual_networks[].network_type_id)
     is sent when the interface is added and not compared afterwards.
   - Everything is checked before anything is written. A failure part-way

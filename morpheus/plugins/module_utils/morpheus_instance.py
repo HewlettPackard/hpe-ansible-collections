@@ -1450,27 +1450,56 @@ def put_payload(desired: Dict[str, Any], current: Dict[str, Any]) -> Tuple[Optio
 def match_resize_volumes(desired: List[Dict[str, Any]], current: List[Dict[str, Any]]) -> List[Optional[int]]:
     """For each requested volume, the index of the existing volume it is (None: a new one).
 
-    buildResizeVolumes: positional when the counts match; otherwise a named
-    volume matches the first unused existing volume of that name (or is new),
-    an unnamed one the unused volume at its own position (or is new).
+    The read-back has the root volume first whatever order the task gave
+    (read_volumes), and the API returns the others in its own order, so the
+    order the task lists its volumes in identifies none of them by itself. A
+    requested volume is matched, in this order of preference, to the first
+    unused existing volume
+
+    1. of the same name;
+    2. that is the root volume, when the request is flagged root_volume
+       (an unnamed root, or one the task would rename -- refused later);
+    3. at the request's own position, else the next one left over, so a
+       volume the task neither names nor flags stays positional and a
+       renamed volume is compared with (and the rename refused on) the
+       volume it stands for rather than removed and added back. Only a
+       named request takes the root volume as a leftover -- its rename is
+       then refused -- never one with nothing to refuse on, which would
+       otherwise resize the root volume unasked.
+
+    When the counts are equal everything pairs up, whatever differs is
+    refused, and the one request that can be left without a volume is an
+    unnamed, unflagged one whose position a name claimed and that only the
+    root volume remains for: the root volume is then left out, which
+    resize_volumes refuses. When they differ a named request that no
+    existing volume carries is a new volume instead (buildResizeVolumes),
+    and a root volume the task neither names nor flags is never given to a
+    request at another position, for the same refusal.
     """
-    if len(desired) == len(current):
-        return list(range(len(desired)))
-
     used: Set[int] = set()
-    out: List[Optional[int]] = []
+    out: List[Optional[int]] = [None] * len(desired)
+    equal = len(desired) == len(current)
 
-    for i, want in enumerate(desired):
-        index: Optional[int] = None
-
-        if want.get("name"):
-            index = next((s for s, v in enumerate(current) if s not in used and v.get("name") == want["name"]), None)
-        elif i < len(current) and i not in used:
-            index = i
-
+    def claim(i: int, index: Optional[int]) -> None:
         if index is not None:
             used.add(index)
-        out.append(index)
+            out[i] = index
+
+    for i, want in enumerate(desired):
+        if want.get("name"):
+            claim(i, next((s for s, v in enumerate(current) if s not in used and v.get("name") == want["name"]), None))
+
+    for i, want in enumerate(desired):
+        if out[i] is None and want.get("root_volume"):
+            claim(i, next((s for s, v in enumerate(current) if s not in used and v.get("root_volume")), None))
+
+    for i, want in enumerate(desired):
+        if out[i] is not None or (want.get("name") and not equal):
+            continue
+        if i < len(current) and i not in used:
+            claim(i, i)
+        else:
+            claim(i, next((s for s, v in enumerate(current) if s not in used and (want.get("name") or not v.get("root_volume"))), None))
 
     return out
 
@@ -1506,12 +1535,15 @@ def resize_volumes(desired: List[Dict[str, Any]], current: List[Dict[str, Any]])
     An existing volume keeps its id; a new one goes out with id -1 (and
     sizeId when size_id is given); an existing volume the task omits is left
     out, so Morpheus removes it -- except the root volume, which is refused.
-    A requested size at or below the actual size is satisfied: Morpheus is
-    never asked to shrink a disk.
+    When the root volume is left out because an unnamed, unflagged request
+    found no volume to be (match_resize_volumes), the refusal names that
+    request and how to identify the root volume. A requested size at or
+    below the actual size is satisfied: Morpheus is never asked to shrink a
+    disk.
     """
     refused: List[Tuple[str, Any, Any]] = []
     matches = match_resize_volumes(desired, current)
-    resizing = len(desired) != len(current)
+    resizing = len(desired) != len(current) or None in matches
     out: List[Dict[str, Any]] = []
 
     for i, (want, index) in enumerate(zip(desired, matches)):
@@ -1539,7 +1571,12 @@ def resize_volumes(desired: List[Dict[str, Any]], current: List[Dict[str, Any]])
 
     for index, have in enumerate(current):
         if index not in matches and have.get("root_volume"):
-            refused.append(("volumes", "root volume %r" % have.get("name"), "removed"))
+            # An unnamed, unflagged request that no volume was left for is
+            # the likely stand-in for the root volume: say which, and how to
+            # identify it.
+            unidentified = [i for i, (want, m) in enumerate(zip(desired, matches)) if m is None and not want.get("name") and not want.get("root_volume")]
+            how = "removed" if not unidentified else "removed (volumes[%d] identifies no volume: set the root volume's name or root_volume)" % unidentified[0]
+            refused.append(("volumes", "root volume %r" % have.get("name"), how))
 
     return (out if resizing else None), refused
 

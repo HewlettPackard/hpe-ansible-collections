@@ -33,6 +33,9 @@
 #                                  GROWING_IMAGE_NAME, NO_AGENT, OTHER_CLUSTER_NAME,
 #                                  POOLLESS_NETWORK_NAME; plus RESIZE_PLAN_NAME (collection only,
 #                                  default "1 CPU, 2GB Memory", the plan the provider hardcodes)
+#                                  and DATA_FIRST (collection only; true also provisions an
+#                                  instance whose task lists a data volume before the root volume,
+#                                  which the appliance takes tens of minutes over)
 #   MORPHEUS_TEST_CLUSTER_<NAME>   (no Terraform equivalent: the provider's cluster tests hardcode them)
 #                                  what the cluster target builds an HVM cluster from, by name: HOSTS
 #                                  (comma-separated IP addresses), CLOUD_NAME, GROUP_NAME, LAYOUT_NAME,
@@ -184,7 +187,7 @@ hvm_fixture() {
   local name upper collection terraform value
   for name in cloud_name cluster_name network_name datastore_name layout_name layout_version \
       plan_name image_name affinity_group_name growing_image_name no_agent other_cluster_name \
-      poolless_network_name resize_plan_name; do
+      poolless_network_name resize_plan_name data_first; do
     upper=$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')
     collection=MORPHEUS_TEST_HVM_$upper
     terraform=TF_VAR_testacc_morpheus_hvm_$name

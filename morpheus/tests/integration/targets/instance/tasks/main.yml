@@ -9,7 +9,8 @@
 #                 export=false / defaults-only environment variables read back
 #                 with their options, MORPH-17657): the returned object (name,
 #                 the layout's instance type, layout, pool, status), check-mode
-#                 prediction, re-run unchanged (also in check mode with diff),
+#                 prediction, re-run unchanged (also in check mode with diff,
+#                 and with the volumes listed in the other order, MORPH-20900),
 #                 read back by id; actual_size equals the request.
 #   create_secondary.yml  a second instance with wait_for_ip_address and the
 #                 agent: connection_info[0] is a real address, not a
@@ -24,6 +25,12 @@
 #                 instance placed with config_hvm.affinity_group_id: its compute
 #                 server is among the affinity group's servers; the read back
 #                 by id carries the attribute.
+#   create_data_first.yml  (morpheus_test_hvm_data_first) an instance whose
+#                 task lists the data volume before the root volume
+#                 (MORPH-20900): it reads back root volume first with each
+#                 volume at its own size, and the identical task is no change
+#                 again (in check mode too), the volume ids kept. Off by
+#                 default: the appliance takes tens of minutes over it.
 # check_mode.yml  each single-field change predicted with diff on the example
 #                 instance -- the updates below, the resizes, an added volume
 #                 and interface -- the appliance untouched afterwards.
@@ -125,6 +132,7 @@
     instance_name_secondary: "{{ morpheus_test_prefix }}-instip-{{ morpheus_test_run_id }}"
     instance_name_affinity: "{{ morpheus_test_prefix }}-instaff-{{ morpheus_test_run_id }}"
     instance_name_growing: "{{ morpheus_test_prefix }}-instvol-{{ morpheus_test_run_id }}"
+    instance_name_data_first: "{{ morpheus_test_prefix }}-instdf-{{ morpheus_test_run_id }}"
     instance_name_refused: "{{ morpheus_test_prefix }}-instbad-{{ morpheus_test_run_id }}"
     instance_group_name: "{{ morpheus_test_prefix }}-instgrp-{{ morpheus_test_run_id }}"
     instance_user_group_name: "{{ morpheus_test_prefix }}-instug-{{ morpheus_test_run_id }}"
@@ -194,6 +202,7 @@
           - "instance {{ instance_name_secondary }} (id {{ secondary.instance.id | default('not created') }})"
           - "instance {{ instance_name_affinity }} (id {{ affinity.instance.id | default('not created') }})"
           - "instance {{ instance_name_growing }} (id {{ growing.instance.id | default('not created') }})"
+          - "instance {{ instance_name_data_first }} (id {{ data_first.instance.id | default('not created') }})"
           - "group {{ instance_group_name }} (id {{ instance_group_id | default('not created') }})"
           - "user group {{ instance_user_group_name }} (id {{ instance_user_group_id | default('not created') }})"
       when: morpheus_test_keep | bool
@@ -209,6 +218,7 @@
         - "{{ instance_name_secondary }}"
         - "{{ instance_name_affinity }}"
         - "{{ instance_name_growing }}"
+        - "{{ instance_name_data_first }}"
         - "{{ instance_name_refused }}"
       register: instance_cleanup
       ignore_errors: true  # reported at the end

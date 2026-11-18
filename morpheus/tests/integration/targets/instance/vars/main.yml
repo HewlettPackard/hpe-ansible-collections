@@ -5,7 +5,7 @@
 # morpheus_test_capabilities (MORPHEUS_TEST_CAPABILITIES).
 #
 # Every instance is a real virtual machine on the HVM cluster the fixture
-# names (see defaults/main.yml): a full run provisions two to four VMs and
+# names (see defaults/main.yml): a full run provisions two to five VMs and
 # takes tens of minutes.
 morpheus_test_required_capabilities:
   - all

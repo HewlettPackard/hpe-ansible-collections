@@ -170,6 +170,32 @@
       - recreated_check is not changed
       - recreated_check.instance.id == instance_id | int
 
+# The order a task lists its volumes in is not part of what it describes
+# when they are named or flagged: the instance reads back with the root
+# volume first whatever the task's order, and each volume is matched by its
+# name and root flag (MORPH-20900).
+- name: Re-run the creation with the data volume listed before the root volume
+  hpe.morpheus.instance:
+  args: "{{ instance_create_args | combine({'volumes': instance_create_args.volumes | reverse | list}) }}"
+  register: recreated_reordered
+
+- name: Re-run it in check mode with diff
+  hpe.morpheus.instance:
+  args: "{{ instance_create_args | combine({'volumes': instance_create_args.volumes | reverse | list}) }}"
+  check_mode: true
+  diff: true
+  register: recreated_reordered_check
+
+- name: Verify the volume order was not a change
+  ansible.builtin.assert:
+    that:
+      - recreated_reordered is not changed
+      - recreated_reordered.instance.id == instance_id | int
+      - recreated_reordered.instance.volumes | map(attribute='id') | list == created.instance.volumes | map(attribute='id') | list
+      - recreated_reordered.instance.volumes[0].root_volume
+      - recreated_reordered_check is not changed
+      - recreated_reordered_check.instance.id == instance_id | int
+
 # Read back by id alone.
 - name: Read the instance back by id
   hpe.morpheus.instance:
@@ -217,3 +243,15 @@
       Skipping the check of a volume's actual size: it needs the hvm capability and morpheus_test_hvm_growing_image_name
       (an image whose raw size is just over its minimum disk).
   when: instance_growing_image_id | string | length == 0
+
+- name: Provision the instance whose task lists the data volume first
+  ansible.builtin.include_tasks: create_data_first.yml
+  when: morpheus_test_hvm_data_first | bool
+
+- name: Note when the data-volume-first instance is skipped
+  ansible.builtin.debug:
+    msg: >-
+      Skipping the instance whose task lists the data volume before the root volume (the identical task
+      re-applied as no change): set morpheus_test_hvm_data_first; the appliance takes tens of minutes
+      over that provision.
+  when: not morpheus_test_hvm_data_first | bool

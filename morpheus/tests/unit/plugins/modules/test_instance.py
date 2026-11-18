@@ -579,6 +579,109 @@ def test_volume_request_hints_are_not_compared_on_existing_volumes():
     assert mi.resize_volumes([{"name": "root", "datastore_auto_selection": "auto", "size_id": 4}, {"name": "data"}], current) == (None, [])
 
 
+# The read-back has the root volume first whatever order the task lists its
+# volumes in, so the task's order is not what pairs a requested volume with
+# an existing one: its name is, then its root flag, then its position among
+# what neither claimed.
+def test_volumes_listed_in_another_order_are_the_same_volumes():
+    current = current_instance()["volumes"]  # root (id 1, 21 GB), data (id 2, 10 GB)
+
+    # Re-applying the task that provisioned the instance, with the data volume first.
+    data_first = [
+        {"root_volume": False, "name": "data", "size": 10, "storage_type_id": 1, "datastore_id": 30},
+        {"root_volume": True, "name": "root", "size": 10, "storage_type_id": 1, "datastore_id": 30},
+    ]
+    assert mi.match_resize_volumes(data_first, current) == [1, 0]
+    assert mi.resize_volumes(data_first, current) == (None, [])
+
+    # Growing the data volume from that order: every id kept, nothing refused.
+    grown, refused = mi.resize_volumes([{"name": "data", "size": 40}, {"name": "root", "root_volume": True}], current)
+    assert refused == []
+    assert grown is not None
+    assert [(v["id"], v["size"]) for v in grown] == [(2, 40), (1, 21)]
+
+
+def test_unnamed_volumes_pair_by_root_flag_then_position():
+    current = current_instance()["volumes"]
+
+    # The root flag alone finds the root volume, wherever the task lists it.
+    assert mi.match_resize_volumes([{"size": 10}, {"root_volume": True, "size": 10}], current) == [1, 0]
+    assert mi.resize_volumes([{"size": 10}, {"root_volume": True, "size": 10}], current) == (None, [])
+
+    # Adding an unnamed volume to that order: the existing data volume is
+    # still the task's first volume, the third one is new.
+    assert mi.match_resize_volumes([{"size": 10}, {"root_volume": True}, {"size": 5}], current) == [1, 0, None]
+    added, refused = mi.resize_volumes([{"size": 10}, {"root_volume": True}, {"size": 5}], current)
+    assert refused == [] and added is not None
+    assert [v.get("id") for v in added] == [2, 1, -1]
+
+    # Without names or flags the pairing is positional, as the read-back is ordered.
+    assert mi.match_resize_volumes([{"size": 10}, {"size": 10}], current) == [0, 1]
+
+
+def test_renamed_volume_is_refused_not_replaced():
+    current = current_instance()["volumes"]
+
+    # Same count: the volume no name matches is the one left over, and the
+    # rename is refused on it -- wherever the task lists it.
+    assert mi.match_resize_volumes([{"name": "logs"}, {"name": "root", "root_volume": True}], current) == [1, 0]
+    refused = mi.resize_volumes([{"name": "logs"}, {"name": "root", "root_volume": True}], current)[1]
+    assert refused == [("volumes[0].name", "data", "logs")]
+
+    # A root flag on a volume of another name claims the root volume; the
+    # name change is what gets refused.
+    refused = mi.resize_volumes([{"name": "data"}, {"name": "boot", "root_volume": True}], current)[1]
+    assert refused == [("volumes[1].name", "root", "boot")]
+
+    # Different count: a named volume nothing carries is new, and the volume
+    # left out goes (data, here) -- wherever the root volume is listed.
+    assert mi.match_resize_volumes([{"name": "root"}, {"name": "logs"}, {"name": "more"}], current) == [0, None, None]
+    assert mi.match_resize_volumes([{"name": "logs"}, {"name": "root"}, {"name": "more"}], current) == [None, 0, None]
+
+
+def test_unidentified_root_volume_is_never_given_to_another_request():
+    current = current_instance()["volumes"]
+    three = current + [{**current[1], "id": 3, "name": "data2"}]  # root (1), data (2), data2 (3)
+
+    # A task of two volumes against three, naming data2 and leaving the other
+    # unnamed and unflagged: the unnamed one is the volume at its position
+    # (data), not the root volume nothing in the task identifies -- so it is
+    # the root volume that is missing, and that is refused, rather than data
+    # removed behind the task's back.
+    assert mi.match_resize_volumes([{"name": "data2"}, {}], three) == [2, 1]
+    sent, refused = mi.resize_volumes([{"name": "data2"}, {}], three)
+    assert refused == [("volumes", "root volume 'root'", "removed")]
+    assert sent is not None and [v["id"] for v in sent] == [3, 2]
+
+    # Flagged, the root volume is identified wherever it is listed, and the
+    # unnamed volume takes the first data volume left: data2 is what goes.
+    assert mi.match_resize_volumes([{}, {"root_volume": True}], three) == [1, 0]
+    sent, refused = mi.resize_volumes([{}, {"root_volume": True}], three)
+    assert refused == [] and sent is not None and [v["id"] for v in sent] == [2, 1]
+
+    # Unnamed and unflagged throughout, the pairing is the old positional one.
+    assert mi.match_resize_volumes([{}, {}], three) == [0, 1]
+
+    # Equal counts: an unnamed, unflagged request whose position a name
+    # claimed is never given the root volume as what is left -- it carries
+    # nothing a refusal could fire on, and would resize the root volume
+    # unasked. The root volume goes unmatched instead, and the refusal says
+    # which request to identify it with.
+    root_unidentified = ("volumes", "root volume 'root'", "removed (volumes[2] identifies no volume: set the root volume's name or root_volume)")
+
+    assert mi.match_resize_volumes([{"name": "data2"}, {}, {"size": 40}], three) == [2, 1, None]
+    sent, refused = mi.resize_volumes([{"name": "data2"}, {}, {"size": 40}], three)
+    assert refused == [root_unidentified]
+    assert sent is not None and [v.get("id") for v in sent] == [3, 2, -1]
+
+    assert mi.match_resize_volumes([{"name": "data"}, {"name": "data2"}, {"size": 40}], three) == [1, 2, None]
+    assert mi.resize_volumes([{"name": "data"}, {"name": "data2"}, {"size": 40}], three)[1] == [root_unidentified]
+
+    # A named request left over does take the root volume: its rename is refused.
+    assert mi.match_resize_volumes([{"name": "data"}, {"name": "data2"}, {"name": "boot", "size": 40}], three) == [1, 2, 0]
+    assert mi.resize_volumes([{"name": "data"}, {"name": "data2"}, {"name": "boot", "size": 40}], three)[1] == [("volumes[2].name", "root", "boot")]
+
+
 def test_resize_interfaces_positional_ids_kept_and_children():
     current = current_instance()["network_interfaces"]  # 61 on network 15, 63 on network 16 (pool 8)
 
