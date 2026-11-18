@@ -1,0 +1,18 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+# A name no instance has fails the lookup; so does an id no instance has.
+
+- name: Look up an instance that does not exist
+  block:
+    - name: Look up an instance name that does not exist
+      hpe.morpheus.instance_info:
+        name: "{{ instance_info_name_missing }}"
+      register: instance_info_missing_name
+      failed_when: "'no instance found' not in (instance_info_missing_name.msg | default(''))"
+
+    - name: Look up an instance id that does not exist
+      hpe.morpheus.instance_info:
+        id: 2147483000
+      register: instance_info_missing_id
+      failed_when: "'no instance found' not in (instance_info_missing_id.msg | default(''))"

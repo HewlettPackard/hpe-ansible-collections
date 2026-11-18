@@ -595,6 +595,55 @@ def instance(**overrides: Any) -> Dict[str, Any]:
     return base
 
 
+def instance_detailed(**overrides: Any) -> Dict[str, Any]:
+    """``instance()`` with every top-level key the read reports set, as a lookup maps it."""
+    detailed: Dict[str, Any] = {
+        "uuid": "8c7d9e0f-1a2b-3c4d-5e6f-7a8b9c0d1e2f",
+        "displayName": "web-01",
+        "environment": "dev",
+        "environmentPrefix": "web",
+        "domainName": "example.com",
+        "configGroup": "grp",
+        "configId": "cfg",
+        "configRole": "role",
+        "currentDeployId": "deploy-1",
+        "dateCreated": "2026-01-01T00:00:00Z",
+        "errorMessage": "",
+        "statusMessage": "",
+        "statusEta": "0",
+        "statusPercent": "100",
+        "userStatus": "running",
+        "notes": "",
+        "powerSchedule": "none",
+        "networkLevel": "container",
+        "instanceVersion": "1.0",
+        "maxStorage": 21 * GB,
+        "maxCpu": 2,
+        "hourlyCost": 0.0,
+        "hourlyPrice": 0.0,
+        "instancePrice": {"price": 0.0, "cost": 0.0, "currency": "USD", "unit": "hour"},
+        "expireCount": 0,
+        "expireDays": 0,
+        "renewDays": 0,
+        "shutdownCount": 0,
+        "shutdownDays": 0,
+        "shutdownRenewDays": 0,
+        "containers": [901, 902],
+        "servers": [801, 802],
+        "tenant": {"id": 1, "name": "Root"},
+        "owner": {"id": 2, "username": "admin"},
+        "createdBy": {"id": 2, "username": "admin"},
+        "controllers": [{"id": 1, "name": "IDE 0", "type": {"id": 1, "code": "ide", "name": "IDE"}, "maxDevices": 2, "reservedUnitNumber": -1}],
+        "volumes": [{"id": 1, "name": "root", "rootVolume": True, "datastoreId": 30, "size": 21}],
+        "evars": [{"name": "PORT", "value": 8080.0, "export": True}, {"name": "TOKEN", "value": "****", "masked": True}],
+        # The booleans left out (expireWarningSent, isBusy, ...) read as false.
+        "autoScale": False,
+        "firewallEnabled": True,
+    }
+
+    return instance(**{**detailed, **overrides})
+
+
 # -- cluster ------------------------------------------------------------------
 #
 # The cluster module reads GET /api/clusters/{id} as JSON (see

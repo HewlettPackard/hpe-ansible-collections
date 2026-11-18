@@ -1,0 +1,5 @@
+---
+# "all": the target provisions one real HVM virtual machine on the cluster the
+# fixture names (see defaults/main.yml), which takes several minutes.
+morpheus_test_required_capabilities:
+  - all

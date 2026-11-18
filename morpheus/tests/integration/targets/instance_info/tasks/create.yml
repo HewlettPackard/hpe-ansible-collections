@@ -1,0 +1,197 @@
+---
+# The instance looked up is provisioned here, with the companion module: one
+# HVM virtual machine in a per-run group, on the cluster's resource pool, from
+# the fixture image, with a root and a data volume.
+
+- name: Create the instance to look up
+  hpe.morpheus.instance:
+    name: "{{ instance_info_name }}"
+    cloud_id: "{{ instance_info_cloud.cloud.id }}"
+    group_id: "{{ instance_info_group.group.id }}"
+    instance_type_id: "{{ instance_info_type_id | int }}"
+    layout_id: "{{ instance_info_layout.instance_type_layout.id }}"
+    plan_id: "{{ instance_info_plan.service_plan.id }}"
+    instance_context: dev
+    network_interfaces:
+      - network_id: "{{ instance_info_network.network.id }}"
+    # storage_type_id 1 is the seeded "standard" disk type, the same on every
+    # appliance.
+    volumes:
+      - "{{ {'root_volume': true, 'name': 'root', 'size': 10, 'storage_type_id': 1} | combine(instance_info_placement) }}"
+      - "{{ {'root_volume': false, 'name': 'data', 'size': 10, 'storage_type_id': 1} | combine(instance_info_placement) }}"
+    tags:
+      - name: managed_by
+        value: ansible
+    config_hvm:
+      resource_pool_id: "pool-{{ instance_info_pool_id }}"
+      image_id: "{{ instance_info_image_id | int }}"
+      nested_virtualization: "off"
+      no_agent: "{{ morpheus_test_hvm_no_agent | bool }}"
+      create_user: false
+    wait_timeout: "{{ instance_info_wait_timeout | int }}"
+  register: instance_info_created
+
+- name: Verify the instance was provisioned from the fixture image
+  ansible.builtin.assert:
+    that:
+      - instance_info_created.instance.config_hvm.image_id == instance_info_image_id | int
+
+- name: Read the instance as the API reports it
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/instances/{{ instance_info_created.instance.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: instance_info_raw
+
+- name: Record the raw instance
+  ansible.builtin.set_fact:
+    instance_info_api: "{{ instance_info_raw.json.instance }}"
+    # Attributes the appliance refreshes on its own between two reads (the
+    # container carries its server's status and statistics).
+    instance_info_volatile:
+      - container_details
+      - hourly_cost
+      - hourly_price
+      - instance_price
+      - is_busy
+      - status
+      - status_eta
+      - status_message
+      - status_percent
+      - user_status
+
+# The agent checks are only meaningful on a guest that reached the appliance.
+# Without an address (a fixture network with neither an IP pool nor DHCP)
+# Morpheus still reports the instance running, once its network and agent
+# waits have timed out -- which also explains a provision of half an hour.
+- name: Check the instance was given an address (the agent needs one to connect)
+  ansible.builtin.assert:
+    that:
+      - instance_info_api.connectionInfo | default([]) | map(attribute='ip') | select('string') | reject('equalto', '0.0.0.0') | reject('equalto', '') | list | length > 0
+    fail_msg: >-
+      Instance {{ instance_info_name }} has no address (connectionInfo
+      {{ instance_info_api.connectionInfo | default([]) }}), so no agent could have called home:
+      the fixture network {{ morpheus_test_hvm_network_name | quote }} (morpheus_test_hvm_network_name)
+      must give guests an address, from an IP pool or DHCP, with a route to the appliance.
+  when: not (morpheus_test_hvm_no_agent | bool)
+
+# The instance is found by id: the HVM configuration, the layout's instance
+# type, the one container and its server, the volumes and the interface as
+# the instance was created, and every attribute as the API reports it.
+- name: Look up the instance by id
+  block:
+    - name: Look up the instance by id
+      hpe.morpheus.instance_info:
+        id: "{{ instance_info_created.instance.id }}"
+      register: instance_info_by_id
+
+    - name: Verify the instance found by id is the one created
+      ansible.builtin.assert:
+        that:
+          - instance_info_by_id is not changed
+          - i.id == instance_info_created.instance.id
+          - i.name == instance_info_name
+          - (i.config.noAgent | bool) == (morpheus_test_hvm_no_agent | bool)
+          - i.config.resourcePoolId == instance_info_created.instance.config_hvm.resource_pool_id
+          - i.instance_type.id == instance_info_created.instance.instance_type_id
+          - i.instance_type.id == instance_info_layout.instance_type_layout.instance_type.id
+          - i.container_details | length == 1
+          - i.container_details[0].server.agent_installed == (not (morpheus_test_hvm_no_agent | bool))
+          - i.container_details[0].server.resource_pool_id == instance_info_cluster.cluster.permissions.resource_pool.id
+          - i.container_details[0].server.container_plan.id == instance_info_created.instance.plan_id
+          - i.container_details[0].server.source_image.id == instance_info_image_id | int
+          # The root and data volumes, and the CD-ROM Morpheus attaches for
+          # cloud-init.
+          - i.volumes | length == 3
+          - i.volumes | selectattr('root_volume') | list | length == 1
+          - i.interfaces[0].network.id == instance_info_created.instance.network_interfaces[0].network_id
+      vars:
+        i: "{{ instance_info_by_id.instance }}"
+
+    - name: Verify the root volume's datastore is the created instance's
+      ansible.builtin.assert:
+        that:
+          - (i.volumes | selectattr('root_volume') | first).datastore_id
+            == (instance_info_created.instance.volumes | selectattr('root_volume') | first).datastore_id | string
+      vars:
+        i: "{{ instance_info_by_id.instance }}"
+      when: (instance_info_created.instance.volumes | selectattr('root_volume') | first).datastore_id is not none
+
+    - name: Verify the instance is reported as the API reports it
+      ansible.builtin.assert:
+        that:
+          - i.uuid == a.uuid
+          - i.display_name == a.displayName | default(none)
+          - i.description == a.description | default(none)
+          - i.instance_context == a.instanceContext | default(none)
+          - i.host_name == a.hostName | default(none)
+          - i.date_created == a.dateCreated
+          - i.config == a.config
+          - i.cloud.id == a.cloud.id
+          - i.cloud.name == a.cloud.name
+          - i.group.id == a.group.id == instance_info_group.group.id
+          - i.group.name == a.group.name
+          - i.tenant.id == a.tenant.id
+          - i.tenant_id == a.tenant.id
+          - i.cluster.id == a.cluster.id == instance_info_cluster.cluster.id
+          - i.cluster.cluster_type.code == a.cluster.type.code
+          - i.layout.id == a.layout.id
+          - i.layout.provision_type_code == a.layout.provisionTypeCode
+          - i.plan.id == a.plan.id
+          - (i.owner | default({}, true)).id | default(none) == (a.owner | default({}, true)).id | default(none)
+          - i.created_by.id == a.createdBy.id
+          - i.labels == a.labels | default(none)
+          - i.tags | map(attribute='name') | list == a.tags | default([], true) | map(attribute='name') | list
+          - i.tags | map(attribute='value') | list == a.tags | default([], true) | map(attribute='value') | list
+          - i.containers == a.containers
+          - i.servers == a.servers
+          - i.max_memory == a.maxMemory
+          - i.max_cores == a.maxCores
+          - i.max_storage == a.maxStorage
+          - i.locked == (a.locked | default(false) == true)
+          - i.firewall_enabled == (a.firewallEnabled | default(false) == true)
+          - i.volumes | map(attribute='id') | list == a.volumes | map(attribute='id') | list
+          - i.volumes | map(attribute='name') | list == a.volumes | map(attribute='name') | list
+          - i.volumes | map(attribute='max_storage') | list == a.volumes | map(attribute='maxStorage') | list
+          - i.interfaces | map(attribute='network') | map(attribute='id') | list
+            == a.interfaces | map(attribute='network') | map(attribute='id') | list
+          - i.controllers | map(attribute='id') | list == a.controllers | default([]) | map(attribute='id') | list
+          - i.connection_info | map(attribute='ip') | list == a.connectionInfo | default([]) | map(attribute='ip') | list
+          - i.container_details | map(attribute='id') | list == a.containerDetails | map(attribute='id') | list
+          - i.container_details[0].server.id == a.containerDetails[0].server.id
+          - i.container_details[0].server.uuid == a.containerDetails[0].server.uuid
+          - i.container_details[0].server.child_volumes | map(attribute='id') | list
+            == a.containerDetails[0].server.volumes | map(attribute='id') | list
+      vars:
+        i: "{{ instance_info_by_id.instance }}"
+        a: "{{ instance_info_api }}"
+
+# The same instance is found by name.
+- name: Look up the instance by name
+  block:
+    - name: Look up the instance by name
+      hpe.morpheus.instance_info:
+        name: "{{ instance_info_name }}"
+      register: instance_info_by_name
+
+    - name: Verify the instance found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - instance_info_by_name is not changed
+          - (instance_info_by_name.instance | dict2items | rejectattr('key', 'in', instance_info_volatile) | items2dict)
+            == (instance_info_by_id.instance | dict2items | rejectattr('key', 'in', instance_info_volatile) | items2dict)
+          - instance_info_by_name.instance.container_details | length == 1
+          - instance_info_by_name.instance.container_details[0].server.container_plan.id == instance_info_created.instance.plan_id
+
+    - name: Look up the instance by its name in upper case
+      hpe.morpheus.instance_info:
+        name: "{{ instance_info_name | upper }}"
+      register: instance_info_by_case
+
+    - name: Verify the name in another case finds the same instance
+      ansible.builtin.assert:
+        that:
+          - instance_info_by_case is not changed
+          - instance_info_by_case.instance.id == instance_info_by_id.instance.id
+          - instance_info_by_case.instance.name == instance_info_name

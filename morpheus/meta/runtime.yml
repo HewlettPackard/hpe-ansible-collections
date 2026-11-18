@@ -26,6 +26,7 @@ action_groups:
     - image
     - image_info
     - instance
+    - instance_info
     - instance_type_layout_info
     - instances_info
     - license
