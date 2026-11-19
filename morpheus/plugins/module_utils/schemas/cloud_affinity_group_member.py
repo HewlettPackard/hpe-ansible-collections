@@ -49,8 +49,32 @@ COMPUTED_FIELDS: List[str] = []
 WRITE_ONLY_FIELDS: List[str] = []
 CONSTRAINTS: Dict[str, Dict[str, Any]] = {}
 
-# The module returns the group, as the group module does.
-RETURN_DOC = cloud_affinity_group_gen.RETURN_DOC
+# The module returns the group, as the group module does -- with one
+# description of its own. The group's RETURN_DOC describes ``servers`` as the
+# group module's option (set it to own the membership); here the membership
+# is managed one server at a time with server_ids, so ``servers`` is read-only
+# and says so. A textual substitution on the generated document, as
+# module_utils have no YAML parser; a unit test holds the two documents equal
+# but for this description.
+SERVERS_RETURN_DESCRIPTION = """        - >-
+          The compute servers in the affinity group, as the API reports them after the task.
+          Read-only here: this module adds and removes members one server at a time with
+          server_ids. To own the whole membership instead, set the servers option of
+          hpe.morpheus.cloud_affinity_group (never both on one group)."""
+
+
+def _group_return_doc() -> str:
+    doc = cloud_affinity_group_gen.RETURN_DOC
+    head, sep, rest = doc.partition("\n    servers:\n      description:\n")
+    if not sep:
+        return doc
+    dummy, tail_sep, tail = rest.partition("\n      returned:")
+    if not tail_sep:
+        return doc
+    return head + sep + SERVERS_RETURN_DESCRIPTION + tail_sep + tail
+
+
+RETURN_DOC = _group_return_doc()
 
 
 def argument_spec(extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

@@ -23,7 +23,19 @@
 #                 re-applied without effect, taken out, taken out again; a
 #                 second server joined out of band survives the member task's
 #                 re-application; check mode, two servers in one task, one of
-#                 two taken out alone.
+#                 two taken out alone. From Morpheus 9.1 a second member keeps
+#                 the group from emptying during the lifecycle, and taking out
+#                 the last members is refused, nothing sent.
+# servers.yml     a second group whose membership the task owns (servers):
+#                 created with the fixture's first server, re-run unchanged,
+#                 renamed with servers still set, read back by id alone; the
+#                 task without servers leaves its member in place; a member
+#                 that joined out of band is evicted by servers, predicted in
+#                 check mode first; servers with server_ids refused. Then the
+#                 Morpheus 9.1 member requirement: a create with no server,
+#                 and servers=[] on an existing group, refused before anything
+#                 is sent (check mode too) on 9.1 or later; below 9.1 the
+#                 memberless group is made, and removed.
 # errors.yml      a blank name refused before anything is sent (the API would
 #                 answer 403, MORPH-16730); a changed affinity_type refused,
 #                 the group left as it is (the module never recreates an
@@ -45,9 +57,9 @@
 # integration_config.yml, or directly in that file):
 #   morpheus_test_phases  which phases to run, default all:
 #                         create, check_mode, update, errors, absent -- and
-#                         members, which runs whenever update runs, and
-#                         whenever it is named (create always runs: every
-#                         later phase works on its group)
+#                         members and servers, which run whenever update
+#                         runs, and whenever they are named (create always
+#                         runs: every later phase works on its group)
 #   morpheus_test_keep    true leaves the groups on the appliance (skips the
 #                         cleanup below). The absent phase deletes the group
 #                         itself, so combine keep with phases that stop before
@@ -76,25 +88,33 @@
     affinity_group_name_renamed: "{{ morpheus_test_prefix }}-affinity-{{ morpheus_test_run_id }}-renamed"
     affinity_group_name_ghost: "{{ morpheus_test_prefix }}-affinity-ghost-{{ morpheus_test_run_id }}"
     affinity_group_name_untyped: "{{ morpheus_test_prefix }}-affinity-untyped-{{ morpheus_test_run_id }}"
+    affinity_group_name_owned: "{{ morpheus_test_prefix }}-affinity-owned-{{ morpheus_test_run_id }}"
+    affinity_group_name_owned_renamed: "{{ morpheus_test_prefix }}-affinity-owned-{{ morpheus_test_run_id }}-renamed"
+    affinity_group_name_memberless: "{{ morpheus_test_prefix }}-affinity-memberless-{{ morpheus_test_run_id }}"
+    # Morpheus 9.1 refuses an affinity group with no servers, and the modules
+    # with it (the group modules refuse such a write, the member modules
+    # keep a group's last member). The build is what setup_morpheus's whoami
+    # reported.
+    affinity_rule_shape_enforced: >-
+      {{ (morpheus_whoami.json.appliance.buildVersion | default('') | regex_search('^[0-9]+([.][0-9]+)+') or '0') is version('9.1', '>=') }}
     # Canonical order, whatever order they were requested in; create always
     # runs, because every later phase depends on the group it makes, and
-    # members with update, whose membership steps it continues.
+    # members and servers with update, whose membership steps they continue.
     affinity_group_phases: >-
       {{ cluster_affinity_group_test_all_phases
-         | select('in', morpheus_test_phases + ['create'] + (['members'] if 'update' in morpheus_test_phases else []))
+         | select('in', morpheus_test_phases + ['create'] + (['members', 'servers'] if 'update' in morpheus_test_phases else []))
          | list }}
 
 - name: Resolve the fixture
   ansible.builtin.include_tasks: fixtures.yml
 
 # Morpheus 9.1 refuses to create an affinity group with no members, so from
-# there the target needs a server
-# to build the group around, and skips -- rather than fail at the API --
-# without one. The build is what setup_morpheus's whoami reported.
+# there the target needs a server to build the group around, and skips --
+# rather than fail at the API -- without one.
 - name: Skip the target without a server on an appliance that requires one
   when:
     - affinity_server_ids | length == 0
-    - (morpheus_whoami.json.appliance.buildVersion | default('') | regex_search('^[0-9]+([.][0-9]+)+') or '0') is version('9.1', '>=')
+    - affinity_rule_shape_enforced | bool
   block:
     - name: Report the missing server fixture
       ansible.builtin.debug:
@@ -135,5 +155,8 @@
         - "{{ affinity_group_name_renamed }}"
         - "{{ affinity_group_name_ghost }}"
         - "{{ affinity_group_name_untyped }}"
+        - "{{ affinity_group_name_owned }}"
+        - "{{ affinity_group_name_owned_renamed }}"
+        - "{{ affinity_group_name_memberless }}"
       failed_when: false
       when: not morpheus_test_keep | bool

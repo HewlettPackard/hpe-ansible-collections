@@ -86,6 +86,17 @@ notes:
   - Affinity groups require Morpheus 8.0.10 or later. On older versions, the
     module fails before making changes. If it cannot read the version, it
     skips this check and lets the API validate the request.
+  - Morpheus 9.1 refuses to leave an affinity group with no servers. On
+    Morpheus 9.1 or later a V(state=absent) task that would take out the
+    group's last members therefore fails before anything is sent, in check
+    mode too, naming the members and the appliance version, so that a later
+    task cannot take the removal as done. Add another member first, or
+    remove the group with M(hpe.morpheus.cluster_affinity_group), which takes
+    its membership with it. On older versions, or when the module cannot
+    read the version, the removal is sent and the API's answer stands.
+  - Do not manage the members of a group whose
+    O(hpe.morpheus.cluster_affinity_group#module:servers) is set;
+    that option owns the whole membership, and each would undo the other.
   - On HVM the rule is applied by the cluster's dynamic placement
     (O(hpe.morpheus.cluster#module:config_hvm.dynamic_placement), off by
     default). The task returns once Morpheus has recorded the membership;
@@ -139,7 +150,9 @@ cluster_affinity_group:
       type: bool
     affinity_type:
       description:
-        - The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE.
+        - >-
+          The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE. Defaults to
+          KEEP_SEPARATE on the appliance when omitted at creation.
       returned: success
       type: str
     cluster_id:
@@ -222,10 +235,10 @@ cluster_affinity_group:
     servers:
       description:
         - >-
-          The compute servers currently in this affinity group, reported by the API. Read-only:
-          membership is managed with hpe_morpheus_cluster_affinity_group_member, one resource per
-          member, so that servers added by other means -- an instance provisioned into the group, or
-          a node added to one -- are not evicted.
+          The compute servers in the affinity group, as the API reports them after the task.
+          Read-only here: this module adds and removes members one server at a time with
+          server_ids. To own the whole membership instead, set the servers option of
+          hpe.morpheus.cluster_affinity_group (never both on one group).
       returned: success
       type: list
       elements: int

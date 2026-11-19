@@ -130,7 +130,11 @@ def test_every_argument_is_classified():
     # server_ids is the module's own: a regenerated schema that grows a
     # writable servers attribute would collide with it.
     assert "server_ids" not in cluster_affinity_group_gen.ARGUMENT_SPEC
-    assert "servers" not in cluster_affinity_group_gen.ARGUMENT_SPEC
+    # servers is generated (the group's exact membership), server_ids the
+    # module's own: both are membership options, held exclusive.
+    assert "servers" in cluster_affinity_group_gen.ARGUMENT_SPEC
+    assert cluster_affinity_group_gen.ARGUMENT_SPEC["servers"] == {"type": "list", "elements": "int"}
+    assert set(module.MEMBER_FIELDS) == {"server_ids", "servers"}
 
 
 def test_the_minimum_version_is_the_documented_one():
@@ -953,6 +957,149 @@ def test_a_resource_permission_sub_option_left_out_is_neither_compared_nor_clear
 
     assert result["changed"] is True
     assert put_body(sdk)["resource_permissions"] == {"all": True, "sites": [{"id": 4, "default": False}]}
+
+
+# -- servers: the exact membership, and the Morpheus 9.1 member requirement ----
+
+
+RULE_SHAPE_REFUSAL = (
+    "Morpheus 9.1.0.2 refuses an affinity group with no servers (an affinity rule needs either a servers list or a VM group "
+    "and a host group), so a group on this version needs at least one server"
+)
+
+
+def test_servers_is_the_exact_membership_sent_whole(sdk, run_module):
+    """servers is the whole membership: the create sends it, and an update
+    whose membership differs as a set sends exactly the task's list -- a
+    member it does not name is evicted -- and predicts it in check mode. The
+    same set in another order is no change."""
+    sdk.clusters.list_cluster_affinity_groups.return_value = payloads.list_cluster_affinity_groups()
+    sdk.clusters.save_cluster_affinity_group.return_value = payloads.save_cluster_affinity_group()
+    sdk.clusters.get_cluster_affinity_group.return_value = payloads.get_cluster_affinity_group()
+
+    result = run_module(module.main, {**BY_NAME, "servers": [572309, 572308]})
+
+    assert result["changed"] is True
+    assert post_body(sdk) == {"name": "web-tier", "active": True, "visibility": "private", "servers": [572308, 572309]}
+
+    web_3 = [SERVERS[0], {"id": 572310, "name": "web-3"}]
+    sdk.clusters.save_cluster_affinity_group.reset_mock()
+    existing_group(sdk)
+
+    result = run_module(module.main, {**BY_ID, "servers": [572310, 572308]}, check_mode=True)
+
+    assert result["changed"] is True
+    assert result["cluster_affinity_group"]["servers"] == [572308, 572310]
+    assert result["diff"]["before"]["servers"] == [572308, 572309]
+    assert result["diff"]["after"]["servers"] == [572308, 572310]
+    nothing_written(sdk)
+
+    reads(sdk, payloads.affinity_group(), payloads.affinity_group(), payloads.affinity_group(servers=web_3))
+    sdk.clusters.update_cluster_affinity_group.return_value = payloads.update_cluster_affinity_group(servers=web_3)
+
+    result = run_module(module.main, {**BY_ID, "servers": [572310, 572308]})
+
+    assert result["changed"] is True
+    assert put_body(sdk) == {"visibility": "private", "servers": [572308, 572310]}
+    assert result["cluster_affinity_group"]["servers"] == [572308, 572310]
+
+    sdk.clusters.update_cluster_affinity_group.reset_mock()
+    existing_group(sdk)
+
+    result = run_module(module.main, {**BY_ID, "servers": [572309, 572308]})
+
+    assert result["changed"] is False
+    nothing_written(sdk)
+
+
+def test_a_member_servers_does_not_list_left_after_the_write_fails_the_task(sdk, run_module):
+    """The read-back is held to servers exactly: a member the PUT evicted
+    and the group still holds -- another writer re-added it -- fails the
+    task rather than report a membership that is not the task's."""
+    reads(sdk, payloads.affinity_group(), payloads.affinity_group(), payloads.affinity_group())
+    sdk.clusters.update_cluster_affinity_group.return_value = payloads.update_cluster_affinity_group()
+
+    result = run_module(module.main, {**BY_ID, "servers": [572308]})
+
+    assert result["failed"] is True
+    assert result["changed"] is True
+    assert put_body(sdk)["servers"] == [572308]
+    assert "afterwards it holds server(s) 572309, which servers does not list" in result["msg"]
+
+
+def test_servers_and_server_ids_are_mutually_exclusive(sdk, run_module):
+    """One owns the whole membership, the other only adds to it."""
+    result = run_module(module.main, {**BY_NAME, "servers": [572308], "server_ids": [572309]})
+
+    assert result["failed"] is True
+    assert "mutually exclusive: servers|server_ids" in result["msg"]
+    sdk.clusters.list_cluster_affinity_groups.assert_not_called()
+
+
+@pytest.mark.parametrize("check_mode", [False, True])
+@pytest.mark.parametrize("args", [{}, {"servers": []}, {"server_ids": []}])
+def test_a_memberless_create_is_refused_on_morpheus_9_1(sdk, run_module, check_mode, args):
+    """Morpheus 9.1 refuses a group with no servers (400, ruleShape.invalid):
+    the module refuses the create before sending it, naming the version, in
+    check mode too."""
+    sdk.authentication.whoami.return_value = payloads.whoami(build_version="9.1.0.2")
+    sdk.clusters.list_cluster_affinity_groups.return_value = payloads.list_cluster_affinity_groups()
+
+    result = run_module(module.main, {**BY_NAME, **args}, check_mode=check_mode)
+
+    assert result["failed"] is True
+    assert result["msg"].startswith("creating cluster affinity group 'web-tier': " + RULE_SHAPE_REFUSAL)
+    assert result["msg"].endswith("Nothing was sent")
+    assert result["appliance_version"] == "9.1.0.2"
+    nothing_written(sdk)
+
+
+def test_an_update_that_would_empty_the_group_is_refused_on_morpheus_9_1(sdk, run_module):
+    """servers: [] would empty the group, which 9.1 refuses; a group with
+    members passes, and so does a rename that leaves its servers alone."""
+    sdk.authentication.whoami.return_value = payloads.whoami(build_version="9.1.0.2")
+    existing_group(sdk)
+
+    for check_mode in (True, False):
+        result = run_module(module.main, {**BY_ID, "servers": []}, check_mode=check_mode)
+
+        assert result["failed"] is True
+        assert result["msg"].startswith("updating cluster affinity group 'web-tier': " + RULE_SHAPE_REFUSAL)
+        nothing_written(sdk)
+
+    result = run_module(module.main, {**BY_ID, "servers": [572308]}, check_mode=True)
+
+    assert result["changed"] is True
+
+
+@pytest.mark.parametrize(
+    "answer", [payloads.whoami(build_version="9.0.3.1"), payloads.whoami(build_version=None), payloads.api_error("whoami", 403, "forbidden")]
+)
+def test_nothing_is_pre_empted_below_9_1_or_on_an_unknown_version(sdk, run_module, answer):
+    """Morpheus 9.0 accepts an empty group, and an unread version fails
+    open: the memberless create and the emptying update are sent, and the
+    API's answer stands."""
+    if isinstance(answer, Exception):
+        sdk.authentication.whoami.side_effect = answer
+    else:
+        sdk.authentication.whoami.return_value = answer
+
+    sdk.clusters.list_cluster_affinity_groups.return_value = payloads.list_cluster_affinity_groups()
+    sdk.clusters.save_cluster_affinity_group.return_value = payloads.save_cluster_affinity_group(servers=[])
+    sdk.clusters.get_cluster_affinity_group.return_value = payloads.get_cluster_affinity_group(servers=[])
+
+    result = run_module(module.main, BY_NAME)
+
+    assert result.get("failed") is not True, result
+    sdk.clusters.save_cluster_affinity_group.assert_called_once()
+
+    reads(sdk, payloads.affinity_group(), payloads.affinity_group(), payloads.affinity_group(servers=[]))
+    sdk.clusters.update_cluster_affinity_group.return_value = payloads.update_cluster_affinity_group(servers=[])
+
+    result = run_module(module.main, {**BY_ID, "servers": []})
+
+    assert result.get("failed") is not True, result
+    assert put_body(sdk)["servers"] == []
 
 
 class TestSDKContract:

@@ -56,7 +56,7 @@
     cloud_id: "{{ affinity_cloud_id }}"
     name: "{{ cloud_affinity_group_name_untyped }}"
     pool_id: "{{ affinity_pool_id }}"
-    server_ids: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
+    servers: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
   check_mode: true
   register: no_type_predicted
 
@@ -71,7 +71,7 @@
     cloud_id: "{{ affinity_cloud_id }}"
     name: "{{ cloud_affinity_group_name_untyped }}"
     pool_id: "{{ affinity_pool_id }}"
-    server_ids: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
+    servers: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
   register: no_type_created
 
 - name: Verify the API gave the group its default type
@@ -92,6 +92,30 @@
   ansible.builtin.assert:
     that:
       - no_type_removed is changed
+
+# Morpheus 9.1 refuses an affinity group with no servers: a create without
+# one, and servers=[] on a group with members, are refused before anything
+# is sent.
+- name: Refuse a group with no server on Morpheus 9.1 or later
+  when: cloud_affinity_rule_shape_enforced | bool
+  block:
+    - name: Try to create an affinity group without a server
+      hpe.morpheus.cloud_affinity_group:
+        cloud_id: "{{ affinity_cloud_id }}"
+        name: "{{ cloud_affinity_group_name_ghost }}"
+        affinity_type: KEEP_TOGETHER
+        pool_id: "{{ affinity_pool_id }}"
+      register: memberless
+      failed_when: "memberless.msg | default('') is not search('refuses an affinity group with no servers.*needs at least one server')"
+
+    - name: Try to empty the group with servers=[]
+      hpe.morpheus.cloud_affinity_group:
+        cloud_id: "{{ affinity_cloud_id }}"
+        id: "{{ cloud_affinity_group_id }}"
+        servers: []
+      check_mode: true
+      register: emptied
+      failed_when: "emptied.msg | default('') is not search('refuses an affinity group with no servers.*needs at least one server')"
 
 - name: Try to manage an affinity group by an id that does not exist
   hpe.morpheus.cloud_affinity_group:

@@ -37,6 +37,7 @@ ARGUMENT_SPEC: Dict[str, Any] = {
             },
         },
     },
+    "servers": {"type": "list", "elements": "int"},
     "state": {"type": "str", "default": "present", "choices": ["present", "absent"]},
     "visibility": {"type": "str", "choices": ["public", "private"]},
 }
@@ -100,7 +101,9 @@ cloud_affinity_group:
       type: bool
     affinity_type:
       description:
-        - The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE.
+        - >-
+          The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE. Defaults to
+          KEEP_SEPARATE on the appliance when omitted at creation.
       returned: success
       type: str
     cloud_id:
@@ -183,10 +186,15 @@ cloud_affinity_group:
     servers:
       description:
         - >-
-          The compute servers currently in this affinity group, reported by the API. Read-only:
-          membership is managed with hpe_morpheus_cloud_affinity_group_member, one resource per
-          member, so that servers added by other means -- an instance provisioned into the group, or
-          a node added to one -- are not evicted.
+          The compute servers in this affinity group, as the API reports them. Set it to own the
+          group's membership: the group is created with these members and every later run re-asserts
+          exactly this set, so a server added by other means -- an instance provisioned into the
+          group, a node added to one -- is removed again. Leave it out to manage membership one
+          server at a time with hpe_morpheus_cloud_affinity_group_member (never both on one group).
+          Morpheus 9.1 refuses to create an affinity group with no members: a VM-to-VM rule needs
+          this set, and the other shape it accepts -- a VM-to-host rule from a VM group and a host
+          group -- is read-only here, so against 9.1 a group can only be created with this set
+          (refused up front on 9.1 and later, before the API is called).
       returned: success
       type: list
       elements: int

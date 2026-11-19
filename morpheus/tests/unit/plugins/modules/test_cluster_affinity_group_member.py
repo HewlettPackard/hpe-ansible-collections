@@ -61,9 +61,23 @@ def put_body(sdk: mock.MagicMock) -> Dict[str, Any]:
 
 
 def test_return_doc_matches_the_schema():
-    """The module returns the group, so its RETURN is the group's generated one."""
+    """The module returns the group, so its RETURN is the group's generated
+    one -- but for servers, which the group's document describes as the group
+    module's option and this module's as read-only, pointing there."""
     assert module.RETURN.strip() == member_schema.RETURN_DOC.strip()
-    assert member_schema.RETURN_DOC == cluster_affinity_group_gen.RETURN_DOC
+
+    ours = yaml.safe_load(member_schema.RETURN_DOC)
+    groups = yaml.safe_load(cluster_affinity_group_gen.RETURN_DOC)
+    servers = ours["cluster_affinity_group"]["contains"].pop("servers")
+    groups_servers = groups["cluster_affinity_group"]["contains"].pop("servers")
+
+    assert ours == groups
+    assert {key: value for key, value in servers.items() if key != "description"} == {
+        key: value for key, value in groups_servers.items() if key != "description"
+    }
+    assert servers["description"] != groups_servers["description"]
+    assert "Read-only here" in servers["description"][0]
+    assert "servers option of hpe.morpheus.cluster_affinity_group" in servers["description"][0]
 
 
 def test_the_group_modules_server_ids_the_description_points_at_exists():
@@ -80,7 +94,7 @@ def test_the_group_modules_server_ids_the_description_points_at_exists():
     options = yaml.safe_load(group_module.DOCUMENTATION)["options"]
     assert options["server_ids"]["type"] == "list"
     assert options["server_ids"]["elements"] == "int"
-    assert group_module.MEMBER_FIELDS == ["server_ids"]
+    assert "server_ids" in group_module.MEMBER_FIELDS
 
 
 def test_the_schema_is_the_documented_one():
@@ -378,3 +392,63 @@ def test_an_empty_server_list_is_refused(sdk, run_module):
     assert result["failed"] is True
     assert result["msg"] == "server_ids must list at least one server"
     sdk.clusters.get_cluster_affinity_group.assert_not_called()
+
+
+# -- the last members on Morpheus 9.1 -------------------------------------------
+
+
+@pytest.mark.parametrize("check_mode", [False, True])
+def test_taking_out_the_last_member_is_refused_on_morpheus_9_1(sdk, run_module, check_mode):
+    """Morpheus 9.1 refuses an affinity group with no servers (400,
+    ruleShape.invalid), so taking out the group's only member cannot be
+    done while the group stands: the task fails before anything is sent --
+    in check mode too, so that a later task cannot take the removal as done
+    -- names the member and the version, and returns the group as it is."""
+    sdk.authentication.whoami.return_value = payloads.whoami(build_version="9.1.0.2")
+    last = payloads.affinity_group(servers=SERVERS[:1])
+    reads(sdk, last, last, last)
+
+    result = run_module(module.main, {**BY_ID, "server_ids": [572308], "state": "absent"}, check_mode=check_mode)
+
+    assert result["failed"] is True
+    assert result["msg"] == (
+        "removing the members of cluster affinity group 'web-tier' (id 6221): Morpheus 9.1.0.2 refuses to leave an affinity group with "
+        "no servers, and server 572308 is the group's only member; nothing was sent. Add another member first, or remove the group, "
+        "which takes its membership with it"
+    )
+    assert result["appliance_version"] == "9.1.0.2"
+    assert result["cluster_affinity_group"]["servers"] == [572308]
+    sdk.clusters.update_cluster_affinity_group.assert_not_called()
+
+
+def test_a_member_that_is_not_the_last_is_removed_on_morpheus_9_1(sdk, run_module):
+    """Only a removal that would empty the group is kept back."""
+    sdk.authentication.whoami.return_value = payloads.whoami(build_version="9.1.0.2")
+    reads(sdk, payloads.affinity_group(), payloads.affinity_group(), payloads.affinity_group(servers=SERVERS[1:]))
+    sdk.clusters.update_cluster_affinity_group.return_value = payloads.update_cluster_affinity_group()
+
+    result = run_module(module.main, {**BY_ID, "server_ids": [572308], "state": "absent"})
+
+    assert result["changed"] is True
+    assert put_body(sdk)["servers"] == [572309]
+
+
+@pytest.mark.parametrize(
+    "answer", [payloads.whoami(build_version="9.0.3.1"), payloads.whoami(build_version=None), payloads.api_error("whoami", 403, "forbidden")]
+)
+def test_the_last_member_is_removed_below_9_1_or_on_an_unknown_version(sdk, run_module, answer):
+    """Morpheus 9.0 accepts an empty group, and an unread version fails
+    open: the removal is sent, and the API's answer stands."""
+    if isinstance(answer, Exception):
+        sdk.authentication.whoami.side_effect = answer
+    else:
+        sdk.authentication.whoami.return_value = answer
+
+    last = payloads.affinity_group(servers=SERVERS[:1])
+    reads(sdk, last, last, payloads.affinity_group(servers=[]))
+    sdk.clusters.update_cluster_affinity_group.return_value = payloads.update_cluster_affinity_group(servers=[])
+
+    result = run_module(module.main, {**BY_ID, "server_ids": [572308], "state": "absent"})
+
+    assert result["changed"] is True
+    assert put_body(sdk)["servers"] == []

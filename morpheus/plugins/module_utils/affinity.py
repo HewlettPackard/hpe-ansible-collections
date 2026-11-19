@@ -52,6 +52,17 @@ if TYPE_CHECKING:
 # value (MORPH-15506); a unit test holds this one to the documented text.
 AFFINITY_GROUP_MIN_VERSION = "8.0.10"
 
+# Morpheus 9.1 validates an affinity group's rule shape: a group is either a
+# VM-to-VM rule with at least one server, or a VM-to-Host rule (a VM group
+# and a host group, no servers). An empty group is neither, and the API
+# refuses it -- on create, and on an update that removes the last server
+# (HTTP 400, errors.servers = affinityGroup.ruleShape.invalid). Morpheus 9.0
+# accepted empty groups. The modules refuse (or, for the member modules,
+# skip) such a write before it is sent, from this version on; an appliance
+# whose version cannot be read is not pre-empted, and the API's own answer
+# stands (version_check's fail-open policy).
+AFFINITY_RULE_SHAPE_MIN_VERSION = "9.1.0"
+
 # The source of a group that cloud sync discovered (a VMware DRS rule), which
 # the cloud rewrites on every sync: read, never written.
 SYNC_SOURCE = "sync"
@@ -93,6 +104,20 @@ def merged_members(current: Iterable[int], wanted: Iterable[int]) -> List[int]:
 def without_members(current: Iterable[int], unwanted: Iterable[int]) -> List[int]:
     """The membership to send so that a group holds none of ``unwanted`` and keeps everything else."""
     return sorted(set(current).difference(unwanted))
+
+
+def rule_shape_enforced(module: MorpheusModule, feature: str) -> Tuple[bool, Optional[str]]:
+    """Whether the appliance refuses a memberless affinity group (Morpheus 9.1), and the version it reports.
+
+    False when the version cannot be read: fail open, and let the API's own
+    answer stand.
+    """
+    version, reported, _reason = version_check.appliance_version(module, feature)
+
+    if version is None:
+        return False, reported
+
+    return version_check.version_at_least(version, version_check.parse_minimum_version(AFFINITY_RULE_SHAPE_MIN_VERSION)), reported
 
 
 def lock_directory() -> str:
@@ -964,6 +989,9 @@ class AffinityGroupManager:
         self.groups = groups
         self.desired = groups.group_from_dict({**module.params, "resource_permissions": normalize_permissions(module.params.get("resource_permissions"))})
         self.wanted_servers: Optional[List[int]] = None if module.params.get("server_ids") is None else sorted(set(module.params["server_ids"]))
+        # servers: the group's exact membership, owned by the task (exclusive
+        # with server_ids, which only adds; MorpheusModule enforces that).
+        self.exact_servers: Optional[List[int]] = None if module.params.get("servers") is None else sorted(set(module.params["servers"]))
 
         if self.params.get("name") is not None and not self.params["name"].strip():
             # The API answers a blank name with a 403 that says nothing about
@@ -999,6 +1027,28 @@ class AffinityGroupManager:
             for name in self.create_time_fields
             if self.is_set(name) and getattr(self.desired, name) != getattr(current, name)
         ]
+
+    @property
+    def task_servers(self) -> Optional[List[int]]:
+        """The servers the task names, by either option; None when it names none."""
+        return self.exact_servers if self.exact_servers is not None else self.wanted_servers
+
+    def refuse_memberless(self, what: str, consequence: str) -> None:
+        """Refuse a write that would leave the group without servers on an appliance that refuses one (Morpheus 9.1).
+
+        Mirrors the API's rule-shape check before anything is sent, so the
+        task fails with a message that says why rather than with the API's
+        400 -- in check mode too. Fails open on an unknown version.
+        """
+        enforced, reported = rule_shape_enforced(self.module, self.feature)
+
+        if enforced:
+            self.module.fail_json(
+                msg="%s: Morpheus %s refuses an affinity group with no servers (an affinity rule needs either a servers list or a VM "
+                "group and a host group), so a group on this version needs at least one server; %s. Nothing was sent"
+                % (what, reported, consequence),
+                appliance_version=reported,
+            )
 
     def missing_servers(self, current: Any) -> List[int]:
         """The servers the task lists that the group does not hold."""
@@ -1050,6 +1100,14 @@ class AffinityGroupManager:
 
             if getattr(self.desired, name) != getattr(current, name):
                 changed[name] = getattr(self.desired, name)
+
+        if self.exact_servers is not None:
+            # The whole membership, compared as a set: the PUT carries exactly
+            # the task's list, evicting any server it does not name.
+            if self.exact_servers != sorted(set(current.servers or [])):
+                changed["servers"] = list(self.exact_servers)
+
+            return changed
 
         missing = self.missing_servers(current)
 
@@ -1105,7 +1163,7 @@ class AffinityGroupManager:
             # create the group inactive, against its own default of true.
             active=True if d.active is None else d.active,
             visibility=d.visibility,
-            servers=self.wanted_servers,
+            servers=self.task_servers,
             pool_id=getattr(d, "pool_id", None) if "pool_id" in self.create_time_fields else None,
             resource_permissions=None if d.resource_permissions is None else d.resource_permissions.to_dict(omit_none=False),
         )
@@ -1155,14 +1213,18 @@ class AffinityGroupManager:
         after = self.groups.group_from_dict(self.desired.to_dict())
         after.active = True if after.active is None else after.active
         after.affinity_type = DEFAULT_AFFINITY_TYPE if after.affinity_type is None else after.affinity_type
-        after.servers = self.wanted_servers or []
+        after.servers = self.task_servers or []
         diff = {"before": None, "after": self.result(after)}
 
-        # Before the check-mode return: a server the API would not load, or
-        # a create-time argument the scope can see is wrong, is a failure the
-        # prediction should show too.
-        if self.wanted_servers:
-            self.groups.check_servers(what, self.wanted_servers)
+        # Before the check-mode return: a memberless group the appliance
+        # would refuse, a server the API would not load, or a create-time
+        # argument the scope can see is wrong, is a failure the prediction
+        # should show too.
+        if not self.task_servers:
+            self.refuse_memberless(what, "give servers (or server_ids) at least one compute server, or create the group after the servers it will hold")
+
+        if self.task_servers:
+            self.groups.check_servers(what, self.task_servers)
 
         self.check_create(what)
 
@@ -1266,11 +1328,14 @@ class AffinityGroupManager:
         changed it all the same.
         """
         held = set(group.servers or [])
-        missing = sorted(set(self.wanted_servers or []).union(sent).difference(held))
+        missing = sorted(set(self.task_servers or []).union(sent).difference(held))
+        # servers is the whole membership: one the group holds beyond it was
+        # not evicted (or came back) and the group is not as the task sets.
+        extra = [] if self.exact_servers is None else sorted(held.difference(self.exact_servers))
         undone = list(undone)
         unverifiable = list(unverifiable)
 
-        if not undone and not missing:
+        if not undone and not missing and not extra:
             if inconclusive is not None and unverifiable:
                 self.module.warn(
                     "%s: Morpheus answered %s, and whether the %s the write carried took cannot be read back: the group is read from "
@@ -1286,6 +1351,9 @@ class AffinityGroupManager:
 
         if missing:
             problems.append("it does not hold server(s) %s" % ", ".join(str(server_id) for server_id in missing))
+
+        if extra:
+            problems.append("it holds server(s) %s, which servers does not list" % ", ".join(str(server_id) for server_id in extra))
 
         if inconclusive is not None:
             changed = before is None or self.result(group) != self.result(before)
@@ -1337,6 +1405,12 @@ class AffinityGroupManager:
 
         self.refuse_unwritable(current, "it was not changed")
 
+        if changes.get("servers") == []:
+            self.refuse_memberless(
+                "updating %s %r" % (self.what, current.name),
+                "servers: [] would empty it. Keep at least one server, or remove the group",
+            )
+
         # The prediction: the scalar changes over the current state, then the
         # nested ones, which the generated model builds from dicts only.
         scalars = {name: value for name, value in changes.items() if name in ("name", "active", "visibility")}
@@ -1349,7 +1423,7 @@ class AffinityGroupManager:
             # The prediction is held to the task's own ids at least; the list
             # the PUT would carry is only known under the lock.
             if "servers" in changes:
-                self.groups.check_servers("updating %s %r" % (self.what, current.name), self.wanted_servers or [])
+                self.groups.check_servers("updating %s %r" % (self.what, current.name), self.task_servers or [])
 
             return {"changed": True, self.groups.result_key: self.result(after), "diff": diff}
 
@@ -1419,6 +1493,9 @@ class AffinityGroupMemberManager:
         self.groups = groups
         self.server_ids: List[int] = sorted(set(module.params["server_ids"]))
         self.present: bool = module.params["state"] != "absent"
+        # Whether the appliance refuses an empty group, read once when a
+        # removal would empty one (see refuse_emptying).
+        self._rule_shape: Optional[Tuple[bool, Optional[str]]] = None
 
         if not self.server_ids:
             module.fail_json(msg="server_ids must list at least one server")
@@ -1462,6 +1539,49 @@ class AffinityGroupMemberManager:
         extra = [server_id for server_id in self.server_ids if server_id in held]
 
         return without_members(held, extra) if extra else None
+
+    def refuse_emptying(self, group: Any, servers: Optional[List[int]]) -> None:
+        """Fail a removal that would leave the group with no servers on Morpheus 9.1 or later, before anything is sent.
+
+        Morpheus 9.1 refuses an affinity group with no servers (HTTP 400,
+        affinityGroup.ruleShape.invalid), so a group's last members cannot be
+        taken out while the group stands. The task fails -- in check mode too
+        -- rather than report a removal that did not happen: a later task
+        must be able to rely on state=absent. (The Terraform member resource
+        warns and leaves the server instead, so that a destroy of the group
+        and its members together still works; a playbook orders its own
+        tasks, and removing the group takes the membership with it.) Below
+        9.1, or when the version cannot be read (fail open), the write goes
+        out and the API answers.
+        """
+        if self.present or servers is None or servers or not group.servers:
+            return
+
+        if self._rule_shape is None:
+            self._rule_shape = rule_shape_enforced(self.module, self.feature)
+
+        enforced, reported = self._rule_shape
+
+        if not enforced:
+            return
+
+        kept = sorted(group.servers)
+        self.module.fail_json(
+            msg="removing the members of %s %r (id %s): Morpheus %s refuses to leave an affinity group with no servers, and %s %s %s "
+            "the group's only %s; nothing was sent. Add another member first, or remove the group, which takes its membership with it"
+            % (
+                self.groups.what,
+                group.name,
+                group.id,
+                reported,
+                "server" if len(kept) == 1 else "servers",
+                ", ".join(str(server_id) for server_id in kept),
+                "is" if len(kept) == 1 else "are",
+                "member" if len(kept) == 1 else "members",
+            ),
+            appliance_version=reported,
+            **{self.groups.result_key: self.result(group)},
+        )
 
     # -- the write ------------------------------------------------------------
 
@@ -1522,6 +1642,7 @@ class AffinityGroupMemberManager:
             # the earlier list would undo that.
             latest = self.groups.get(group_id)
             servers = self.membership_after(latest)
+            self.refuse_emptying(latest, servers)
 
             if servers is not None:
                 self.refuse_unwritable(latest)
@@ -1610,6 +1731,9 @@ class AffinityGroupMemberManager:
         # cloud's rule already has is not the module's to write, and nothing
         # to fail over.
         self.refuse_unwritable(current)
+        # Refused before the check-mode return too: a removal the appliance
+        # would refuse is a failure the prediction should show.
+        self.refuse_emptying(current, servers)
 
         if self.module.check_mode:
             # The prediction is held to the servers the task names at least;

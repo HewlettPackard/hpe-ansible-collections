@@ -22,7 +22,9 @@ options:
     type: bool
   affinity_type:
     description:
-      - The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE.
+      - >-
+        The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE. Defaults to
+        KEEP_SEPARATE on the appliance when omitted at creation.
       - Cannot be changed after the object is created.
     type: str
     choices:
@@ -67,6 +69,20 @@ options:
               - Group ID.
             type: int
             required: true
+  servers:
+    description:
+      - >-
+        The compute servers in this affinity group, as the API reports them. Set it to own the
+        group's membership: the group is created with these members and every later run re-asserts
+        exactly this set, so a server added by other means -- an instance provisioned into the
+        group, a node added to one -- is removed again. Leave it out to manage membership one server
+        at a time with hpe_morpheus_cluster_affinity_group_member (never both on one group).
+        Morpheus 9.1 refuses to create an affinity group with no members: a VM-to-VM rule needs this
+        set, and the other shape it accepts -- a VM-to-host rule from a VM group and a host group --
+        is read-only here, so against 9.1 a group can only be created with this set (refused up
+        front on 9.1 and later, before the API is called).
+    type: list
+    elements: int
   state:
     description:
       - Whether the object should exist.

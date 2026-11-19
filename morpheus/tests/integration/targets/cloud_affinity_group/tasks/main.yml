@@ -9,8 +9,9 @@
 # create.yml      a group (cloud, pool, name, KEEP_TOGETHER): active true
 #                 although not given, the spec's private visibility, the pool
 #                 as given; re-run unchanged; read back by id and by name. The
-#                 group holds the fixture's first server from the start, where
-#                 one is named: Morpheus 9.1 refuses a group with no members.
+#                 group is created with servers, the fixture's first server as
+#                 its exact membership, where one is named: Morpheus 9.1
+#                 refuses a group with no members.
 # check_mode.yml  the rename predicted, nothing changed; each other in-place
 #                 change predicted the same way.
 # update.yml      the rename applied in place (same id), re-run unchanged,
@@ -24,7 +25,9 @@
 #                 re-applied without effect, taken out, taken out again; a
 #                 second server joined out of band survives the member task's
 #                 re-application; check mode, two servers in one task, one of
-#                 two taken out alone.
+#                 two taken out alone. From Morpheus 9.1 a second member keeps
+#                 the group from emptying during the lifecycle, and taking out
+#                 the last members is refused, nothing sent.
 # errors.yml      a blank name refused before anything is sent; a changed
 #                 affinity_type, and a changed pool, refused with the group
 #                 left as it is (the module never recreates an object); neither
@@ -34,7 +37,8 @@
 #                 the cloud; an id that does not exist; a mismatched
 #                 delete; a membership of a group, or a cloud, that does not
 #                 exist fails an add and satisfies a removal; a membership with
-#                 no server.
+#                 no server; on Morpheus 9.1 or later a create with no server,
+#                 and servers=[] on the group, refused before anything is sent.
 # absent.yml      check mode, delete, delete again; a name that no longer
 #                 exists is no group for state=absent, not an error (the
 #                 lookup module's not-found error is the
@@ -86,6 +90,12 @@
     cloud_affinity_group_name_renamed: "{{ morpheus_test_prefix }}-cloudaffinity-{{ morpheus_test_run_id }}-renamed"
     cloud_affinity_group_name_ghost: "{{ morpheus_test_prefix }}-cloudaffinity-ghost-{{ morpheus_test_run_id }}"
     cloud_affinity_group_name_untyped: "{{ morpheus_test_prefix }}-cloudaffinity-untyped-{{ morpheus_test_run_id }}"
+    # Morpheus 9.1 refuses an affinity group with no servers, and the modules
+    # with it (the group module refuses such a write, the member module
+    # keeps a group's last member). The build is what setup_morpheus's
+    # whoami reported.
+    cloud_affinity_rule_shape_enforced: >-
+      {{ (morpheus_whoami.json.appliance.buildVersion | default('') | regex_search('^[0-9]+([.][0-9]+)+') or '0') is version('9.1', '>=') }}
     # Canonical order, whatever order they were requested in; create always
     # runs, because every later phase depends on the group it makes, and
     # members with update, whose membership steps it continues.
@@ -103,7 +113,7 @@
 - name: Skip the target without a server on an appliance that requires one
   when:
     - cloud_affinity_server_ids | length == 0
-    - (morpheus_whoami.json.appliance.buildVersion | default('') | regex_search('^[0-9]+([.][0-9]+)+') or '0') is version('9.1', '>=')
+    - cloud_affinity_rule_shape_enforced | bool
   block:
     - name: Report the missing server fixture
       ansible.builtin.debug:

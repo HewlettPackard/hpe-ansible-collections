@@ -104,7 +104,11 @@ def test_every_argument_is_classified():
     assert "pool_id" in module.CREATE_TIME_FIELDS
     assert cloud_affinity_group_gen.CREATE_REQUIRED == ["cloud_id", "name"]
     assert cloud_affinity_group_gen.CREATE_DEFAULTS == {"visibility": "private"}
-    assert "servers" not in cloud_affinity_group_gen.ARGUMENT_SPEC
+    # servers is generated (the group's exact membership), server_ids the
+    # module's own: both are membership options, held exclusive.
+    assert "servers" in cloud_affinity_group_gen.ARGUMENT_SPEC
+    assert cloud_affinity_group_gen.ARGUMENT_SPEC["servers"] == {"type": "list", "elements": "int"}
+    assert set(module.MEMBER_FIELDS) == {"server_ids", "servers"}
 
 
 def test_the_minimum_version_is_the_documented_one():
@@ -348,6 +352,42 @@ def test_a_response_that_is_not_a_listing_fails_the_lookup(request_json, run_mod
         assert result["msg"] == "listing the affinity groups of cloud 2: the API returned an affinity group without an id"
 
     assert writes(request_json) == []
+
+
+def test_servers_is_sent_whole_and_a_memberless_create_is_refused_on_9_1(sdk, request_json, run_module):
+    """The cloud scope's raw bodies carry servers as the task gives it: the
+    create's membership, and the PUT's exact list when the group's differs.
+    On Morpheus 9.1 a create without a server is refused before the pool is
+    read or anything is sent."""
+    created = payloads.cloud_affinity_group(servers=[{"id": 572308, "name": "web-1"}])
+    request_json.responses = [payloads.cloud_affinity_group_listing(), {"success": True, "affinityGroup": created}, get(created)]
+
+    result = run_module(module.main, {**BY_NAME, "pool_id": POOL_ID, "servers": [572308]})
+
+    assert result["changed"] is True
+    body = {"affinityGroup": {"name": "db-tier", "active": True, "visibility": "private", "pool": {"id": POOL_ID}, "servers": [572308]}}
+    assert writes(request_json) == [("POST", GROUPS, body, None)]
+
+    request_json.calls.clear()
+    request_json.responses = [get(payloads.cloud_affinity_group()), get(payloads.cloud_affinity_group()), {"success": True}, get(created)]
+
+    result = run_module(module.main, {**BY_ID, "servers": [572308]})
+
+    assert result["changed"] is True
+    assert writes(request_json) == [("PUT", GROUP, {"affinityGroup": {"visibility": "private", "servers": [572308]}}, None)]
+    assert result["cloud_affinity_group"]["servers"] == [572308]
+
+    request_json.calls.clear()
+    sdk.clouds.get_cloud_resource_pools.reset_mock()
+    sdk.authentication.whoami.return_value = payloads.whoami(build_version="9.1.0.2")
+    request_json.responses = [payloads.cloud_affinity_group_listing()]
+
+    result = run_module(module.main, {**BY_NAME, "pool_id": POOL_ID})
+
+    assert result["failed"] is True
+    assert result["msg"].startswith("creating cloud affinity group 'db-tier': Morpheus 9.1.0.2 refuses an affinity group with no servers")
+    assert writes(request_json) == []
+    sdk.clouds.get_cloud_resource_pools.assert_not_called()
 
 
 class TestSDKContract:

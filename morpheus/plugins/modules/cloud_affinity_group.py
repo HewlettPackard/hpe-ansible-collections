@@ -22,14 +22,22 @@ description:
     unique within a cloud. If several groups match, the task fails and lists
     their ids. O(cloud_id) is required for every operation.
   - Creating a group requires O(cloud_id), O(name) and O(pool_id) - and, on
-    Morpheus 9.1 or later, at least one server in O(server_ids), as a group
-    there cannot be empty (an affinity rule needs either a servers list or
-    a VM group and a host group); updating or deleting one needs O(id) or
-    O(name) in addition to O(cloud_id). To rename a group select it by
+    Morpheus 9.1 or later, at least one server in O(servers) or
+    O(server_ids), as a group there cannot be empty (an affinity rule needs
+    either a servers list or a VM group and a host group); updating or
+    deleting one needs O(id) or O(name) in addition to O(cloud_id). To rename a group select it by
     O(id); selecting it by the old O(name) creates a second group.
   - Arguments that are omitted leave the corresponding attribute unchanged.
+  - O(servers) is the group's exact membership, owned by the task. The
+    group is created with these servers; on update the membership is
+    compared with O(servers) as a set and, when it differs, replaced by
+    exactly this list, so a server added by other means (an instance
+    provisioned into the group, M(hpe.morpheus.cloud_affinity_group_member))
+    is removed again. Leave O(servers) out to leave the membership alone,
+    or to manage it with O(server_ids) or M(hpe.morpheus.cloud_affinity_group_member).
+    O(servers) and O(server_ids) are mutually exclusive.
   - O(server_ids) lists the compute servers the group must hold. Servers it
-    holds beyond those are left in place, so the module never removes a
+    holds beyond those are left in place, so O(server_ids) never removes a
     member - an instance provisioned into the group, or a server added with
     M(hpe.morpheus.cloud_affinity_group_member), stays. Remove a member
     with that module and V(state=absent).
@@ -45,12 +53,28 @@ extends_documentation_fragment:
   - hpe.morpheus.morpheus
   - hpe.morpheus.cloud_affinity_group_gen
 options:
+  servers:
+    description:
+      - IDs of the compute servers that make up the group, exactly. These are
+        guest virtual machines, not their hypervisor hosts.
+      - The group is created with these members. On update, a group whose
+        membership differs from this list as a set is given exactly this
+        list; servers it holds beyond it are removed.
+      - Omit this option to leave membership unchanged. Do not set it on a
+        group whose members M(hpe.morpheus.cloud_affinity_group_member)
+        manages; each would undo the other.
+      - On Morpheus 9.1 or later a group needs at least one server, so
+        V([]) is refused; see the notes.
+      - Mutually exclusive with O(server_ids).
+    type: list
+    elements: int
   server_ids:
     description:
       - IDs of the compute servers that must belong to the group. These are
         guest virtual machines, not their hypervisor hosts.
       - Servers the group holds beyond these are kept; see the description.
       - Omit this option to leave membership unchanged.
+      - Mutually exclusive with O(servers).
     type: list
     elements: int
 attributes:
@@ -67,6 +91,17 @@ notes:
   - Affinity groups require Morpheus 8.0.10 or later. On older versions, the
     module fails before making changes. If it cannot read the version, it
     skips this check and lets the API validate the request.
+  - Morpheus 9.1 refuses an affinity group with no servers (an affinity
+    rule needs either a servers list or a VM group and a host group). On
+    Morpheus 9.1 or later the module therefore fails, before anything is
+    sent and in check mode too, a create that neither O(servers) nor
+    O(server_ids) gives at least one server, and an update with
+    V(servers=[]), which would empty the group; create the group after the
+    servers it will hold. On older versions, or when the module cannot
+    read the version, the request is sent and the API's answer stands.
+  - Use O(servers) or the member module
+    M(hpe.morpheus.cloud_affinity_group_member) on a group, not both; O(servers)
+    removes every member it does not list.
   - Morpheus enables cloud affinity groups on the VMware, VMware Cloud on
     AWS and MacStadium cloud types. For an HVM cluster use
     M(hpe.morpheus.cluster_affinity_group).
@@ -167,7 +202,9 @@ cloud_affinity_group:
       type: bool
     affinity_type:
       description:
-        - The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE.
+        - >-
+          The affinity type. Valid values are KEEP_TOGETHER and KEEP_SEPARATE. Defaults to
+          KEEP_SEPARATE on the appliance when omitted at creation.
       returned: success
       type: str
     cloud_id:
@@ -250,10 +287,15 @@ cloud_affinity_group:
     servers:
       description:
         - >-
-          The compute servers currently in this affinity group, reported by the API. Read-only:
-          membership is managed with hpe_morpheus_cloud_affinity_group_member, one resource per
-          member, so that servers added by other means -- an instance provisioned into the group, or
-          a node added to one -- are not evicted.
+          The compute servers in this affinity group, as the API reports them. Set it to own the
+          group's membership: the group is created with these members and every later run re-asserts
+          exactly this set, so a server added by other means -- an instance provisioned into the
+          group, a node added to one -- is removed again. Leave it out to manage membership one
+          server at a time with hpe_morpheus_cloud_affinity_group_member (never both on one group).
+          Morpheus 9.1 refuses to create an affinity group with no members: a VM-to-VM rule needs
+          this set, and the other shape it accepts -- a VM-to-host rule from a VM group and a host
+          group -- is read-only here, so against 9.1 a group can only be created with this set
+          (refused up front on 9.1 and later, before the API is called).
       returned: success
       type: list
       elements: int
@@ -316,9 +358,10 @@ NOT_UPDATABLE: Dict[str, str] = {
     "cloud_id": "the cloud the group belongs to: selects the API path, never sent",
 }
 
-# The module's own option, beside the generated ones: the servers the group
-# must hold. Compared as a subset of the membership, never the whole of it.
-MEMBER_FIELDS = ["server_ids"]
+# The membership: the module's own server_ids, the servers the group must
+# hold, compared as a subset of the membership; and the generated
+# servers, the group's exact membership, compared as a set and sent whole.
+MEMBER_FIELDS = ["server_ids", "servers"]
 
 # Sent with every PUT, changed or not, as the cluster scope's is: its SDK
 # update model fills in visibility=private when it is left out (see
@@ -367,6 +410,8 @@ def main() -> None:
         schema,
         extra_argument_spec={"server_ids": {"type": "list", "elements": "int"}},
         required_one_of=[["id", "name"]],
+        # servers owns the whole membership, server_ids only adds to it.
+        mutually_exclusive=[["servers", "server_ids"]],
         required_by={"id": ["cloud_id"], "name": ["cloud_id"]},
         supports_check_mode=True,
     )

@@ -1,8 +1,9 @@
 ---
 # A group (the cloud, its pool, a name and KEEP_TOGETHER), every attribute
 # asserted -- active true although not given, the pool as given -- applied
-# again unchanged, then read back by id and by name. The group holds the fixture's first server from the start, where one is
-# named: Morpheus 9.1 refuses a group with no members.
+# again unchanged, then read back by id and by name. The group is created
+# with servers, the fixture's first server as its exact membership, where
+# one is named: Morpheus 9.1 refuses a group with no members.
 
 - name: Describe the example group
   ansible.builtin.set_fact:
@@ -11,7 +12,7 @@
       name: "{{ cloud_affinity_group_name }}"
       affinity_type: KEEP_TOGETHER
       pool_id: "{{ affinity_pool_id }}"
-      server_ids: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
+      servers: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
 
 - name: Predict the creation in check mode
   hpe.morpheus.cloud_affinity_group:
