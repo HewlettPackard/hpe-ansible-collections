@@ -56,6 +56,10 @@ AFFINITY_GROUP_MIN_VERSION = "8.0.10"
 # the cloud rewrites on every sync: read, never written.
 SYNC_SOURCE = "sync"
 
+# The affinity type the API gives a group created without one: the domain's
+# own default, which the create leaves to the appliance rather than send.
+DEFAULT_AFFINITY_TYPE = "KEEP_SEPARATE"
+
 # Groups listed per page.
 LIST_PAGE = 100
 
@@ -759,11 +763,15 @@ class ClusterAffinityGroups(AffinityGroups):
     def api_save(self, write: GroupWrite) -> Tuple[Optional[int], Any]:
         payload: sdk_models.SaveClusterAffinityGroupAffinityGroupRequestTypedDict = {
             "name": write.name or "",
-            # The choices the generated schema enforces are the SDK's literals.
-            "affinity_type": cast("sdk_models.SaveClusterAffinityGroupAffinityTypeRequest", write.affinity_type),
             "active": write.active is not False,
             "visibility": cast("sdk_models.SaveClusterAffinityGroupVisibility", write.visibility),
         }
+
+        # Left out when the task does not set it: the API then makes a
+        # DEFAULT_AFFINITY_TYPE group. The choices the generated schema
+        # enforces are the SDK's literals.
+        if write.affinity_type is not None:
+            payload["affinity_type"] = cast("sdk_models.SaveClusterAffinityGroupAffinityTypeRequest", write.affinity_type)
 
         if write.servers is not None:
             payload["servers"] = write.servers
@@ -839,7 +847,11 @@ class CloudAffinityGroups(AffinityGroups):
             group["active"] = write.active
 
         if create:
-            group["affinityType"] = write.affinity_type
+            # Left out when the task does not set it: the API then makes a
+            # DEFAULT_AFFINITY_TYPE group.
+            if write.affinity_type is not None:
+                group["affinityType"] = write.affinity_type
+
             # The API takes a missing active as false on create, against its
             # own default of true.
             group["active"] = write.active is not False
@@ -938,8 +950,13 @@ class AffinityGroupManager:
     # value is refused, nothing sent.
     create_time_fields: List[str] = ["affinity_type"]
 
-    # Needed to create a group beyond the schema's CREATE_REQUIRED.
-    create_also_required: List[str] = ["affinity_type"]
+    # Needed to create a group beyond the schema's CREATE_REQUIRED. The
+    # affinity type is not among them: an omitted affinityType leaves the
+    # appliance's own default, KEEP_SEPARATE (AffinityGroup.affinityType's
+    # initialiser; AffinityGroupService.createAffinityGroup only sets the
+    # field when the payload carries one), as the Terraform resource relies
+    # on. The create sends none, and the prediction shows the default.
+    create_also_required: List[str] = []
 
     def __init__(self, module: MorpheusModule, groups: AffinityGroups) -> None:
         self.module = module
@@ -1137,6 +1154,7 @@ class AffinityGroupManager:
 
         after = self.groups.group_from_dict(self.desired.to_dict())
         after.active = True if after.active is None else after.active
+        after.affinity_type = DEFAULT_AFFINITY_TYPE if after.affinity_type is None else after.affinity_type
         after.servers = self.wanted_servers or []
         diff = {"before": None, "after": self.result(after)}
 

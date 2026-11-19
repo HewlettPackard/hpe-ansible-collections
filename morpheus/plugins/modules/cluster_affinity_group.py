@@ -20,10 +20,12 @@ description:
     within the cluster. Names are matched case-insensitively and need not be
     unique within a cluster. If several groups match, the task fails and lists
     their ids. O(cluster_id) is required for every operation.
-  - Creating a group requires O(cluster_id), O(name) and O(affinity_type);
-    updating or deleting one needs O(id) or O(name) in addition to O(cluster_id). To
-    rename a group select it by O(id); selecting it by the old O(name)
-    creates a second group.
+  - Creating a group requires O(cluster_id) and O(name) - and, on Morpheus
+    9.1 or later, at least one server in O(server_ids), as a group there
+    cannot be empty (an affinity rule needs either a servers list or a VM
+    group and a host group); updating or deleting one needs O(id) or
+    O(name) in addition to O(cluster_id). To rename a group select it by
+    O(id); selecting it by the old O(name) creates a second group.
   - Arguments that are omitted leave the corresponding attribute unchanged.
   - O(server_ids) lists the compute servers the group must hold. Servers it
     holds beyond those are left in place, so the module never removes a
@@ -39,10 +41,12 @@ description:
     the user can see but not fully access passes the read and empties the
     group all the same; the read-back afterwards catches that, and the
     task fails naming it.
-  - O(affinity_type) is set when the group is created. Morpheus ignores a
-    changed type on update, and the module does not delete and recreate the
-    group, so a different value fails the task with nothing changed; remove
-    the group and create it again to change its type.
+  - O(affinity_type) is set when the group is created. A group created
+    without it is a C(KEEP_SEPARATE) group, the API's default; set it for a
+    C(KEEP_TOGETHER) group. Morpheus ignores a changed type on update, and
+    the module does not delete and recreate the group, so a different value
+    fails the task with nothing changed; remove the group and create it
+    again to change its type.
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -294,7 +298,7 @@ cluster_affinity_group:
           type: str
 '''
 
-from typing import Dict
+from typing import Dict, List
 
 from ansible_collections.hpe.morpheus.plugins.module_utils.affinity import AffinityGroupManager, ClusterAffinityGroups
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
@@ -339,7 +343,10 @@ class ClusterAffinityGroupManager(AffinityGroupManager):
     feature = "cluster affinity groups"
     updatable_fields = UPDATABLE_FIELDS
     create_time_fields = CREATE_TIME_FIELDS
-    create_also_required = ["affinity_type"]
+    # Nothing beyond the schema's CREATE_REQUIRED: the type is not required
+    # (see AffinityGroupManager.create_also_required), and a cluster group's
+    # pool is assigned by Morpheus.
+    create_also_required: List[str] = []
 
 
 def main() -> None:

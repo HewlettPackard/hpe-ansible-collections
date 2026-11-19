@@ -2,9 +2,9 @@
 # Refusals, as the cluster target's (the modules behave alike). A blank
 # name; a changed affinity_type, and a changed pool, refused with the group
 # left as it is (the module never recreates an object); neither id nor name;
-# the create-time requirements, the pool among them; the cloud; an id that
-# does not exist; a membership of a group that does not exist; a membership
-# with no server.
+# the create-time requirement, the pool (the type is not one: the API
+# defaults it); the cloud; an id that does not exist; a membership of a
+# group that does not exist; a membership with no server.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
 # so that the refusal shows as ok and anything else fails the run.
@@ -36,7 +36,7 @@
     cloud_id: "{{ affinity_cloud_id }}"
     name: "{{ cloud_affinity_group_name_ghost }}"
   register: no_type
-  failed_when: "no_type.msg | default('') is not search('affinity_type, pool_id are required to create it')"
+  failed_when: "no_type.msg | default('') is not search('pool_id is required to create it')"
 
 - name: Try to create an affinity group without a pool
   hpe.morpheus.cloud_affinity_group:
@@ -45,6 +45,53 @@
     affinity_type: KEEP_TOGETHER
   register: no_pool
   failed_when: "no_pool.msg | default('') is not search('pool_id is required to create it')"
+
+# A create without a type is no refusal: the API gives the group its own
+# default. Predicted first, without writing anything; then made for real --
+# on the fixture's pool, holding the fixture's first server, as Morpheus 9.1
+# requires of a group -- so that the default the module relies on is read
+# back from the appliance, and removed again.
+- name: Predict a create without a type
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_name_untyped }}"
+    pool_id: "{{ affinity_pool_id }}"
+    server_ids: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
+  check_mode: true
+  register: no_type_predicted
+
+- name: Verify the API's default type was predicted
+  ansible.builtin.assert:
+    that:
+      - no_type_predicted is changed
+      - no_type_predicted.cloud_affinity_group.affinity_type == 'KEEP_SEPARATE'
+
+- name: Create an affinity group without a type
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    name: "{{ cloud_affinity_group_name_untyped }}"
+    pool_id: "{{ affinity_pool_id }}"
+    server_ids: "{{ cloud_affinity_server_ids[:1] if cloud_affinity_server_ids | length > 0 else omit }}"
+  register: no_type_created
+
+- name: Verify the API gave the group its default type
+  ansible.builtin.assert:
+    that:
+      - no_type_created is changed
+      - no_type_created.cloud_affinity_group.affinity_type == 'KEEP_SEPARATE'
+      - no_type_created.cloud_affinity_group.name == cloud_affinity_group_name_untyped
+
+- name: Remove the group created without a type
+  hpe.morpheus.cloud_affinity_group:
+    cloud_id: "{{ affinity_cloud_id }}"
+    id: "{{ no_type_created.cloud_affinity_group.id }}"
+    state: absent
+  register: no_type_removed
+
+- name: Verify the group created without a type is gone
+  ansible.builtin.assert:
+    that:
+      - no_type_removed is changed
 
 - name: Try to manage an affinity group by an id that does not exist
   hpe.morpheus.cloud_affinity_group:

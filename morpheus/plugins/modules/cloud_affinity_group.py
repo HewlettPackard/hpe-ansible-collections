@@ -21,20 +21,24 @@ description:
     within the cloud. Names are matched case-insensitively and need not be
     unique within a cloud. If several groups match, the task fails and lists
     their ids. O(cloud_id) is required for every operation.
-  - Creating a group requires O(cloud_id), O(name), O(affinity_type) and
-    O(pool_id); updating or deleting one needs O(id) or O(name) in addition to
-    O(cloud_id). To rename a group select it by O(id); selecting it by the
-    old O(name) creates a second group.
+  - Creating a group requires O(cloud_id), O(name) and O(pool_id) - and, on
+    Morpheus 9.1 or later, at least one server in O(server_ids), as a group
+    there cannot be empty (an affinity rule needs either a servers list or
+    a VM group and a host group); updating or deleting one needs O(id) or
+    O(name) in addition to O(cloud_id). To rename a group select it by
+    O(id); selecting it by the old O(name) creates a second group.
   - Arguments that are omitted leave the corresponding attribute unchanged.
   - O(server_ids) lists the compute servers the group must hold. Servers it
     holds beyond those are left in place, so the module never removes a
     member - an instance provisioned into the group, or a server added with
     M(hpe.morpheus.cloud_affinity_group_member), stays. Remove a member
     with that module and V(state=absent).
-  - O(affinity_type) and O(pool_id) are set when the group is created.
-    Morpheus ignores a changed type on update, and the module does not
-    delete and recreate the group, so a different value fails the task with
-    nothing changed; remove the group and create it again to change them.
+  - O(affinity_type) and O(pool_id) are set when the group is created. A
+    group created without O(affinity_type) is a C(KEEP_SEPARATE) group, the
+    API's default; set it for a C(KEEP_TOGETHER) group. Morpheus ignores a
+    changed type on update, and the module does not delete and recreate the
+    group, so a different value fails the task with nothing changed; remove
+    the group and create it again to change them.
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -332,8 +336,9 @@ class CloudAffinityGroupManager(AffinityGroupManager):
     # The pool is the cluster the DRS rule is made on: VMware refuses a group
     # without one ("No pool specified for affinity group"), and Morpheus
     # checks neither that the pool is the cloud's nor that it is a cluster --
-    # a wrong one fails at vCenter with a message that does not name it.
-    create_also_required = ["affinity_type", "pool_id"]
+    # a wrong one fails at vCenter with a message that does not name it. The
+    # type is not required: see AffinityGroupManager.create_also_required.
+    create_also_required = ["pool_id"]
 
     def check_create(self, what: str) -> None:
         """Fail before a create whose pool is not a resource pool of the cloud of type Cluster."""

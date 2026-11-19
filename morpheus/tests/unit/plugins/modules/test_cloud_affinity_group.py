@@ -119,15 +119,15 @@ def test_the_minimum_version_is_the_documented_one():
 def test_create_sends_the_pool_and_requires_it(request_json, run_module):
     """Morpheus requires a cloud group's pool ("No pool specified for
     affinity group") and takes it nested, as {id}; the module asks for it
-    before sending anything, with the type, and sends the active flag and
-    the visibility the cluster module sends -- as raw JSON, keyed as the
-    API keys it."""
+    before sending anything -- and for nothing else beyond the schema's
+    cloud_id and name -- and sends the active flag and the visibility the
+    cluster module sends, as raw JSON, keyed as the API keys it."""
     request_json.responses = [payloads.cloud_affinity_group_listing()]
 
     result = run_module(module.main, BY_NAME)
 
     assert result["failed"] is True
-    assert result["msg"] == "creating cloud affinity group 'db-tier': affinity_type, pool_id are required to create it"
+    assert result["msg"] == "creating cloud affinity group 'db-tier': pool_id is required to create it"
 
     request_json.responses = [payloads.cloud_affinity_group_listing()]
 
@@ -146,6 +146,31 @@ def test_create_sends_the_pool_and_requires_it(request_json, run_module):
     assert writes(request_json) == [("POST", GROUPS, body, None)]
     assert result["cloud_affinity_group"]["pool_id"] == POOL_ID
     assert result["cloud_affinity_group"]["cloud_id"] == CLOUD_ID
+
+
+def test_create_without_a_type_leaves_the_type_to_the_api(request_json, run_module):
+    """The API gives a group created without an affinityType its own
+    default, KEEP_SEPARATE, as the Terraform resource relies on: the module
+    sends no type rather than ask for one, and the prediction shows the
+    default the appliance will apply. The read-back is reported as it is."""
+    created = payloads.cloud_affinity_group(servers=[], affinityType="KEEP_SEPARATE")
+    request_json.responses = [payloads.cloud_affinity_group_listing()]
+
+    result = run_module(module.main, {**BY_NAME, "pool_id": POOL_ID}, check_mode=True)
+
+    assert result["changed"] is True
+    assert result["cloud_affinity_group"]["affinity_type"] == "KEEP_SEPARATE"
+    assert result["diff"]["after"]["affinity_type"] == "KEEP_SEPARATE"
+    assert writes(request_json) == []
+
+    request_json.responses = [payloads.cloud_affinity_group_listing(), {"success": True, "affinityGroup": created}, get(created)]
+
+    result = run_module(module.main, {**BY_NAME, "pool_id": POOL_ID})
+
+    assert result["changed"] is True
+    body = {"affinityGroup": {"name": "db-tier", "active": True, "visibility": "private", "pool": {"id": POOL_ID}}}
+    assert writes(request_json) == [("POST", GROUPS, body, None)]
+    assert result["cloud_affinity_group"]["affinity_type"] == "KEEP_SEPARATE"
 
 
 def test_a_create_the_api_put_under_another_pool_fails_the_task(request_json, run_module):

@@ -27,11 +27,12 @@
 # errors.yml      a blank name refused before anything is sent (the API would
 #                 answer 403, MORPH-16730); a changed affinity_type refused,
 #                 the group left as it is (the module never recreates an
-#                 object); neither id nor name; the create-time requirements;
-#                 the cluster; an id that does not exist; a mismatched delete;
-#                 a membership with no server; a group, or a cluster, that
-#                 does not exist fails an add (MORPH-16734) and satisfies a
-#                 removal.
+#                 object); neither id nor name; a create without a type
+#                 predicted with the API's default, then made, read back as
+#                 KEEP_SEPARATE and removed; the cluster; an id that does not
+#                 exist; a mismatched delete; a membership with no server; a
+#                 group, or a cluster, that does not exist fails an add
+#                 (MORPH-16734) and satisfies a removal.
 # absent.yml      check mode, delete, delete again; a name that no longer
 #                 exists is no group for state=absent, not an error (the
 #                 lookup module's not-found error is the
@@ -74,6 +75,7 @@
     affinity_group_name: "{{ morpheus_test_prefix }}-affinity-{{ morpheus_test_run_id }}"
     affinity_group_name_renamed: "{{ morpheus_test_prefix }}-affinity-{{ morpheus_test_run_id }}-renamed"
     affinity_group_name_ghost: "{{ morpheus_test_prefix }}-affinity-ghost-{{ morpheus_test_run_id }}"
+    affinity_group_name_untyped: "{{ morpheus_test_prefix }}-affinity-untyped-{{ morpheus_test_run_id }}"
     # Canonical order, whatever order they were requested in; create always
     # runs, because every later phase depends on the group it makes, and
     # members with update, whose membership steps it continues.
@@ -132,5 +134,6 @@
         - "{{ affinity_group_name }}"
         - "{{ affinity_group_name_renamed }}"
         - "{{ affinity_group_name_ghost }}"
+        - "{{ affinity_group_name_untyped }}"
       failed_when: false
       when: not morpheus_test_keep | bool

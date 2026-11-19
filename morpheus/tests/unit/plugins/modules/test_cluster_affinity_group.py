@@ -269,17 +269,29 @@ def test_a_create_without_an_id_fails_with_the_response(sdk, run_module):
     sdk.clusters.get_cluster_affinity_group.assert_not_called()
 
 
-def test_create_requires_an_affinity_type(sdk, run_module):
-    """The spec leaves affinity_type optional and the API's default is not
-    documented; the module asks for it rather than create a rule of a type
-    the task did not choose."""
+def test_create_without_a_type_leaves_the_type_to_the_api(sdk, run_module):
+    """The spec leaves affinity_type optional, and the API gives a group
+    created without one its own default, KEEP_SEPARATE, as the Terraform
+    resource relies on: the module sends no type rather than ask for one,
+    and the prediction shows the default the appliance will apply. The
+    read-back is reported as it is."""
     sdk.clusters.list_cluster_affinity_groups.return_value = payloads.list_cluster_affinity_groups()
+
+    result = run_module(module.main, BY_NAME, check_mode=True)
+
+    assert result["changed"] is True
+    assert result["cluster_affinity_group"]["affinity_type"] == "KEEP_SEPARATE"
+    assert result["diff"]["after"]["affinity_type"] == "KEEP_SEPARATE"
+    nothing_written(sdk)
+
+    sdk.clusters.save_cluster_affinity_group.return_value = payloads.save_cluster_affinity_group(servers=[], affinityType="KEEP_SEPARATE")
+    sdk.clusters.get_cluster_affinity_group.return_value = payloads.get_cluster_affinity_group(servers=[], affinityType="KEEP_SEPARATE")
 
     result = run_module(module.main, BY_NAME)
 
-    assert result["failed"] is True
-    assert result["msg"] == "creating cluster affinity group 'web-tier': affinity_type is required to create it"
-    nothing_written(sdk)
+    assert result["changed"] is True
+    assert post_body(sdk) == {"name": "web-tier", "active": True, "visibility": "private"}
+    assert result["cluster_affinity_group"]["affinity_type"] == "KEEP_SEPARATE"
 
 
 def test_a_blank_name_is_refused_before_anything_is_sent(sdk, run_module):

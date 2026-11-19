@@ -28,8 +28,10 @@
 # errors.yml      a blank name refused before anything is sent; a changed
 #                 affinity_type, and a changed pool, refused with the group
 #                 left as it is (the module never recreates an object); neither
-#                 id nor name; the create-time requirements, the pool among
-#                 them; the cloud; an id that does not exist; a mismatched
+#                 id nor name; the create-time requirement, the pool (a create
+#                 without a type is predicted with the API's default instead,
+#                 then made, read back as KEEP_SEPARATE and removed);
+#                 the cloud; an id that does not exist; a mismatched
 #                 delete; a membership of a group, or a cloud, that does not
 #                 exist fails an add and satisfies a removal; a membership with
 #                 no server.
@@ -83,6 +85,7 @@
     cloud_affinity_group_name: "{{ morpheus_test_prefix }}-cloudaffinity-{{ morpheus_test_run_id }}"
     cloud_affinity_group_name_renamed: "{{ morpheus_test_prefix }}-cloudaffinity-{{ morpheus_test_run_id }}-renamed"
     cloud_affinity_group_name_ghost: "{{ morpheus_test_prefix }}-cloudaffinity-ghost-{{ morpheus_test_run_id }}"
+    cloud_affinity_group_name_untyped: "{{ morpheus_test_prefix }}-cloudaffinity-untyped-{{ morpheus_test_run_id }}"
     # Canonical order, whatever order they were requested in; create always
     # runs, because every later phase depends on the group it makes, and
     # members with update, whose membership steps it continues.
@@ -141,5 +144,6 @@
         - "{{ cloud_affinity_group_name }}"
         - "{{ cloud_affinity_group_name_renamed }}"
         - "{{ cloud_affinity_group_name_ghost }}"
+        - "{{ cloud_affinity_group_name_untyped }}"
       failed_when: false
       when: not morpheus_test_keep | bool

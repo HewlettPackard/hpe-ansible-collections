@@ -3,7 +3,8 @@
 # with a 403 that says nothing about the name, MORPH-16730); a changed
 # affinity_type refused, leaving the group as it is (the module never
 # recreates an object); a member of a group that does not exist, at the end;
-# neither id nor name; the create-time requirements; the cluster; an id that
+# neither id nor name; a create without a type, which is no refusal (the API
+# defaults it, and the module predicts the default); the cluster; an id that
 # does not exist; a membership with no server.
 #
 # Expected failures are written as `failed_when: <not the expected message>`
@@ -31,12 +32,50 @@
   register: blank_name
   failed_when: "blank_name.msg | default('') is not search('name must not be empty')"
 
-- name: Try to create an affinity group without a type
+# A create without a type is no refusal: the API gives the group its own
+# default. Predicted first, without writing anything; then made for real --
+# holding the fixture's first server, as Morpheus 9.1 requires of a group --
+# so that the default the module relies on is read back from the appliance,
+# and removed again.
+- name: Predict a create without a type
   hpe.morpheus.cluster_affinity_group:
     cluster_id: "{{ affinity_cluster_id }}"
-    name: "{{ affinity_group_name_ghost }}"
-  register: no_type
-  failed_when: "no_type.msg | default('') is not search('affinity_type is required to create it')"
+    name: "{{ affinity_group_name_untyped }}"
+    server_ids: "{{ affinity_server_ids[:1] if affinity_server_ids | length > 0 else omit }}"
+  check_mode: true
+  register: no_type_predicted
+
+- name: Verify the API's default type was predicted
+  ansible.builtin.assert:
+    that:
+      - no_type_predicted is changed
+      - no_type_predicted.cluster_affinity_group.affinity_type == 'KEEP_SEPARATE'
+
+- name: Create an affinity group without a type
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ affinity_group_name_untyped }}"
+    server_ids: "{{ affinity_server_ids[:1] if affinity_server_ids | length > 0 else omit }}"
+  register: no_type_created
+
+- name: Verify the API gave the group its default type
+  ansible.builtin.assert:
+    that:
+      - no_type_created is changed
+      - no_type_created.cluster_affinity_group.affinity_type == 'KEEP_SEPARATE'
+      - no_type_created.cluster_affinity_group.name == affinity_group_name_untyped
+
+- name: Remove the group created without a type
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ no_type_created.cluster_affinity_group.id }}"
+    state: absent
+  register: no_type_removed
+
+- name: Verify the group created without a type is gone
+  ansible.builtin.assert:
+    that:
+      - no_type_removed is changed
 
 - name: Try to manage an affinity group by an id that does not exist
   hpe.morpheus.cluster_affinity_group:
