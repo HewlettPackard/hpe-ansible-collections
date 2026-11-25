@@ -27,10 +27,13 @@ description:
     returns it.
   - Omitted arguments leave the corresponding attributes unchanged.
     The module sends only attributes that differ.
-  - Set O(ssh_username) or O(user_data) to an empty string, O(os_type_id) or
-    O(min_disk) to V(0), or O(labels) or O(tenant_ids) to an empty list, to clear
-    it. O(min_ram) cannot be cleared (Morpheus ignores V(0) and rejects a clear),
-    so the module refuses O(min_ram=0).
+  - Set O(ssh_username), O(user_data), O(os_type_id), O(min_disk), O(labels)
+    or O(tenant_ids) to V(null) to clear it. An empty string clears
+    O(ssh_username) or O(user_data) too, and an empty list O(labels) or
+    O(tenant_ids). V(0) is refused for O(os_type_id) and O(min_disk), since
+    Morpheus would store the 0 rather than clear the attribute. O(min_ram) cannot be
+    cleared (Morpheus ignores V(0) and rejects a clear), so the module refuses
+    O(min_ram=0) and leaves a null alone.
   - O(min_ram) and O(min_disk) are in GB; the module converts them to and from
     the bytes the API stores.
   - O(tenant_ids), O(tags) and O(labels) are the complete lists the image must
@@ -108,8 +111,8 @@ EXAMPLES = r'''
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
     name: alpine-3.22
-    user_data: ""
-    os_type_id: 0
+    user_data: null
+    os_type_id: null
 
 - name: Remove an image by id
   hpe.morpheus.image:
@@ -381,17 +384,15 @@ NOT_UPDATABLE: Dict[str, str] = {
     "config_azure": "immutable Azure marketplace reference, read back for azure-reference images only; a change fails",
 }
 
-# Nullable attributes and the playbook value that clears them. The clear goes
-# out as an explicit JSON null (min_disk, os_type_id, ssh_username,
-# user_data) or as an empty list (labels, tenant_ids).
-CLEAR_VALUES: Dict[str, Any] = {
-    "labels": [],
-    "min_disk": 0,
-    "os_type_id": 0,
-    "ssh_username": "",
-    "tenant_ids": [],
-    "user_data": "",
-}
+# Nullable attributes: a null in the playbook clears them. The clear goes out
+# as an explicit JSON null (min_disk, os_type_id, ssh_username, user_data) or
+# as an empty list (labels, tenant_ids). The strings take the empty string
+# as the clear's alias too, and the lists the empty list; the integers refuse
+# a 0 (Morpheus would store it, not clear the attribute).
+CLEARABLE_STRINGS = ["ssh_username", "user_data"]
+CLEARABLE_INTS = ["min_disk", "os_type_id"]
+CLEARABLE_LISTS = ["labels", "tenant_ids"]
+CLEARABLE = CLEARABLE_STRINGS + CLEARABLE_INTS + CLEARABLE_LISTS
 
 LIST_FIELDS = ["labels", "tags", "tenant_ids"]
 
@@ -468,9 +469,9 @@ def check_constraints(params: Dict[str, Any], constraints: Dict[str, Dict[str, A
 
 
 def normalize_desired(desired: ImageModel) -> ImageModel:
-    """Turn the playbook's clear values into None and sort the tenant ids."""
-    for name, clear in CLEAR_VALUES.items():
-        if name not in LIST_FIELDS and getattr(desired, name) == clear:
+    """Turn the empty string -- the clear's alias on a string -- into None and sort the tenant ids."""
+    for name in CLEARABLE_STRINGS:
+        if getattr(desired, name) == "":
             setattr(desired, name, None)
 
     if desired.description == "":
@@ -635,15 +636,17 @@ class ImageManager:
                 "with a server error; omit min_ram to leave it unchanged"
             )
 
+        module.refuse_zero(CLEARABLE_INTS)
         self.desired = normalize_desired(ImageModel.from_dict(module.params))
+        module.clear_lists(self.desired, CLEARABLE_LISTS)
 
     @property
     def library(self) -> Library:
         return self.module.sdk.library
 
     def is_set(self, name: str) -> bool:
-        """True when the playbook supplied the argument (an empty string or list counts)."""
-        return self.params.get(name) is not None
+        """True when the task's value for the argument is to be applied: a value, or a null on a clearable attribute."""
+        return self.module.supplied(name, clearable=name in CLEARABLE)
 
     # -- lookup -------------------------------------------------------------
 

@@ -74,6 +74,16 @@
   register: invalid_pool
   ignore_errors: true
 
+- name: Create with a pool_id of 0 (not a pool; null clears one)
+  hpe.morpheus.network:
+    name: "{{ network_name_missing }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    pool_id: 0
+  register: zero_pool
+  ignore_errors: true
+
 - name: Create with tenant_ids that are not integers
   hpe.morpheus.network:
     name: "{{ network_name_missing }}"
@@ -103,6 +113,8 @@
       - "'config must be a mapping' in invalid_config.msg"
       - invalid_pool is failed
       - "'pool_id' in invalid_pool.msg"
+      - zero_pool is failed
+      - "'pool_id cannot be 0' in zero_pool.msg"
       - invalid_tenants is failed
       - "'tenant_ids' in invalid_tenants.msg"
 

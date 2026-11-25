@@ -82,6 +82,7 @@ def test_every_argument_is_classified():
     # The clear and set conventions apply to attributes the module updates.
     assert set(group_module.CLEARABLE_STRINGS) <= set(group_module.UPDATABLE_FIELDS)
     assert set(group_module.SET_FIELDS) <= set(group_module.UPDATABLE_FIELDS) | set(group_module.CLOUD_FIELDS)
+    assert set(group_module.CLEARABLE) == set(group_module.CLEARABLE_STRINGS) | set(group_module.SET_FIELDS)
 
     # Nothing about a group is immutable, and only the name is needed to create one.
     assert group_gen.IMMUTABLE_FIELDS == []
@@ -120,6 +121,23 @@ def test_update_sends_the_name_and_only_what_changes(sdk, run_module):
 
     assert put_body(sdk) == {"name": "Production", "code": "", "labels": ["b", "c"]}
     sdk.groups.update_groups_zones.assert_not_called()
+
+
+def test_a_null_clears_and_an_omitted_argument_is_left_alone(sdk, run_module):
+    """A null is the playbook's clear: it goes on the wire in the attribute's
+    cleared form ("" for a string, [] for a list) and reads back as null; an
+    argument the task omits (location here) is not sent at all."""
+    existing_group(sdk, code="prod", location="Dublin", labels=["a", "b"], zones=ZONES)
+    updated_group(sdk, code=None, location="Dublin", labels=[], zones=ZONES)
+    sdk.groups.update_groups.return_value = payloads.update_group()
+
+    result = run_module(group_module.main, {**BASE_ARGS, "code": None, "labels": None})
+
+    assert put_body(sdk) == {"name": "Production", "code": "", "labels": []}
+    sdk.groups.update_groups_zones.assert_not_called()
+    assert result["diff"]["after"]["code"] is None
+    assert result["diff"]["after"]["labels"] == []
+    assert result["diff"]["after"]["location"] == "Dublin"
 
 
 def test_clouds_go_through_update_zones_as_the_complete_set(sdk, run_module):

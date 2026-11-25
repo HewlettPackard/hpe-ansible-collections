@@ -11,7 +11,7 @@
 # update.yml      enabled, network_filter and service_throttle_rate changed in
 #                 place, re-apply unchanged; update_password=always re-sends
 #                 the password; a rename by id; network_filter cleared with
-#                 "", re-clear unchanged.
+#                 null, re-clear with "" unchanged.
 # errors.yml      the create-time requirements; the type rules refused before
 #                 any call; the immutable type_code refused rather than
 #                 replaced on update, and refused rather than deleted with

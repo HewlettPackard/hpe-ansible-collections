@@ -124,6 +124,33 @@ def test_more_name_matches_than_one_page_fail(sdk, run_module):
     sdk.networks.delete_network_pool_server.assert_not_called()
 
 
+def test_a_null_clears_through_the_put_and_an_omitted_filter_is_left_alone(request_json, run_module):
+    """null on a clearable attribute goes out as an explicit JSON null in the
+    PUT (the empty string too); an attribute the task omits is not sent."""
+    server = {
+        "id": 7,
+        "name": "lab-ipam",
+        "enabled": True,
+        "type": {"id": 1, "code": "infoblox"},
+        "serviceUrl": "https://ipam.example.com",
+        "networkFilter": "10.",
+        "zoneFilter": "dc1",
+        "config": {},
+    }
+    cleared = {**server, "networkFilter": None, "zoneFilter": None}
+    request_json.responses = [{"networkPoolServer": server}, {"success": True}, {"networkPoolServer": cleared}]
+
+    result = run_module(server_module.main, {"id": 7, "network_filter": None, "zone_filter": ""})
+
+    assert result["changed"], result
+    method, path, body, query = request_json.calls[1]
+    assert (method, path) == ("PUT", "/api/networks/pool-servers/7")
+    assert body["networkPoolServer"]["networkFilter"] is None
+    assert body["networkPoolServer"]["zoneFilter"] is None
+    assert "serviceUrl" not in body["networkPoolServer"]
+    assert result["network_pool_server"]["network_filter"] is None
+
+
 def test_a_resent_password_is_shown_as_updated_in_the_diff(request_json, run_module):
     """A password-only ``update_password: always`` run: the API never returns
     the password, so the re-read cannot carry it; the diff shows the

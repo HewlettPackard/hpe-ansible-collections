@@ -14,14 +14,16 @@
 #                 is not a change under the default update_password=on_create.
 # update.yml      the in-place update including a rename, the idempotent
 #                 re-apply, a task that omits the updatable attributes changes
-#                 nothing, the tag-set change; labels ([]), min_disk (0),
-#                 ssh_username (""), user_data ("") and os_type_id (0) cleared
-#                 and read back cleared, min_ram kept, the re-run idempotent
+#                 nothing, the tag-set change; labels, min_disk, ssh_username,
+#                 user_data and os_type_id cleared with null and read back
+#                 cleared, min_ram kept, the re-run (with the empty values
+#                 where they clear too) idempotent
 #                 (MORPH-17990); update_password=always re-sends the SSH
 #                 password and reports a change, leaving the password out
 #                 changes nothing (MORPH-18005).
 # errors.yml      min_ram / min_disk of -6 rejected by the schema CONSTRAINTS
-#                 check (MORPH-11809); the create-time requirements; the
+#                 check (MORPH-11809); min_ram 0 and os_type_id 0 refused
+#                 (neither clears); the create-time requirements; the
 #                 immutable attributes (description among them) refused rather
 #                 than the image recreated; visibility=public needs the master
 #                 tenant (MORPH-16419; skipped on the master tenant); the

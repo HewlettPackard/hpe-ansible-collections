@@ -9,7 +9,7 @@ integration target (tests/integration/targets/setting_backup/) against a live
 appliance. What is here: the module against its generated schema and the SDK's
 models, and one pin per API quirk it codes around -- the refusal the PUT
 answers as HTTP 200 with success:false, the empty update the API refuses, and
-the clear commands that stand for 0 on the two references, the refusal of
+the clear commands that stand for a null on the two references, the refusal of
 backup_appliance: true outside the master tenant (Morpheus applies it to the
 master tenant's appliance backup) and the read-back check that catches a
 setting the API accepted but did not apply.
@@ -73,18 +73,29 @@ def test_wire_keys_are_the_api_attribute_names():
         assert key in write_aliases
 
 
-def test_zero_clears_a_reference_with_the_clear_command(sdk, put, run_module):
-    """The API clears a default schedule/bucket with a one-shot command; {id: 0} would be refused as unknown."""
+def test_null_clears_a_reference_with_the_clear_command(sdk, put, run_module):
+    """The API clears a default schedule/bucket with a one-shot command, which a
+    null in the task becomes; {id: 0} would be refused as unknown, so a 0 is
+    refused before any call."""
     # The read-back after the PUT must show the change, or the module reports it as not applied.
     sdk.backup_settings.list_backup_settings.side_effect = [
         payloads.list_backup_settings(),
         payloads.list_backup_settings(defaultSchedule=None, defaultStorageBucket=None, retentionCount=5),
     ]
 
-    result = run_module(backup_module.main, {"default_backup_schedule_id": 0, "default_backup_storage_bucket_id": 0, "retention_count": 5})
+    result = run_module(backup_module.main, {"default_backup_schedule_id": None, "default_backup_storage_bucket_id": None, "retention_count": 5})
 
     assert result["changed"] is True
     assert put_body(put) == {"clearDefaultSchedule": True, "clearDefaultStorageBucket": True, "retentionCount": 5}
+
+    put.reset_mock()
+    sdk.backup_settings.list_backup_settings.reset_mock()
+    result = run_module(backup_module.main, {"default_backup_schedule_id": 0})
+
+    assert result["failed"] is True
+    assert result["msg"] == "default_backup_schedule_id cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it"
+    put.assert_not_called()
+    sdk.backup_settings.list_backup_settings.assert_not_called()
 
 
 def test_nothing_to_change_sends_no_request(sdk, put, run_module):
@@ -251,7 +262,7 @@ def test_retention_count_below_one_is_refused_before_any_request(sdk, put, run_m
 
 def test_check_mode_predicts_the_changes_without_a_request(sdk, put, run_module):
     """Check mode: the diff is the current settings with the changes applied -- a clear as None -- and no PUT."""
-    result = run_module(backup_module.main, {"default_backup_schedule_id": 0, "retention_count": 7, "create_backups": True}, check_mode=True)
+    result = run_module(backup_module.main, {"default_backup_schedule_id": None, "retention_count": 7, "create_backups": True}, check_mode=True)
 
     assert result["changed"] is True
     put.assert_not_called()

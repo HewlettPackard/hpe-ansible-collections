@@ -1,7 +1,7 @@
 ---
 # Change every changeable attribute in one update, then apply the same
-# desired state again; description and landing_url cleared with empty
-# strings.
+# desired state again; description, landing_url and the default persona
+# cleared with null.
 
 - name: Change every changeable attribute in one update
   hpe.morpheus.role:
@@ -193,14 +193,14 @@
       - one_feature.role.permissions.persona_permissions | map(attribute='access') | list == ['none']
 
 # Clearing (MORPH-17990): description, landing URL and the default persona,
-# all with the empty value.
+# all with null.
 
 - name: Clear the description, landing URL and default persona
   hpe.morpheus.role:
     id: "{{ test_role_id }}"
-    description: ""
-    landing_url: ""
-    default_persona_code: ""
+    description: null
+    landing_url: null
+    default_persona_code: null
   register: cleared
 
 - name: Verify all three were cleared
@@ -215,15 +215,15 @@
       - cleared.diff.after.description is none
       - cleared.diff.after.default_persona_code is none
 
-- name: Clear them again
+- name: Clear them again, the free-text ones with the empty string
   hpe.morpheus.role:
     id: "{{ test_role_id }}"
     description: ""
     landing_url: ""
-    default_persona_code: ""
+    default_persona_code: null
   register: cleared_again
 
-- name: Verify clearing is idempotent
+- name: Verify clearing is idempotent, whichever form clears
   ansible.builtin.assert:
     that:
       - cleared_again is not changed

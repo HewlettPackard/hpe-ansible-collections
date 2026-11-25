@@ -3,8 +3,10 @@
 # config_hvm sub-options
 # dynamic_placement, cpu_model, power_policy and vcpu_placement_mode (already
 # auto: the build set it) -- then applied again without effect, then the
-# description and labels cleared (MORPH-17990: the labels through the API's
-# labelArray) and cleared again without effect. Then vcpu_placement_mode
+# description and labels cleared with null (MORPH-17990: the labels through
+# the API's labelArray) and cleared again with the empty values without
+# effect; two HVM 2.0 network settings cleared with null and "". Then
+# vcpu_placement_mode
 # changed beside the description, where Morpheus reports and updates it
 # (from 9.0.2; not 9.0.1). An unrelated change beside a different SSH
 # password is applied in place. The configuration changed through the
@@ -145,13 +147,42 @@
       - hvm2_updated_again is not changed
   when: cluster_layout_hvm2 | bool
 
-# The clearable attributes: an empty string (or list) clears them.
+- name: Clear two of the HVM 2.0 network settings, one with null and one with the empty string
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config_hvm:
+      dns3: null
+      no_proxy: ""
+  register: hvm2_cleared
+  when: cluster_layout_hvm2 | bool
+
+- name: Clear them again
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config_hvm:
+      dns3: null
+      no_proxy: null
+  register: hvm2_cleared_again
+  when: cluster_layout_hvm2 | bool
+
+- name: Verify the two settings were cleared, the others kept, and the re-clear changed nothing
+  ansible.builtin.assert:
+    that:
+      - hvm2_cleared is changed
+      - hvm2_cleared.cluster.config_hvm.dns3 is none
+      - hvm2_cleared.cluster.config_hvm.no_proxy is none
+      - hvm2_cleared.cluster.config_hvm.dns1 == '8.8.8.8'
+      - hvm2_cleared.cluster.config_hvm.proxy == 'http://proxy.example.com:3128'
+      - hvm2_cleared_again is not changed
+  when: cluster_layout_hvm2 | bool
+
+# The clearable attributes: null clears them (an empty string or list too).
 
 - name: Clear the description and the labels
   hpe.morpheus.cluster:
     id: "{{ cluster_id }}"
-    description: ""
-    labels: []
+    description: null
+    labels: null
   register: cleared
 
 - name: Verify they were cleared
@@ -164,14 +195,14 @@
       - cleared.diff.before.description == 'Updated description'
       - cleared.diff.after.description is none
 
-- name: Clear them again
+- name: Clear them again, with the empty values
   hpe.morpheus.cluster:
     id: "{{ cluster_id }}"
     description: ""
     labels: []
   register: cleared_again
 
-- name: Verify clearing is idempotent
+- name: Verify clearing is idempotent, whichever form clears
   ansible.builtin.assert:
     that:
       - cleared_again is not changed

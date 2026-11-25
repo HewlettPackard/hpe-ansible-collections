@@ -7,7 +7,7 @@
 # check_mode.yml  each change and each clear predicted, appliance untouched.
 # update.yml      gateway, dns_domain and ip_ranges changed in place, re-apply
 #                 unchanged; dns_domain, gateway, netmask and subnet_address
-#                 cleared with "", re-clear unchanged.
+#                 cleared with null, re-clear with "" unchanged.
 # errors.yml      the create-time requirements; the immutable type_code
 #                 refused rather than replaced; an unknown id.
 # absent.yml      delete, with check mode and idempotency.

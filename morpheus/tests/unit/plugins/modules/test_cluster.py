@@ -323,6 +323,39 @@ def test_updatable_sub_options_compare_as_the_appliance_stores_them():
     assert cluster_module.update_payload(plan) == {"cluster": {"config": {"dynamicPlacementMode": "on", "dns1": "8.8.8.8"}}}
 
 
+def test_a_null_clears_the_description_the_labels_and_a_text_sub_option():
+    """With the task's arguments as given, a null on description or labels is a
+    clear (as "" and [] are), and so is a null on a text sub-option of
+    config_hvm -- sent as the empty string, the cleared form of a
+    configuration key; a null on an on/off switch leaves it alone. Without
+    the given arguments (params alone) a None is an omitted argument."""
+    api = payloads.cluster(description="old", labels=["a"], config=dict(payloads.CLUSTER["config"], dns1="8.8.8.8", dynamicPlacementMode="on"))
+    current = current_of(api)
+    params = {"description": None, "labels": None, "config_hvm": dict(HVM_BLOCK, dns1=None, dynamic_placement=None)}
+
+    plan = cluster_module.plan_update(params, api, current, given=dict(params))
+
+    assert plan.fields == {"description": None, "labels": []}
+    assert plan.hvm == {"dns1": None}
+    assert cluster_module.update_payload(plan) == {"cluster": {"description": "", "labelArray": [], "config": {"dns1": ""}}}
+
+    assert cluster_module.plan_update(params, api, current).empty
+
+
+def test_a_null_provision_time_sub_option_is_left_alone_not_refused():
+    """A provision-time sub-option is not clearable -- the cluster was built
+    with it -- so a null there is an omitted one: no refusal where the
+    cluster reports a value, nothing sent, as for an on/off switch."""
+    api = payloads.cluster(config=dict(payloads.CLUSTER["config"], computeInterfaceName="eth0", computeVlans="200"))
+    current = current_of(api)
+    params = {"config_hvm": dict(HVM_BLOCK, compute_interface_name=None, compute_vlans=None)}
+
+    plan = cluster_module.plan_update(params, api, current, given=dict(params))
+
+    assert plan.refusals == []
+    assert plan.empty
+
+
 def test_vcpu_placement_is_the_clusters_cpu_placement_mode():
     """The layouts' vcpuPlacementMode option is the cluster's own
     cpuPlacementMode (MorpheusComputeTypeSeed: fieldContext domain): read from

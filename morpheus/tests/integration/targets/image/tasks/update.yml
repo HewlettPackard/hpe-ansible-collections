@@ -96,15 +96,15 @@
       - tags_replaced is changed
       - "tags_replaced.image.tags == [{'name': 'test-tag', 'value': 'true'}]"
 
-# Clearing is explicit: the empty value for each attribute (MORPH-17990).
+# Clearing is explicit: null for each attribute (MORPH-17990).
 - name: Clear labels, min_disk, ssh_username, user_data and os_type_id
   hpe.morpheus.image:
     id: "{{ image_id }}"
-    labels: []
-    min_disk: 0
-    ssh_username: ""
-    user_data: ""
-    os_type_id: 0
+    labels: null
+    min_disk: null
+    ssh_username: null
+    user_data: null
+    os_type_id: null
   register: cleared
 
 - name: Read the image back after the clear
@@ -112,17 +112,17 @@
     id: "{{ image_id }}"
   register: cleared_read
 
-- name: Clear them again
+- name: Clear them again, the strings and the list with the empty values
   hpe.morpheus.image:
     id: "{{ image_id }}"
     labels: []
-    min_disk: 0
+    min_disk: null
     ssh_username: ""
     user_data: ""
-    os_type_id: 0
+    os_type_id: null
   register: cleared_again
 
-- name: Verify the attributes were cleared, idempotently, and min_ram kept
+- name: Verify the attributes were cleared, idempotently whichever form clears, and min_ram kept
   ansible.builtin.assert:
     that:
       - cleared is changed

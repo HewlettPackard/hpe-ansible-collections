@@ -27,8 +27,8 @@ description:
     creates a second pool.
   - Omitted arguments leave the corresponding attributes unchanged.
     The module sends only attributes that differ.
-  - Set O(dns_domain), O(gateway), O(netmask) or O(subnet_address) to an
-    empty string to clear it.
+  - Set O(dns_domain), O(gateway), O(netmask) or O(subnet_address) to V(null)
+    to clear it. An empty string clears it too.
   - O(type_code) cannot be changed on an existing pool; a different value
     fails the task rather than replacing the pool.
   - O(ip_ranges) defines one address range. On update, only the sub-options
@@ -75,7 +75,7 @@ EXAMPLES = r'''
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
     name: lab-pool
-    dns_domain: ""
+    dns_domain: null
     ip_ranges:
       ending_address: 10.0.1.100
 
@@ -193,9 +193,10 @@ NOT_UPDATABLE = {
     "type_code": "immutable (the provider's RequiresReplace); a different value fails the task",
 }
 
-# Nullable attributes (the provider's clearable.go): an empty string in the
-# playbook clears the value, sent as an explicit JSON null as the provider
-# sends it (TestAccMorpheusNetworkPoolRemovedAttributesAreCleared).
+# Nullable attributes (the provider's clearable.go): a null in the playbook
+# clears the value (an empty string does too: Morpheus would store a literal
+# "", which could never read back as given), sent as an explicit JSON null as
+# the provider sends it.
 CLEARABLE_STRINGS = ["dns_domain", "gateway", "netmask", "subnet_address"]
 
 # Why each remaining updatable attribute is not cleared by an empty value
@@ -387,7 +388,7 @@ class NetworkPoolManager:
     # -- desired state ------------------------------------------------------
 
     def desired_value(self, name: str, current: Optional[NetworkPoolModel]) -> Any:
-        """The value the task asks for ("" clears to None), or the current one when omitted."""
+        """The value the task asks for (None, or "", is a clear), or the current one when omitted."""
         value = self.params.get(name)
 
         if name == "ip_ranges":
@@ -401,10 +402,11 @@ class NetworkPoolManager:
         return value
 
     def changes(self, current: NetworkPoolModel) -> Dict[str, Any]:
+        """Attributes the task sets to a value different from the appliance's; a null on a clearable one is the cleared form."""
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if self.params.get(name) is None:
+            if not self.module.supplied(name, clearable=name in CLEARABLE_STRINGS):
                 continue
 
             wanted = self.desired_value(name, current)

@@ -29,8 +29,9 @@ description:
     whose role grants the backup-settings permission; O(default_backup_storage_bucket_id)
     is per tenant; O(backup_appliance) is the master tenant's (see the notes).
   - Set O(default_backup_schedule_id) or O(default_backup_storage_bucket_id) to
-    V(0) to clear it (the module sends the API's C(clearDefaultSchedule) or
-    C(clearDefaultStorageBucket) command). O(retention_count) cannot be cleared
+    V(null) to clear it (the module sends the API's C(clearDefaultSchedule) or
+    C(clearDefaultStorageBucket) command); V(0) is not a schedule or bucket
+    and is refused. O(retention_count) cannot be cleared
     - the API ignores a null retention - and must be 1 or more, because
     Morpheus would store a V(0) but treats it as unset where it reads the
     retention.
@@ -84,8 +85,8 @@ EXAMPLES = r'''
   hpe.morpheus.setting_backup:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
-    default_backup_schedule_id: 0
-    default_backup_storage_bucket_id: 0
+    default_backup_schedule_id: null
+    default_backup_storage_bucket_id: null
 '''
 
 # Generated from the Morpheus OpenAPI specification; identical to
@@ -180,7 +181,8 @@ CLEAR_COMMANDS: Dict[str, str] = {
     "default_backup_storage_bucket_id": "clearDefaultStorageBucket",
 }
 
-# Clearable with 0 (the collection's convention for integer references).
+# Clearable with null; a 0 is refused before any call (no schedule or bucket
+# has id 0, and the API would refuse {id: 0} as unknown).
 CLEARABLE_REFERENCES = list(REFERENCE_WIRE_KEYS)
 
 # Every other argument, with the reason it cannot be cleared.
@@ -225,15 +227,6 @@ def settings_from_api(api: sdk_models.ListBackupSettingsBackupSettings) -> Setti
         retention_count=unset_to_none(api.retention_count),
         scheduled_backups=unset_to_none(api.backups_enabled),
     )
-
-
-def normalize_desired(desired: SettingBackupModel) -> SettingBackupModel:
-    """Apply the playbook's clear convention: 0 means "no reference"."""
-    for name in CLEARABLE_REFERENCES:
-        if getattr(desired, name) == 0:
-            setattr(desired, name, None)
-
-    return desired
 
 
 def payload(changes: Dict[str, Any]) -> Dict[str, Any]:
@@ -288,7 +281,8 @@ class SettingBackupManager:
         if problems:
             module.fail_json(msg="; ".join(problems))
 
-        self.desired = normalize_desired(SettingBackupModel.from_dict(module.params))
+        module.refuse_zero(CLEARABLE_REFERENCES)
+        self.desired = SettingBackupModel.from_dict(module.params)
 
     def read(self) -> SettingBackupModel:
         with self.module.api_call("reading the backup settings"):
@@ -302,11 +296,11 @@ class SettingBackupManager:
         return settings_from_api(settings)
 
     def changes(self, current: SettingBackupModel) -> Dict[str, Any]:
-        """Settings the playbook gives a value different from the appliance's."""
+        """Settings the playbook gives a value different from the appliance's; a null on a reference is its clear."""
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if self.params.get(name) is None:
+            if not self.module.supplied(name, clearable=name in CLEARABLE_REFERENCES):
                 continue
 
             if getattr(self.desired, name) != getattr(current, name):

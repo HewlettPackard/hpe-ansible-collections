@@ -56,15 +56,15 @@
       - network_pool_updated_again is not changed
       - network_pool_updated_again.network_pool == network_pool_updated.network_pool
 
-# The four nullables are cleared on the pool with the empty string.
+# The four nullables are cleared on the pool with null.
 
 - name: Clear the DNS domain, gateway, netmask and subnet address
   hpe.morpheus.network_pool:
     name: "{{ network_pool_name_renamed }}"
-    dns_domain: ""
-    gateway: ""
-    netmask: ""
-    subnet_address: ""
+    dns_domain: null
+    gateway: null
+    netmask: null
+    subnet_address: null
   register: network_pool_cleared
 
 - name: Verify everything was cleared and nothing else moved
@@ -79,7 +79,7 @@
       - network_pool_cleared.network_pool.ip_ranges == network_pool_updated.network_pool.ip_ranges
       - network_pool_cleared.diff.before.dns_domain == 'updated.example.com'
 
-- name: Clear them again
+- name: Clear them again, with the empty string
   hpe.morpheus.network_pool:
     name: "{{ network_pool_name_renamed }}"
     dns_domain: ""
@@ -88,7 +88,7 @@
     subnet_address: ""
   register: network_pool_cleared_again
 
-- name: Verify clearing is idempotent
+- name: Verify clearing is idempotent, whichever form clears
   ansible.builtin.assert:
     that:
       - network_pool_cleared_again is not changed

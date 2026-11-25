@@ -26,6 +26,7 @@ JSON, the transport-level equivalent of the mocked ``sdk.roles`` methods.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import fields
 from typing import Any, Dict, List, Optional, Tuple
 from unittest import mock
@@ -33,6 +34,7 @@ from unittest import mock
 import httpx
 import pydantic
 import pytest
+import yaml
 from openapi import errors as sdk_errors
 from openapi import models
 
@@ -162,16 +164,28 @@ def test_every_argument_is_classified():
 
 def test_clearable_choice_override_tracks_the_generated_schema():
     """A clearable attribute whose generated choices leave no room for the
-    empty string is overridden in main(): the override is the generated spec
-    plus the sentinel, so a regenerated schema flows through unchanged."""
+    null that clears it is overridden in main(): the override is the
+    generated spec without the choices (a documented choice cannot be null),
+    and the module holds a value to the generated choices itself, so a
+    regenerated schema flows through unchanged. The documentation override
+    lists exactly the generated codes."""
     generated = role_gen.ARGUMENT_SPEC["default_persona_code"]
     override = role_module.clearable_choice_spec("default_persona_code")
 
-    assert override["choices"] == [""] + generated["choices"]
-    assert {k: v for k, v in override.items() if k != "choices"} == {k: v for k, v in generated.items() if k != "choices"}
+    assert "choices" not in override
+    assert override == {k: v for k, v in generated.items() if k != "choices"}
+    assert role_module.CLEARABLE_CHOICES == ["default_persona_code"]
     assert "default_persona_code" in role_module.CLEARABLE_STRINGS
-    # The generated option itself is left alone.
-    assert "" not in generated["choices"]
+    # A choice admits the null alone; the free-text clearables take "" too.
+    assert "default_persona_code" not in role_module.CLEARED_BY_EMPTY_STRING
+    assert set(role_module.CLEARED_BY_EMPTY_STRING) < set(role_module.CLEARABLE_STRINGS)
+
+    # The fragment's choices merge into the module's option unless the module
+    # overrides the key: an empty list keeps them out of the rendered doc.
+    documented = yaml.safe_load(role_module.DOCUMENTATION)["options"]["default_persona_code"]
+    assert documented["choices"] == []
+    listed = re.findall(r"V\(([^)]+)\)", documented["description"][0])
+    assert listed == generated["choices"]
 
 
 def test_every_permissions_sub_option_is_mapped():
@@ -319,20 +333,26 @@ def test_tenant_role_is_an_account_role_on_the_wire(sdk, run_module, request_jso
 
 
 def test_clears_go_out_as_null_through_the_argument_spec(sdk, run_module, request_json):
-    """An empty string clears description, landing_url and default_persona_code:
-    the API clears all three on JSON null. default_persona_code is a choice,
+    """A null clears description, landing_url and default_persona_code: the
+    API clears all three on JSON null. default_persona_code is a choice,
     which Ansible validates before the module runs, so its generated choices
-    are extended with "" in main(); this is the pin that the override lets the
-    clear through."""
+    are extended with the null in main(); this is the pin that the override
+    lets the clear through. The two free-text attributes take the empty
+    string too; a persona code of "" is refused by the choices."""
     existing_role(sdk, {"description": "ops", "landingUrl": "https://example.test", "defaultPersona": {"id": 1, "code": "standard", "name": "Standard"}})
     updated_role(sdk)
 
-    result = run_module(role_module.main, {**BY_NAME, "description": "", "landing_url": "", "default_persona_code": ""})
+    result = run_module(role_module.main, {**BY_NAME, "description": None, "landing_url": "", "default_persona_code": None})
 
     assert result["changed"] is True
     assert request_json.bodies == [{"role": {"description": None, "landingUrl": None, "defaultPersona": None}}]
     assert result["role"]["default_persona_code"] is None
     assert result["diff"]["before"]["default_persona_code"] == "standard"
+
+    refused = run_module(role_module.main, {**BY_NAME, "default_persona_code": ""})
+
+    assert refused["failed"] is True
+    assert "value of default_persona_code must be one of" in refused["msg"]
 
 
 def test_terminal_access_aliases_are_normalised():

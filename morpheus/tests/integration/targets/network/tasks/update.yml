@@ -120,23 +120,23 @@
       - tenants_narrowed.network.id == network_id | int
   when: network_other_tenant_id is defined
 
-# "" clears strings, 0 ids and the VLAN, [] lists.
-# tenant_ids [] revokes every tenant but the owner, whom Morpheus keeps.
+# null clears strings, ids, the VLAN and lists alike.
+# tenant_ids cleared revokes every tenant but the owner, whom Morpheus keeps.
 
 - name: Clear the clearable attributes
   hpe.morpheus.network:
     id: "{{ network_id }}"
-    description: ""
-    gateway: ""
-    dns_primary: ""
-    dns_secondary: ""
-    search_domains: ""
-    no_proxy: ""
-    vlan_id: 0
-    labels: []
-    tenant_ids: []
-    pool_id: "{{ 0 if network_pool_id is defined else omit }}"
-    network_domain_id: "{{ 0 if network_domain_id is defined else omit }}"
+    description: null
+    gateway: null
+    dns_primary: null
+    dns_secondary: null
+    search_domains: null
+    no_proxy: null
+    vlan_id: null
+    labels: null
+    tenant_ids: null
+    pool_id: "{{ none if network_pool_id is defined else omit }}"
+    network_domain_id: "{{ none if network_domain_id is defined else omit }}"
   register: cleared
 
 - name: Verify the clears
@@ -160,7 +160,7 @@
       - cleared.network.cidr == '10.214.0.0/24'
       - cleared.network.display_name == 'shown'
 
-- name: Clear the same attributes again
+- name: Clear the same attributes again, the strings and lists with the empty values
   hpe.morpheus.network:
     id: "{{ network_id }}"
     description: ""
@@ -169,14 +169,14 @@
     dns_secondary: ""
     search_domains: ""
     no_proxy: ""
-    vlan_id: 0
+    vlan_id: null
     labels: []
     tenant_ids: []
-    pool_id: "{{ 0 if network_pool_id is defined else omit }}"
-    network_domain_id: "{{ 0 if network_domain_id is defined else omit }}"
+    pool_id: "{{ none if network_pool_id is defined else omit }}"
+    network_domain_id: "{{ none if network_domain_id is defined else omit }}"
   register: cleared_again
 
-- name: Verify the clears are idempotent (tenant_ids [] converged on the owner)
+- name: Verify the clears are idempotent, whichever form clears (tenant_ids [] converged on the owner)
   ansible.builtin.assert:
     that:
       - cleared_again is not changed
@@ -184,7 +184,7 @@
 - name: Clear the CIDR on its own
   hpe.morpheus.network:
     id: "{{ network_id }}"
-    cidr: ""
+    cidr: null
   register: cidr_cleared
 
 - name: Verify the CIDR clear
@@ -201,7 +201,7 @@
   hpe.morpheus.network:
     id: "{{ network_id }}"
     name: "{{ network_name_renamed }}"
-    display_name: ""
+    display_name: null
     cidr: 10.215.0.0/24
   register: renamed
 
@@ -222,7 +222,7 @@
   hpe.morpheus.network:
     id: "{{ network_id }}"
     name: "{{ network_name_renamed }}"
-    display_name: ""
+    display_name: null
     cidr: 10.215.0.0/24
   register: renamed_again
 

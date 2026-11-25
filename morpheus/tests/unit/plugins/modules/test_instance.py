@@ -531,6 +531,74 @@ def test_put_payload_labels_and_group_are_the_complete_value():
     assert body == {"instance": {"labels": ["web"], "site": {"id": 2}}}
 
 
+def test_a_null_option_is_given_in_its_cleared_form():
+    """The manager reads the task's options as given: a null on the description
+    is the empty string (put_payload sends it as null), on a complete-set list
+    the empty list, and anywhere else -- volumes, which an instance always has,
+    or a plan -- an omitted option. Omitted options are not given at all."""
+    args = {
+        "api_url": payloads.BASE_URL,
+        "api_token": payloads.TOKEN,
+        "id": 7,
+        "description": None,
+        "labels": None,
+        "evars": None,
+        "volumes": None,
+        "plan_id": None,
+    }
+
+    with patch_module_args(args):
+        module = instance_module.InstanceModule(instance_gen, supports_check_mode=True)
+        given = instance_module.InstanceManager(module).given()
+
+    assert given == {"id": 7, "description": "", "labels": [], "evars": []}
+
+    body, changed = mi.put_payload(given, current_instance())
+    assert body == {"instance": {"description": None, "labels": []}}
+    assert changed == ["description", "labels"]
+
+
+@pytest.mark.parametrize("evars, fails", [(None, True), ([{"name": "A", "value": "1"}], True)])
+def test_an_unreadable_envs_list_fails_a_task_that_gives_evars_as_a_value_or_as_null(evars, fails):
+    """A null evars asks for every variable to be removed, so an envs read the
+    module cannot trust fails the task as a value does -- otherwise the clear
+    would pass as "nothing to change" with a warning (the user's review)."""
+    args = {"api_url": payloads.BASE_URL, "api_token": payloads.TOKEN, "id": 7, "evars": evars}
+
+    with patch_module_args(args):
+        module = instance_module.InstanceModule(instance_gen, supports_check_mode=True)
+        manager = instance_module.InstanceManager(module)
+        module.raw_params()  # read while the arguments are in place, as a module does
+
+    refused = {"success": False, "msg": "Access denied"}
+
+    with mock.patch.object(module, "request_json", return_value=refused), mock.patch.object(
+        module, "fail_json", side_effect=AssertionError("fail_json")
+    ) as fail_json, mock.patch.object(module, "warn") as warn:
+        with pytest.raises(AssertionError, match="fail_json"):
+            manager.get_envs(7)
+
+    assert fail_json.call_args.kwargs["msg"] == "reading the environment variables of instance 7: Morpheus refused: Access denied"
+    warn.assert_not_called()
+
+
+def test_an_unreadable_envs_list_only_warns_when_evars_is_omitted():
+    args = {"api_url": payloads.BASE_URL, "api_token": payloads.TOKEN, "id": 7}
+
+    with patch_module_args(args):
+        module = instance_module.InstanceModule(instance_gen, supports_check_mode=True)
+        manager = instance_module.InstanceManager(module)
+        module.raw_params()
+
+    with mock.patch.object(module, "request_json", return_value={"success": False, "msg": "Access denied"}), mock.patch.object(
+        module, "fail_json"
+    ) as fail_json, mock.patch.object(module, "warn") as warn:
+        assert manager.get_envs(7) is None
+
+    fail_json.assert_not_called()
+    warn.assert_called_once()
+
+
 def test_resize_volumes_keep_ids_add_new_and_omit_removed():
     current = current_instance()["volumes"]  # root (id 1, 21 GB), data (id 2, 10 GB)
 

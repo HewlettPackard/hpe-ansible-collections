@@ -23,9 +23,9 @@
     single_field_changes:
       - { name: "{{ instance_name_renamed }}" }                                  # the name
       - { description: changed }                                                # description change
-      - { description: "" }                                                     # description cleared
+      - { description: null }                                                   # description cleared
       - { instance_context: production }                                        # the environment
-      - { labels: [] }                                                          # labels cleared
+      - { labels: null }                                                        # labels cleared
       - { labels: [aLabel1, aLabel2, aLabel3] }                                 # labels change
       - { tags: [{ name: managed_by, value: ansible }, { name: acctest, value: "true" }] }   # the tags
       - { evars: [] }                                                           # every variable removed

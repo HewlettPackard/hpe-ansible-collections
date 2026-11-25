@@ -102,8 +102,12 @@ def test_every_argument_is_classified():
 
     # The schema's immutable attributes are never updated in place.
     assert set(service_plan_gen.IMMUTABLE_FIELDS) <= set(service_plan_module.NOT_UPDATABLE)
-    # Clearable attributes are updatable ones.
-    assert set(service_plan_module.CLEAR_VALUES) <= set(service_plan_module.UPDATABLE_FIELDS)
+    # Clearable attributes are updatable ones, each of the type its list says.
+    assert set(service_plan_module.CLEARABLE) <= set(service_plan_module.UPDATABLE_FIELDS)
+    spec = service_plan_gen.ARGUMENT_SPEC
+    assert all(spec[n]["type"] == "str" for n in service_plan_module.CLEARABLE_STRINGS)
+    assert all(spec[n]["type"] == "int" for n in service_plan_module.CLEARABLE_INTS)
+    assert all(spec[n]["type"] == "list" for n in service_plan_module.CLEARABLE_LISTS)
 
 
 def test_every_attribute_routes_to_one_request_field():
@@ -305,17 +309,24 @@ def test_delete_refusal_is_reported(sdk, run_module, monkeypatch):
     assert gone.get("failed") is not True and gone["changed"] is True
 
 
-def test_max_disks_zero_clears_the_limit():
-    """max_disks: 0 clears the disk count limit, as the Morpheus UI does with a
-    0: omitted from the create request and an explicit null in the update
-    (a literal 0 is stored as a limit that rejects every instance on the
-    plan, MORPH-18341). The SDK's update model carries the null itself since
-    the specification marked maxDisks nullable; the last assertion pins
-    that, so a regeneration from a specification without it is noticed."""
-    assert desired(**REQUIRED_ARGS, max_disks=0).max_disks is None
-    assert "maxDisks" not in create_wire(desired(**REQUIRED_ARGS, max_disks=0))
+def test_max_disks_null_clears_the_limit_and_zero_is_refused(sdk, run_module):
+    """max_disks: null clears the disk count limit, as the Morpheus UI does with
+    a 0: omitted from the create request and an explicit null in the update.
+    A literal 0 is stored as a limit that rejects every instance on the plan
+    (MORPH-18341), so the module refuses it before any call. The SDK's update
+    model carries the null itself since the specification marked maxDisks
+    nullable; the last assertion pins that, so a regeneration from a
+    specification without it is noticed."""
+    assert desired(**REQUIRED_ARGS, max_disks=None).max_disks is None
+    assert "maxDisks" not in create_wire(desired(**REQUIRED_ARGS, max_disks=None))
     assert json.loads(json.dumps(update_wire({"max_disks": None}))) == {"maxDisks": None}
     assert update_wire({"max_disks": 5}) == {"maxDisks": 5}
+
+    refused = run_module(service_plan_module.main, {**REQUIRED_ARGS, "max_disks": 0})
+
+    assert refused["failed"] is True
+    assert refused["msg"] == "max_disks cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it"
+    assert sdk.service_plans.method_calls == []
 
     kept = models.UpdateServicePlansServicePlan.model_validate({"max_disks": None}).model_dump(mode="json", by_alias=True, exclude_unset=True)
     assert kept == {"maxDisks": None}, "the update model drops an explicit null maxDisks: the SDK was generated from a specification without the nullable field"

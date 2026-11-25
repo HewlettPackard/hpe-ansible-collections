@@ -38,8 +38,9 @@
 #                 plan untouched; a re-run changing only wait_timeout is not a
 #                 change (the timeout is not instance state); instance_context
 #                 dev -> production; tags 1 -> 5, the volume and interface ids
-#                 and names unchanged afterwards; description "" and labels []
-#                 clear them, re-run unchanged (an omitted option is left
+#                 and names unchanged afterwards; description and labels
+#                 cleared with null, re-run with "" / [] unchanged (an omitted
+#                 option is left
 #                 alone; MORPH-17990); a task without ports is unchanged (ports
 #                 are applied at create and never compared; the module never
 #                 recreates); evars: two values change and a third is added

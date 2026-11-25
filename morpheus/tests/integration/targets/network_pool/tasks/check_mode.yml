@@ -11,10 +11,10 @@
       - { ip_ranges: { starting_address: 10.0.1.20, ending_address: 10.0.1.100 } }
       - { ip_ranges: { ending_address: 10.0.1.100 } }
       - { dhcp_server: "{{ not (network_pool_created.network_pool.dhcp_server | bool) }}" }
-      - { dns_domain: "" }
-      - { gateway: "" }
-      - { netmask: "" }
-      - { subnet_address: "" }
+      - { dns_domain: null }
+      - { gateway: null }
+      - { netmask: "" }                   # an empty string clears too
+      - { subnet_address: null }
 
 - name: Predict each single-field change in check mode
   hpe.morpheus.network_pool:

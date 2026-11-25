@@ -11,10 +11,11 @@
 #              touching the appliance; a changed password alone is predicted
 #              only with update_password=always.
 # update.yml   every changeable attribute changed in one update and the
-#              re-apply unchanged; first_name / last_name cleared and left
-#              cleared (MORPH-17990); the OS usernames cleared -- the API
-#              rejects an explicit null for these two, so the module sends ""
-#              (MORPH-18060 / MORPH-18061); a password reaches Morpheus only
+#              re-apply unchanged; first_name / last_name cleared with null and
+#              left cleared (MORPH-17990); the OS usernames and the key pair
+#              cleared -- the API rejects an explicit null for the usernames,
+#              so the module sends "" (MORPH-18060 / MORPH-18061); a password
+#              reaches Morpheus only
 #              with update_password=always (shown by signing in); the
 #              require_password_change semantics: the user's own change (the
 #              flag cleared through the API) is left alone, a new password
@@ -24,9 +25,9 @@
 #              flag just turned on from one that was always on, so it never
 #              re-applies it on its own -- that would undo the user's change.
 # errors.yml   a create refused when a create-time requirement (roles,
-#              username, email, password) is missing; tenant_id is immutable,
-#              so moving a user to another tenant is refused rather than
-#              recreated.
+#              username, email, password) is missing; a key pair of 0 refused
+#              (null clears it); tenant_id is immutable, so moving a user to
+#              another tenant is refused rather than recreated.
 # absent.yml   delete; delete again unchanged.
 #
 # tenant_id is never sent after create in the main flow. The module keeps no

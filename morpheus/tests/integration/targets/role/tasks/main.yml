@@ -15,7 +15,7 @@
 #                 touching the appliance.
 # update.yml      every changeable attribute changed in one update, re-apply,
 #                 rename; description, landing_url and the default persona
-#                 cleared with empty strings (MORPH-17990); the tenant role's
+#                 cleared with null (MORPH-17990); the tenant role's
 #                 cloud permission and default cloud access changed.
 # errors.yml      role-type conflicts refused; role_type is immutable; the
 #                 master-tenant guard on multitenant / multitenant_locked

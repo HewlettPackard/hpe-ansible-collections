@@ -21,9 +21,10 @@ description:
     select it by O(id); selecting it by the old O(username) creates a second user.
   - Omitted arguments leave the corresponding attributes unchanged.
     The module sends only attributes that differ.
-  - Set O(first_name), O(last_name), O(linux_username) or O(windows_username) to
-    an empty string, or O(linux_key_pair_id) to V(0), to clear it. O(username)
-    and O(email) cannot be cleared.
+  - Set O(first_name), O(last_name), O(linux_username), O(windows_username) or
+    O(linux_key_pair_id) to V(null) to clear it. An empty string clears the
+    four names too; V(0) is not a key pair and is refused. O(username) and
+    O(email) cannot be cleared.
   - O(role_ids) lists the roles the user must hold; roles the user holds beyond
     those are left in place, so the module never removes a role. A user in a
     sub-tenant who is given a master-tenant role holds the tenant's own copy of
@@ -101,8 +102,8 @@ EXAMPLES = r'''
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
     username: jdoe
-    last_name: ""
-    linux_key_pair_id: 0
+    last_name: null
+    linux_key_pair_id: null
 
 - name: Remove a user by id
   hpe.morpheus.user:
@@ -232,9 +233,16 @@ UPDATABLE_FIELDS = [
     "receive_notifications",
 ]
 
-# Nullable API attributes: an empty string (or 0 for the key pair id) in the
-# playbook clears the value on the appliance.
+# Nullable API attributes: a null in the playbook clears the value on the
+# appliance. The strings take the empty string as the clear's alias too
+# (Morpheus binds "" as null, so a literal "" could never read back).
 CLEARABLE_STRINGS = ["first_name", "last_name", "linux_username", "windows_username"]
+
+# Nullable references: a null clears them; 0 is refused before any call (no
+# key pair has id 0, and Morpheus would store the 0 rather than clear it).
+CLEARABLE_REFERENCES = ["linux_key_pair_id"]
+
+CLEARABLE = CLEARABLE_STRINGS + CLEARABLE_REFERENCES
 
 # Cleared by sending "" rather than null: the API validates these two on key
 # presence with a validator that is not null-safe and answers an explicit
@@ -265,18 +273,10 @@ def normalize_desired(desired: UserModel) -> UserModel:
         if getattr(desired, name) == "":
             setattr(desired, name, None)
 
-    if desired.linux_key_pair_id == 0:
-        desired.linux_key_pair_id = None
-
     if desired.role_ids is not None:
         desired.role_ids = sorted(set(desired.role_ids))
 
     return desired
-
-
-def is_set(params: Dict[str, Any], name: str) -> bool:
-    """True when the playbook supplied the argument (an empty string counts as supplied)."""
-    return params.get(name) is not None
 
 
 def user_result(user: UserModel) -> Dict[str, Any]:
@@ -293,6 +293,7 @@ class UserManager:
     def __init__(self, module: MorpheusModule) -> None:
         self.module = module
         self.params = module.params
+        module.refuse_zero(CLEARABLE_REFERENCES)
         self.desired = normalize_desired(UserModel.from_dict(module.params))
         self.tenant_id = module.params.get("tenant_id")
         self.require_password_change = bool(module.params.get("require_password_change"))
@@ -440,11 +441,16 @@ class UserManager:
         return user
 
     def changes(self, current: UserModel) -> Dict[str, Any]:
-        """Updatable attributes the playbook sets to a value different from the appliance."""
+        """Updatable attributes the playbook sets to a value different from the appliance.
+
+        A null on a clearable attribute is a value here (None, the cleared
+        form); on any other attribute, and when omitted, the argument leaves
+        the attribute alone.
+        """
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if not is_set(self.params, name):
+            if not self.module.supplied(name, clearable=name in CLEARABLE):
                 continue
 
             if getattr(self.desired, name) != getattr(current, name):

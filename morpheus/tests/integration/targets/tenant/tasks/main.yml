@@ -13,8 +13,8 @@
 # check_mode.yml  each single-field change predicted in check mode, with a
 #                 diff, without touching the appliance.
 # update.yml      description and account_name changed in place, re-apply
-#                 unchanged, description cleared with "" and unchanged; all
-#                 five clearable strings set, then cleared with "", read back
+#                 unchanged, description cleared with null and unchanged; all
+#                 five clearable strings set, then cleared with null, read back
 #                 null, unchanged on re-apply; every tenant of the hierarchy
 #                 updated in place, ids unchanged.
 # errors.yml      an all-numeric subdomain, and a leading hyphen, refused

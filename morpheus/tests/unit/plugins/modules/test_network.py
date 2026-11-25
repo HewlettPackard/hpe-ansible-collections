@@ -206,6 +206,10 @@ def test_clearable_classification_is_complete():
     assert all(spec[n]["type"] == "int" for n in network_module.CLEARABLE_INTS)
     assert all(spec[n]["type"] == "list" for n in network_module.CLEARABLE_LISTS)
 
+    # The references refuse a 0; vlan_id takes it as a value (untagged).
+    assert set(network_module.ZERO_REFUSED) == set(network_module.CLEARABLE_INTS) - {"vlan_id"}
+    assert set(network_module.CLEARABLE) == set(network_module.CLEARABLE_STRINGS) | set(network_module.CLEARABLE_INTS) | set(network_module.CLEARABLE_LISTS)
+
 
 def test_binding_tables_name_existing_arguments():
     """The bind tables name real arguments and flags."""
@@ -224,11 +228,70 @@ def test_zone_pool_clear_is_refused_where_the_pool_is_the_cluster(sdk, run_modul
     """On the HVM/OVS types the pool is the cluster: without it the network could not be updated or deleted."""
     existing(sdk, OVS, **ovs_network())
 
-    result = run_module(network_module.main, {"id": 500, "zone_pool_id": 0})
+    result = run_module(network_module.main, {"id": 500, "zone_pool_id": None})
 
     assert result["failed"]
     assert "zone_pool_id cannot be cleared" in result["msg"]
     request_json.assert_not_called()
+
+
+def test_a_zero_reference_is_refused_before_any_call(sdk, run_module, request_json):
+    """0 is not a pool, cluster, domain or proxy: Morpheus would store it rather
+    than clear the reference, so it is refused with the null to use."""
+    result = run_module(network_module.main, {"id": 500, "pool_id": 0, "network_domain_id": 0})
+
+    assert result["failed"]
+    assert result["msg"] == (
+        "pool_id cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it; "
+        "network_domain_id cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it"
+    )
+    sdk.networks.get_network.assert_not_called()
+    request_json.assert_not_called()
+
+
+def test_null_clears_go_out_in_each_attributes_cleared_form(sdk, run_module, request_json):
+    """A null clears: a nullable key as JSON null, a plain string as "", an
+    association as {"id": null}, a list as []; vlan_id 0 is a value (untagged)
+    and goes out as 0; an omitted attribute (gateway) is not sent."""
+    existing(
+        sdk,
+        payloads.HOST_NETWORK_TYPE,
+        description="old",
+        displayName="shown",
+        gateway="10.0.0.1",
+        vlanId=7,
+        pool={"id": 3},
+        networkDomain={"id": 4},
+        labels=["a"],
+    )
+
+    result = run_module(
+        network_module.main,
+        {"id": 500, "description": None, "display_name": None, "pool_id": None, "network_domain_id": None, "vlan_id": 0, "labels": None},
+    )
+
+    assert result.get("msg") is None, result
+    assert result["changed"]
+    request_json.assert_called_once_with(
+        "PUT",
+        "/api/networks/500",
+        body={"network": {"description": None, "displayName": "", "pool": None, "networkDomain": {"id": None}, "vlanId": 0, "labels": []}},
+    )
+
+
+def test_a_null_block_sub_option_clears_the_config_key(sdk, run_module, request_json):
+    """A null on a string or integer sub-option of a typed block goes out as
+    the empty string, the cleared form of a configuration key (and what an
+    empty string given directly means); the other keys are left alone."""
+    lease_time = {"fieldName": "subnetDhcpLeaseTime", "fieldContext": "config", "type": "number", "editable": True}
+    stored = nsxt_network(config={**nsxt_network()["config"], "subnetDhcpLeaseTime": "86400"})
+    existing(sdk, {**NSXT, "optionTypes": NSXT["optionTypes"] + [lease_time]}, **stored)
+
+    result = run_module(network_module.main, {"id": 500, "config_nsxt": {"subnet_dhcp_lease_time": None}})
+
+    assert result.get("msg") is None, result
+    assert result["changed"]
+    request_json.assert_called_once_with("PUT", "/api/networks/500", body={"network": {"config": {"subnetDhcpLeaseTime": ""}}})
 
 
 def test_block_for_another_type_fails_with_a_suggestion(sdk, run_module, request_json):

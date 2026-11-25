@@ -2,7 +2,7 @@
 # The comprehensive apply (with a rename and the provision type change), its
 # idempotent re-apply, and a task that omits the updatable attributes;
 # clearing the description and the price sets alongside it (MORPH-17990);
-# clearing the disk count limit with max_disks: 0.
+# clearing the disk count limit with max_disks: null.
 #
 # The comprehensive update is also the first time ranges are set on the
 # required-attributes plan, which was created without any: the API only
@@ -161,8 +161,8 @@
 - name: Clear the description and the price sets
   hpe.morpheus.service_plan:
     id: "{{ created_all.service_plan.id }}"
-    description: ""
-    price_set_ids: []
+    description: null
+    price_set_ids: null
   diff: true
   register: cleared
 
@@ -171,14 +171,14 @@
     id: "{{ created_all.service_plan.id }}"
   register: cleared_read
 
-- name: Clear them again
+- name: Clear them again, with the empty values
   hpe.morpheus.service_plan:
     id: "{{ created_all.service_plan.id }}"
     description: ""
     price_set_ids: []
   register: cleared_again
 
-- name: Verify the attributes were cleared, idempotently
+- name: Verify the attributes were cleared, idempotently whichever form clears
   ansible.builtin.assert:
     that:
       - cleared is changed
@@ -217,13 +217,14 @@
       - price_set_restored.service_plan.price_set_ids == plan_price_set_list
   when: plan_price_set_list | length > 0
 
-# max_disks: 0 clears the disk count limit, as the Morpheus UI does with a 0
-# (an explicit null on the wire; a literal 0 is stored as a limit that rejects
-# every instance on the plan, MORPH-18341).
-- name: Clear the disk count limit with max_disks 0
+# max_disks: null clears the disk count limit, as the Morpheus UI does with a
+# 0 (an explicit null on the wire; a literal 0 is stored as a limit that
+# rejects every instance on the plan, MORPH-18341, so the module refuses it:
+# see errors.yml).
+- name: Clear the disk count limit with max_disks null
   hpe.morpheus.service_plan:
     id: "{{ created_all.service_plan.id }}"
-    max_disks: 0
+    max_disks: null
   diff: true
   register: disks_cleared
 
@@ -235,7 +236,7 @@
 - name: Clear the disk count limit again
   hpe.morpheus.service_plan:
     id: "{{ created_all.service_plan.id }}"
-    max_disks: 0
+    max_disks: null
   register: disks_cleared_again
 
 - name: Set the disk count limit back

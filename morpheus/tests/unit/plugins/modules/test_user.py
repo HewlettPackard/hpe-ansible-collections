@@ -63,16 +63,38 @@ def test_return_doc_matches_generated_schema():
 
 
 def test_clears_os_usernames_with_empty_strings(sdk, run_module):
-    """The API answers an explicit null for these two with HTTP 500; "" clears them."""
+    """The API answers an explicit null for these two with HTTP 500; "" clears
+    them -- whether the task clears with null or with the empty string."""
     existing_user(sdk, linuxUsername="lin", windowsUsername="win")
     updated_user(sdk)
 
-    result = run_module(user_module.main, {**BASE_ARGS, "linux_username": "", "windows_username": ""})
+    result = run_module(user_module.main, {**BASE_ARGS, "linux_username": None, "windows_username": ""})
 
     assert result["changed"] is True
     sdk.users.update_user.assert_called_once_with(id=100, user={"linux_username": "", "windows_username": ""})
     assert result["user"]["linux_username"] is None
     assert result["user"]["windows_username"] is None
+
+
+def test_a_null_clears_the_names_and_the_key_pair_as_null(sdk, run_module):
+    """first_name, last_name and linux_key_pair_id clear on an explicit JSON null (see TestSDKContract)."""
+    existing_user(sdk, firstName="Jane", lastName="Doe", linuxKeyPairId=7)
+    updated_user(sdk)
+
+    result = run_module(user_module.main, {**BASE_ARGS, "first_name": None, "last_name": "", "linux_key_pair_id": None})
+
+    assert result["changed"] is True
+    sdk.users.update_user.assert_called_once_with(id=100, user={"first_name": None, "last_name": None, "linux_key_pair_id": None})
+    assert result["user"]["linux_key_pair_id"] is None
+
+
+def test_a_zero_key_pair_is_refused_before_any_call(sdk, run_module):
+    """0 is not a key pair: Morpheus would store it rather than clear the reference, so it is refused with the null to use."""
+    result = run_module(user_module.main, {**BASE_ARGS, "linux_key_pair_id": 0})
+
+    assert result["failed"] is True
+    assert result["msg"] == "linux_key_pair_id cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it"
+    assert sdk.users.method_calls == []
 
 
 def test_username_lookup_is_tenant_scoped(sdk, run_module):

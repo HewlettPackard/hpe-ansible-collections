@@ -3,7 +3,7 @@
 # the password and the other attributes re-stated), then a re-apply changes
 # nothing. After that: a password re-send with update_password=always (the
 # appliance re-validates it against the service), a rename by id, and a clear
-# of network_filter with "".
+# of network_filter with null (re-cleared with "", which clears too).
 
 - name: Apply the update configuration
   hpe.morpheus.network_pool_server: &network_pool_server_updated
@@ -93,7 +93,7 @@
 - name: Clear the network filter
   hpe.morpheus.network_pool_server:
     id: "{{ network_pool_server_id | int }}"
-    network_filter: ""
+    network_filter: null
   register: network_pool_server_cleared
   when: network_pool_server_has_network_filter | bool
 

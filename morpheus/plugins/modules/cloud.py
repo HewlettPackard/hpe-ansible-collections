@@ -28,10 +28,11 @@ description:
     leaves the current value unchanged. A sub-option the cloud has never had
     set (for example on a cloud created in the UI) is reported as its
     documented default, the value Morpheus applies in its place.
-  - Set a string argument to an empty string to clear it, and O(labels) to an
-    empty list to remove every label. O(import_existing_vms) is a choice, so it
-    is turned off with V(off) rather than cleared. A null value in the
-    free-form O(config) is sent as the empty string, the API's cleared form.
+  - Set a string argument to V(null) to clear it (an empty string clears it
+    too), and O(labels) to V(null) or an empty list to remove every label.
+    O(import_existing_vms) is a choice, so it is turned off with V(off)
+    rather than cleared. A null value in the free-form O(config) is sent as
+    the empty string, the API's cleared form.
     The keys the module manages at the top level (C(applianceUrl),
     C(datacenterName), C(externalId), C(inventoryLevel), C(consoleKeymap)) are
     rejected inside O(config); use the matching argument.
@@ -147,7 +148,7 @@ EXAMPLES = r'''
     api_password: "{{ morpheus_admin_password }}"
     name: hvm-lab
     enabled: false
-    location: ""
+    location: null
 
 - name: Rotate the vCenter password
   hpe.morpheus.cloud:
@@ -724,12 +725,21 @@ NOT_UPDATABLE = {
     "config": "free-form configuration; compared and merged key by key by raw_changes, not as one attribute",
 }
 
-# Top-level string attributes an empty string clears. code and location are
-# zone properties (null clears them); the rest live in the cloud's
-# configuration map, where Morpheus keeps a cleared key as an empty string.
-# import_existing_vms is not among them: its choices leave no room for an
-# empty string, and "off" is the appliance's own value for not importing.
+# Top-level string attributes a null clears (an empty string does too: the
+# appliance keeps either as "no value", so a literal "" could never read
+# back). code and location are zone properties (null clears them on the
+# wire); the rest live in the cloud's configuration map, where Morpheus keeps
+# a cleared key as an empty string. import_existing_vms is not among them:
+# its choices leave no room for a clear, and "off" is the appliance's own
+# value for not importing.
 CLEARABLE_STRINGS = ["code", "location", "appliance_url", "data_center_name", "external_id", "keyboard_layout"]
+
+# Lists a null clears like an empty list. backup_provider_ids is not among
+# them: Morpheus falls back to its internal provider when the list is empty,
+# so leaving it unset is the way to accept the default.
+CLEARABLE_LISTS = ["labels"]
+
+CLEARABLE = CLEARABLE_STRINGS + CLEARABLE_LISTS
 
 # Zone (top-level) request keys for the attributes that are not part of the
 # configuration map, and their wire names.
@@ -901,6 +911,18 @@ VARIANT_BY_TYPE = {variant.type_code: variant for variant in VARIANTS.values()}
 def blank_to_none(value: Any) -> Any:
     """Morpheus keeps a cleared configuration key as an empty string; read it as unset."""
     return None if value == "" else value
+
+
+def sub_option_supplied(raw_block: Dict[str, Any], field: Field) -> bool:
+    """True when the task's value for a typed-block sub-option is to be applied.
+
+    A value always is; a null only on a string sub-option, as its clear
+    (the configuration map keeps a cleared key as the empty string).
+    """
+    if raw_block.get(field.name) is not None:
+        return True
+
+    return field.kind == "str" and field.name in raw_block
 
 
 def is_set(value: Any) -> bool:
@@ -1132,6 +1154,7 @@ class CloudManager:
         self.module = module
         self.params = module.params
         self.desired = normalize_desired(CloudModel.from_dict(module.params))
+        module.clear_lists(self.desired, CLEARABLE_LISTS)
         self.tenant_id: Optional[int] = module.params.get("tenant_id")
         self.resend_secrets = module.params["update_secrets"] == "always"
         self.variant = self.selected_variant()
@@ -1324,11 +1347,16 @@ class CloudManager:
     # -- comparison ---------------------------------------------------------
 
     def changes(self, current: CloudModel) -> Dict[str, Any]:
-        """Top-level attributes the playbook sets to a value different from the appliance."""
+        """Top-level attributes the playbook sets to a value different from the appliance.
+
+        A null on a clearable attribute is a value here (None, the cleared
+        form); on any other attribute, and when omitted, the argument leaves
+        the attribute alone.
+        """
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if not is_set(self.params.get(name)):
+            if not self.module.supplied(name, clearable=name in CLEARABLE):
                 continue
 
             if name == "backup_provider_ids" and current.backup_provider_ids is None:
@@ -1343,8 +1371,10 @@ class CloudManager:
     def block_changes(self, current: CloudModel) -> Dict[str, Any]:
         """Sub-options of the given typed block that differ from the appliance (secrets excluded).
 
-        "Set" is judged on the playbook's values (an empty string counts),
-        the compared value on the normalised ones (None for a clear).
+        "Set" is judged on the raw block the task gave: a value, or -- for a
+        string sub-option, which a null clears -- a null; the compared value
+        is the normalised one (None for a clear, whether given as null or as
+        the empty string). A null on an on/off sub-option leaves it alone.
         """
         if self.variant is None:
             return {}
@@ -1355,7 +1385,7 @@ class CloudManager:
         changed: Dict[str, Any] = {}
 
         for field in self.variant.fields:
-            if not is_set(raw_block.get(field.name)) or field.kind == "secret":
+            if field.kind == "secret" or not sub_option_supplied(raw_block, field):
                 continue
 
             value = getattr(desired_block, field.name)

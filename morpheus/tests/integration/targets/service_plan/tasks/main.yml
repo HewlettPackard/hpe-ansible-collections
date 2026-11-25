@@ -14,17 +14,19 @@
 #                 appliance untouched afterwards.
 # update.yml      the comprehensive apply (a rename, the provision type
 #                 change arm <-> kvm, the ranges), its idempotent re-apply, and
-#                 a task that omits the updatable attributes; description ("")
-#                 and price_set_ids ([]) cleared on read-back, the re-run
-#                 idempotent (MORPH-17990); max_disks: 0 clears the disk count
-#                 limit (an explicit null, as the UI sends). The comprehensive
+#                 a task that omits the updatable attributes; description and
+#                 price_set_ids cleared with null on read-back, the re-run
+#                 (with "" / []) idempotent (MORPH-17990); max_disks: null
+#                 clears the disk count limit (an explicit null, as the UI
+#                 sends for a 0). The comprehensive
 #                 update is also the first time ranges are set on the
 #                 required-attributes plan, which was created without any: the
 #                 API only merges ranges into a plan whose stored config
 #                 already has a ranges key and silently drops them otherwise,
 #                 so the module stores an empty ranges object at create time,
 #                 and this step proves it does its job.
-# errors.yml      the create-time requirements; a range set while the task
+# errors.yml      the create-time requirements; max_disks 0 refused (null
+#                 clears the limit); a range set while the task
 #                 disables its flag is refused (a range only takes effect with
 #                 its flag); the API's validation envelope (HTTP 200 +
 #                 success: false) reported as a failure -- a duplicate code, a

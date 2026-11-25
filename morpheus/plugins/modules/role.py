@@ -20,8 +20,8 @@ description:
   - Creating a role requires only O(name); updating or deleting one needs O(id)
     or O(name). Arguments that are omitted leave the corresponding attribute
     unchanged, and only the attributes that differ are sent to the API.
-  - Set O(description), O(landing_url) or O(default_persona_code) to an empty
-    string to clear it.
+  - Set O(description), O(landing_url) or O(default_persona_code) to V(null)
+    to clear it. An empty string clears O(description) and O(landing_url) too.
   - O(permissions) manages only the sub-options you provide. A C(default_*_access)
     sub-option sets the default access level. Each C(*_permissions) list sets
     access levels for the named entries and leaves other entries unchanged.
@@ -54,22 +54,21 @@ description:
 author:
   - Hewlett Packard Enterprise (@HPE)
 options:
-  # Overrides the generated option: the generated choices leave no room for
-  # the empty string that clears the attribute (a unit test keeps the rest
-  # of the choices identical to the schema's).
+  # Overrides the generated option: its choices leave no room for the null
+  # that clears the attribute, and a documented choice cannot be null, so
+  # the choices are dropped here (an empty list, which replaces the
+  # fragment's in the merged documentation) and the module checks the value
+  # against the generated choices itself (a unit test keeps the codes listed
+  # below identical to the schema's).
   default_persona_code:
     description:
-      - Code of the role's default persona.
-      - Set to an empty string to clear it. A role without a default persona
-        defers to the user's own default persona, or to another of the user's
-        roles that has one.
+      - Code of the role's default persona, one of V(api), V(serviceCatalog),
+        V(standard) or V(vdi).
+      - Set to V(null) to clear it. A role without a default persona defers
+        to the user's own default persona, or to another of the user's roles
+        that has one.
     type: str
-    choices:
-      - ""
-      - api
-      - serviceCatalog
-      - standard
-      - vdi
+    choices: []
 extends_documentation_fragment:
   - hpe.morpheus.morpheus
   - hpe.morpheus.role_gen
@@ -144,8 +143,8 @@ EXAMPLES = r'''
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
     name: operators
-    description: ""
-    landing_url: ""
+    description: null
+    landing_url: null
 
 - name: Remove a role by id
   hpe.morpheus.role:
@@ -634,15 +633,20 @@ NOT_UPDATABLE = {
     "permissions": "nested block; compared sub-option by sub-option (DEFAULT_ACCESS_FIELDS and PERMISSION_LISTS)",
 }
 
-# Nullable attributes an empty string clears: sent as null, read back as
-# null. Which attributes clear, and how, is Morpheus behaviour declared here
-# after the schema is generated (the provider's clearable.go), never derived
-# by the generator. default_persona_code is a choice, so its argument spec
-# is overridden in main() to admit the empty string.
+# Nullable attributes a null clears: sent as null, read back as null. Which
+# attributes clear, and how, is Morpheus behaviour declared here after the
+# schema is generated (the provider's clearable.go), never derived by the
+# generator. default_persona_code is a choice, so its argument spec is
+# overridden in main() to admit the null.
 CLEARABLE_STRINGS = ["description", "landing_url", "default_persona_code"]
 
-# Why each remaining updatable attribute is not cleared by an empty value
-# (the provider's notClearable). A unit test holds the two lists against
+# The free-text ones take the empty string as the clear's alias too
+# (Morpheus binds "" as null, so a literal "" could never read back); a
+# choice admits only the null.
+CLEARED_BY_EMPTY_STRING = ["description", "landing_url"]
+
+# Why each remaining updatable attribute is not cleared by a null (the
+# provider's notClearable). A unit test holds the two lists against
 # UPDATABLE_FIELDS so an attribute cannot be left unclassified.
 NOT_CLEARABLE = {
     "name": "the role's name; required by the API",
@@ -650,9 +654,11 @@ NOT_CLEARABLE = {
     "multitenant_locked": "boolean",
 }
 
-# The clear sentinel the argument spec must admit for a clearable attribute
-# whose generated choices leave no room for it.
-CLEAR_SENTINEL = ""
+# The choice-typed clearable attributes: their argument spec is overridden
+# in main() without the generated choices, which leave no room for the null
+# that clears them (and which the module documentation cannot list a null
+# among), and RoleManager checks a value against those choices instead.
+CLEARABLE_CHOICES = ["default_persona_code"]
 
 # Request keys of the top-level attributes (the GET reports them under
 # role.<key>; the name is reported as both authority and name).
@@ -768,8 +774,8 @@ def role_from_api(api: sdk_models.GetRoleResponse, api_role: sdk_models.GetRoleR
 
 def normalize_desired(desired: RoleModel) -> RoleModel:
     """Apply the playbook's clear-value conventions and the appliance's access-level spellings."""
-    for name in CLEARABLE_STRINGS:
-        if getattr(desired, name) == CLEAR_SENTINEL:
+    for name in CLEARED_BY_EMPTY_STRING:
+        if getattr(desired, name) == "":
             setattr(desired, name, None)
 
     if desired.permissions is not None:
@@ -812,6 +818,7 @@ class RoleManager:
     def __init__(self, module: MorpheusModule) -> None:
         self.module = module
         self.params = module.params
+        self.check_clearable_choices()
         self.desired = normalize_desired(RoleModel.from_dict(module.params))
         # The permissions sub-options as the playbook gave them: none has an
         # argument_spec default, so an omitted one is None here.
@@ -827,6 +834,15 @@ class RoleManager:
                         msg="permissions.%s lists %s %s more than once; each entry's access level must be given once"
                         % (plist.name, plist.selector, ", ".join(repr(d) for d in duplicates))
                     )
+
+    def check_clearable_choices(self) -> None:
+        """Refuse a value outside the generated choices of a clearable choice: the check Ansible would make, with the null let through."""
+        for name in CLEARABLE_CHOICES:
+            value = self.params.get(name)
+            choices = schema.ARGUMENT_SPEC[name]["choices"]
+
+            if value is not None and value not in choices:
+                self.module.fail_json(msg="value of %s must be one of: %s, got: %s" % (name, ", ".join(choices), value))
 
     @property
     def roles(self) -> Roles:
@@ -1051,11 +1067,16 @@ class RoleManager:
     # -- comparison ---------------------------------------------------------
 
     def changes(self, current: RoleModel) -> Dict[str, Any]:
-        """Top-level attributes the playbook sets to a value different from the appliance."""
+        """Top-level attributes the playbook sets to a value different from the appliance.
+
+        A null on a clearable attribute is a value here (None, the cleared
+        form); on any other attribute, and when omitted, the argument leaves
+        the attribute alone.
+        """
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if not is_set(self.params.get(name)):
+            if not self.module.supplied(name, clearable=name in CLEARABLE_STRINGS):
                 continue
 
             if getattr(self.desired, name) != getattr(current, name):
@@ -1327,16 +1348,18 @@ class RoleManager:
 
 
 def clearable_choice_spec(name: str) -> Dict[str, Any]:
-    """The generated argument spec of a choice-typed clearable attribute, admitting the clear sentinel.
+    """The generated argument spec of a choice-typed clearable attribute, without its choices.
 
     The generated choices come from the Terraform validator, which has no
     notion of clearing (Terraform clears by removing the attribute), and
-    Ansible validates choices before the module runs; the real choices are
-    still the generated ones, so the override cannot drift from the schema.
-    The option is documented again in DOCUMENTATION for the same reason.
+    Ansible validates choices before the module runs -- a null included -- so
+    the spec the module runs with has none; RoleManager.check_clearable_choices
+    holds a value to the generated choices instead, so the real choices are
+    still the schema's and cannot drift from it. The option is documented
+    again in DOCUMENTATION for the same reason.
     """
     spec = copy.deepcopy(schema.ARGUMENT_SPEC[name])
-    spec["choices"] = [CLEAR_SENTINEL] + [choice for choice in spec["choices"] if choice != CLEAR_SENTINEL]
+    spec.pop("choices", None)
 
     return spec
 
@@ -1344,7 +1367,7 @@ def clearable_choice_spec(name: str) -> Dict[str, Any]:
 def main() -> None:
     module = MorpheusModule(
         schema,
-        extra_argument_spec={"default_persona_code": clearable_choice_spec("default_persona_code")},
+        extra_argument_spec={name: clearable_choice_spec(name) for name in CLEARABLE_CHOICES},
         required_one_of=[["id", "name"]],
         supports_check_mode=True,
     )

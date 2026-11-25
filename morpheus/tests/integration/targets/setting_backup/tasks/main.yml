@@ -12,13 +12,13 @@
 #                 the settings and changes nothing.
 # check_mode.yml  each single-field change predicted, with its diff, the
 #                 appliance untouched.
-# clear.yml       the two references cleared with 0 (the collection's
-#                 convention, sent as the API's clearDefaultSchedule /
-#                 clearDefaultStorageBucket).
+# clear.yml       the two references cleared with null (sent as the API's
+#                 clearDefaultSchedule / clearDefaultStorageBucket).
 # errors.yml      a default schedule that does not exist (999999999) is
 #                 refused by the API as HTTP 200 with success:false: a failure
 #                 carrying the appliance's errors, the settings untouched; a
-#                 singleton has no state argument.
+#                 schedule of 0 refused before any call; a singleton has no
+#                 state argument.
 #
 # backup_appliance is only ever set false: true makes Morpheus create a real
 # appliance database backup job. The module's refusal of backup_appliance: true
@@ -87,9 +87,17 @@
     group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
   environment: "{{ morpheus_test_environment }}"
   block:
+    # idempotent and clear are not in the collection-wide default phase list
+    # (setup_morpheus defaults): they join the run whenever that default --
+    # every phase of this target the list does name -- is selected, as
+    # network's typed_hvm does; PHASES= naming them directly runs them too.
     - name: Run phase
       ansible.builtin.include_tasks: "{{ phase }}.yml"
-      loop: "{{ setting_backup_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop: >-
+        {{ setting_backup_test_all_phases
+           | select('in', morpheus_test_phases
+                    + (['idempotent', 'clear'] if setting_backup_test_all_phases | difference(['idempotent', 'clear']) | difference(morpheus_test_phases) | length == 0 else []))
+           | list }}
       loop_control:
         loop_var: phase
 

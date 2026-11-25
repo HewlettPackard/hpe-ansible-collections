@@ -18,8 +18,8 @@
 #                 re-apply unchanged; an update that omits backup_provider_ids
 #                 leaves it alone; code, labels, location, appliance_url,
 #                 data_center_name, external_id and keyboard_layout cleared
-#                 with "" / [] and import_existing_vms back to "off", then
-#                 unchanged on re-run (MORPH-17990).
+#                 with null and import_existing_vms back to "off", then
+#                 unchanged on re-run with "" / [] (MORPH-17990).
 # errors.yml      a create refused when a create-time requirement is missing
 #                 or a choice is invalid; the tenant/type guards;
 #                 visibility=public needs the master tenant (MORPH-16419;

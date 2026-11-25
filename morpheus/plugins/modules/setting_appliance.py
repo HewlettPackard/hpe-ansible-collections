@@ -23,21 +23,24 @@ description:
     and reads them back.
   - Omitted arguments leave the corresponding settings unchanged.
     The module sends only settings that differ.
-  - Set a string argument to an empty string, or a reference or port
-    (O(default_role_id), O(default_user_role_id), O(default_vdi_gateway_id),
-    O(smtp_port), O(proxy_port)) to V(0), to clear it. The other integer
+  - Set a string argument, or a reference or port (O(default_role_id),
+    O(default_user_role_id), O(default_vdi_gateway_id), O(smtp_port),
+    O(proxy_port)), to V(null) to clear it. An empty string clears a string
+    too. V(0) is not a role, gateway or port, and is refused, since the
+    appliance would store the 0 rather than clear the setting. The other integer
     settings cannot be cleared - V(0) is a value to them (a disabled policy),
     and the API refuses a blank for the rest - so set the appliance's default
     instead.
   - The API never returns O(smtp_password) or O(proxy_password), only a digest
     of each. The module compares the digest of the password it is given with
     the appliance's, so a password that is already set is not sent again and the
-    task reports no change. An empty string clears a password.
+    task reports no change. V(null) (or an empty string) clears a password.
   - O(currency_provider_api_key) is compared with the key the appliance holds
     (the API does return it), so a key that is already set is no change either.
     The API masks O(twilio_auth_token) without a digest, so the module can only
     check whether one is set. It sends the token when none is set, clears it
-    with an empty string, and sends it again only with O(update_secrets=always).
+    with V(null) (or an empty string), and sends it again only with
+    O(update_secrets=always).
     Sending it again always reports a change. None of these four credentials
     is returned. The diff shows only C(<set>), C(<updated>) or null.
   - Enabling O(registration_enabled) requires a default tenant role and a
@@ -130,11 +133,11 @@ EXAMPLES = r'''
   hpe.morpheus.setting_appliance:
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
-    proxy_host: ""
-    proxy_port: 0
-    proxy_user: ""
-    proxy_password: ""
-    currency_provider_api_key: ""
+    proxy_host: null
+    proxy_port: null
+    proxy_user: null
+    proxy_password: null
+    currency_provider_api_key: null
 '''
 
 # Generated from the Morpheus OpenAPI specification; identical to
@@ -488,9 +491,9 @@ WIRE_KEYS: Dict[str, str] = {
     "warn_user_days_before_disable": "warnUserDaysBefore",
 }
 
-# Settings compared with the appliance's value; an empty string clears one.
-# The appliance stores every setting as a string and reports a cleared one as
-# "" or null, both of which read as None here.
+# Settings compared with the appliance's value; a null (or an empty string)
+# clears one. The appliance stores every setting as a string and reports a
+# cleared one as "" or null, both of which read as None here.
 STRING_FIELDS = [
     "api_allowed_origins",
     "appliance_url",
@@ -513,9 +516,9 @@ STRING_FIELDS = [
     "twilio_sms_from",
 ]
 
-# Integer references and ports; 0 clears one (sent as "", the only clear the
-# API takes: every setting is a string to it, including the ports and the ids
-# it reports as strings).
+# Integer references and ports; a null clears one (sent as JSON null, which
+# the API stores as null; "" or "0" it would store as given -- a port of 0 --
+# so a 0 is refused before any call).
 CLEARABLE_INTEGER_FIELDS = ["default_role_id", "default_user_role_id", "default_vdi_gateway_id", "proxy_port", "smtp_port"]
 
 # Integer settings where 0 is a value (a disabled policy, a zero retention)
@@ -566,8 +569,11 @@ PASSWORD_FIELDS = ["smtp_password", "proxy_password"]
 
 # Masked by the API with no digest ("************" when one is set, null when
 # none), so it can be compared by presence only: sent when the appliance has
-# none, cleared with "", and re-sent only with update_secrets=always.
+# none, cleared with null, and re-sent only with update_secrets=always.
 MASKED_FIELDS = ["twilio_auth_token"]
+
+# Every argument a null clears.
+CLEARABLE = STRING_FIELDS + PASSWORD_FIELDS + MASKED_FIELDS + CLEARABLE_INTEGER_FIELDS
 
 # Sent together whenever one of them changes: the API validates the two roles
 # of the request it receives, and only when the flag it receives is true.
@@ -666,37 +672,26 @@ def settings_from_api(api: sdk_models.ListApplianceSettingsApplianceSettings) ->
 
 
 def normalize_desired(desired: SettingApplianceModel) -> SettingApplianceModel:
-    """Apply the playbook's clear-value conventions.
-
-    "" means "no value" for a string or a credential; 0 means it for an
-    integer reference or port (the other integers take 0 as a value).
-    """
+    """Apply the playbook's clear-value conventions: "" means "no value" for a string or a credential, as a null does."""
     for name in STRING_FIELDS + PASSWORD_FIELDS + MASKED_FIELDS:
         if getattr(desired, name) == "":
-            setattr(desired, name, None)
-
-    for name in CLEARABLE_INTEGER_FIELDS:
-        if getattr(desired, name) == 0:
             setattr(desired, name, None)
 
     return desired
 
 
-def is_set(params: Dict[str, Any], name: str) -> bool:
-    """True when the playbook supplied the argument (an empty string or 0 counts as supplied)."""
-    return params.get(name) is not None
-
-
 def wire_value(name: str, value: Any) -> Any:
     """A setting's value as the PUT body carries it.
 
-    "" clears; an integer setting goes as a string -- the appliance stores
-    every setting as one, and that is how the sdkv2 resource (TypeString
-    ports and role ids) has always sent them -- so one field has one wire
-    type whether it is set or cleared; everything else goes as it is.
+    A clear goes as JSON null: the appliance stores a null setting as null
+    (and reads it back as none), whereas it stores "" or "0" as given -- a
+    port of 0 is a port. An integer setting goes as a string -- the
+    appliance stores every setting as one, and that is how the sdkv2
+    resource (TypeString ports and role ids) has always sent them;
+    everything else goes as it is.
     """
     if value is None:
-        return ""
+        return None
 
     if name in INTEGER_FIELDS:
         return str(value)
@@ -789,7 +784,12 @@ class SettingApplianceManager:
     def __init__(self, module: MorpheusModule) -> None:
         self.module = module
         self.params = module.params
+        module.refuse_zero(CLEARABLE_INTEGER_FIELDS)
         self.desired = normalize_desired(SettingApplianceModel.from_dict(module.params))
+
+    def supplied(self, name: str) -> bool:
+        """True when the task's value for a setting is to be applied: a value, or a null on a clearable setting."""
+        return self.module.supplied(name, clearable=name in CLEARABLE)
 
     # -- read -----------------------------------------------------------------
 
@@ -812,7 +812,7 @@ class SettingApplianceManager:
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if not is_set(self.params, name):
+            if not self.supplied(name):
                 continue
 
             if getattr(self.desired, name) != getattr(current, name):
@@ -830,7 +830,7 @@ class SettingApplianceManager:
         changed: Dict[str, Optional[str]] = {}
 
         for name in PASSWORD_FIELDS:
-            if not is_set(self.params, name):
+            if not self.supplied(name):
                 continue
 
             value = getattr(self.desired, name)
@@ -846,7 +846,7 @@ class SettingApplianceManager:
                 changed[name] = value
 
         for name in MASKED_FIELDS:
-            if not is_set(self.params, name):
+            if not self.supplied(name):
                 continue
 
             value = getattr(self.desired, name)
@@ -861,7 +861,7 @@ class SettingApplianceManager:
 
     def effective(self, name: str, current: SettingApplianceModel) -> Any:
         """A setting's value after this run: the playbook's when given, else the appliance's."""
-        if is_set(self.params, name):
+        if self.supplied(name):
             return getattr(self.desired, name)
 
         return getattr(current, name)
@@ -885,7 +885,7 @@ class SettingApplianceManager:
             if self.effective(name, current) is not None:
                 continue
 
-            if is_set(self.params, name):
+            if self.supplied(name):
                 self.module.fail_json(msg="%s cannot be cleared while tenant registration is enabled" % name)
 
             self.module.fail_json(
@@ -1003,10 +1003,11 @@ class SettingApplianceManager:
         """PUT the changes and read the settings back.
 
         The body goes through request_json(): the generated request model
-        cannot carry the "" that clears an integer setting (it types smtpPort
-        and the role ids as integers, and drops a None). The PUT answers with
-        a success envelope only, and a refusal is an HTTP 200 whose success is
-        false, so the envelope decides; the result is the GET afterwards.
+        cannot carry the null that clears a setting (it drops a None, and
+        types smtpPort and the role ids as integers where the appliance
+        takes strings). The PUT answers with a success envelope only, and a
+        refusal is an HTTP 200 whose success is false, so the envelope
+        decides; the result is the GET afterwards.
         """
         body = {"applianceSettings": self.payload(changes, secrets, current)}
 

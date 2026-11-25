@@ -137,6 +137,40 @@ The task still fails when nothing matches or when the matches exceed one page.
           - "{{ lab_cloud.cloud.id }}"
 ```
 
+## Clearing an attribute
+
+Set an argument to `null` (`~` in YAML) to clear the attribute on the
+appliance; omit the argument to leave the attribute unchanged. This is how
+every module clears a string, a numeric reference or a list that the module
+documents as clearable; the attribute reads back as `null` (a list as `[]`).
+
+```yaml
+    - name: Drop the group's code and location, and detach every cloud
+      hpe.morpheus.group:
+        name: Production
+        code: null
+        location: ~
+        cloud_ids: null
+```
+
+An empty string clears a text attribute too, and an empty list clears a
+list, so either form converges on the same state. A choice that can be
+cleared (the role's `default_persona_code`) takes only `null`: an empty
+string is not one of its choices and is refused like any other value
+outside them. `0` is never a clear: on
+an id reference, a port or a limit the module refuses it before any API
+call, since Morpheus would store the `0` rather than clear the attribute
+(a proxy port of `0`, a disk limit of `0` that rejects every instance);
+where `0` is a value in its own right (a VLAN id, a policy setting) it is
+sent as given. A `null` on an attribute that cannot be cleared -- a flag or
+a required name -- leaves it unchanged; on a choice the module does not
+list as clearable it is refused by the argument's choices.
+
+Each module's documentation says which of its arguments can be cleared and
+what the appliance does with a cleared value; the per-module notes cover the
+few places where Morpheus stores or reports a cleared attribute in its own
+way.
+
 ## Tracing API calls
 
 Set `MORPHEUS_API_HTTPTRACE` to record every API request and response,

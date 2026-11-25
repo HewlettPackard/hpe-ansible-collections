@@ -18,9 +18,9 @@
 #                 appliance's outbound traffic the moment they are set), the
 #                 retention periods (lowering one purges data), user
 #                 deactivation, the Agent, SSH and Murph flags, the locale.
-# clear.yml       clears what update.yml set (the collection's ""/0
-#                 convention).
-# errors.yml      the refusals.
+# clear.yml       clears what update.yml set with null (re-cleared with "",
+#                 which clears a string too).
+# errors.yml      the refusals, a port of 0 among them.
 #
 # The settings are a singleton that applies to the whole appliance, so the
 # target needs the `settings` capability (vars/main.yml) and restores the
@@ -227,10 +227,18 @@
 
     # Phases run in canonical order whatever order they were requested in;
     # every phase after update depends only on the values it applied
-    # (settings_desired, role_pair_b).
+    # (settings_desired, role_pair_b). idempotent and clear are not in the
+    # collection-wide default list (setup_morpheus defaults), so they join
+    # the run whenever that default -- every phase of this target the list
+    # does name -- is selected, as network's typed_hvm does; PHASES= naming
+    # them directly runs them too.
     - name: Run phase
       ansible.builtin.include_tasks: "{{ phase }}.yml"
-      loop: "{{ setting_appliance_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop: >-
+        {{ setting_appliance_test_all_phases
+           | select('in', morpheus_test_phases
+                    + (['idempotent', 'clear'] if setting_appliance_test_all_phases | difference(['idempotent', 'clear']) | difference(morpheus_test_phases) | length == 0 else []))
+           | list }}
       loop_control:
         loop_var: phase
 

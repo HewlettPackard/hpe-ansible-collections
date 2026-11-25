@@ -34,14 +34,15 @@ description:
     The module sends only attributes that differ. O(config_ranges) manages
     only the sub-options you provide, so you can set some ranges without
     changing the others. Once set, a range cannot be removed.
-  - Set O(description) to an empty string, O(price_set_ids) to an empty list,
-    or O(max_disks) to V(0), to clear it. O(price_set_ids) is the complete list
-    of price sets the plan carries; price sets not listed are removed.
+  - Set O(description), O(price_set_ids) or O(max_disks) to V(null) to clear
+    it. An empty string clears O(description) too, and an empty list
+    O(price_set_ids). O(price_set_ids) is the complete list of price sets the
+    plan carries; price sets not listed are removed.
   - O(max_cores), O(max_cpu), O(max_disks) and O(sort_order) are only sent when
     the task sets them, so a plan created without O(max_disks) has no disk
     count limit. Morpheus would store a literal V(0) as a limit that rejects
-    every instance on the plan, so the module never sends one; V(0) clears the
-    limit instead, as the Morpheus UI does.
+    every instance on the plan, so the module refuses O(max_disks=0); V(null)
+    clears the limit, as the Morpheus UI does.
   - For plans synchronised from a cloud, the API silently ignores changes to
     the name, code, description, limits, flags or provision type. The module
     rejects these changes instead. Their
@@ -119,7 +120,7 @@ EXAMPLES = r'''
     api_token: "{{ morpheus_token }}"
     id: 42
     name: 2 CPU, 4GB Memory (legacy)
-    description: ""
+    description: null
 
 - name: Remove every price set from a plan
   hpe.morpheus.service_plan:
@@ -412,16 +413,15 @@ RANGE_FLAGS: Dict[str, str] = {
     "max_per_disk_size": "add_volumes",
 }
 
-# Nullable attributes and the playbook value that clears them: description
-# goes out as an explicit JSON null, the price sets as an empty list, and the
-# disk count limit as an explicit null (the Morpheus UI maps a 0 to null the
-# same way; a literal 0 would be stored as a limit that rejects every
-# instance on the plan, MORPH-18341).
-CLEAR_VALUES: Dict[str, Any] = {
-    "description": "",
-    "price_set_ids": [],
-    "max_disks": 0,
-}
+# Nullable attributes a null clears: description goes out as an explicit
+# JSON null (an empty string clears it too), the price sets as an empty list
+# (so does an empty list), and the disk count limit as an explicit null. A
+# max_disks of 0 is refused: Morpheus would store it as a limit that rejects
+# every instance on the plan (MORPH-18341), where the UI maps a 0 to null.
+CLEARABLE_STRINGS = ["description"]
+CLEARABLE_INTS = ["max_disks"]
+CLEARABLE_LISTS = ["price_set_ids"]
+CLEARABLE = CLEARABLE_STRINGS + CLEARABLE_INTS + CLEARABLE_LISTS
 
 # The attributes the API binds only on an editable plan. update() binds a
 # plan Morpheus synchronised from a cloud (editable: false) with
@@ -451,12 +451,9 @@ def ranges_changes(desired: Optional[ConfigRangesModel], current: Optional[Confi
 
 
 def normalize_desired(desired: ServicePlanModel) -> ServicePlanModel:
-    """Turn the playbook's clear values into None and sort the price set ids."""
+    """Turn the empty string -- the clear's alias on the description -- into None and sort the price set ids."""
     if desired.description == "":
         desired.description = None
-
-    if desired.max_disks == 0:
-        desired.max_disks = None
 
     if desired.price_set_ids is not None:
         desired.price_set_ids = sorted(set(desired.price_set_ids))
@@ -615,7 +612,9 @@ class ServicePlanManager:
         if problems:
             module.fail_json(msg="; ".join(problems))
 
+        module.refuse_zero(CLEARABLE_INTS)
         self.desired = normalize_desired(ServicePlanModel.from_dict(module.params))
+        module.clear_lists(self.desired, CLEARABLE_LISTS)
 
     @property
     def service_plans(self) -> ServicePlans:
@@ -626,8 +625,8 @@ class ServicePlanManager:
         return self.module.sdk.provisioning
 
     def is_set(self, name: str) -> bool:
-        """True when the playbook supplied the argument (an empty string or list counts)."""
-        return self.params.get(name) is not None
+        """True when the task's value for the argument is to be applied: a value, or a null on a clearable attribute."""
+        return self.module.supplied(name, clearable=name in CLEARABLE)
 
     # -- lookup -------------------------------------------------------------
 

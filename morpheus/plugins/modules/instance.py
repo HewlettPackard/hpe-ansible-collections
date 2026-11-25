@@ -32,8 +32,9 @@ description:
     the resize (O(plan_id), O(volumes), O(network_interfaces),
     O(service_plan_options)), then the environment variables (O(evars)).
     O(tags), O(labels), O(evars), O(volumes) and O(network_interfaces) are the
-    complete set when given; an empty list clears them. An empty
-    O(description) clears it.
+    complete set when given; an empty list clears O(tags), O(labels) and
+    O(evars), as does V(null). Set O(description) to V(null) (or an empty
+    string) to clear it.
   - A resize waits until the instance is back in the status it had (C(running)
     or C(stopped)). Volumes are matched to the existing ones by name, then one
     flagged O(volumes[].root_volume) that no name matched to the root volume,
@@ -1101,6 +1102,13 @@ InstanceModel = schema.InstanceModel
 # Instances listed per page by the name lookup.
 PAGE_SIZE = 100
 
+# Options a null clears: the description goes out as null (as an empty
+# string does), the complete-set lists as an empty list (as [] does). The
+# volumes and network interfaces are complete sets too, but an instance
+# always has some, so a null there is an omitted option.
+CLEARABLE_STRINGS = ["description"]
+CLEARABLE_LISTS = ["labels", "tags", "evars"]
+
 
 class LookupUnreadable(Exception):
     """A page of the name lookup that is not a list of instances (mi.unreadable_list)."""
@@ -1209,14 +1217,27 @@ class InstanceManager:
         return next((name for name in mi.VARIANTS if self.params.get(name) is not None), None)
 
     def given(self) -> Dict[str, Any]:
-        """The root options the task gave, each reduced to the sub-options it gave."""
+        """The root options the task gave, each reduced to the sub-options it gave.
+
+        A null on a clearable option is its cleared form: the empty string for
+        the description (put_payload sends it as null), the empty list for a
+        complete-set list. A null anywhere else is an omitted option.
+        """
         out: Dict[str, Any] = {}
 
         for name in schema.ARGUMENT_SPEC:
             value = self.params.get(name)
             raw = self.module.given(name)
 
-            if value is None or raw is None:
+            if value is None:
+                if self.module.clears(name):
+                    if name in CLEARABLE_STRINGS:
+                        out[name] = ""
+                    elif name in CLEARABLE_LISTS:
+                        out[name] = []
+                continue
+
+            if raw is None:
                 continue
 
             out[name] = mi.prune_to_given(value, raw)
@@ -1259,7 +1280,7 @@ class InstanceManager:
             if not self.module.is_api_error(err):
                 raise
 
-            if not mi.envs_unavailable(getattr(err, "status_code", None)) and self.module.given("evars") is not None:
+            if not mi.envs_unavailable(getattr(err, "status_code", None)) and self.module.supplied("evars", clearable=True):
                 with self.module.api_call("reading the environment variables of instance %d" % instance_id):
                     raise
 
@@ -1269,7 +1290,7 @@ class InstanceManager:
         unreadable = mi.unreadable_list(response, "envs")
 
         if unreadable is not None:
-            if self.module.given("evars") is not None:
+            if self.module.supplied("evars", clearable=True):
                 self.module.fail_json(msg="reading the environment variables of instance %d: %s" % (instance_id, unreadable))
 
             self.module.warn("could not read the environment variables of instance %d: %s" % (instance_id, unreadable))

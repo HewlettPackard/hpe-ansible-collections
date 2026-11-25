@@ -5,12 +5,12 @@
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:
     single_field_changes:
-      - { description: "" }                                   # description cleared
+      - { description: null }                                 # description cleared
       - { description: changed }                              # description change
-      - { landing_url: "" }                                   # landing_url cleared
+      - { landing_url: "" }                                   # landing_url cleared (an empty string clears too)
       - { landing_url: "https://changed.example.com" }
       - { default_persona_code: serviceCatalog }              # another persona
-      - { default_persona_code: "" }                          # default persona cleared
+      - { default_persona_code: null }                        # default persona cleared
       - { name: "{{ test_role_name_renamed }}" }                   # rename
       - { permissions: { default_group_access: read } }       # a default access level
       - { permissions: { default_task_access: none } }

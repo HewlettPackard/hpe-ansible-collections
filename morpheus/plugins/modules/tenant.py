@@ -23,9 +23,9 @@ description:
   - Omitted arguments leave the corresponding attributes unchanged.
     The module sends only attributes that differ.
   - Set O(description), O(subdomain), O(account_number), O(account_name) or
-    O(customer_number) to an empty string to clear it. O(enabled),
-    O(currency) and O(base_role_id) cannot be cleared (Morpheus requires a
-    base role; the current one is kept).
+    O(customer_number) to V(null) to clear it. An empty string clears it
+    too. O(enabled), O(currency) and O(base_role_id) cannot be cleared
+    (Morpheus requires a base role; the current one is kept).
   - O(subdomain) is checked before any API call - 1-63 letters, digits and
     hyphens, not starting or ending with a hyphen, and not entirely numeric.
   - O(parent_id) is bound on create. Changing it on an existing tenant fails
@@ -96,7 +96,7 @@ EXAMPLES = r'''
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
     name: Acme
-    description: ""
+    description: null
 
 - name: Delete a tenant and de-provision its instances
   hpe.morpheus.tenant:
@@ -286,9 +286,10 @@ UPDATABLE_FIELDS: Dict[str, str] = {
     "customer_number": "customerNumber",
 }
 
-# Nullable API attributes: an empty string in the playbook clears the value,
-# sent as an explicit JSON null (the provider's clearable.Clear; the API
-# accepts the null and the GET then reports the attribute as null or "").
+# Nullable API attributes: a null in the playbook clears the value (an empty
+# string does too: the API binds "" as null, so a literal "" could never read
+# back), sent as an explicit JSON null (the provider's clearable.Clear; the
+# API accepts the null and the GET then reports the attribute as null or "").
 CLEARABLE_STRINGS = ["description", "subdomain", "account_number", "account_name", "customer_number"]
 
 # Every other argument, with why it cannot be cleared (the provider's
@@ -400,6 +401,7 @@ class TenantManager:
         self.params = module.params
         self.desired = TenantModel.from_dict(module.params)
 
+        # The empty string is the clear's accepted alias.
         for name in CLEARABLE_STRINGS:
             if getattr(self.desired, name) == "":
                 setattr(self.desired, name, None)
@@ -573,11 +575,16 @@ class TenantManager:
     # -- state handlers -----------------------------------------------------
 
     def changes(self, current: TenantModel) -> Dict[str, Any]:
-        """Updatable attributes the playbook sets to a value different from the appliance."""
+        """Updatable attributes the playbook sets to a value different from the appliance.
+
+        A null on a clearable attribute is a value here (None, the cleared
+        form); on any other attribute, and when omitted, the argument leaves
+        the attribute alone.
+        """
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if self.params.get(name) is None:
+            if not self.module.supplied(name, clearable=name in CLEARABLE_STRINGS):
                 continue
 
             wanted = getattr(self.desired, name)

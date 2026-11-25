@@ -117,20 +117,20 @@
       - old_name is not changed
       - old_name.cloud is none
 
-# Clearing (MORPH-17990): an empty string (or list) clears each clearable
-# attribute; import_existing_vms is a choice and goes back to "off" instead.
+# Clearing (MORPH-17990): null clears each clearable attribute;
+# import_existing_vms is a choice and goes back to "off" instead.
 
 - name: Clear the clearable attributes
   hpe.morpheus.cloud:
     id: "{{ cloud_id }}"
-    code: ""
-    labels: []
-    location: ""
-    appliance_url: ""
-    data_center_name: ""
-    external_id: ""
+    code: null
+    labels: null
+    location: null
+    appliance_url: null
+    data_center_name: null
+    external_id: null
     import_existing_vms: "off"
-    keyboard_layout: ""
+    keyboard_layout: null
   register: cleared
 
 - name: Verify the attributes were cleared
@@ -149,7 +149,7 @@
       - cleared.diff.before.location == 'elsewhere'
       - cleared.diff.after.location is none
 
-- name: Clear them again
+- name: Clear them again, with the empty values
   hpe.morpheus.cloud:
     id: "{{ cloud_id }}"
     code: ""
@@ -162,7 +162,7 @@
     keyboard_layout: ""
   register: cleared_again
 
-- name: Verify clearing is idempotent
+- name: Verify clearing is idempotent, whichever form clears
   ansible.builtin.assert:
     that:
       - cleared_again is not changed

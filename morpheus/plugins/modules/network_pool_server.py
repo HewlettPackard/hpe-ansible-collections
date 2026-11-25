@@ -29,7 +29,8 @@ description:
   - Arguments that are omitted leave the corresponding attribute unchanged,
     and only the attributes that differ are sent to the API.
   - Set O(service_url), O(service_username), O(network_filter),
-    O(zone_filter) or O(tenant_match) to an empty string to clear it.
+    O(zone_filter) or O(tenant_match) to V(null) to clear it. An empty
+    string clears it too.
   - Giving O(service_password) to a pool server that authenticates with a
     stored credential switches it to local credentials - the password is sent
     whatever O(update_password) says, since it is new rather than rotated -
@@ -110,7 +111,7 @@ EXAMPLES = r'''
     name: lab-infoblox
     service_password: "{{ new_infoblox_password }}"
     update_password: always
-    network_filter: ""
+    network_filter: null
 
 - name: Remove the integration
   hpe.morpheus.network_pool_server:
@@ -267,12 +268,14 @@ NOT_UPDATABLE = {
     "service_password": "write-only: sent on create, and on update only with update_password=always",
 }
 
-# Nullable attributes (the provider's clearable.go): an empty string in the
-# playbook clears the value, sent as an explicit JSON null as the provider sends it.
+# Nullable attributes (the provider's clearable.go): a null in the playbook
+# clears the value (an empty string does too: the API binds "" as null, so a
+# literal "" could never read back), sent as an explicit JSON null as the
+# provider sends it.
 CLEARABLE_STRINGS = ["service_url", "service_username", "network_filter", "zone_filter", "tenant_match"]
 
-# Why each remaining updatable attribute is not cleared by an empty value
-# (the provider's notClearable). A unit test holds the two against UPDATABLE_FIELDS.
+# Why each remaining updatable attribute is not cleared by a null (the
+# provider's notClearable). A unit test holds the two against UPDATABLE_FIELDS.
 NOT_CLEARABLE = {
     "name": "the pool server's name; required by the API",
     "enabled": "boolean",
@@ -431,7 +434,7 @@ class NetworkPoolServerManager:
             if not self.params["name"]:
                 module.fail_json(msg="name must not be empty")
 
-        if self.params.get("app_id") == "":
+        if self.params.get("app_id") == "" or module.clears("app_id"):
             module.fail_json(msg="app_id cannot be cleared: phpIPAM refuses an empty application ID")
 
         # Refused before any call when the type is given (the provider's ValidateConfig).
@@ -553,6 +556,7 @@ class NetworkPoolServerManager:
     # -- desired state ------------------------------------------------------
 
     def desired_value(self, name: str) -> Any:
+        """The value the task asks for; None, or "", on a clearable attribute is a clear."""
         value = self.params.get(name)
 
         if name in CLEARABLE_STRINGS and value == "":
@@ -561,10 +565,11 @@ class NetworkPoolServerManager:
         return value
 
     def changes(self, current: ServerModel) -> Dict[str, Any]:
+        """Attributes the task sets to a value different from the appliance's; a null on a clearable one is the cleared form."""
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if self.params.get(name) is None:
+            if not self.module.supplied(name, clearable=name in CLEARABLE_STRINGS):
                 continue
 
             wanted = self.desired_value(name)

@@ -25,9 +25,16 @@
   hpe.morpheus.setting_appliance:
     registration_enabled: true
     default_role_id: "{{ role_pair_a.tenant | int }}"
-    default_user_role_id: 0
+    default_user_role_id: null
   register: role_dropped
   failed_when: "role_dropped.msg | default('') is not search('default_user_role_id cannot be cleared while tenant registration is enabled')"
+
+- name: Try to clear a port with 0
+  hpe.morpheus.setting_appliance:
+    proxy_port: 0
+  register: zero_port
+  # 0 is a port to the appliance, which would store it; null clears one.
+  failed_when: "zero_port.msg | default('') is not search('proxy_port cannot be 0')"
 
 - name: Try to enable registration with a default tenant role that does not exist
   hpe.morpheus.setting_appliance:

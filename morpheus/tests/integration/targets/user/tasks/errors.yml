@@ -51,6 +51,16 @@
     that:
       - refused_cleanup is not changed
 
+# 0 is not a key pair: the module refuses it before any call rather than
+# let Morpheus store a 0 (null clears the key pair).
+
+- name: Try to clear the key pair with 0
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    linux_key_pair_id: 0
+  register: zero_key_pair
+  failed_when: "zero_key_pair.msg | default('') is not search('linux_key_pair_id cannot be 0')"
+
 # tenant_id is immutable: moving a user to another tenant is refused, the
 # user is never deleted and recreated.
 

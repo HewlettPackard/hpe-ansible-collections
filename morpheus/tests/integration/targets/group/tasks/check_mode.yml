@@ -7,11 +7,11 @@
     single_field_changes:
       - { name: "{{ group_name_renamed }}" }                  # name change
       - { code: "{{ group_code }}-changed" }                  # code change
-      - { code: "" }                                          # code set to null
+      - { code: null }                                        # code cleared
       - { location: there }                                   # location change
-      - { location: "" }                                      # location set to null
+      - { location: "" }                                      # location cleared (an empty string clears too)
       - { labels: [aLabel1, aLabel2, "env:blah"] }            # change to labels
-      - { labels: [] }                                        # labels cleared
+      - { labels: null }                                      # labels cleared
 
 - name: Add the cloud change when the appliance has a cloud
   ansible.builtin.set_fact:
@@ -37,9 +37,9 @@
 - name: Verify the predicted clears read as null and empty
   ansible.builtin.assert:
     that:
-      - (predicted.results | selectattr('item.code', 'defined') | selectattr('item.code', 'equalto', '') | first).group.code is none
+      - (predicted.results | selectattr('item.code', 'defined') | selectattr('item.code', 'none') | first).group.code is none
       - (predicted.results | selectattr('item.location', 'defined') | selectattr('item.location', 'equalto', '') | first).group.location is none
-      - (predicted.results | selectattr('item.labels', 'defined') | selectattr('item.labels', 'equalto', []) | first).group.labels == []
+      - (predicted.results | selectattr('item.labels', 'defined') | selectattr('item.labels', 'none') | first).group.labels == []
 
 - name: Verify the predicted cloud detach reads as empty
   ansible.builtin.assert:

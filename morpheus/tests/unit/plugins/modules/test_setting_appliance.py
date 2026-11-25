@@ -141,13 +141,16 @@ def test_wire_keys_are_the_api_attribute_names():
 
 
 def test_desired_and_current_state_are_normalised_alike():
-    """"" and 0 mean "no value", like the ""/null the API reports, and the
-    integers the API reports as strings are read as integers, so the
-    comparison is between like and like."""
+    """"" means "no value" for a string, like the ""/null the API reports (a
+    null does on its own), the integers the API reports as strings are read
+    as integers, and a 0 stays a 0 -- it is refused, never read as a clear
+    -- so the comparison is between like and like."""
     desired = settings_module.normalize_desired(
-        setting_appliance_gen.SettingApplianceModel.from_dict({"proxy_host": "", "proxy_port": 0, "smtp_port": 465, "default_role_id": 0, "smtp_password": ""})
+        setting_appliance_gen.SettingApplianceModel.from_dict(
+            {"proxy_host": "", "proxy_port": None, "smtp_port": 465, "default_role_id": 0, "smtp_password": ""}
+        )
     )
-    assert (desired.proxy_host, desired.proxy_port, desired.smtp_port, desired.default_role_id, desired.smtp_password) == (None, None, 465, None, None)
+    assert (desired.proxy_host, desired.proxy_port, desired.smtp_port, desired.default_role_id, desired.smtp_password) == (None, None, 465, 0, None)
 
     current = settings_module.settings_from_api(
         sdk_models.ListApplianceSettingsApplianceSettings.model_validate(
@@ -175,13 +178,14 @@ def test_a_setting_the_api_reports_in_an_unreadable_form_is_a_failure(sdk, put, 
 # -- the wire shape of the request --------------------------------------------
 
 
-def test_update_sends_only_what_changes_and_clears_with_empty_strings(sdk, put, run_module):
+def test_update_sends_only_what_changes_and_clears_with_null(sdk, put, run_module):
     """The API binds just the keys present, so unchanged settings are left
-    out; "" clears a string and 0 an integer (sent as "", the only clear the
-    API takes), and an integer that is set goes as a string too -- one wire
-    type per field, the one the appliance stores and the sdkv2 resource has
-    always sent. The result and the diff's after are the read-back, not the
-    prediction."""
+    out; a null clears a string or an integer -- sent as JSON null, which the
+    appliance stores as null, where it would store "" or "0" as given (a port
+    of 0 is a port) -- and so does an empty string on a string; an integer
+    that is set goes as a string -- the type the appliance stores and the
+    sdkv2 resource has always sent. The result and the diff's after are the
+    read-back, not the prediction."""
     existing_settings(sdk, corsAllowed="old", smtpPort="25", proxyHost="proxy.old", proxyPort="8080", dockerPrivilegedMode=False)
     updated_settings(sdk, corsAllowed="new", smtpPort="465", smtpServer="smtp.test", proxyHost=None, proxyPort=None, smtpMailFrom="info@gomorpheus.com")
 
@@ -192,8 +196,8 @@ def test_update_sends_only_what_changes_and_clears_with_empty_strings(sdk, put, 
             "smtp_port": 465,
             "smtp_server": "smtp.test",
             "smtp_from_address": "",
-            "proxy_host": "",
-            "proxy_port": 0,
+            "proxy_host": None,
+            "proxy_port": None,
             "docker_privileged_mode": False,
         },
     )
@@ -202,9 +206,9 @@ def test_update_sends_only_what_changes_and_clears_with_empty_strings(sdk, put, 
         "corsAllowed": "new",
         "smtpPort": "465",
         "smtpServer": "smtp.test",
-        "smtpMailFrom": "",
-        "proxyHost": "",
-        "proxyPort": "",
+        "smtpMailFrom": None,
+        "proxyHost": None,
+        "proxyPort": None,
     }
     assert result["changed"] is True
     assert result["setting_appliance"]["smtp_port"] == 465
@@ -225,10 +229,10 @@ def test_passwords_are_compared_by_the_digest_the_appliance_reports(sdk, put, ru
     """The API never returns a password, only its HMAC-SHA256 digest
     (smtpPasswordHash, proxyPasswordHash); the module hashes the password it
     is given the same way, so a password that is already set is not sent
-    again, and "" clears one the appliance has."""
+    again, and a null (or "") clears one the appliance has."""
     existing_settings(sdk, smtpPasswordHash=digest("Password12").upper(), proxyPasswordHash=None)
 
-    result = run_module(settings_module.main, {"smtp_password": "Password12", "proxy_password": ""})
+    result = run_module(settings_module.main, {"smtp_password": "Password12", "proxy_password": None})
 
     assert result["changed"] is False
     put.assert_not_called()
@@ -238,7 +242,7 @@ def test_passwords_are_compared_by_the_digest_the_appliance_reports(sdk, put, ru
 
     result = run_module(settings_module.main, {"smtp_password": "Password13", "proxy_password": ""})
 
-    assert put_body(put) == {"smtpPassword": "Password13", "proxyPassword": ""}
+    assert put_body(put) == {"smtpPassword": "Password13", "proxyPassword": None}
     assert result["changed"] is True
     assert result["diff"]["before"]["smtp_password"] == "<set>"
     assert result["diff"]["after"]["smtp_password"] == "<updated>"
@@ -249,15 +253,15 @@ def test_passwords_are_compared_by_the_digest_the_appliance_reports(sdk, put, ru
 
 def test_a_clear_goes_by_the_mask_when_the_appliance_reports_no_digest(sdk, put, run_module):
     """The API masks a password that is set (ConfigUtility.maskSecret) on
-    every release; the digest is the newer addition. "" clears a password
+    every release; the digest is the newer addition. A null clears a password
     the appliance masks but reports no digest for, and is no change when
     the appliance reports neither."""
     existing_settings(sdk, smtpPassword="************", smtpPasswordHash=None, proxyPassword=None, proxyPasswordHash=None)
     updated_settings(sdk, smtpPassword=None, smtpPasswordHash=None)
 
-    result = run_module(settings_module.main, {"smtp_password": "", "proxy_password": ""})
+    result = run_module(settings_module.main, {"smtp_password": None, "proxy_password": None})
 
-    assert put_body(put) == {"smtpPassword": ""}
+    assert put_body(put) == {"smtpPassword": None}
     assert result["changed"] is True
     assert result["diff"]["before"]["smtp_password"] == "<set>"
     assert result["diff"]["after"]["smtp_password"] is None
@@ -291,24 +295,41 @@ def test_a_digest_the_module_cannot_reproduce_is_warned_about(sdk, put, run_modu
     warn.assert_not_called()
 
 
-def test_zero_clears_a_reference_or_port_and_is_a_value_elsewhere(sdk, put, run_module):
-    """0 clears an integer reference or port (sent as "", the only clear the
-    API takes) but is a value for the policy and retention settings -- a
-    disabled expiry, say -- which the API would also refuse to blank."""
+def test_null_clears_a_reference_or_port_and_zero_is_refused_there_but_a_value_elsewhere(sdk, put, run_module):
+    """A null clears an integer reference or port (sent as JSON null). 0 is
+    refused for them before any call -- the appliance would store "0", a
+    port of 0 -- but is a value for the policy and retention settings (a
+    disabled expiry, say), which the API would also refuse to blank, and
+    which a null therefore leaves alone."""
     existing_settings(sdk, smtpPort="465", expirePwdDays="90", disableAfterAttempts="5", defaultVdiGateway="3")
     updated_settings(sdk, smtpPort=None, expirePwdDays="0", disableAfterAttempts="5", defaultVdiGateway=None)
 
-    result = run_module(settings_module.main, {"smtp_port": 0, "expire_password_after_days": 0, "disable_user_after_attempts": 5, "default_vdi_gateway_id": 0})
+    result = run_module(
+        settings_module.main,
+        {"smtp_port": None, "expire_password_after_days": 0, "disable_user_after_attempts": None, "default_vdi_gateway_id": None},
+    )
 
-    assert put_body(put) == {"smtpPort": "", "expirePwdDays": "0", "defaultVdiGateway": ""}
+    assert put_body(put) == {"smtpPort": None, "expirePwdDays": "0", "defaultVdiGateway": None}
     assert result["setting_appliance"]["expire_password_after_days"] == 0
     assert result["setting_appliance"]["smtp_port"] is None
+
+    put.reset_mock()
+    sdk.appliance_settings.list_appliance_settings.reset_mock()
+    result = run_module(settings_module.main, {"smtp_port": 0, "proxy_port": 0})
+
+    assert result["failed"] is True
+    assert result["msg"] == (
+        "proxy_port cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it; "
+        "smtp_port cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it"
+    )
+    put.assert_not_called()
+    sdk.appliance_settings.list_appliance_settings.assert_not_called()
 
 
 def test_a_masked_token_is_compared_by_presence(sdk, put, run_module):
     """The API masks the Twilio token and reports no digest, so a value it
     holds cannot be compared: the token is sent when the appliance has none,
-    cleared with "", left alone when one is held, and sent again only with
+    cleared with null, left alone when one is held, and sent again only with
     update_secrets=always -- shown in the diff by presence, never by value."""
     existing_settings(sdk, twilioAuthToken=None)
     updated_settings(sdk, twilioAuthToken="************")
@@ -338,9 +359,9 @@ def test_a_masked_token_is_compared_by_presence(sdk, put, run_module):
     existing_settings(sdk, twilioAuthToken="************")
     updated_settings(sdk, twilioAuthToken=None)
 
-    result = run_module(settings_module.main, {"twilio_auth_token": ""})
+    result = run_module(settings_module.main, {"twilio_auth_token": None})
 
-    assert put_body(put) == {"twilioAuthToken": ""}
+    assert put_body(put) == {"twilioAuthToken": None}
     assert result["diff"]["before"]["twilio_auth_token"] == "<set>"
     assert result["diff"]["after"]["twilio_auth_token"] is None
 
@@ -372,7 +393,7 @@ def test_the_currency_key_is_compared_by_value_but_never_reported(sdk, put, run_
 
     result = run_module(settings_module.main, {"currency_provider_api_key": ""})
 
-    assert put_body(put) == {"currencyKey": ""}
+    assert put_body(put) == {"currencyKey": None}
     assert result["diff"]["before"]["currency_provider_api_key"] == "<set>"
     assert result["diff"]["after"]["currency_provider_api_key"] is None
     assert "5a4b220e" not in repr(result)
@@ -411,7 +432,7 @@ def test_the_registration_flag_and_the_default_roles_travel_together(sdk, put, r
 
     existing_settings(sdk, registrationEnabled=True, defaultRoleId="5", defaultUserRoleId="10")
 
-    result = run_module(settings_module.main, {"default_user_role_id": 0})
+    result = run_module(settings_module.main, {"default_user_role_id": None})
 
     assert result["failed"] is True
     assert result["msg"] == "default_user_role_id cannot be cleared while tenant registration is enabled"
@@ -420,9 +441,9 @@ def test_the_registration_flag_and_the_default_roles_travel_together(sdk, put, r
     # Turning registration off is how the roles are dropped.
     updated_settings(sdk, registrationEnabled=False, defaultRoleId=None, defaultUserRoleId="10")
 
-    run_module(settings_module.main, {"registration_enabled": False, "default_role_id": 0})
+    run_module(settings_module.main, {"registration_enabled": False, "default_role_id": None})
 
-    assert put_body(put) == {"registrationEnabled": False, "defaultRoleId": "", "defaultUserRoleId": "10"}
+    assert put_body(put) == {"registrationEnabled": False, "defaultRoleId": None, "defaultUserRoleId": "10"}
 
 
 def test_the_exchange_url_is_never_sent(sdk, put, run_module):

@@ -334,15 +334,41 @@ def test_a_role_change_does_not_predict_the_old_role_name(sdk, run_module, reque
 
 
 def test_update_sends_only_changes_with_null_clears(sdk, run_module, request_json):
-    """The PUT carries only the changed keys -- never currency (see TestSDKContract) -- and clears as null."""
+    """The PUT carries only the changed keys -- never currency (see TestSDKContract) -- and clears as null.
+
+    A null in the task and the empty string clear alike; an argument the task
+    omits (subdomain, customer_number here) is not sent.
+    """
     sdk.tenants.get_tenant.return_value = payloads.get_tenant(currency="EUR")
 
-    result = run_module(tenant_module.main, {"id": 2, "description": "", "account_name": "New", "base_role_id": 9})
+    result = run_module(tenant_module.main, {"id": 2, "description": None, "account_number": "", "account_name": "New", "base_role_id": 9})
 
     assert result["changed"] is True
     assert [call[:3] for call in request_json.calls] == [
-        ("PUT", "/api/accounts/2", {"account": {"description": None, "accountName": "New", "role": {"id": 9}}})
+        ("PUT", "/api/accounts/2", {"account": {"description": None, "accountNumber": None, "accountName": "New", "role": {"id": 9}}})
     ]
+    assert result["diff"]["after"]["description"] is None
+    assert result["diff"]["after"]["subdomain"] == "zodiac"
+
+
+def test_a_null_on_an_attribute_that_cannot_be_cleared_is_left_alone(sdk, run_module, request_json):
+    """null on enabled or base_role_id is not a clear: nothing changes and no PUT goes out.
+
+    (null on currency, a choice, is refused by Ansible's own argument
+    validation: a non-clearable choice does not list the null.)
+    """
+    sdk.tenants.get_tenant.return_value = payloads.get_tenant()
+
+    result = run_module(tenant_module.main, {"id": 2, "enabled": None, "base_role_id": None})
+
+    assert result.get("msg") is None, result
+    assert result["changed"] is False
+    assert request_json.calls == []
+
+    refused = run_module(tenant_module.main, {"id": 2, "currency": None})
+
+    assert refused["failed"] is True
+    assert "value of currency must be one of" in refused["msg"]
 
 
 @pytest.mark.parametrize(

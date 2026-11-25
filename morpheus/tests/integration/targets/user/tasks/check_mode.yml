@@ -5,9 +5,9 @@
 - name: Build the list of single-field changes to predict
   ansible.builtin.set_fact:
     single_field_changes:
-      - { first_name: "" }                         # first_name change to null
+      - { first_name: null }                       # first_name cleared
       - { first_name: Foo }                        # first_name change
-      - { last_name: "" }                          # last_name change to null
+      - { last_name: "" }                          # last_name cleared (an empty string clears too)
       - { last_name: Bar }                         # last_name change
       - { email: "changed-{{ morpheus_test_run_id }}@testacc.com" }
       - { role_ids: ["{{ role_a }}", "{{ role_b }}"] }   # changed role_ids

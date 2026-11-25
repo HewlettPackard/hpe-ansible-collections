@@ -78,15 +78,15 @@
       - old_name.group is none
 
 # Every optional attribute can be cleared on the appliance: the module clears
-# with the empty value.
+# with null (an empty string or list is accepted too).
 
 - name: Clear the code, location, labels and clouds
   hpe.morpheus.group:
     id: "{{ group_id }}"
-    code: ""
-    location: ""
-    labels: []
-    cloud_ids: []
+    code: null
+    location: null
+    labels: null
+    cloud_ids: null
   register: cleared
 
 - name: Verify everything was cleared
@@ -101,7 +101,7 @@
       - cleared.diff.before.code == group_code ~ '-changed'
       - cleared.diff.after.code is none
 
-- name: Clear them again
+- name: Clear them again, with the empty values
   hpe.morpheus.group:
     id: "{{ group_id }}"
     code: ""
@@ -110,7 +110,7 @@
     cloud_ids: []
   register: cleared_again
 
-- name: Verify clearing is idempotent
+- name: Verify clearing is idempotent, whichever form clears
   ansible.builtin.assert:
     that:
       - cleared_again is not changed

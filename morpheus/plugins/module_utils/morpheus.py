@@ -119,6 +119,27 @@ AUTH_RULES: Dict[str, Any] = {
 # OAuth client the Morpheus API issues password-grant tokens for.
 OAUTH_CLIENT_ID = "morph-api"
 
+# MorpheusModule.raw_params() has not read the raw task arguments yet (they
+# may read as None, so None cannot be the marker).
+_RAW_PARAMS_UNREAD = object()
+
+
+def _without_nones(value: Any) -> Any:
+    """``value`` with the None entries of every mapping in it dropped (lists kept whole).
+
+    The shape given_params() falls back to when the raw arguments cannot be
+    read: ``params`` with the sub-options Ansible left at None removed, so
+    that none of them reads as a null the task gave.
+    """
+    if isinstance(value, dict):
+        return {key: _without_nones(item) for key, item in cast(Dict[str, Any], value).items() if item is not None}
+
+    if isinstance(value, list):
+        return [_without_nones(item) for item in cast(List[Any], value)]
+
+    return value
+
+
 # -- API request/response tracing ---------------------------------------------
 #
 # As the Terraform provider's MORPHEUS_API_HTTPTRACE: set it (to anything)
@@ -674,6 +695,7 @@ class MorpheusModule(AnsibleModule):
 
         self._sdk: Optional["openapi.SDK"] = None
         self._warned_raw_params = False
+        self._raw_params: Any = _RAW_PARAMS_UNREAD
 
     def exit_json(self, **kwargs: Any) -> NoReturn:
         self._attach_httptrace(kwargs)
@@ -1025,35 +1047,145 @@ class MorpheusModule(AnsibleModule):
 
             time.sleep(min(interval, max(0.0, deadline - time.monotonic())))
 
+    # -- what the task gave: omitted, null, or a value ------------------------
+    #
+    # ``params`` reports an omitted argument and one the task set to null the
+    # same way (None), and fills a sub-option's documented default in whenever
+    # its block is given. The raw task arguments -- ``_load_params()``, which
+    # ansible-core offers to modules for exactly this without promising its
+    # stability -- tell the three apart: an omitted argument is absent, a null
+    # is a present key with the value None, a value is itself. The helpers
+    # below read them once and fall back to ``params`` if they cannot be read,
+    # in which case a null reads as omitted (never as something else) and the
+    # module says so once.
+
+    RAW_PARAMS_UNAVAILABLE = (
+        "the raw task arguments are unavailable (ansible-core internal changed); "
+        "an argument set to null leaves its attribute unchanged, and sub-options "
+        "omitted from a given block are treated as set to their documented defaults"
+    )
+
+    def raw_params(self) -> Optional[Dict[str, Any]]:
+        """The task's root arguments exactly as given, or None when they cannot be read.
+
+        Read once per module run. A null argument is a key whose value is
+        None; an omitted argument is absent. The connection arguments
+        ``fallback`` fills from the environment are absent too (they were
+        not given) -- read those from ``params``.
+        """
+        if self._raw_params is _RAW_PARAMS_UNREAD:
+            try:
+                # A private ansible-core internal: imported lazily so its
+                # removal breaks this fallback, not the module import.
+                from ansible.module_utils.basic import _load_params
+
+                raw = _load_params()
+            except Exception:  # noqa: BLE001 - a changed ansible-core internal must not break the module
+                raw = None
+
+            if isinstance(raw, dict):
+                self._raw_params = cast(Dict[str, Any], raw)
+            else:
+                self._raw_params = None
+                if not self._warned_raw_params:
+                    self._warned_raw_params = True
+                    self.warn(self.RAW_PARAMS_UNAVAILABLE)
+
+        return self._raw_params
+
     def given(self, name: str) -> Any:
         """The value of a root argument as the task supplied it, or None when it was omitted.
 
-        ``params`` cannot tell an omitted argument from one Ansible filled in
-        with its ``default``. For a nested block that matters: the generated
-        schemas keep spec defaults on sub-options (``config_vmware.cluster``
-        defaults to ``all``), so ``params`` reports every sub-option as set
-        whenever the block is given, and a partial update would reset the
-        ones the task omitted. The raw arguments (``_load_params()``, which
-        ansible-core offers to modules for exactly this, without promising
-        its stability) show what was really given. Falls back to ``params``
-        if they cannot be read.
+        For a nested block: the generated schemas keep spec defaults on
+        sub-options (``config_vmware.cluster`` defaults to ``all``), so
+        ``params`` reports every sub-option as set whenever the block is
+        given, and a partial update would reset the ones the task omitted;
+        the raw block shows which were really given. Falls back to ``params``
+        when the raw arguments cannot be read, less the sub-options Ansible
+        left at None: a block's keys are read as what the task gave, and
+        those were not given (as with given_params()).
         """
-        try:
-            # A private ansible-core internal: imported lazily so its removal
-            # breaks this fallback, not the module import.
-            from ansible.module_utils.basic import _load_params
+        raw = self.raw_params()
 
-            raw = _load_params()
-        except Exception:  # noqa: BLE001 - a changed ansible-core internal must not break the module
-            if not self._warned_raw_params:
-                self._warned_raw_params = True
-                self.warn(
-                    "the raw task arguments are unavailable (ansible-core internal changed); "
-                    "sub-options omitted from a given block are treated as set to their documented defaults"
-                )
-            raw = self.params
+        if raw is None:
+            return _without_nones(self.params.get(name))
 
-        if not isinstance(raw, dict):
-            return self.params.get(name)
+        return raw.get(name)
 
-        return cast(Dict[str, Any], raw).get(name)
+    def is_given(self, name: str) -> bool:
+        """True when the task gave the root argument, with any value -- a null included.
+
+        Falls back to "has a value" when the raw arguments cannot be read.
+        """
+        raw = self.raw_params()
+
+        if raw is None:
+            return self.params.get(name) is not None
+
+        return name in raw
+
+    def given_params(self) -> Dict[str, Any]:
+        """The root arguments the task gave, by name, with their raw values -- a null included.
+
+        For code that compares a whole argument set at once rather than
+        asking is_given() per name. When the raw arguments cannot be read,
+        the arguments that have a value, so that a null never counts as given
+        by mistake.
+        """
+        raw = self.raw_params()
+
+        if raw is None:
+            return {name: _without_nones(value) for name, value in self.params.items() if value is not None}
+
+        return dict(raw)
+
+    def clears(self, name: str) -> bool:
+        """True when the task set the root argument to null: the form that clears a clearable attribute.
+
+        Only the task's own null counts: an omitted argument is not a clear,
+        and neither is one Ansible left at None. False when the raw arguments
+        cannot be read (the null is then left unapplied, with the warning
+        raw_params() gives).
+        """
+        return self.is_given(name) and self.params.get(name) is None
+
+    def supplied(self, name: str, clearable: bool = False) -> bool:
+        """True when the task's value for a root argument is to be applied.
+
+        A value is always applied. A null is applied -- as a clear -- only
+        when the attribute is ``clearable``; on any other attribute it leaves
+        the attribute alone, as an omitted argument does. The modules'
+        "attributes that changed" loops use this in place of a bare
+        ``params[name] is not None``.
+        """
+        if self.params.get(name) is not None:
+            return True
+
+        return clearable and self.clears(name)
+
+    def clear_lists(self, desired: Any, names: Sequence[str]) -> None:
+        """Set each named list attribute of ``desired`` to [] when the task gave it as null.
+
+        A null and an empty list both clear a list the object owns outright:
+        the module compares and sends the empty list either way.
+        """
+        for name in names:
+            if self.clears(name):
+                setattr(desired, name, [])
+
+    def refuse_zero(self, names: Sequence[str]) -> None:
+        """Fail when any of the named integer arguments is 0.
+
+        For references, ports and limits, where 0 is never a value: Morpheus
+        would store the 0 -- a port of 0, a role id no role has, a disk limit
+        that rejects every instance (MORPH-18341) -- rather than clear the
+        attribute, so the module refuses it before any API call and points at
+        the null that clears. An integer that can legitimately be 0 is not
+        listed, and is sent as given.
+        """
+        zeros = [name for name in names if self.params.get(name) == 0 and not isinstance(self.params.get(name), bool)]
+
+        if zeros:
+            self.fail_json(
+                msg="; ".join("%s cannot be 0: Morpheus would store 0, not clear it; set it to null to clear it" % name for name in zeros)
+            )

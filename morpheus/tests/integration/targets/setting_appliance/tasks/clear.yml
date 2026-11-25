@@ -1,31 +1,32 @@
 ---
-# Clearing, the collection's convention: "" clears a string, 0 an integer,
-# "" a password, and a cleared setting reads back as null (the API itself
-# clears with ""). smtp_from_address is left alone: the API reports its default
-# sender when none is set, so it never reads back as cleared (see the
-# module's notes); currency_provider has no clear value (its choices).
+# Clearing: null clears a string, an integer or a password, and a cleared
+# setting reads back as null (the module sends the appliance a null, which
+# it stores as such; a "" or a "0" it would store as given). An empty string
+# clears a string too. smtp_from_address is left alone: the API reports its
+# default sender when none is set, so it never reads back as cleared (see
+# the module's notes); currency_provider has no clear value (its choices).
 
 - name: Clear what the update phase set
   hpe.morpheus.setting_appliance:
-    api_allowed_origins: ""
-    smtp_server: ""
-    smtp_port: 0
-    smtp_username: ""
-    smtp_password: "{{ '' if smtp_password_testable else omit }}"
-    proxy_port: "{{ 0 if proxy_testable else omit }}"
-    proxy_user: "{{ '' if proxy_testable else omit }}"
-    proxy_password: "{{ '' if proxy_password_testable else omit }}"
-    proxy_domain: "{{ '' if proxy_testable else omit }}"
-    proxy_workstation: "{{ '' if proxy_testable else omit }}"
-    no_proxy: "{{ '' if proxy_testable else omit }}"
-    currency_provider_api_key: ""
-    http_blacklist_hosts: "{{ '' if http_deny_list_testable else omit }}"
-    twilio_account_sid: ""
-    twilio_sms_from: ""
-    twilio_auth_token: "{{ '' if twilio_token_testable else omit }}"
+    api_allowed_origins: null
+    smtp_server: null
+    smtp_port: null
+    smtp_username: null
+    smtp_password: "{{ none if smtp_password_testable else omit }}"
+    proxy_port: "{{ none if proxy_testable else omit }}"
+    proxy_user: "{{ none if proxy_testable else omit }}"
+    proxy_password: "{{ none if proxy_password_testable else omit }}"
+    proxy_domain: "{{ none if proxy_testable else omit }}"
+    proxy_workstation: "{{ none if proxy_testable else omit }}"
+    no_proxy: "{{ none if proxy_testable else omit }}"
+    currency_provider_api_key: null
+    http_blacklist_hosts: "{{ none if http_deny_list_testable else omit }}"
+    twilio_account_sid: null
+    twilio_sms_from: null
+    twilio_auth_token: "{{ none if twilio_token_testable else omit }}"
     registration_enabled: false
-    default_role_id: 0
-    default_user_role_id: 0
+    default_role_id: null
+    default_user_role_id: null
   diff: true
   register: cleared
 
@@ -78,27 +79,27 @@
       - not proxy_testable or (settings_read.proxyPort | default('', true)) | string | length == 0
       - (settings_read.defaultRoleId | default('', true)) | string | length == 0
       - (settings_read.defaultUserRoleId | default('', true)) | string | length == 0
-      - settings_read.currencyKey == ''
+      - (settings_read.currencyKey | default('', true)) | length == 0
       - not smtp_password_testable or (settings_read.smtpPasswordHash == '' and (settings_read.smtpPassword | default('', true)) | length == 0)
       - not proxy_password_testable or (settings_read.proxyPasswordHash == '' and (settings_read.proxyPassword | default('', true)) | length == 0)
       - not twilio_token_testable or (settings_read.twilioAuthToken | default('', true)) | length == 0
       - (settings_read.twilioAccountSid | default('', true)) | length == 0
 
-- name: Clear the same settings again
+- name: Clear the same settings again, the strings and passwords with the empty string
   hpe.morpheus.setting_appliance:
     api_allowed_origins: ""
     smtp_server: ""
-    smtp_port: 0
+    smtp_port: null
     smtp_password: "{{ '' if smtp_password_testable else omit }}"
-    proxy_port: "{{ 0 if proxy_testable else omit }}"
+    proxy_port: "{{ none if proxy_testable else omit }}"
     proxy_password: "{{ '' if proxy_password_testable else omit }}"
     twilio_auth_token: "{{ '' if twilio_token_testable else omit }}"
     twilio_account_sid: ""
-    default_role_id: 0
-    default_user_role_id: 0
+    default_role_id: null
+    default_user_role_id: null
   register: cleared_again
 
-- name: Verify clearing a cleared setting is not a change
+- name: Verify clearing a cleared setting is not a change, whichever form clears
   ansible.builtin.assert:
     that:
       - cleared_again is not changed

@@ -22,9 +22,11 @@ detection to test.
 from __future__ import annotations
 
 import json
+from unittest import mock
 
 from openapi import models, utils
 
+from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import image_gen
 from ansible_collections.hpe.morpheus.plugins.modules import image as image_module
 from ansible_collections.hpe.morpheus.tests.unit import payloads
@@ -70,8 +72,12 @@ def test_every_argument_is_classified():
 
     # The schema's immutable attributes are never updated in place.
     assert set(image_gen.IMMUTABLE_FIELDS) <= set(image_module.NOT_UPDATABLE)
-    # Clearable attributes are updatable ones.
-    assert set(image_module.CLEAR_VALUES) <= set(image_module.UPDATABLE_FIELDS)
+    # Clearable attributes are updatable ones, each of the type its list says.
+    assert set(image_module.CLEARABLE) <= set(image_module.UPDATABLE_FIELDS)
+    spec = image_gen.ARGUMENT_SPEC
+    assert all(spec[n]["type"] == "str" for n in image_module.CLEARABLE_STRINGS)
+    assert all(spec[n]["type"] == "int" for n in image_module.CLEARABLE_INTS)
+    assert all(spec[n]["type"] == "list" for n in image_module.CLEARABLE_LISTS)
 
 
 def test_updatable_fields_route_to_one_wire_key():
@@ -135,6 +141,37 @@ def test_update_clears_lists_with_empty_arrays():
     body = image_module.update_body({"labels": None, "tenant_ids": None}, None)
 
     assert body == {"virtualImage": {"labels": [], "accounts": []}}
+
+
+def test_a_null_in_the_task_is_a_clear_and_a_zero_size_or_os_type_is_refused(sdk, run_module, monkeypatch):
+    """null on a clearable argument reaches the PUT as the attribute's cleared
+    form (null, or [] for a list); a null on min_ram, which cannot be cleared,
+    leaves it alone; 0 on os_type_id or min_disk is refused before any call,
+    as Morpheus would store the 0."""
+    request_json = mock.MagicMock(name="request_json")
+    monkeypatch.setattr(MorpheusModule, "request_json", request_json)
+    sdk.library.get_virtual_image.side_effect = [
+        payloads.get_virtual_image(osType={"id": 75, "name": "Alpine"}, sshUsername="root", labels=["a"], minRam=GB),
+        payloads.get_virtual_image(minRam=GB),
+    ]
+    request_json.return_value = {"success": True}
+
+    result = run_module(image_module.main, {"id": 200, "os_type_id": None, "ssh_username": None, "labels": None, "min_ram": None})
+
+    assert result.get("msg") is None, result
+    assert result["changed"] is True
+    request_json.assert_called_once()
+    assert json.loads(json.dumps(request_json.call_args.kwargs["body"])) == {"virtualImage": {"osType": None, "sshUsername": None, "labels": []}}
+
+    sdk.library.reset_mock()
+    request_json.reset_mock()
+    refused = run_module(image_module.main, {"id": 200, "os_type_id": 0, "min_disk": 0})
+
+    assert refused["failed"] is True
+    assert refused["msg"].startswith("min_disk cannot be 0: Morpheus would store 0, not clear it")
+    assert "os_type_id cannot be 0" in refused["msg"]
+    assert sdk.library.method_calls == []
+    request_json.assert_not_called()
 
 
 def test_update_model_serialiser_leaks_spec_defaults():

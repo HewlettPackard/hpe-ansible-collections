@@ -10,15 +10,17 @@
 #                 value in the diff, without touching the appliance.
 # update.yml      the comprehensive apply; tenant_ids changed in place and
 #                 untouched when omitted; name and cidr edited in place (the
-#                 host type has nameEditable); clears with "" / 0 / [] --
-#                 tenant_ids [] reads back as the owner alone, cidr on its own;
-#                 a rename and display_name "" in one run (Morpheus fills an
-#                 empty display name from a new name unless the stored one is
-#                 set, so the clear must land in the same request).
+#                 host type has nameEditable); clears with null (re-cleared
+#                 with "" / []) -- tenant_ids cleared reads back as the owner
+#                 alone, cidr on its own; a rename and display_name null in
+#                 one run (Morpheus fills an empty display name from a new
+#                 name unless the stored one is set, so the clear must land
+#                 in the same request).
 # errors.yml      the create-time requirements and argument types (a missing
 #                 name / cloud_id / group_id / type selector, both type
 #                 selectors, config not a map, pool_id and tenant_ids of the
-#                 wrong type, config: null accepted); the module's own
+#                 wrong type, a pool_id of 0, config: null accepted); the
+#                 module's own
 #                 refusals: changes Morpheus cannot make in place (cloud_id,
 #                 the type, a name or cidr on a type that ignores them) fail
 #                 rather than recreate; two typed blocks, block + config, a

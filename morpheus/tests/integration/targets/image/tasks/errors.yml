@@ -31,6 +31,14 @@
   register: zero_min_ram
   failed_when: "zero_min_ram.msg | default('') is not search('min_ram cannot be 0')"
 
+- name: Try to clear the OS type with 0
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    os_type_id: 0
+  register: zero_os_type
+  # 0 is not an OS type: Morpheus would store it; null clears the type.
+  failed_when: "zero_os_type.msg | default('') is not search('os_type_id cannot be 0')"
+
 - name: Try to create an image without its type
   hpe.morpheus.image:
     name: "{{ image_name_missing }}"

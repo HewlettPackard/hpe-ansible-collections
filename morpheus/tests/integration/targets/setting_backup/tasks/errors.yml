@@ -1,7 +1,8 @@
 ---
 # A default schedule that does not exist is refused as HTTP 200 with
-# success:false, which the module reports as a failure; plus the singleton's
-# missing state argument.
+# success:false, which the module reports as a failure; a schedule of 0
+# (null clears one) is refused before any call; plus the singleton's missing
+# state argument.
 
 # Expected failures are written as `failed_when: <not the expected outcome>`.
 
@@ -22,6 +23,12 @@
     setting_backup_refused.msg | default('') is not search('^updating the backup settings: ')
     or setting_backup_refused.api_request.body.backupSettings.defaultSchedule.id | default(0) != 999999999
     or setting_backup_refused.errors.defaultSchedule is not defined
+
+- name: Try to clear the default schedule with 0
+  hpe.morpheus.setting_backup:
+    default_backup_schedule_id: 0
+  register: setting_backup_zero
+  failed_when: "setting_backup_zero.msg | default('') is not search('default_backup_schedule_id cannot be 0')"
 
 - name: Try to delete the backup settings
   hpe.morpheus.setting_backup:

@@ -76,6 +76,77 @@ def test_updatable_fields_route_to_one_wire_key():
     assert set(cloud_module.NULLABLE_ZONE_KEYS) <= set(cloud_module.CLEARABLE_STRINGS)
 
 
+def test_a_null_clears_a_zone_property_a_config_key_a_block_sub_option_and_the_labels(sdk, run_module, monkeypatch: pytest.MonkeyPatch):
+    """null is the playbook's clear, and goes out in each attribute's cleared
+    form: null for a zone property (code), the empty string for a
+    configuration-map key (data_center_name, config_hvm.certificate_provider)
+    and an empty list for the labels. A null on an on/off sub-option, and an
+    argument the task omits (location), leave the attribute alone.
+    """
+    zone = {
+        "code": "lab",
+        "location": "Dublin",
+        "labels": ["a"],
+        "zoneType": {"code": "standard"},
+        "config": {"datacenterName": "dc1", "certificateProvider": "internal", "enableNetworkTypeSelection": "on"},
+    }
+    cleared = {**zone, "code": None, "labels": [], "config": {"datacenterName": "", "certificateProvider": "", "enableNetworkTypeSelection": "on"}}
+    sdk.clouds.get_clouds.side_effect = [payloads.get_cloud(42, visibility="private", **zone), payloads.get_cloud(42, visibility="private", **cleared)]
+    request_json = mock.MagicMock(name="request_json", return_value={"success": True})
+    monkeypatch.setattr(MorpheusModule, "request_json", request_json)
+
+    result = run_module(
+        cloud_module.main,
+        {"id": 42, "code": None, "data_center_name": None, "labels": None, "config_hvm": {"certificate_provider": None, "enable_network_type_selection": None}},
+    )
+
+    assert result.get("msg") is None, result
+    assert result["changed"] is True
+    request_json.assert_called_once()
+    body = request_json.call_args.kwargs["body"]
+    assert body == {"zone": {"name": "cloud-42", "code": None, "labels": [], "config": {"certificateProvider": "", "datacenterName": ""}}}
+    assert result["cloud"]["code"] is None
+    assert result["cloud"]["location"] == "Dublin"
+    assert result["cloud"]["labels"] == []
+    assert result["cloud"]["data_center_name"] is None
+
+
+def test_without_the_raw_arguments_a_partial_block_update_clears_nothing(sdk, run_module, monkeypatch: pytest.MonkeyPatch):
+    """The fallback when the raw task arguments cannot be read: the block is
+    judged on params less the sub-options Ansible left at None, so the
+    strings the task omitted (username, config_management_id) are not read
+    as nulls and cleared; only the sub-option it set goes out, beside the
+    defaults params fills in (which match the appliance here).
+    """
+    config = {
+        "apiUrl": "https://vc.example.com/sdk",
+        "apiVersion": "7.0",
+        "datacenter": "dc1",
+        "cluster": "all",
+        "certificateProvider": "internal",
+        "resourcePool": "pool-a",
+        "username": "svc",
+    }
+    sdk.clouds.get_clouds.side_effect = [
+        payloads.get_cloud(42, visibility="private", zoneType={"code": "vmware"}, config=config),
+        payloads.get_cloud(42, visibility="private", zoneType={"code": "vmware"}, config={**config, "resourcePool": "pool-b"}),
+    ]
+    request_json = mock.MagicMock(name="request_json", return_value={"success": True})
+    monkeypatch.setattr(MorpheusModule, "request_json", request_json)
+    monkeypatch.setattr(MorpheusModule, "raw_params", lambda self: None)
+
+    result = run_module(
+        cloud_module.main,
+        {"id": 42, "config_vmware": {"api_url": "https://vc.example.com/sdk", "api_version": "7.0", "datacenter": "dc1", "resource_pool": "pool-b"}},
+    )
+
+    assert result.get("msg") is None, result
+    assert result["changed"] is True
+    request_json.assert_called_once()
+    assert request_json.call_args.kwargs["body"] == {"zone": {"name": "cloud-42", "config": {"resourcePool": "pool-b"}}}
+    assert result["cloud"]["config_vmware"]["username"] == "svc"
+
+
 # -- API quirks ---------------------------------------------------------------
 
 

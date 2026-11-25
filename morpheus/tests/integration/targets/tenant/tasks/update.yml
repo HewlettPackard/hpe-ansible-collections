@@ -43,7 +43,7 @@
 - name: Clear the description
   hpe.morpheus.tenant:
     id: "{{ tenant_id | int }}"
-    description: ""
+    description: null
     account_name: tenant 99999
   register: tenant_cleared
 
@@ -63,7 +63,7 @@
 - name: Re-apply the clear
   hpe.morpheus.tenant:
     id: "{{ tenant_id | int }}"
-    description: ""
+    description: null
     account_name: tenant 99999
   register: tenant_cleared_again
 
@@ -123,11 +123,11 @@
     - name: Clear all five
       hpe.morpheus.tenant:
         id: "{{ tenant_minimal_id | int }}"
-        description: ""
-        subdomain: ""
-        account_number: ""
-        account_name: ""
-        customer_number: ""
+        description: null
+        subdomain: null
+        account_number: null
+        account_name: null
+        customer_number: null
       register: tenant_minimal_cleared
 
     - name: Read the tenant back by id
@@ -142,17 +142,17 @@
           - tenant_minimal_read.tenant[item] == none
       loop: [description, subdomain, account_number, account_name, customer_number]
 
-    - name: Re-apply the clears
+    - name: Re-apply the clears, as null and as the empty string
       hpe.morpheus.tenant:
         id: "{{ tenant_minimal_id | int }}"
-        description: ""
+        description: null
         subdomain: ""
-        account_number: ""
+        account_number: null
         account_name: ""
-        customer_number: ""
+        customer_number: null
       register: tenant_minimal_cleared_again
 
-    - name: Verify the re-applied clears changed nothing
+    - name: Verify the re-applied clears changed nothing, whichever form clears
       ansible.builtin.assert:
         that:
           - tenant_minimal_cleared_again is not changed

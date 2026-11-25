@@ -134,11 +134,11 @@
 - name: Clear the description and the labels
   hpe.morpheus.instance:
     id: "{{ instance_id }}"
-    description: ""
-    labels: []
+    description: null
+    labels: null
   register: cleared
 
-- name: Clear them again
+- name: Clear them again, with the empty values
   hpe.morpheus.instance:
     id: "{{ instance_id }}"
     description: ""

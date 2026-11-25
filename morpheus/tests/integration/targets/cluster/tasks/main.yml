@@ -19,7 +19,8 @@
 # update.yml      name, description, labels and config_hvm (dynamic_placement,
 #                 cpu_model, power_policy, vcpu_placement_mode) in one in-place
 #                 update, re-run unchanged, then description and labels
-#                 cleared (MORPH-17990), re-run unchanged; vcpu_placement_mode
+#                 cleared with null (MORPH-17990), re-run unchanged, two HVM
+#                 2.0 network settings cleared; vcpu_placement_mode
 #                 changed on its own, beside the description, where Morpheus
 #                 reports and updates it (from 9.0.2; not 9.0.1); an unrelated
 #                 change beside a different SSH password is applied in place;

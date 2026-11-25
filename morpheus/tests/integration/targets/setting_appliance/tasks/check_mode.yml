@@ -12,9 +12,9 @@
       - { internal_appliance_url: "https://pxe.{{ settings_host }}" }     # the PXE URL
       - { proxy_host: 10.0.0.100 }                                        # the proxy comes on
       - { registration_enabled: true }                                    # with the roles the appliance has
-      - { api_allowed_origins: "" }                                       # a string cleared
-      - { smtp_port: 0 }                                                  # an integer cleared
-      - { default_role_id: 0 }                                            # a role dropped (registration is off)
+      - { api_allowed_origins: "" }                                       # a string cleared (an empty string clears too)
+      - { smtp_port: null }                                               # an integer cleared
+      - { default_role_id: null }                                         # a role dropped (registration is off)
       - { docker_privileged_mode: "{{ not settings_desired.docker_privileged_mode | bool }}" }
       # Only ever predicted: they change the appliance for everyone the moment
       # they are set, or purge data when lowered.

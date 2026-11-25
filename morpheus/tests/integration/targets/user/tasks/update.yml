@@ -1,7 +1,7 @@
 ---
 # Change every changeable attribute in one update, then re-apply unchanged.
-# The update clears first_name and last_name, and the re-apply leaves them
-# cleared (MORPH-17990).
+# The update clears first_name and last_name with null, and the re-apply
+# leaves them cleared (MORPH-17990).
 
 - name: Change every changeable attribute in one update
   hpe.morpheus.user:
@@ -13,8 +13,8 @@
     role_ids:
       - "{{ role_b }}"
       - "{{ role_a }}"
-    first_name: ""
-    last_name: ""
+    first_name: null
+    last_name: null
     linux_username: torvalds
     linux_password: Linux1.0!
     linux_key_pair_id: "{{ key_pair_b | default(omit) }}"
@@ -66,8 +66,8 @@
     role_ids:
       - "{{ role_b }}"
       - "{{ role_a }}"
-    first_name: ""
-    last_name: ""
+    first_name: null
+    last_name: null
     linux_username: torvalds
     linux_password: Linux1.0!
     linux_key_pair_id: "{{ key_pair_b | default(omit) }}"
@@ -168,13 +168,14 @@
 
 # Clearing the OS usernames: the API rejects an explicit null for these two
 # with HTTP 500, so the module sends an empty string, which reads back as
-# null (MORPH-18060 / MORPH-18061).
+# null (MORPH-18060 / MORPH-18061). The key pair is cleared with them.
 
-- name: Clear the Linux and Windows usernames
+- name: Clear the Linux and Windows usernames, and the key pair
   hpe.morpheus.user:
     id: "{{ user_id }}"
-    linux_username: ""
-    windows_username: ""
+    linux_username: null
+    windows_username: null
+    linux_key_pair_id: null
   register: os_names_cleared
 
 - name: Verify both usernames were cleared
@@ -185,15 +186,17 @@
       - os_names_cleared.user.windows_username is none
       - os_names_cleared.diff.before.linux_username == 'torvalds'
       - os_names_cleared.diff.after.linux_username is none
+      - os_names_cleared.user.linux_key_pair_id is none
 
-- name: Clear them again
+- name: Clear them again, the usernames with the empty string
   hpe.morpheus.user:
     id: "{{ user_id }}"
     linux_username: ""
     windows_username: ""
+    linux_key_pair_id: null
   register: os_names_cleared_again
 
-- name: Verify clearing is idempotent
+- name: Verify clearing is idempotent, whichever form clears
   ansible.builtin.assert:
     that:
       - os_names_cleared_again is not changed

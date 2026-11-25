@@ -41,11 +41,13 @@ description:
     that sets it; an empty string (or C(null)) clears it, and a masked value
     given back is skipped, as Morpheus ignores one. Set C(no_log) on a task
     whose O(config) carries a secret, since Ansible echoes the arguments.
-  - Omitted arguments leave the corresponding attributes unchanged. Set a string to an
-    empty string to clear it (also inside a typed block), an id reference
-    (O(pool_id), O(pool_ipv6_id), O(zone_pool_id), O(network_domain_id),
-    O(network_proxy_id)) or O(vlan_id) to C(0), and O(labels) to an empty list.
-    Booleans and O(visibility) cannot be cleared.
+  - Omitted arguments leave the corresponding attributes unchanged. Set an
+    attribute to V(null) to clear it - a string (also inside a typed block; an
+    empty string clears it too), an id reference (O(pool_id), O(pool_ipv6_id),
+    O(zone_pool_id), O(network_domain_id), O(network_proxy_id)), O(vlan_id), or
+    a list (O(labels), O(tenant_ids); an empty list clears it too). An id
+    reference of V(0) is refused rather than stored; O(vlan_id) V(0) is a VLAN
+    id (untagged). Booleans and O(visibility) cannot be cleared.
   - O(tenant_ids) is the complete set of tenants allowed access. Morpheus always
     keeps the owning tenant, so an empty list revokes every other tenant and
     reads back as the owner alone. Repeating that task reports no change.
@@ -160,9 +162,9 @@ EXAMPLES = r'''
     api_token: "{{ morpheus_token }}"
     id: 42
     name: lab-host-net-v2
-    display_name: ""
-    description: ""
-    pool_id: 0
+    display_name: null
+    description: null
+    pool_id: null
 
 - name: Remove a network by id
   hpe.morpheus.network:
@@ -754,8 +756,12 @@ NOT_UPDATABLE = {
 RETURN_ONLY = ["config_from_api", "resource_permissions"]
 
 # -- clearing (the provider's clearable.go) -----------------------------------------
+#
+# A null in the task clears a clearable attribute; what goes on the wire is
+# the attribute's cleared form (wire_value()).
 
-# An empty string clears these.
+# A null clears these; so does an empty string (Morpheus stores both as
+# null, so a literal "" could never read back).
 CLEARABLE_STRINGS = [
     "description",
     "display_name",
@@ -773,12 +779,19 @@ CLEARABLE_STRINGS = [
     "switch_id",
 ]
 
-# 0 clears these: pool_id, pool_ipv6_id and vlan_id go out as null, the
+# A null clears these: pool_id, pool_ipv6_id and vlan_id go out as null, the
 # associations as {"id": null}.
 CLEARABLE_INTS = ["pool_id", "pool_ipv6_id", "vlan_id", "zone_pool_id", "network_domain_id", "network_proxy_id"]
 
-# An empty list clears these (tenant_ids down to the owning tenant, whom Morpheus keeps).
+# The references among them refuse 0 before any call: no pool, cluster,
+# domain or proxy has id 0, and Morpheus would store the 0 rather than clear
+# the reference. vlan_id is not among them: 0 is a VLAN id (untagged).
+ZERO_REFUSED = ["pool_id", "pool_ipv6_id", "zone_pool_id", "network_domain_id", "network_proxy_id"]
+
+# A null, or an empty list, clears these (tenant_ids down to the owning tenant, whom Morpheus keeps).
 CLEARABLE_LISTS = ["labels", "tenant_ids"]
+
+CLEARABLE = CLEARABLE_STRINGS + CLEARABLE_INTS + CLEARABLE_LISTS
 
 NOT_CLEARABLE = {
     "name": "the network's name; required",
@@ -1186,13 +1199,9 @@ def network_result(network: NetworkModel) -> Dict[str, Any]:
 
 
 def normalize_desired(desired: NetworkModel) -> NetworkModel:
-    """Apply the clear conventions ("" and 0 mean unset) and deduplicate the lists."""
+    """Apply the clear conventions (an empty string is a cleared string) and deduplicate the lists."""
     for name in CLEARABLE_STRINGS:
         if getattr(desired, name) == "":
-            setattr(desired, name, None)
-
-    for name in CLEARABLE_INTS:
-        if getattr(desired, name) == 0:
             setattr(desired, name, None)
 
     if desired.labels is not None:
@@ -1246,7 +1255,9 @@ class NetworkManager:
     def __init__(self, module: MorpheusModule) -> None:
         self.module = module
         self.params = module.params
+        module.refuse_zero(ZERO_REFUSED)
         self.desired = normalize_desired(NetworkModel.from_dict(module.params))
+        module.clear_lists(self.desired, CLEARABLE_LISTS)
         self.variant = self.selected_variant()
         self.block_values = self.given_block_values()
         self.raw_config = self.free_form_config()
@@ -1271,8 +1282,10 @@ class NetworkManager:
 
         "Set" is read from the raw task arguments (module.given(), as the
         cloud module does): an omitted sub-option leaves the stored value
-        alone. An empty string on a string sub-option is a clear; 0 and
-        false are values.
+        alone. A null on a string or integer sub-option is a clear, carried
+        as the empty string -- the cleared form of a configuration key, and
+        what an empty string given directly means too; a null on a boolean
+        leaves it alone. 0 and false are values.
         """
         if self.variant is None:
             return {}
@@ -1280,8 +1293,22 @@ class NetworkManager:
         raw = self.module.given(self.variant.name)
         raw_block = cast(Dict[str, Any], raw) if isinstance(raw, dict) else {}
         params_block = cast(Dict[str, Any], self.params.get(self.variant.name) or {})
+        values: Dict[str, Any] = {}
 
-        return {f.name: params_block[f.name] for f in self.variant.fields if f.name in raw_block and params_block.get(f.name) is not None}
+        for f in self.variant.fields:
+            if f.name not in raw_block:
+                continue
+
+            value = params_block.get(f.name)
+
+            if value is None:
+                if f.kind == "bool":
+                    continue
+                value = ""
+
+            values[f.name] = value
+
+        return values
 
     def free_form_config(self) -> Optional[Dict[str, Any]]:
         value = self.params.get("config")
@@ -1507,11 +1534,16 @@ class NetworkManager:
     # -- comparison -----------------------------------------------------------------
 
     def changes(self, current: NetworkModel, owner_id: Optional[int]) -> Dict[str, Any]:
-        """Top-level attributes the task sets to a value different from the appliance's (None is a clear)."""
+        """Top-level attributes the task sets to a value different from the appliance's.
+
+        A null on a clearable attribute is a value here (None, the cleared
+        form); on any other attribute, and when omitted, the argument leaves
+        the attribute alone.
+        """
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS:
-            if self.params.get(name) is None:
+            if not self.module.supplied(name, clearable=name in CLEARABLE):
                 continue
 
             want = getattr(self.desired, name)

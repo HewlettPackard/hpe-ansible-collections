@@ -53,8 +53,9 @@ description:
     the HVM 2.0 network settings
     O(config_hvm.dns1), O(config_hvm.dns2), O(config_hvm.dns3),
     O(config_hvm.search_domain), O(config_hvm.ntp1), O(config_hvm.ntp2),
-    O(config_hvm.proxy) and O(config_hvm.no_proxy). An empty O(description)
-    clears it, and an empty O(labels) list removes every label.
+    O(config_hvm.proxy) and O(config_hvm.no_proxy). Set O(description), a
+    O(config_hvm) text sub-option or O(labels) to V(null) to clear it; an
+    empty string clears a text too, and an empty list the labels.
   - O(cloud_id), O(group_id), O(layout_id), the cluster type and the
     O(config_hvm) sub-options O(config_hvm.compute_vlans),
     O(config_hvm.virt_switch_name), O(config_hvm.compute_interface_name),
@@ -252,8 +253,8 @@ EXAMPLES = r'''
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
     name: hvm-prod
-    description: ""
-    labels: []
+    description: null
+    labels: null
 
 - name: Delete a cluster
   hpe.morpheus.cluster:
@@ -1391,12 +1392,22 @@ def provision_refusals(params: Dict[str, Any], current: ClusterModel) -> List[Tu
     return refusals
 
 
-def plan_update(params: Dict[str, Any], api: Dict[str, Any], current: ClusterModel, resend_secrets: bool = False) -> UpdatePlan:
+def plan_update(
+    params: Dict[str, Any], api: Dict[str, Any], current: ClusterModel, resend_secrets: bool = False, given: Optional[Dict[str, Any]] = None
+) -> UpdatePlan:
     """Compare the arguments the task gives with the cluster as the GET reports it (``api``, read into ``current``).
 
-    ``resend_secrets`` (update_secrets=always) sends the free-form values
-    Morpheus masks on read, which cannot be compared, whatever they are.
+    ``given`` is the task's arguments as given (module.given_params()): a
+    null there on description, labels or a text sub-option of config_hvm is
+    a clear, where ``params`` alone cannot tell it from an omitted argument.
+    Without it only the arguments with a value count. ``resend_secrets``
+    (update_secrets=always) sends the free-form values Morpheus masks on
+    read, which cannot be compared, whatever they are.
     """
+    if given is None:
+        given = {key: value for key, value in params.items() if value is not None}
+        given["config_hvm"] = {key: value for key, value in as_dict(given.get("config_hvm")).items() if value is not None}
+
     plan = UpdatePlan(fields={}, hvm={}, raw={}, refusals=provision_refusals(params, current))
     cfg = as_dict(api.get("config"))
 
@@ -1405,20 +1416,29 @@ def plan_update(params: Dict[str, Any], api: Dict[str, Any], current: ClusterMod
         plan.fields["name"] = name
 
     description = params.get("description")
-    if description is not None and blank_to_none(description) != blank_to_none(current.description):
+    if (description is not None or "description" in given) and blank_to_none(description) != blank_to_none(current.description):
         plan.fields["description"] = blank_to_none(description)
 
     labels = params.get("labels")
+    if labels is None and "labels" in given:
+        labels = []
     if labels is not None and label_key(labels) != label_key(current.labels):
         plan.fields["labels"] = list(labels)
 
     block = params.get("config_hvm")
+    raw_block = as_dict(given.get("config_hvm"))
 
     if isinstance(block, dict):
         for field in HVM_FIELDS:
             want = cast(Dict[str, Any], block).get(field.name)
 
-            if want is None or field.mode == CREATE:
+            if field.mode == CREATE:
+                continue
+
+            # A null sub-option clears a text; it leaves an on/off switch
+            # alone, and a provision-time setting too (not clearable: the
+            # cluster is built with it, so a null there is an omitted one).
+            if want is None and (field.onoff or field.mode == PROVISION or field.name not in raw_block):
                 continue
 
             if field.name == VCPU_PLACEMENT:
@@ -2060,7 +2080,7 @@ class ClusterManager:
             self.module.fail_json(msg="%s: cluster %d disappeared after the update" % (what, cluster_id))
 
         updated = self.read(api)
-        remaining = plan_update(self.params, api, updated)
+        remaining = plan_update(self.params, api, updated, given=self.module.given_params())
 
         if not remaining.empty:
             self.module.warn(
@@ -2200,7 +2220,7 @@ class ClusterManager:
 
         # Should Morpheus not apply a setting of the create request, bring
         # what the task asks for in line now, as an update would.
-        plan = plan_update(params, api, current)
+        plan = plan_update(params, api, current, given=self.module.given_params())
 
         if plan.refusals:
             self.module.warn("%s: Morpheus reports %s" % (what, describe_refusals(plan.refusals)))
@@ -2265,7 +2285,7 @@ class ClusterManager:
 
         current = self.read(api)
         what = "updating cluster %r" % current.name
-        plan = plan_update(self.params, api, current, self.resend_secrets)
+        plan = plan_update(self.params, api, current, self.resend_secrets, given=self.module.given_params())
 
         if plan.refusals:
             self.module.fail_json(

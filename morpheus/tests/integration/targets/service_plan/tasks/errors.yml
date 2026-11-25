@@ -144,6 +144,14 @@
   register: bad_cores_per_socket
   failed_when: "(bad_cores_per_socket.errors | default({})).coresPerSocket is not defined"
 
+- name: Try to clear the disk count limit with 0
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+    max_disks: 0
+  register: zero_max_disks
+  # Morpheus would store a 0 as a limit that rejects every instance; null clears the limit.
+  failed_when: "zero_max_disks.msg | default('') is not search('max_disks cannot be 0')"
+
 - name: Read the plan back after the refused changes
   hpe.morpheus.service_plan:
     id: "{{ plan_id }}"

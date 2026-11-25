@@ -23,7 +23,7 @@
       - { sysprep: true }                                                 # sysprep change
       - { vm_tools_installed: false }                                     # vm_tools_installed change
       - { tags: [{ name: test-tag, value: "true" }] }                     # tags change
-      - { os_type_id: 0 }                                                 # os_type_id clear
+      - { os_type_id: null }                                              # os_type_id clear
 
 - name: Add the visibility flip when the caller is the master tenant
   ansible.builtin.set_fact:

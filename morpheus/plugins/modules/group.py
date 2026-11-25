@@ -21,11 +21,12 @@ description:
     the old O(name) creates a second group.
   - Omitted arguments leave the corresponding attributes unchanged.
     The module sends only attributes that differ.
-  - Set O(code) or O(location) to an empty string to clear it.
+  - Set O(code) or O(location) to V(null) to clear it. An empty string
+    clears it too.
   - O(labels) and O(cloud_ids) are the complete sets the group holds after
-    the task, so an empty list removes every label or detaches every cloud.
-    Detaching a cloud only removes it from the group; the cloud itself is not
-    deleted.
+    the task, so an empty list (or V(null)) removes every label or detaches
+    every cloud. Detaching a cloud only removes it from the group; the cloud
+    itself is not deleted.
 author:
   - Hewlett Packard Enterprise (@HPE)
 extends_documentation_fragment:
@@ -73,7 +74,7 @@ EXAMPLES = r'''
     api_url: https://morpheus.example.com
     api_token: "{{ morpheus_token }}"
     name: Production
-    code: ""
+    code: null
     cloud_ids: []
 
 - name: Remove a group by name
@@ -152,14 +153,18 @@ UPDATABLE_FIELDS = ["name", "code", "location", "labels"]
 # (see GroupManager.update).
 CLOUD_FIELDS = ["cloud_ids"]
 
-# Nullable API attributes: an empty string in the playbook clears the value
-# on the appliance. The API binds "" as null, and the SDK omits a None, so
-# "" is also what goes on the wire for a clear (see cleared_value()).
+# Nullable API attributes: a null in the playbook clears the value on the
+# appliance (an empty string does too: Morpheus binds "" as null, so a
+# literal "" could never read back). The SDK omits a None from the request,
+# so "" is what goes on the wire for a clear (see cleared_value()).
 CLEARABLE_STRINGS = ["code", "location"]
 
 # Lists that are the complete set the group holds: compared as sorted sets,
-# sent whole, an empty list clears them.
+# sent whole; an empty list, or a null, clears them.
 SET_FIELDS = ["labels", "cloud_ids"]
+
+# Every attribute a null clears.
+CLEARABLE = CLEARABLE_STRINGS + SET_FIELDS
 
 
 def nullable_str(value: Any) -> Optional[str]:
@@ -198,11 +203,6 @@ def normalize_desired(desired: GroupModel) -> GroupModel:
     return desired
 
 
-def is_set(params: Dict[str, Any], name: str) -> bool:
-    """True when the playbook supplied the argument (an empty string or list counts as supplied)."""
-    return params.get(name) is not None
-
-
 def group_result(group: GroupModel) -> Dict[str, Any]:
     """The RETURN payload: every attribute the API reports, never the write-only ones."""
     data = group.to_dict(omit_none=False)
@@ -218,6 +218,7 @@ class GroupManager:
         self.module = module
         self.params = module.params
         self.desired = normalize_desired(GroupModel.from_dict(module.params))
+        module.clear_lists(self.desired, SET_FIELDS)
 
         if self.params.get("name") is not None and not self.params["name"].strip():
             # The API rejects a blank name, and a blank selector matches nothing.
@@ -313,11 +314,16 @@ class GroupManager:
         return group
 
     def changes(self, current: GroupModel) -> Dict[str, Any]:
-        """Attributes the playbook sets to a value different from the appliance, clouds included."""
+        """Attributes the playbook sets to a value different from the appliance, clouds included.
+
+        A null on a clearable attribute is a value here (None, the cleared
+        form); on any other attribute, and when omitted, the argument leaves
+        the attribute alone.
+        """
         changed: Dict[str, Any] = {}
 
         for name in UPDATABLE_FIELDS + CLOUD_FIELDS:
-            if not is_set(self.params, name):
+            if not self.module.supplied(name, clearable=name in CLEARABLE):
                 continue
 
             if getattr(self.desired, name) != getattr(current, name):

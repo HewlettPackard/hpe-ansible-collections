@@ -11,11 +11,11 @@
   ansible.builtin.set_fact:
     tenant_single_field_changes:
       - { description: Changed description }
-      - { description: "" }                         # cleared
+      - { description: null }                       # cleared
       - { subdomain: "{{ tenant_subdomain }}-x" }
-      - { subdomain: "" }                           # cleared
+      - { subdomain: null }                         # cleared
       - { account_number: "99999" }
-      - { account_name: "" }                        # cleared
+      - { account_name: "" }                        # cleared (an empty string clears too)
       - { customer_number: "99999" }
       - { enabled: false }
       - { currency: EUR }
@@ -39,7 +39,7 @@
 - name: Verify each prediction reports the new value
   ansible.builtin.assert:
     that:
-      - item.tenant[field] == (none if item.item[field] == '' else item.item[field])
+      - item.tenant[field] == (none if item.item[field] in ('', none) else item.item[field])
       - item.diff.after[field] == item.tenant[field]
   vars:
     field: "{{ item.item.keys() | first }}"

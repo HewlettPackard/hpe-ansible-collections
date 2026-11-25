@@ -103,11 +103,12 @@ def test_updatable_fields_are_request_fields_the_get_reports_back():
 
 
 def test_clears_go_out_as_null_with_the_name(sdk, run_module):
-    """The four nullables are cleared with an explicit null, and the name goes
-    in every PUT; the payload holds nothing the task did not change."""
+    """The four nullables are cleared with an explicit null -- whether the
+    task clears with null or with the empty string -- and the name goes in
+    every PUT; the payload holds nothing the task did not change."""
     existing_pool(sdk)
 
-    run_module(pool_module.main, {"id": 400, "dns_domain": "", "gateway": "", "netmask": "255.255.255.0"})
+    run_module(pool_module.main, {"id": 400, "dns_domain": None, "gateway": "", "netmask": "255.255.255.0"})
 
     assert put_payload(sdk) == {"name": "lab-pool", "dns_domain": None, "gateway": None}
 

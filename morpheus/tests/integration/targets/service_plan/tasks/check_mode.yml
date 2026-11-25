@@ -67,7 +67,7 @@
   hpe.morpheus.service_plan:
     id: "{{ plan_id }}"
     name: "{{ plan_name }}"
-    description: ""
+    description: null
     price_set_ids: []
     max_memory: 4294967296
     provision_type_code: "{{ service_plan_provision_type }}"
