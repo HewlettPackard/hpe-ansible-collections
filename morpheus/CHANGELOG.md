@@ -1,19 +1,20 @@
 # v0.1.0 Release Notes
 
-The first release of the `hpe.morpheus` collection: 41 modules that manage and
-look up HPE Morpheus resources from the Ansible controller through the Morpheus
-REST API.
+This is the first release of the `hpe.morpheus` collection. It has 41 modules:
+20 that manage HPE Morpheus resources and 21 that look them up. The modules run
+on the Ansible controller and talk to the Morpheus REST API.
 
 ## Requirements
 
 - ansible-core 2.21 or later.
 - Python 3.12 or later on the controller.
-- The Morpheus Python SDK bundled in `plugins/module_utils/sdk`, installed with
-  `pip` in the Python environment that runs the modules. Installing the
-  collection does not install it. See "Installation" and "Dependencies" in the
-  README.
+- The Morpheus Python SDK, which ships inside the collection in
+  `plugins/module_utils/sdk` but is installed separately with `pip`. Installing
+  the collection does not install it. See "Installation" in the README.
 
 ## Modules that manage resources
+
+Each module creates, updates and deletes one kind of resource.
 
 | Module | Manages |
 |---|---|
@@ -38,70 +39,75 @@ REST API.
 | `tenant` | Tenants |
 | `user` | Users |
 
-## Lookup modules
+## Modules that look things up
 
-Each `*_info` module looks one object up by `id` or by `name`, never changes
-anything, and fails when nothing matches or when several objects match.
-Exceptions:
+A lookup module returns one object and never changes anything. It fails when
+nothing matches, and when more than one object matches. The exceptions are in
+the last column.
 
-- `instances_info` lists the instances matching its filters.
-- `whoami_info` takes no selector: it returns the authenticated user.
-- `user_info` looks up by `id` or `username` (not `name`).
-- `plugin_info` looks up by `id` or `code` (not `name`).
-- `option_source_value_info` reads the option source named by `source`, which
-  is required, and selects one of its values by `name` and/or `value`, not by
-  `id`.
-- `instance_type_layout_info` does not fail when several layouts share a name;
-  it returns the one with the highest display order.
+| Module | Returns | Select by | Exception |
+|---|---|---|---|
+| `cloud_affinity_group_info` | A cloud affinity group | `id` or `name` | |
+| `cloud_info` | A cloud | `id` or `name` | |
+| `cluster_affinity_group_info` | A cluster affinity group | `id` or `name` | |
+| `cluster_info` | A cluster | `id` or `name` | |
+| `cluster_layout_info` | A cluster layout | `id` or `name` | |
+| `compute_server_info` | A compute server | `id` or `name` | |
+| `datastore_info` | A datastore | `id` or `name` | `cluster_id` narrows a name to one cluster |
+| `group_info` | A group | `id` or `name` | |
+| `image_info` | A virtual image | `id` or `name` | |
+| `instance_info` | An instance | `id` or `name` | |
+| `instance_type_layout_info` | An instance type layout | `id` or `name` | Several matches do not fail; see below |
+| `instances_info` | A list of instances | Filters | Returns every match; no match is an empty list |
+| `network_info` | A network | `id` or `name` | |
+| `option_source_value_info` | One value of an option source | `source`, with `name` or `value` | `source` is required |
+| `os_type_info` | An OS type | `id` or `name` | |
+| `plugin_info` | An installed plugin | `id` or `code` | |
+| `role_info` | A role | `id` or `name` | |
+| `service_plan_info` | A service plan | `id` or `name` | |
+| `tenant_info` | A tenant | `id` or `name` | |
+| `user_info` | A user | `id` or `username` | |
+| `whoami_info` | The user the connection logs in as | Nothing | Takes no selector |
 
-`cloud_affinity_group_info`, `cloud_info`, `cluster_affinity_group_info`,
-`cluster_info`, `cluster_layout_info`, `compute_server_info`, `datastore_info`,
-`group_info`, `image_info`, `instance_info`, `instance_type_layout_info`,
-`instances_info`, `network_info`, `option_source_value_info`, `os_type_info`,
-`plugin_info`, `role_info`, `service_plan_info`, `tenant_info`, `user_info` and
-`whoami_info`.
+## What every module does
 
-## Common behaviour
-
-- **One set of connection arguments.** Every module takes the same connection
-  arguments, each except `timeout` with an environment variable fallback, and
-  belongs to the `hpe.morpheus.morpheus` action group, so a play sets them once
-  with `module_defaults`.
-- **Check mode.** Every module supports check mode.
-- **Clearing an attribute.** Set a clearable argument to `null` to clear the
-  attribute on the appliance; omit the argument to leave it unchanged. `0` is
-  never a clear.
-- **Errors name the failing request.** An API failure reports the operation and
-  the request that failed, as well as the appliance's message.
-- **API tracing.** Setting `MORPHEUS_API_HTTPTRACE` returns every API request
-  and response in `api_trace`; `MORPHEUS_API_HTTPTRACE_PRETTY_PRINT` formats the
-  traced bodies. See "Tracing API calls" in the README.
-- **Appliance version checks.** A module that needs a minimum Morpheus version
-  for an argument checks the appliance's version and says so, rather than
-  sending a request the appliance would reject.
+- **Connection arguments.** Every module takes the same connection arguments
+  (`api_url`, `api_token` and so on). Each except `timeout` can also come from
+  an environment variable. Every module is in the `hpe.morpheus.morpheus`
+  action group, so a play can set them once with `module_defaults`.
+- **Check mode.** Every module supports it.
+- **Names ignore case in lookups.** The lookup modules match a name without
+  regard to case, as the Morpheus API does.
+- **Clearing a value.** Set an argument to `null` to clear it on the appliance.
+  Leave the argument out to keep the current value. An empty string also
+  clears text; `0` never clears.
+- **Errors.** A failed API call reports which request failed, the appliance's
+  message and any validation errors it returned.
+- **Tracing.** Set `MORPHEUS_API_HTTPTRACE` to get every API request and
+  response back in `api_trace`. See "Tracing API calls" in the README.
+- **Morpheus version.** When an argument needs a minimum Morpheus version, the
+  module checks the appliance first and says so, without sending a request
+  the appliance would refuse.
 
 ## Notes on individual modules
 
-- `instance`: `state` takes `running`, `stopped` and `suspended` as well as
-  `present` and `absent`. Volumes that are named or flagged with `root_volume`
-  are matched by name or root flag regardless of their order in the task
-  (MORPH-20900); unnamed, unflagged volumes still match by position.
-- `cloud_affinity_group` and `cluster_affinity_group`: `servers` sets the
-  group's exact membership. `affinity_type` is optional on create; Morpheus
-  then applies its default, `KEEP_SEPARATE`. Morpheus 9.1 and later refuse a
-  group with no servers, so there the modules fail a create that names no
-  server, and an update that would empty the group, before sending anything.
-- `instance_type_layout_info`: layouts for different versions and provision
-  types can share a name, so the module returns the match with the highest
-  display order. `version` only narrows the matches by name, and layouts of
-  different provision types can still share both name and version. Use `id` to
-  select one exactly.
+- **`instance`:** `state` takes `running`, `stopped` and `suspended` as well as
+  `present` and `absent`. Volumes with a name or the `root_volume` flag are
+  matched to the existing ones by those, in any order; a volume with neither
+  is matched by its position.
+- **`cloud_affinity_group` and `cluster_affinity_group`:** `servers` sets the
+  group's exact members. `affinity_type` is optional on create; Morpheus then
+  applies its default, `KEEP_SEPARATE`.
+- **All four affinity group modules:** Morpheus 9.1 and later refuse a group
+  with no servers. The modules fail before sending such a create, and before
+  removing a group's last member.
+- **`instance_type_layout_info`:** layouts of different versions and provision
+  types can share a name. When several match, the module returns the one with
+  the highest display order. `version` narrows the matches; only `id` selects
+  one layout exactly.
 
 ## Known limitations
 
-- The Morpheus Python SDK is installed separately from the collection (see
-  Requirements). Its operation and model names follow the Morpheus API
-  specification and are not a stable interface for playbooks or other code.
-- Most option and return descriptions are generated from the Morpheus API
-  specification, so a few Terraform terms, such as "replacement", remain in
-  them. The module notes explain them where they occur.
+- The Morpheus Python SDK is installed separately from the collection. Its
+  operation and model names follow the Morpheus API specification and can
+  change, so do not rely on them in playbooks or other code.
