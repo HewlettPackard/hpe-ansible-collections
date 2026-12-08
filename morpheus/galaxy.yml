@@ -15,7 +15,7 @@ tags:
   - infrastructure
   - hpe
   - morpheus
-repository: https://github.com/HPE-EMU/hpe-ansible-collections
+repository: https://github.com/HewlettPackard/hpe-ansible-collections
 build_ignore:
   - tests/output
   - tests/integration/integration_config.yml
