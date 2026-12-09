@@ -121,3 +121,12 @@ def test_a_name_lookup_maps_the_read_by_id_not_the_listing_entry(sdk, run_module
     request_json.assert_called_once_with("GET", "/api/servers/42")
     assert result["compute_server"]["id"] == 42
     assert result["compute_server"]["hostname"] == "web-01.example.com"  # the GET's, not the listing's
+
+
+def test_group_id_mirrors_the_apis_site_id():
+    """group_id is the API's siteId. The server view derives siteId at read
+    time when the server has no provision site (the zone's owning group), so
+    the integration target cannot assert equality across live reads; the
+    mapping is pinned here instead."""
+    assert compute_server_info_module.compute_server_from_api({"id": 1, "siteId": 7}).group_id == 7
+    assert compute_server_info_module.compute_server_from_api({"id": 1}).group_id is None

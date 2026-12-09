@@ -97,8 +97,59 @@
 
 # -- A tenant from its name alone ------------------------------------------------
 
-- name: Create a tenant from its name alone
+# Morpheus gives a tenant created without a role the master tenant's default
+# account role: the role named by the appliance settings' default role, or
+# failing that the role with authority 'Account Admin'. An appliance with
+# neither refuses the create with "Role is required", so the test is skipped.
+- name: Discover whether the appliance has a default account role
   when: morpheus_test_is_master | bool
+  block:
+    - name: Read the appliance settings
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/appliance-settings"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: tenant_appliance_settings
+
+    - name: Read the roles
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/roles?max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: tenant_discovered_roles
+
+    # Fail loudly rather than mis-skip if the role list is incomplete:
+    # 'Account Admin' could fall off it. The API's meta.total says how many
+    # roles exist, so requiring it (and a page that holds them all) also
+    # catches a server-side cap on max.
+    - name: Verify the role list is complete
+      ansible.builtin.assert:
+        that:
+          - tenant_discovered_roles.json.meta.total is defined
+          - (tenant_discovered_roles.json.roles | default([]) | length) >= (tenant_discovered_roles.json.meta.total | int)
+        fail_msg: >-
+          The role list is incomplete (or reports no total); raise max or
+          filter the lookup so the default-account-role check stays sound.
+
+    - name: Record whether a default account role exists
+      ansible.builtin.set_fact:
+        tenant_has_default_role: >-
+          {{ ((tenant_appliance_settings.json.applianceSettings | default({})).defaultRoleId | default(none)) is not none
+             or (tenant_discovered_roles.json.roles | default([]) | selectattr('authority', 'equalto', 'Account Admin') | list | length > 0) }}
+
+- name: Note when the name-alone test is skipped
+  ansible.builtin.debug:
+    msg: >-
+      Creating a tenant from its name alone needs the master tenant's default
+      account role (the appliance settings' default role, or failing that the
+      role with authority 'Account Admin'); this appliance has neither, so
+      Morpheus refuses the create with "Role is required". Skipped.
+  when: morpheus_test_is_master | bool and not (tenant_has_default_role | default(false) | bool)
+
+- name: Create a tenant from its name alone
+  when: morpheus_test_is_master | bool and tenant_has_default_role | default(false) | bool
   block:
     - name: Create the minimal tenant
       hpe.morpheus.tenant:

@@ -4,7 +4,9 @@
 # create.yml      a tenant with every attribute, its base role a tenant-scoped
 #                 role made by hpe.morpheus.role; re-run unchanged; read back
 #                 by id alone. A tenant from its name alone: the master
-#                 tenant's default base role is assigned. A hierarchy: level 1
+#                 tenant's default base role is assigned (skipped on an
+#                 appliance with no default account role, which refuses the
+#                 create with "Role is required"). A hierarchy: level 1
 #                 = two tenants without parent_id under the caller, level 2 =
 #                 two siblings of the first, level 3 = one child of the first
 #                 level-2 tenant; every child's parent_id, parent_name and

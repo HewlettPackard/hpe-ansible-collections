@@ -913,6 +913,9 @@ class ImageManager:
             after.config_azure = None
         elif after.config_azure is None:
             after.config_azure = schema.ImageConfigAzureModel()
+        # url is create-only and the read-back never reports it; predict what
+        # a real run returns (the documented RETURN carries it as null).
+        after.url = None
         diff = {"before": None, "after": image_result(after)}
 
         if self.module.check_mode:

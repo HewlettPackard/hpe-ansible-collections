@@ -3,8 +3,9 @@
 #
 # create.yml      a qcow2 image from the Alpine 3.22 cloud-image URL with
 #                 labels, user_data, ssh_username, min_ram / min_disk, a
-#                 storage bucket and an OS type; the returned object carries
-#                 neither ssh_password nor url; an idempotent re-run; read back
+#                 storage bucket and an OS type; the returned object never
+#                 carries ssh_password, and reads url back null (the API does
+#                 not report it); an idempotent re-run; read back
 #                 by id; deleted out of band through the API, after which a
 #                 re-run recreates it (MORPH-18584). A second image with the
 #                 required attributes only and an SSH password; the password

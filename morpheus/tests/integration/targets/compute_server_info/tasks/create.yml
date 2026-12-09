@@ -38,6 +38,8 @@
          | selectattr('name', 'in', compute_server_info_unique_names)
          | rejectattr('name', 'search', 'TestAcc')
          | rejectattr('name', 'search', morpheus_test_prefix | regex_escape)
+         | selectattr('zone.name', 'defined')
+         | rejectattr('zone.name', 'search', morpheus_test_prefix | regex_escape)
          | list }}
     # One spelling per name several servers share (case-insensitively), for
     # the errors phase.
@@ -118,7 +120,13 @@
               - found.max_storage == raw.maxStorage | default(none)
               - found.cloud_id == raw.zoneId | default(none)
               - found.cloud_name == ((raw.zone | default(none) or {}).name | default(none) or none)
-              - found.group_id == raw.siteId | default(none)
+              # group_id mirrors the API's siteId, which the API derives at
+              # read time when the server has no provision site (it falls
+              # back to the zone's owning group), so it can move between two
+              # live reads while the appliance works through group and cloud
+              # changes -- equality with the raw read cannot be asserted. The
+              # siteId -> group_id mapping is pinned by a unit test instead.
+              - found.group_id is none or found.group_id is number
               - found.compute_server_type_id == ((raw.computeServerType | default(none) or {}).id | default(none))
               - found.compute_server_type_code == ((raw.computeServerType | default(none) or {}).code | default(none) or none)
               - found.compute_server_type_name == ((raw.computeServerType | default(none) or {}).name | default(none) or none)
@@ -141,7 +149,9 @@
 
         # The identity and placement of the server, not the whole object: its
         # status, power state, addresses and agent state can move between two
-        # live reads (agent check-ins, inventory sync, a VM mid-provision).
+        # live reads (agent check-ins, inventory sync, a VM mid-provision),
+        # and group_id is derived at read time (see above), so neither is
+        # compared across the two lookups.
         - name: Verify the compute server found by name is the one found by id
           vars:
             by_name: "{{ compute_server_info_by_name.compute_server }}"
@@ -154,7 +164,6 @@
               - by_name.uuid == by_id.uuid
               - by_name.cloud_id == by_id.cloud_id
               - by_name.cloud_name == by_id.cloud_name
-              - by_name.group_id == by_id.group_id
               - by_name.compute_server_type_id == by_id.compute_server_type_id
               - by_name.compute_server_type_code == by_id.compute_server_type_code
               - by_name.compute_server_type_name == by_id.compute_server_type_name

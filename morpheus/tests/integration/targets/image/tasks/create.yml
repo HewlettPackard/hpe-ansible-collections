@@ -81,7 +81,7 @@
       - created_first.image.visibility == image_visibility
       # Write-only: accepted, never returned.
       - "'ssh_password' not in created_first.image"
-      - "'url' not in created_first.image"
+      - created_first.image.url is none
 
 - name: Create the example image again
   hpe.morpheus.image:

@@ -442,3 +442,102 @@ def test_range_set_with_its_flag_false_is_refused(sdk, run_module):
     assert "config_ranges.min_memory is set but custom_max_memory is false" in result["msg"]
     assert sdk.service_plans.method_calls == []
     assert service_plan_module.check_range_flags({"config_ranges": {"min_memory": 1}, "custom_max_memory": None}) == []
+
+
+def test_memory_ranges_go_on_the_wire_in_the_appliance_unit():
+    """Morpheus 9.1 and later multiply a request's memory ranges from
+    memory_size_type units into bytes before storing them (MORPH-21130), so
+    the module divides its byte values into whole units for the wire; the
+    other ranges, and every value on an older appliance, go as configured."""
+    ranges = {"min_memory": 1 << 30, "max_memory": 2 << 30, "min_cores": 1}
+
+    wired, problems = service_plan_module.wire_memory_ranges(ranges, service_plan_module.ONE_GIB, "gb")
+    assert (wired, problems) == ({"min_memory": 1, "max_memory": 2, "min_cores": 1}, [])
+    assert ranges["min_memory"] == 1 << 30  # the configured bytes are kept for the read-back check
+
+    wired, problems = service_plan_module.wire_memory_ranges(ranges, service_plan_module.ONE_MIB, "mb")
+    assert (wired, problems) == ({"min_memory": 1024, "max_memory": 2048, "min_cores": 1}, [])
+
+    assert service_plan_module.wire_memory_ranges(ranges, 1, "mb") == (ranges, [])
+
+
+def test_memory_range_that_is_not_a_whole_unit_is_refused():
+    """A byte value a converting appliance cannot store exactly is refused
+    rather than silently rounded."""
+    wired, problems = service_plan_module.wire_memory_ranges(
+        {"min_memory": service_plan_module.ONE_MIB + 1}, service_plan_module.ONE_MIB, "mb"
+    )
+
+    assert len(problems) == 1
+    assert "config_ranges.min_memory" in problems[0]
+    assert "whole number of MB" in problems[0]
+    assert wired["min_memory"] == service_plan_module.ONE_MIB + 1  # left as configured; nothing is sent
+
+
+def test_memory_range_divisor_follows_the_appliance_version_and_unit():
+    """Appliances before 9.1 store the bytes as sent; 9.1 and later store
+    whole memory_size_type units; an unreadable version is refused rather
+    than guessed, since either wrong guess corrupts the stored range."""
+    module = mock.Mock()
+    module.fail_json.side_effect = SystemExit
+
+    with mock.patch.object(service_plan_module.version_check, "appliance_version", return_value=((9, 0, 2, 18), "9.0.2.18", None)):
+        assert service_plan_module.memory_range_divisor(module, "mb") == 1
+        assert service_plan_module.memory_range_divisor(module, "gb") == 1
+
+    with mock.patch.object(service_plan_module.version_check, "appliance_version", return_value=((9, 1, 0, 2), "9.1.0.2", None)):
+        assert service_plan_module.memory_range_divisor(module, "mb") == service_plan_module.ONE_MIB
+        assert service_plan_module.memory_range_divisor(module, "gb") == service_plan_module.ONE_GIB
+        assert service_plan_module.memory_range_divisor(module, None) == service_plan_module.ONE_MIB
+
+    with mock.patch.object(service_plan_module.version_check, "appliance_version", return_value=(None, None, "the whoami endpoint failed")):
+        try:
+            service_plan_module.memory_range_divisor(module, "mb")
+            raise AssertionError("an unreadable version must be refused, not guessed")
+        except SystemExit:
+            pass
+
+    assert "the whoami endpoint failed" in module.fail_json.call_args.kwargs["msg"]
+
+
+def test_check_mode_refuses_memory_ranges_a_91_appliance_cannot_store(sdk, run_module, monkeypatch):
+    """The ranges are wired before the check-mode return, so check mode
+    predicts the refusal a real run makes (MORPH-21130) without touching
+    the appliance."""
+    sdk.service_plans.list_service_plans.return_value = payloads.list_service_plans()
+    request_json = mock.Mock()
+    monkeypatch.setattr(morpheus_utils.MorpheusModule, "request_json", request_json)
+
+    with mock.patch.object(service_plan_module.version_check, "appliance_version", return_value=((9, 1, 0, 2), "9.1.0.2", None)):
+        result = run_module(
+            service_plan_module.main,
+            {**REQUIRED_ARGS, "custom_max_memory": True, "memory_size_type": "gb", "config_ranges": {"min_memory": service_plan_module.ONE_MIB}},
+            check_mode=True,
+        )
+
+    assert result["failed"] is True
+    assert "not a whole number of GB" in result["msg"]
+    request_json.assert_not_called()
+    sdk.provisioning.list_provision_types.assert_not_called()
+
+
+def test_create_read_back_reports_memory_ranges_stored_differently(sdk, run_module, monkeypatch):
+    """A version that stores the memory ranges in a way the module does not
+    know fails loudly after create instead of corrupting them silently, and
+    the failure says the plan was created and left in place."""
+    sdk.service_plans.list_service_plans.return_value = payloads.list_service_plans()
+    sdk.provisioning.list_provision_types.return_value = payloads.list_provision_types("arm")
+    sdk.service_plans.get_service_plans.return_value = payloads.get_service_plan()  # its ranges object is empty
+    request_json = mock.Mock(return_value={"success": True, "id": 300})
+    monkeypatch.setattr(morpheus_utils.MorpheusModule, "request_json", request_json)
+
+    with mock.patch.object(service_plan_module.version_check, "appliance_version", return_value=((9, 0, 0), "9.0.0", None)):
+        result = run_module(
+            service_plan_module.main,
+            {**REQUIRED_ARGS, "custom_max_memory": True, "config_ranges": {"min_memory": service_plan_module.ONE_MIB}},
+        )
+
+    assert result["failed"] is True
+    assert "did not store the requested value of config_ranges.min_memory" in result["msg"]
+    assert "created and is left as stored" in result["msg"]
+    assert result["service_plan"]["id"] is not None

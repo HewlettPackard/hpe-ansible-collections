@@ -55,18 +55,26 @@
   failed_when: >-
     'returns a list, so collection "networks" does not apply' not in (option_source_value_info_shape.msg | default(''))
 
-# An unknown source fails on the server with its generic error, and the
-# failure names the likely causes and shows the request.
+# An unknown source: most appliances answer with their generic server error
+# (a 500), which the failure explains alongside the request; some answer with
+# an empty list instead, which fails the lookup with the no-values report.
+# Either way the failure shows the parameters that were sent.
 - name: Look up an unknown source
   hpe.morpheus.option_source_value_info:
     source: noSuchOptionSource
     cloud_id: 1
   register: option_source_value_info_unknown
   failed_when: >-
-    (option_source_value_info_unknown.status_code | default(0)) != 500
-    or 'unknown source name' not in (option_source_value_info_unknown.msg | default(''))
-    or 'GET /api/options/noSuchOptionSource?' not in option_source_value_info_unknown.msg
-    or 'parameters sent: cloudId=1, zoneId=1' not in option_source_value_info_unknown.msg
+    not (
+      ((option_source_value_info_unknown.status_code | default(0)) == 500
+       and 'unknown source name' in (option_source_value_info_unknown.msg | default(''))
+       and 'GET /api/options/noSuchOptionSource?' in option_source_value_info_unknown.msg
+       and 'parameters sent: cloudId=1, zoneId=1' in option_source_value_info_unknown.msg)
+      or
+      ('no match for option source "noSuchOptionSource"' in (option_source_value_info_unknown.msg | default(''))
+       and 'The source returned no values' in option_source_value_info_unknown.msg
+       and 'Parameters sent: cloudId=1, zoneId=1' in option_source_value_info_unknown.msg)
+    )
 
 # zonePools with only a cloud returns nothing, and the failure names the
 # missing context.

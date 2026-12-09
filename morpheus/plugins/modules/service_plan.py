@@ -72,6 +72,10 @@ notes:
     for the storage range, V(custom_cores) for the cores range and
     V(add_volumes) for the per-disk size range. Setting a range while the task
     sets its flag to V(false) is rejected before anything is sent.
+  - The memory ranges in O(config_ranges) are bytes on every appliance
+    version. Morpheus 9.1 and later store them in whole units of
+    O(memory_size_type), so the module converts what it sends there, and a
+    byte value that is not a whole number of the unit is refused.
   - Morpheus validates O(cores_per_socket) against O(max_cores) (it cannot
     exceed it, and must divide it) and the socket and cores-per-socket ranges
     against both; a plan created without O(max_cores) has one core. Morpheus
@@ -317,8 +321,11 @@ service_plan:
       type: str
 '''
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+import time
 
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+
+from ansible_collections.hpe.morpheus.plugins.module_utils import version_check
 from ansible_collections.hpe.morpheus.plugins.module_utils.morpheus import MorpheusModule, unset_to_none
 from ansible_collections.hpe.morpheus.plugins.module_utils.schemas import service_plan_gen as schema
 
@@ -448,6 +455,80 @@ def ranges_changes(desired: Optional[ConfigRangesModel], current: Optional[Confi
     have = ranges_dict(current)
 
     return {name: value for name, value in ranges_dict(desired).items() if have.get(name) != value}
+
+
+# config_ranges.min_memory and max_memory are in bytes: that is how Morpheus
+# stores them and compares them with an instance's memory, and how the module
+# has always taken them.
+#
+# From Morpheus 9.1 the API treats the memory ranges of a request as being in
+# the request's memorySizeType -- mb or gb, the unit the UI shows them in --
+# and multiplies them into bytes before storing them (the UI sends MB or GB
+# figures; before 9.1 it stored them as sent, which was the bug). A request
+# of byte values would therefore store bytes x 1 MiB. The module keeps its
+# byte values and, on an appliance that converts, sends them divided by the
+# unit, which the appliance multiplies back; what it reads back is bytes on
+# every version, so check_stored() compares the configured bytes regardless.
+# MORPH-21130.
+MEMORY_RANGE_NORMALIZED_FROM = "9.1.0"
+MEMORY_RANGE_FIELDS = ("max_memory", "min_memory")
+
+ONE_MIB = 1 << 20
+ONE_GIB = 1 << 30
+
+
+def memory_range_divisor(module: MorpheusModule, memory_size_type: Optional[str]) -> int:
+    """What the configured memory-range bytes are divided by before being sent.
+
+    The memory size type's bytes on an appliance that converts them back into
+    bytes (9.1 and later), 1 on an older one that stores them as sent. An
+    unreadable version is refused rather than guessed: either wrong guess
+    stores a corrupted range before check_stored() could report it.
+    """
+    version, _reported, reason = version_check.appliance_version(module, "memory ranges")
+
+    if version is None:
+        module.fail_json(
+            msg="cannot send config_ranges.min_memory/max_memory: %s, so whether this appliance stores a request's "
+            "memory ranges as bytes (before 9.1) or as whole units of memory_size_type (9.1 and later) cannot be told" % reason
+        )
+
+    if not version_check.version_at_least(version, version_check.parse_minimum_version(MEMORY_RANGE_NORMALIZED_FROM)):
+        return 1
+
+    return ONE_GIB if (memory_size_type or "").lower() == "gb" else ONE_MIB
+
+
+def wire_memory_ranges(ranges: Dict[str, Any], divisor: int, memory_size_type: Optional[str]) -> Tuple[Dict[str, Any], List[str]]:
+    """The ranges payload with its memory values divided by the unit, and the values that cannot be.
+
+    On an appliance that stores whole units, a byte value that is not a whole
+    number of memory_size_type cannot be stored as configured, so it is
+    refused rather than silently rounded.
+    """
+    if divisor == 1:
+        return ranges, []
+
+    wired = dict(ranges)
+    problems: List[str] = []
+
+    for name in MEMORY_RANGE_FIELDS:
+        value = ranges.get(name)
+
+        if value is None:
+            continue
+
+        if value % divisor:
+            problems.append(
+                "config_ranges.%s = %d bytes is not a whole number of %s: Morpheus 9.1 and later store a plan's "
+                "memory ranges in whole units of memory_size_type (%d bytes each); use a multiple, or change "
+                "memory_size_type" % (name, value, (memory_size_type or "mb").upper(), divisor)
+            )
+            continue
+
+        wired[name] = value // divisor
+
+    return wired, problems
 
 
 def normalize_desired(desired: ServicePlanModel) -> ServicePlanModel:
@@ -809,8 +890,8 @@ class ServicePlanManager:
 
         return changed
 
-    def check_stored(self, what: str, changes: Dict[str, Any], updated: ServicePlanModel) -> None:
-        """Fail when an attribute the update changed does not read back as requested."""
+    def stored_mismatches(self, changes: Dict[str, Any], updated: ServicePlanModel) -> List[str]:
+        """Attributes the update changed that do not read back as requested."""
         mismatched: List[str] = []
 
         for name, want in changes.items():
@@ -819,6 +900,12 @@ class ServicePlanManager:
             elif not same_value(name, want, getattr(updated, name)):
                 mismatched.append(name)
 
+        return mismatched
+
+    def check_stored(self, what: str, changes: Dict[str, Any], updated: ServicePlanModel) -> None:
+        """Fail when an attribute the update changed does not read back as requested."""
+        mismatched = self.stored_mismatches(changes, updated)
+
         if mismatched:
             self.module.fail_json(
                 msg="%s: Morpheus did not store the requested value of %s" % (what, ", ".join(sorted(mismatched))),
@@ -826,6 +913,18 @@ class ServicePlanManager:
             )
 
     # -- payloads -----------------------------------------------------------
+
+    def wired_ranges(self, what: str, ranges: Dict[str, Any], memory_size_type: Optional[str]) -> Dict[str, Any]:
+        """The ranges payload as it goes on the wire: memory ranges in the unit the appliance stores."""
+        if not any(ranges.get(name) is not None for name in MEMORY_RANGE_FIELDS):
+            return ranges
+
+        wired, problems = wire_memory_ranges(ranges, memory_range_divisor(self.module, memory_size_type), memory_size_type)
+
+        if problems:
+            self.module.fail_json(msg="%s: %s" % (what, "; ".join(problems)))
+
+        return wired
 
     def create_fields(self, provision_type_id: int) -> Dict[str, Any]:
         """The create-model fields for the desired plan."""
@@ -945,17 +1044,39 @@ class ServicePlanManager:
 
         diff = {"before": service_plan_result(current), "after": service_plan_result(after)}
 
+        # What goes on the wire: the memory ranges in the unit the appliance
+        # stores. Wired before the check-mode return, so check mode predicts
+        # the refusal a real run makes (the version read behind the divisor is
+        # read-only). check_stored() below keeps comparing the configured
+        # bytes, which is what every appliance version reads back.
+        to_send = changes
+
+        if changes.get("config_ranges"):
+            unit = changes.get("memory_size_type") or current.memory_size_type
+            to_send = {**changes, "config_ranges": self.wired_ranges(what, changes["config_ranges"], unit)}
+
         if self.module.check_mode:
             return {"changed": True, "service_plan": service_plan_result(after), "diff": diff}
 
         provision_type_id = self.provision_type_id(changes["provision_type_code"]) if "provision_type_code" in changes else None
 
         with self.module.api_call(what):
-            response = self.module.request_json("PUT", "/api/service-plans/%d" % plan_id, body=update_body(self.update_fields(changes, provision_type_id)))
+            response = self.module.request_json("PUT", "/api/service-plans/%d" % plan_id, body=update_body(self.update_fields(to_send, provision_type_id)))
 
         self.ensure_success(what, response)
 
         updated = service_plan_from_api(self.get(plan_id))
+
+        # Morpheus persists some of an update a beat after the PUT returns:
+        # observed live on 9.1.0.2, an update clearing price_set_ids read the
+        # old associations back immediately after a successful PUT, where the
+        # same update stores cleanly in other runs of identical code. One
+        # re-read after a pause is the bounded retry for that asynchronous
+        # persistence; a real mismatch still fails below.
+        if self.stored_mismatches(changes, updated):
+            time.sleep(2)
+            updated = service_plan_from_api(self.get(plan_id))
+
         self.check_stored(what, changes, updated)
 
         return {"changed": True, "service_plan": service_plan_result(updated), "diff": diff}
@@ -972,6 +1093,11 @@ class ServicePlanManager:
             after.config_ranges = None
         diff = {"before": None, "after": service_plan_result(after)}
 
+        # Wired (and possibly refused) before the check-mode return, so check
+        # mode predicts the refusal a real run makes; the version read behind
+        # the divisor is read-only.
+        wired = self.wired_ranges(what, ranges_dict(self.desired.config_ranges), self.desired.memory_size_type)
+
         if self.module.check_mode:
             return {"changed": True, "service_plan": service_plan_result(after), "diff": diff}
 
@@ -980,7 +1106,9 @@ class ServicePlanManager:
         if provision_type_code is None:
             self.module.fail_json(msg="%s: provision_type_code is required" % what)
 
-        body = create_body(self.create_fields(self.provision_type_id(provision_type_code)))
+        fields = self.create_fields(self.provision_type_id(provision_type_code))
+        fields["config"][CONFIG_KEYS["config_ranges"]] = wired
+        body = create_body(fields)
 
         with self.module.api_call(what):
             response = self.ensure_success(what, self.module.request_json("POST", "/api/service-plans", body=body))
@@ -991,6 +1119,24 @@ class ServicePlanManager:
             self.module.fail_json(msg="%s: the API returned no service plan id" % what, response=response)
 
         created = service_plan_from_api(self.get(created_id))
+
+        # The memory ranges read back as the configured bytes on every version
+        # the module knows how to send them for; a version that stores them
+        # another way would otherwise corrupt them silently.
+        requested = ranges_dict(self.desired.config_ranges)
+        stored = ranges_dict(created.config_ranges)
+        mismatched = sorted(
+            "config_ranges.%s" % name
+            for name in MEMORY_RANGE_FIELDS
+            if requested.get(name) is not None and stored.get(name) != requested[name]
+        )
+
+        if mismatched:
+            self.module.fail_json(
+                msg="%s: Morpheus did not store the requested value of %s; the plan was created and is left as stored"
+                % (what, ", ".join(mismatched)),
+                service_plan=service_plan_result(created),
+            )
 
         return {"changed": True, "service_plan": service_plan_result(created), "diff": {"before": None, "after": service_plan_result(created)}}
 
