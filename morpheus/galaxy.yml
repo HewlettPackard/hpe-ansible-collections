@@ -22,6 +22,9 @@ build_ignore:
   - .venv
   - "*.pyc"
   - __pycache__
+  - .pytest_cache
+  - plugins/module_utils/sdk/build
+  - plugins/module_utils/sdk/src/*.egg-info
   # Speakeasy generator state for the vendored SDK (gen.lock is ~150k lines);
   # not needed at runtime.
   - plugins/module_utils/sdk/.speakeasy

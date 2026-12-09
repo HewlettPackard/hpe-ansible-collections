@@ -21,14 +21,28 @@ the module notes explain them where they occur.
 
 ## Installation
 
-Build and install the collection from this directory (the collection root),
+After a version is published to Ansible Galaxy, install it by name and install
+its bundled SDK in the controller's Python environment. Replace the version
+with the release you intend to use:
+
+```bash
+COLLECTIONS_DIR=~/.ansible/collections
+ansible-galaxy collection install 'hpe.morpheus:==0.1.0' -p "$COLLECTIONS_DIR"
+pip install "$COLLECTIONS_DIR/ansible_collections/hpe/morpheus/plugins/module_utils/sdk"
+```
+
+The SDK is installed separately and uses the Python package name `openapi`.
+Check for a conflicting package in the controller environment when upgrading.
+
+To test an unpublished version, build and install the collection from this directory (the collection root),
 then install its SDK in the Python environment that runs your modules.
 See "Dependencies" for why this is a separate step.
 
 ```bash
+COLLECTIONS_DIR=~/.ansible/collections
 ansible-galaxy collection build .
-ansible-galaxy collection install hpe-morpheus-*.tar.gz
-pip install ~/.ansible/collections/ansible_collections/hpe/morpheus/plugins/module_utils/sdk
+ansible-galaxy collection install hpe-morpheus-*.tar.gz -p "$COLLECTIONS_DIR"
+pip install "$COLLECTIONS_DIR/ansible_collections/hpe/morpheus/plugins/module_utils/sdk"
 ```
 
 ## Dependencies
