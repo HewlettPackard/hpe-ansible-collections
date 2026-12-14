@@ -1,0 +1,65 @@
+---
+# Resolve the fixture's names to ids against the API (the fixture is named,
+# never given by id, so it is portable between appliances).
+
+- name: Look up the cloud
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cloud
+    lookup_path: "/api/zones?name={{ morpheus_test_affinity_cloud_name | urlencode }}&max=100"
+    lookup_key: zones
+    lookup_name: "{{ morpheus_test_affinity_cloud_name }}"
+    lookup_fact: affinity_cloud
+
+# The cloud's resource pools are listed under the cloud; the pool must be
+# of type Cluster (the DRS rule is created on a cluster), so the exact-name matches are narrowed to those
+# whatever their number: a lone pool of another type is not a tie to break,
+# as the cluster target's service plan is, but the wrong fixture, refused
+# here rather than by the API in create.
+- name: List the cloud's resource pools
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones/{{ affinity_cloud.id }}/resource-pools?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: affinity_cloud_pools
+
+- name: Keep the resource pools of that name
+  ansible.builtin.set_fact:
+    affinity_pool_named: >-
+      {{ (affinity_cloud_pools.json.resourcePools | default([]))
+         | selectattr('name', 'equalto', morpheus_test_affinity_pool_name) | list }}
+
+- name: Narrow the resource pools to type Cluster
+  ansible.builtin.set_fact:
+    affinity_pool_matches: "{{ affinity_pool_named | selectattr('type', 'defined') | selectattr('type', 'equalto', 'Cluster') | list }}"
+
+- name: Check that exactly one resource pool matches
+  ansible.builtin.assert:
+    that:
+      - affinity_pool_matches | length == 1
+    fail_msg: >-
+      Expected exactly one resource pool named {{ morpheus_test_affinity_pool_name | quote }} of type Cluster
+      on cloud {{ morpheus_test_affinity_cloud_name | quote }}; found
+      {{ affinity_pool_named | map(attribute='id') | list }} of type
+      {{ affinity_pool_named | map(attribute='type', default='(none)') | list }}.
+
+- name: Start with no servers
+  ansible.builtin.set_fact:
+    affinity_cloud_id: "{{ affinity_cloud.id | int }}"
+    affinity_pool_id: "{{ (affinity_pool_matches | first).id | int }}"
+    cloud_affinity_server_ids: []
+
+- name: Look up the servers
+  ansible.builtin.include_tasks: server.yml
+  loop: "{{ morpheus_test_affinity_cloud_server_names.split(',') | map('trim') | reject('equalto', '') | list }}"
+  loop_control:
+    loop_var: cloud_affinity_server_name
+
+- name: Report the fixture
+  ansible.builtin.debug:
+    msg: >-
+      Affinity groups go on cloud {{ morpheus_test_affinity_cloud_name | quote }} (id {{ affinity_cloud_id }}),
+      pool {{ morpheus_test_affinity_pool_name | quote }} (id {{ affinity_pool_id }});
+      {{ 'the membership steps use server(s) ' ~ (cloud_affinity_server_ids | join(', '))
+         if cloud_affinity_server_ids | length > 0 else 'no servers are named, so the membership steps are skipped' }}.

@@ -1,0 +1,8 @@
+---
+# The target changes settings that apply to the whole appliance for as long
+# as it runs, so it is not in `all`; opt in with
+# MORPHEUS_TEST_CAPABILITIES=all,settings on an appliance whose settings may
+# be disturbed. The snapshot taken at the start is restored at the end
+# whatever happens.
+morpheus_test_required_capabilities:
+  - settings

@@ -1,0 +1,200 @@
+---
+# The create-time requirements, the configuration rules and choices, the HVM
+# 2.0 network settings on an older layout, the provision-time refusals on the
+# cluster create.yml built -- the settings and sub-options through config_hvm
+# and an HVM cluster's free-form config alike -- and an id that does not
+# exist. Also a wait_timeout below 1, refused before the create is sent.
+# Nothing here builds a cluster.
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Describe a cluster the refused creates would make
+  ansible.builtin.set_fact:
+    cluster_refused:
+      name: "{{ cluster_name_refused }}"
+      cloud_id: "{{ cluster_cloud_id }}"
+      group_id: "{{ cluster_group_id }}"
+      layout_id: "{{ cluster_layout_id }}"
+      server:
+        service_plan_id: "{{ cluster_plan_id }}"
+        ssh_username: "{{ morpheus_test_cluster_ssh_username }}"
+        ssh_key_pair_id: "{{ cluster_key_pair_id }}"
+        ssh_hosts: "{{ cluster_ssh_hosts }}"
+
+- name: Try to create a cluster without a server block
+  hpe.morpheus.cluster:
+    name: "{{ cluster_name_refused }}"
+    cloud_id: "{{ cluster_cloud_id }}"
+    group_id: "{{ cluster_group_id }}"
+    layout_id: "{{ cluster_layout_id }}"
+    config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced }
+  register: missing_server
+  failed_when: "missing_server.msg | default('') is not search('required to create it: server')"
+
+- name: Try to create a cluster without a layout
+  hpe.morpheus.cluster:
+    name: "{{ cluster_name_refused }}"
+    cloud_id: "{{ cluster_cloud_id }}"
+    group_id: "{{ cluster_group_id }}"
+    server: "{{ cluster_refused.server }}"
+    config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced }
+  register: missing_layout
+  failed_when: "missing_layout.msg | default('') is not search('required to create it: layout_id')"
+
+- name: Try to create a cluster without a configuration
+  hpe.morpheus.cluster: {}
+  args: "{{ cluster_refused }}"
+  register: missing_config
+  failed_when: "missing_config.msg | default('') is not search('one of config_hvm or config .* is required to create it')"
+
+- name: Try a free-form configuration without its type
+  hpe.morpheus.cluster:
+    config:
+      cpuArch: x86_64
+  args: "{{ cluster_refused }}"
+  register: missing_type
+  failed_when: "missing_type.msg | default('') is not search('cluster_type_code is required with a free-form config')"
+
+- name: Try the cluster type without a free-form configuration
+  hpe.morpheus.cluster:
+    cluster_type_code: mvm-cluster
+    config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced }
+  args: "{{ cluster_refused }}"
+  register: type_without_config
+  failed_when: "type_without_config.msg | default('') is not search(\"required by 'cluster_type_code': config\")"
+
+- name: Try to combine the typed block with the free-form configuration
+  hpe.morpheus.cluster:
+    cluster_type_code: mvm-cluster
+    config:
+      cpuArch: x86_64
+    config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced }
+  args: "{{ cluster_refused }}"
+  register: both_configs
+  failed_when: "both_configs.msg | default('') is not search('mutually exclusive')"
+
+- name: Try an invalid choice for each enumerated sub-option
+  hpe.morpheus.cluster:
+    config_hvm: "{{ {'cpu_arch': 'x86_64', 'cpu_model': 'host-model', 'power_policy': 'balanced'} | combine(item) }}"
+  args: "{{ cluster_refused }}"
+  loop:
+    - { power_policy: invalid }
+    - { vcpu_placement_mode: invalid }
+  register: invalid_choice
+  failed_when: "invalid_choice.msg | default('') is not search('value of ' ~ (item | dict2items | first).key ~ ' must be one of')"
+
+- name: Try a wait timeout below 1
+  hpe.morpheus.cluster:
+    config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced }
+    wait_timeout: "{{ item }}"
+  args: "{{ cluster_refused }}"
+  loop: [-1, 0]
+  register: short_timeout
+  failed_when: "short_timeout.msg | default('') is not search('wait_timeout must be at least 1, got ' ~ item)"
+
+- name: Try the HVM 2.0 network settings with a layout older than clusterVersion 2.0
+  hpe.morpheus.cluster:
+    state: present
+  args: "{{ cluster_refused | combine(item) }}"
+  loop:
+    - { config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced, dns1: 8.8.8.8 } }
+    - { cluster_type_code: mvm-cluster, config: { cpuArch: x86_64, cpuModel: host-model, powerPolicy: balanced, dns1: 8.8.8.8 } }
+  register: hvm2_refused
+  failed_when: >-
+    hvm2_refused.msg | default('') is not search('clusterVersion is 2.0 or greater')
+    or ('config_hvm.dns1' if 'config_hvm' in item else 'config.dns1') not in hvm2_refused.msg
+  when:
+    - cluster_layout_versioned | bool
+    - not cluster_layout_hvm2 | bool
+
+- name: Confirm none of the refused clusters were created
+  hpe.morpheus.cluster:
+    name: "{{ cluster_name_refused }}"
+    state: absent
+  register: refused_cleanup
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - refused_cleanup is not changed
+
+# Provision-time attributes cannot change: the module refuses rather than
+# deleting and recreating the cluster.
+
+- name: Read the cluster before the refused updates
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  register: pre_refusals
+
+- name: Try to change a provision-time attribute
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    description: moved
+  args: "{{ item }}"
+  loop:
+    - { cloud_id: "{{ (cluster_cloud_id | int) + 1 }}" }
+    - { group_id: "{{ (cluster_group_id | int) + 1 }}" }
+    - { layout_id: "{{ (cluster_layout_id | int) + 1 }}" }
+    - { cluster_type_code: kubernetes-cluster, config: {} }
+  register: provision_time
+  failed_when: >-
+    provision_time.msg | default('') is not search('Morpheus applies these only when it provisions a cluster')
+    or provision_time.msg is not search((item | dict2items | first).key if (item | dict2items | first).key != 'cluster_type_code' else 'the cluster type')
+
+- name: Verify the refusals report the existing cluster
+  ansible.builtin.assert:
+    that:
+      - provision_time.results | map(attribute='cluster') | map(attribute='id') | unique | list == [cluster_id | int]
+
+# A provision-time sub-option Morpheus reports once the build set it: a
+# change is refused through config_hvm and an HVM cluster's free-form config
+# alike, rather than sent for Morpheus only to store.
+- name: Try to change the compute interface the build set
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  args: "{{ item }}"
+  loop:
+    - { config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced, compute_interface_name: "{{ morpheus_test_cluster_compute_interface_name }}-other" } }
+    - { cluster_type_code: mvm-cluster, config: { computeInterfaceName: "{{ morpheus_test_cluster_compute_interface_name }}-other" } }
+  register: interface_refused
+  failed_when: >-
+    interface_refused.msg | default('') is not search('Morpheus applies these only when it provisions a cluster')
+    or ('config_hvm.compute_interface_name' if 'config_hvm' in item else 'config.computeInterfaceName') not in interface_refused.msg
+  when: morpheus_test_cluster_compute_interface_name | length > 0
+
+- name: Try the HVM 2.0 network settings on the cluster's older layout
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  args: "{{ item }}"
+  loop:
+    - { config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced, dns1: 8.8.8.8 } }
+    - { cluster_type_code: mvm-cluster, config: { dns1: 8.8.8.8 } }
+  register: hvm2_update_refused
+  failed_when: >-
+    hvm2_update_refused.msg | default('') is not search('clusterVersion is 2.0 or greater')
+    or ('config_hvm.dns1' if 'config_hvm' in item else 'config.dns1') not in hvm2_update_refused.msg
+  when:
+    - cluster_layout_versioned | bool
+    - not cluster_layout_hvm2 | bool
+
+- name: Read the cluster after the refused updates
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  register: after_refusals
+
+- name: Verify the cluster was not touched
+  ansible.builtin.assert:
+    that:
+      - after_refusals is not changed
+      - after_refusals.cluster == pre_refusals.cluster
+
+# An id that does not exist cannot be created into.
+
+- name: Try to manage a cluster by an id that does not exist
+  hpe.morpheus.cluster:
+    id: 2147483647
+    config_hvm: { cpu_arch: x86_64, cpu_model: host-model, power_policy: balanced }
+  args: "{{ cluster_refused }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('cluster 2147483647 not found; omit id')"

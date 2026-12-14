@@ -1,0 +1,497 @@
+---
+# The updates, applied to the example instance by id, each followed by a
+# re-run that must not be a change. Every step gives only the options it
+# changes: the module compares only what the task gives.
+
+- name: Read the instance before the updates
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: before_update
+
+- name: Record the identity the updates must not churn
+  ansible.builtin.set_fact:
+    instance_volume_ids: "{{ before_update.instance.volumes | map(attribute='id') | list }}"
+    instance_volume_names: "{{ before_update.instance.volumes | map(attribute='name') | list }}"
+    instance_nic_ids: "{{ before_update.instance.network_interfaces | map(attribute='id') | list }}"
+    instance_nic_names: "{{ before_update.instance.network_interfaces | map(attribute='name') | list }}"
+
+# -- rename --------------------------------------------------------------------
+
+- name: Rename the instance
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    name: "{{ instance_name_renamed }}"
+  register: renamed
+
+- name: Record the current name
+  ansible.builtin.set_fact:
+    instance_current_name: "{{ instance_name_renamed }}"
+
+- name: Rename the instance again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    name: "{{ instance_name_renamed }}"
+  register: renamed_again
+
+# A play cannot see which API calls the module made, so the evidence that
+# the rename made only the update call is that nothing a resize would touch
+# moved.
+- name: Verify the rename
+  ansible.builtin.assert:
+    that:
+      - renamed is changed
+      - renamed.diff.before.name == instance_name
+      - renamed.instance.name == instance_name_renamed
+      - renamed.instance.plan_id == before_update.instance.plan_id
+      - renamed.instance.volumes | map(attribute='id') | list == instance_volume_ids
+      - renamed.instance.network_interfaces | map(attribute='id') | list == instance_nic_ids
+      - renamed_again is not changed
+
+- name: Find the instance by its new name
+  hpe.morpheus.instance:
+    name: "{{ instance_name_renamed }}"
+  register: found_renamed
+
+- name: Verify the new name finds the same instance
+  ansible.builtin.assert:
+    that:
+      - found_renamed is not changed
+      - found_renamed.instance.id == instance_id | int
+
+# -- a wait_timeout-only change is not a change --------------------------------
+
+- name: Re-run with only a different wait_timeout
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    name: "{{ instance_name_renamed }}"
+    wait_timeout: 5400
+  register: timeouts_only
+
+- name: Verify a timeout-only change is not a change
+  ansible.builtin.assert:
+    that:
+      - timeouts_only is not changed
+
+# -- instance_context ----------------------------------------------------------
+
+- name: Change the instance context
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    instance_context: production
+  register: context_changed
+
+- name: Change the instance context again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    instance_context: production
+  register: context_again
+
+- name: Verify the instance context
+  ansible.builtin.assert:
+    that:
+      - context_changed is changed
+      - context_changed.diff.before.instance_context == 'dev'
+      - context_changed.instance.instance_context == 'production'
+      - context_again is not changed
+
+# -- tags; the volumes and interfaces unchanged by it --------------------------
+
+- name: Describe five tags
+  ansible.builtin.set_fact:
+    instance_five_tags:
+      - { name: ansible, value: "true" }
+      - { name: acctest, value: "true" }
+      - { name: hpe_morpheus_instance, value: "true" }
+      - { name: sweepable, value: "true" }
+      - { name: managed_by, value: ansible }
+
+- name: Go from one tag to five
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    tags: "{{ instance_five_tags }}"
+  register: tagged
+
+- name: Apply the five tags again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    tags: "{{ instance_five_tags }}"
+  register: tagged_again
+
+- name: Verify the tags, and that the volumes and interfaces kept their identity
+  ansible.builtin.assert:
+    that:
+      - tagged is changed
+      - tagged.diff.before.tags | length == 1
+      - tagged.instance.tags | length == 5
+      - tagged_again is not changed
+      - tagged.instance.volumes | map(attribute='id') | list == instance_volume_ids
+      - tagged.instance.volumes | map(attribute='name') | list == instance_volume_names
+      - tagged.instance.network_interfaces | map(attribute='id') | list == instance_nic_ids
+      - tagged.instance.network_interfaces | map(attribute='name') | list == instance_nic_names
+
+# -- clearing description and labels (MORPH-17990) -----------------------------
+
+- name: Clear the description and the labels
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    description: null
+    labels: null
+  register: cleared
+
+- name: Clear them again, with the empty values
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    description: ""
+    labels: []
+  register: cleared_again
+
+- name: Read the instance after the clear
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: after_clear
+
+- name: Verify the description and labels are gone
+  ansible.builtin.assert:
+    that:
+      - cleared is changed
+      - cleared.diff.before.description == 'to be cleared'
+      - cleared.diff.before.labels | length == 2
+      - cleared.instance.description is none or cleared.instance.description == ''
+      - cleared.instance.labels | default([], true) | length == 0
+      - cleared_again is not changed
+      - after_clear.instance.description is none or after_clear.instance.description == ''
+      - after_clear.instance.labels | default([], true) | length == 0
+
+# -- ports ---------------------------------------------------------------------
+# Ports are applied when the instance is created and never compared (the
+# module's notes), so a task giving other ports is not a change -- and the
+# module never recreates an instance.
+
+- name: Give other ports to the existing instance
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    ports:
+      - name: https
+        port: 8443
+  register: ports_changed
+
+- name: Verify ports are not compared on an existing instance
+  ansible.builtin.assert:
+    that:
+      - ports_changed is not changed
+
+# -- evars: modify two, add one (MORPH-610) ------------------------------------
+
+- name: Set two environment variables
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars:
+      - { name: APP_ENV, value: development }
+      - { name: LOG_LEVEL, value: info }
+  register: evars_initial
+
+- name: Change two values and add a third
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars: &evars_modified
+      - { name: APP_ENV, value: production }
+      - { name: LOG_LEVEL, value: debug }
+      - { name: API_KEY, value: test-key-123 }
+  register: evars_modified
+
+- name: Apply the changed variables again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars: *evars_modified
+  register: evars_modified_again
+
+- name: Verify the variables were modified and added
+  ansible.builtin.assert:
+    that:
+      - evars_initial is changed
+      - evars_initial.instance.evars | length == 2
+      - (evars_initial.instance.evars | selectattr('name', 'equalto', 'APP_ENV') | first).value == 'development'
+      - evars_modified is changed
+      - evars_modified.instance.evars | length == 3
+      - (evars_modified.instance.evars | selectattr('name', 'equalto', 'APP_ENV') | first).value == 'production'
+      - (evars_modified.instance.evars | selectattr('name', 'equalto', 'LOG_LEVEL') | first).value == 'debug'
+      - (evars_modified.instance.evars | selectattr('name', 'equalto', 'API_KEY') | first).value == 'test-key-123'
+      - evars_modified_again is not changed
+
+# -- evars: masked and export options (MORPH-17657) ----------------------------
+
+- name: Set two plain variables
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars:
+      - { name: TOKEN, value: t0k3n }
+      - { name: REGION, value: eu }
+  register: evars_plain
+
+- name: Mask one and stop exporting the other, values unchanged
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars: &evars_toggled
+      - { name: TOKEN, value: t0k3n, masked: true }
+      - { name: REGION, value: eu, export: false }
+  register: evars_toggled
+
+- name: Apply the toggled options again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars: *evars_toggled
+  register: evars_toggled_again
+
+- name: Verify the options were applied in place
+  vars:
+    token: "{{ evars_toggled.instance.evars | selectattr('name', 'equalto', 'TOKEN') | first }}"
+    region: "{{ evars_toggled.instance.evars | selectattr('name', 'equalto', 'REGION') | first }}"
+  ansible.builtin.assert:
+    that:
+      - evars_plain is changed
+      - evars_toggled is changed
+      - evars_toggled.instance.evars | length == 2
+      - token.masked
+      - region.value == 'eu'
+      - not region.export
+      - evars_toggled_again is not changed
+
+# -- the memory resize keeps the interface and volume ids ----------------------
+
+# On a plan without customMaxMemory Morpheus keeps the plan's memory whatever
+# is sent (InstanceService.resizeInstance), so the module refuses the value
+# before any write; that refusal is what is asserted there.
+
+- name: Resize the memory
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    service_plan_options:
+      max_memory: 2048
+  register: resized
+  failed_when: >-
+    (resized.failed | default(false))
+    if instance_plan_custom_memory | bool else
+    (not (resized.failed | default(false)) or resized.msg | default('') is not search('does not allow a custom max_memory'))
+
+- name: Resize the memory again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    service_plan_options:
+      max_memory: 2048
+  register: resized_again
+  when: instance_plan_custom_memory | bool
+
+- name: Verify the resize kept the volumes and interfaces
+  ansible.builtin.assert:
+    that:
+      - resized is changed
+      - resized.instance.service_plan_options.max_memory == 2048
+      - resized.instance.status in ['running', 'stopped']
+      - resized.instance.volumes | map(attribute='id') | list == instance_volume_ids
+      - resized.instance.network_interfaces | map(attribute='id') | list == instance_nic_ids
+      - resized_again is not changed
+  when: instance_plan_custom_memory | bool
+
+- name: Verify the custom memory was refused
+  # The failed_when above already required the module to fail (it rewrites
+  # the result's failed flag, so it cannot be re-checked here).
+  ansible.builtin.assert:
+    that:
+      - resized is not changed
+      - resized.msg is search('does not allow a custom max_memory')
+  when: not instance_plan_custom_memory | bool
+
+- name: Read the instance after the refused resize
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: after_refused_resize
+  when: not instance_plan_custom_memory | bool
+
+- name: Verify the memory is still the plan's own
+  ansible.builtin.assert:
+    that:
+      - after_refused_resize.instance.service_plan_options.max_memory == instance_plan_memory_mb | int
+  when: not instance_plan_custom_memory | bool
+
+- name: Pick the memory the variables-only steps hold
+  ansible.builtin.set_fact:
+    instance_held_memory: "{{ 2048 if instance_plan_custom_memory | bool else instance_plan_memory_mb | int }}"
+
+# -- an evars-only update keeps service_plan_options ---------------------------
+
+- name: Set a variable beside the resized memory
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    service_plan_options:
+      max_memory: "{{ instance_held_memory | int }}"
+    evars:
+      - { name: STAGE, value: one }
+  register: stage_one
+
+- name: Change only the variable
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    service_plan_options:
+      max_memory: "{{ instance_held_memory | int }}"
+    evars: &evars_stage_two
+      - { name: STAGE, value: two }
+  register: stage_two
+
+- name: Apply it again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    service_plan_options:
+      max_memory: "{{ instance_held_memory | int }}"
+    evars: *evars_stage_two
+  register: stage_two_again
+
+- name: Verify the variables-only update left the memory alone
+  ansible.builtin.assert:
+    that:
+      - stage_one is changed
+      - stage_two is changed
+      - (stage_two.instance.evars | selectattr('name', 'equalto', 'STAGE') | first).value == 'two'
+      - stage_two.instance.service_plan_options.max_memory == instance_held_memory | int
+      - stage_two_again is not changed
+
+# -- evars: remove them all (MORPH-612) ----------------------------------------
+# The module's complete-set argument clears with an empty list (an omitted
+# evars leaves them alone).
+
+- name: Remove every environment variable
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars: []
+  register: evars_removed
+
+- name: Remove them again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    evars: []
+  register: evars_removed_again
+
+- name: Verify the variables are gone
+  ansible.builtin.assert:
+    that:
+      - evars_removed is changed
+      - evars_removed.diff.before.evars | length == 1
+      - evars_removed.instance.evars | default([], true) | length == 0
+      - evars_removed_again is not changed
+
+# -- a plan_id change resizes --------------------------------------------------
+
+- name: Change the service plan
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    plan_id: "{{ instance_resize_plan_id | int }}"
+  register: replanned
+  when: instance_resize_plan_id | string | length > 0
+
+- name: Change the service plan again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    plan_id: "{{ instance_resize_plan_id | int }}"
+  register: replanned_again
+  when: instance_resize_plan_id | string | length > 0
+
+- name: Verify the plan change was applied
+  ansible.builtin.assert:
+    that:
+      - replanned is changed
+      - replanned.diff.before.plan_id == instance_plan_id | int
+      - replanned.instance.plan_id == instance_resize_plan_id | int
+      # The resize keeps the volumes and the interfaces. (A memory resize
+      # would show the same; a plan without customMaxMemory refuses it,
+      # above.)
+      - replanned.instance.volumes | map(attribute='id') | list == instance_volume_ids
+      - replanned.instance.network_interfaces | map(attribute='id') | list == instance_nic_ids
+      - replanned_again is not changed
+  when: instance_resize_plan_id | string | length > 0
+
+- name: Note when the plan change is skipped
+  ansible.builtin.debug:
+    msg: "Skipping the plan_id resize: morpheus_test_hvm_resize_plan_name is empty."
+  when: instance_resize_plan_id | string | length == 0
+
+# -- adding a volume, then growing it; the existing volumes keep their ids -----
+
+- name: Read the instance before the volume changes
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: before_volumes
+
+- name: Describe the volumes as they are, plus one
+  ansible.builtin.set_fact:
+    instance_volumes_added: >-
+      {%- set out = [] -%}{%- for v in before_volumes.instance.volumes -%}{%- set _ = out.append({'name': v.name, 'size': v.actual_size}) -%}{%- endfor -%}
+      {{ out + [{'name': 'extra', 'size': 10, 'storage_type_id': 1} | combine(instance_placement)] }}
+
+- name: Add a volume
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    volumes: "{{ instance_volumes_added }}"
+  register: volume_added
+
+- name: Verify the volume was added and the others kept their identity
+  ansible.builtin.assert:
+    that:
+      - volume_added is changed
+      - volume_added.instance.volumes | length == instance_volume_ids | length + 1
+      - volume_added.instance.volumes[:-1] | map(attribute='id') | list == instance_volume_ids
+      - volume_added.instance.volumes[-1].id is not none
+      - volume_added.instance.volumes[-1].actual_size == 10
+
+# The volumes as Morpheus now names them: the counts are equal, so they are
+# matched by position.
+- name: Describe the volumes as they are, the added one 2 GB larger
+  ansible.builtin.set_fact:
+    instance_volumes_as_added: >-
+      {%- set out = [] -%}{%- for v in volume_added.instance.volumes -%}{%- set _ = out.append({'name': v.name, 'size': v.actual_size}) -%}{%- endfor -%}
+      {{ out }}
+    instance_volumes_grown: >-
+      {%- set out = [] -%}{%- for v in volume_added.instance.volumes -%}
+      {%- set _ = out.append({'name': v.name, 'size': (v.actual_size + 2) if loop.last else v.actual_size}) -%}{%- endfor -%}
+      {{ out }}
+
+- name: Re-apply the volumes as added
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    volumes: "{{ instance_volumes_as_added }}"
+  register: volume_added_again
+
+- name: Grow the added volume
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    volumes: "{{ instance_volumes_grown }}"
+  register: volume_grown
+
+- name: Grow it again
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    volumes: "{{ instance_volumes_grown }}"
+  register: volume_grown_again
+
+# Asking for less than exists is satisfied: Morpheus is never asked to shrink.
+- name: Ask for the original sizes after the growth
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    volumes: "{{ instance_volumes_as_added }}"
+  register: volume_not_shrunk
+
+- name: Verify the growth
+  ansible.builtin.assert:
+    that:
+      - volume_added_again is not changed
+      - volume_grown is changed
+      - volume_grown.instance.volumes[-1].actual_size == volume_added.instance.volumes[-1].actual_size + 2
+      - volume_grown.instance.volumes | map(attribute='id') | list == volume_added.instance.volumes | map(attribute='id') | list
+      - volume_grown_again is not changed
+      - volume_not_shrunk is not changed
+
+# -- power states --------------------------------------------------------------
+# Part of the update phase rather than a phase of its own: setup_morpheus
+# defaults morpheus_test_phases to the canonical resource phases, so a phase
+# named otherwise would be silently deselected.
+
+- name: Run the power-state steps
+  ansible.builtin.include_tasks: power.yml

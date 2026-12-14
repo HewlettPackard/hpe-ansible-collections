@@ -1,0 +1,11 @@
+---
+# Phases of the os_type_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. A lookup has no check_mode,
+# update or absent phase.
+os_type_info_test_all_phases:
+  - create
+  - errors
+
+# An OS type every appliance seeds (owner System), looked up by name.
+os_type_info_fixture_name: debian 12 64-bit

@@ -1,0 +1,15 @@
+---
+# Phases of the service_plan target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset.
+service_plan_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent
+
+# Two provision types seeded on every appliance: plans are created on arm
+# and moved to kvm by the update phase.
+service_plan_provision_type: arm
+service_plan_provision_type_updated: kvm

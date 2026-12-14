@@ -1,0 +1,87 @@
+---
+# Delete the tenants of the hierarchy children first:
+# each delete waits until the appliance's background job has removed the
+# tenant (GET 404), so its parent can be deleted next.
+
+- name: Delete the tree, deepest first
+  when: tenant_tree is defined
+  block:
+    - name: Delete each tenant of the tree
+      hpe.morpheus.tenant:
+        id: "{{ tenant_tree[item].id }}"
+        state: absent
+      loop: [l3a, l2a, l2b, l1a, l1b]
+      register: tenant_tree_deleted
+
+    - name: Read each tree tenant back by name
+      hpe.morpheus.tenant:
+        name: "{{ tenant_tree[item].name }}"
+        state: absent
+      loop: [l3a, l2a, l2b, l1a, l1b]
+      register: tenant_tree_gone
+
+    - name: Verify every tree tenant is gone
+      ansible.builtin.assert:
+        that:
+          - tenant_tree_deleted.results | map(attribute='changed') | list == [true] * 5
+          - tenant_tree_gone.results | map(attribute='changed') | list == [false] * 5
+          - tenant_tree_gone.results | map(attribute='tenant') | list == [none] * 5
+
+- name: Delete the example tenant
+  hpe.morpheus.tenant:
+    id: "{{ tenant_id | int }}"
+    remove_resources: true
+    state: absent
+  register: tenant_deleted
+
+- name: Delete it again
+  hpe.morpheus.tenant:
+    name: "{{ tenant_name }}"
+    state: absent
+  register: tenant_deleted_again
+
+- name: Verify the delete
+  ansible.builtin.assert:
+    that:
+      - tenant_deleted is changed
+      - tenant_deleted.tenant.id == tenant_id | int
+      - tenant_deleted.diff.after == none
+      - tenant_deleted_again is not changed
+      - tenant_deleted_again.tenant == none
+
+- name: Delete the minimal tenant
+  when: tenant_minimal_id is defined
+  block:
+    - name: Delete the minimal tenant by id
+      hpe.morpheus.tenant:
+        id: "{{ tenant_minimal_id | int }}"
+        state: absent
+      register: tenant_minimal_deleted
+
+    - name: Read the minimal tenant back by name
+      hpe.morpheus.tenant:
+        name: "{{ tenant_name_minimal }}"
+        state: absent
+      register: tenant_minimal_gone
+
+    - name: Verify the minimal tenant is gone
+      ansible.builtin.assert:
+        that:
+          - tenant_minimal_deleted is changed
+          - tenant_minimal_deleted.tenant.id == tenant_minimal_id | int
+          - tenant_minimal_gone is not changed
+          - tenant_minimal_gone.tenant == none
+
+# The base role is only read here: every tenant that used it is gone, and it
+# must have survived their deletes untouched. It is deleted by main.yml's
+# always: block (not under morpheus_test_keep).
+- name: Read the base role
+  hpe.morpheus.role:
+    id: "{{ tenant_role_id | int }}"
+  register: tenant_role_after
+
+- name: Verify the base role is untouched
+  ansible.builtin.assert:
+    that:
+      - tenant_role_after is not changed
+      - tenant_role_after.role.id == tenant_role_id | int

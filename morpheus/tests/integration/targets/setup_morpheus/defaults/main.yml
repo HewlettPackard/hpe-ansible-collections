@@ -1,0 +1,52 @@
+---
+# Connection settings. Under ansible-test they come from
+# tests/integration/integration_config.yml, which `make integration` renders
+# from the environment (scripts/integration-config.sh) because ansible-test
+# does not pass arbitrary environment variables through to the plays. The
+# env lookups below only take effect when a play runs outside ansible-test
+# (for example tests/integration/sweep.yml).
+morpheus_api_url: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_URL') }}"
+morpheus_api_token: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_TOKEN') }}"
+morpheus_api_username: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_USERNAME') }}"
+morpheus_api_password: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_PASSWORD') }}"
+morpheus_api_tenant_subdomain: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_TENANT_SUBDOMAIN') }}"
+morpheus_validate_certs: "{{ lookup('ansible.builtin.env', 'MORPHEUS_API_VALIDATE_CERTS') | default('true', true) | bool }}"
+
+# Capability-based activation: a target declares the infrastructure it needs
+# in morpheus_test_required_capabilities (its vars/main.yml) and is skipped
+# unless every capability is listed in morpheus_test_capabilities. "all"
+# marks tests that need nothing beyond the appliance itself. The default
+# grants "all", because running `make integration` is already an explicit
+# opt-in; exclude it on shared hardware with MORPHEUS_TEST_CAPABILITIES=vmware
+# (etc.).
+morpheus_test_capabilities:
+  - all
+morpheus_test_required_capabilities:
+  - all
+
+# Prefix for objects the tests create, so leftovers are recognisable.
+# `make integration MORPHEUS_TEST_PREFIX=...` / `make sweep MORPHEUS_TEST_PREFIX=...`
+# set it through integration_config.yml; the env lookup serves plays run by hand.
+morpheus_test_prefix: "{{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PREFIX') | default('ansible-test', true) }}"
+
+# Which phases of a target to run (each target lists its own phases, see
+# e.g. targets/user/defaults/main.yml) and whether to leave the created
+# objects on the appliance for manual inspection instead of cleaning up.
+# `make integration PHASES=create KEEP=1` sets both through
+# integration_config.yml.
+morpheus_test_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent
+morpheus_test_keep: false
+
+# Environment set on the module tasks: the API tracing switches
+# (MORPHEUS_API_HTTPTRACE, MORPHEUS_API_HTTPTRACE_SHOW_SECRETS) as exported
+# when `make integration` ran, bridged through integration_config.yml because
+# ansible-test drops them. The traced exchanges come back as api_trace in
+# each result: shown whenever a task fails, and with -v for every task
+# (`make integration ANSIBLE_TEST_ARGS=-v`). Plays run by hand inherit the
+# environment and need nothing here.
+morpheus_test_environment: {}

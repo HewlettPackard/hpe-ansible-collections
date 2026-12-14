@@ -1,0 +1,43 @@
+---
+# The fixture both lookups read: a group with a value in every attribute the
+# lookup returns (name, code, location), so each by-id assertion below checks
+# a real value rather than null.
+
+- name: Create the group to look up
+  hpe.morpheus.group:
+    name: "{{ group_info_name }}"
+    code: "{{ group_info_code }}"
+    location: here
+  register: group_info_created
+
+# The group is found by id and every returned
+# attribute matches the created group.
+- name: Look up the group by id
+  block:
+    - name: Look up the group by id
+      hpe.morpheus.group_info:
+        id: "{{ group_info_created.group.id }}"
+      register: group_info_by_id
+
+    - name: Verify the group found by id
+      ansible.builtin.assert:
+        that:
+          - group_info_by_id is not changed
+          - group_info_by_id.group.id == group_info_created.group.id
+          - group_info_by_id.group.name == group_info_name
+          - group_info_by_id.group.code == group_info_code
+          - group_info_by_id.group.location == 'here'
+
+# The same group is found by name.
+- name: Look up the group by name
+  block:
+    - name: Look up the group by name
+      hpe.morpheus.group_info:
+        name: "{{ group_info_name }}"
+      register: group_info_by_name
+
+    - name: Verify the group found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - group_info_by_name is not changed
+          - group_info_by_name.group == group_info_by_id.group

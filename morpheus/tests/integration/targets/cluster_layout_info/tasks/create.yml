@@ -1,0 +1,96 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the layout
+# looked up is discovered from the appliance's seeded layouts.
+
+- name: List every cluster layout
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/cluster-layouts?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cluster_layout_info_listed
+
+- name: Verify the list fits one page
+  ansible.builtin.assert:
+    that:
+      - cluster_layout_info_listed.json.meta.total <= cluster_layout_info_listed.json.layouts | length
+
+- name: Count the layouts by name
+  ansible.builtin.set_fact:
+    cluster_layout_info_names: "{{ cluster_layout_info_listed.json.layouts | map(attribute='name') | list }}"
+    # The module matches names case-insensitively, so two layouts whose names
+    # differ only in case are one name to it: uniqueness is counted on the
+    # lowercased names.
+    cluster_layout_info_names_folded: "{{ cluster_layout_info_listed.json.layouts | map(attribute='name') | map('lower') | list }}"
+
+- name: Pick a layout whose name is unique and is not a test leftover
+  ansible.builtin.set_fact:
+    cluster_layout_info_candidates: >-
+      {{ cluster_layout_info_listed.json.layouts
+         | selectattr('name', 'in', cluster_layout_info_unique_names)
+         | rejectattr('name', 'match', 'TestAcc')
+         | rejectattr('name', 'match', morpheus_test_prefix | regex_escape)
+         | list }}
+    # One spelling per name several layouts share (case-insensitively), for
+    # the errors phase.
+    cluster_layout_info_duplicate_names: >-
+      {{ cluster_layout_info_names
+         | reject('in', cluster_layout_info_unique_names)
+         | unique(case_sensitive=False)
+         | list }}
+  vars:
+    # Plain Jinja (no collection dependency): the names whose lowercased
+    # form is listed exactly once.
+    cluster_layout_info_unique_names: >-
+      {%- set ns = namespace(unique=[]) -%}
+      {%- for n in cluster_layout_info_names -%}
+      {%- if cluster_layout_info_names_folded | select('equalto', n | lower) | list | length == 1 -%}
+      {%- set ns.unique = ns.unique + [n] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.unique }}
+
+- name: Fail when no layout qualifies as the fixture
+  ansible.builtin.fail:
+    msg: >-
+      No cluster layout on the appliance has a unique name that is not a test
+      leftover; the target needs one to look up.
+  when: cluster_layout_info_candidates | length == 0
+
+- name: Record the fixture
+  ansible.builtin.set_fact:
+    cluster_layout_info_fixture_id: "{{ cluster_layout_info_candidates[0].id }}"
+    cluster_layout_info_fixture_name: "{{ cluster_layout_info_candidates[0].name }}"
+
+# The layout is found by id and its
+# attributes are reported.
+- name: Look up the cluster layout by id
+  block:
+    - name: Look up the cluster layout by id
+      hpe.morpheus.cluster_layout_info:
+        id: "{{ cluster_layout_info_fixture_id }}"
+      register: cluster_layout_info_by_id
+
+    - name: Verify the cluster layout found by id
+      ansible.builtin.assert:
+        that:
+          - cluster_layout_info_by_id is not changed
+          - cluster_layout_info_by_id.cluster_layout.id == cluster_layout_info_fixture_id | int
+          - cluster_layout_info_by_id.cluster_layout.name == cluster_layout_info_fixture_name
+          - cluster_layout_info_by_id.cluster_layout.code is string
+          - cluster_layout_info_by_id.cluster_layout.labels is sequence
+          - cluster_layout_info_by_id.cluster_layout.date_created is match('^\d{4}-\d{2}-\d{2}T')
+
+# The same layout is found by name.
+- name: Look up the cluster layout by name
+  block:
+    - name: Look up the cluster layout by name
+      hpe.morpheus.cluster_layout_info:
+        name: "{{ cluster_layout_info_fixture_name }}"
+      register: cluster_layout_info_by_name
+
+    - name: Verify the cluster layout found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - cluster_layout_info_by_name is not changed
+          - cluster_layout_info_by_name.cluster_layout == cluster_layout_info_by_id.cluster_layout

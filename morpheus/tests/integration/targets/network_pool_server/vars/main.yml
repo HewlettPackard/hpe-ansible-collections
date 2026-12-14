@@ -1,0 +1,6 @@
+---
+# Opt-in beyond "all", because the target talks to a real IPAM service: add
+# network_pool to MORPHEUS_TEST_CAPABILITIES
+# (`MORPHEUS_TEST_CAPABILITIES=all,network_pool`).
+morpheus_test_required_capabilities:
+  - network_pool

@@ -1,0 +1,49 @@
+---
+# Phases of the instance target in the order they must run; morpheus_test_phases
+# (setup_morpheus defaults, overridable from integration_config.yml) selects
+# a subset.
+instance_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent
+
+# The HVM fixture, by name. `make integration` writes the ones that are set
+# into integration_config.yml (scripts/integration-config.sh reads
+# MORPHEUS_TEST_HVM_<NAME>). There are no defaults: a guessed name turns a
+# target that should skip into one that fails against the API.
+#
+# Required (unset: the target is skipped, naming the variable):
+morpheus_test_hvm_cloud_name: ""        # the private cloud of the HVM cluster
+morpheus_test_hvm_cluster_name: ""      # the HVM cluster to provision into (its resource pool)
+morpheus_test_hvm_network_name: ""      # a network of that cluster
+morpheus_test_hvm_layout_name: ""       # an HVM instance type layout ...
+morpheus_test_hvm_layout_version: ""    # ... and its version (layout names repeat per version)
+morpheus_test_hvm_plan_name: ""         # a small kvm service plan, e.g. "1 CPU, 1GB Memory"
+# Optional (unset: the volumes use datastore_auto_selection / the layout's
+# image / the dependent steps are skipped with a message):
+morpheus_test_hvm_datastore_name: ""        # a datastore of the cluster
+morpheus_test_hvm_image_name: ""            # the image to provision from (image_id, user_data steps)
+morpheus_test_hvm_affinity_group_name: ""   # an existing cluster affinity group of the cluster
+morpheus_test_hvm_growing_image_name: ""    # an image whose raw size is just over its minimum disk
+morpheus_test_hvm_other_cluster_name: ""    # a second HVM cluster in the same cloud ("Invalid network")
+morpheus_test_hvm_poolless_network_name: "" # a network of the cloud in no resource pool
+# The plan the plan_id change resizes to: a stock plan by default, which
+# MORPHEUS_TEST_HVM_RESIZE_PLAN_NAME overrides.
+morpheus_test_hvm_resize_plan_name: "1 CPU, 2GB Memory"
+# true provisions the VMs without the Morpheus agent. The default is with
+# it: without the agent the appliance must SSH into the guest to apply
+# environment variables, which hangs where it has no route.
+morpheus_test_hvm_no_agent: false
+# true also provisions an instance whose task lists a data volume before the
+# root volume and re-applies the identical task (MORPH-20900). Off by
+# default: the appliance takes tens of minutes over such a provision (the
+# guest gets no address, so Morpheus waits out its network and finalize
+# steps) where the root-first ones take about a minute.
+morpheus_test_hvm_data_first: false
+
+# Seconds the module waits for a provision, a resize or an IP address (one
+# deadline per task), and for a delete.
+instance_wait_timeout: 3600
+instance_delete_timeout: 1200

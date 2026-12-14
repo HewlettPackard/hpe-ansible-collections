@@ -1,0 +1,73 @@
+---
+# Install 0.1.0 from jar_path, then read it by id alone.
+
+- name: Install the skeleton plugin 0.1.0
+  hpe.morpheus.plugin:
+    jar_path: "{{ plugin_jar_010 }}"
+  diff: true
+  register: plugin_installed
+
+- name: Record the plugin id
+  ansible.builtin.set_fact:
+    plugin_id: "{{ plugin_installed.plugin.id }}"
+  when: plugin_installed.plugin.id is defined and plugin_installed.plugin.id is not none
+
+- name: Verify the installed plugin
+  ansible.builtin.assert:
+    that:
+      - plugin_installed is changed
+      - plugin_installed.plugin.code == plugin_code
+      - plugin_installed.plugin.version == '0.1.0'
+      - plugin_installed.plugin.status == 'loaded'
+      - plugin_installed.plugin.enabled
+      - plugin_installed.plugin.name == plugin_display_name
+      - plugin_installed.plugin.id is not none
+      - plugin_installed.plugin.jar_sha256 == plugin_sha_010
+      - plugin_installed.plugin.jar_path == plugin_jar_010
+      - plugin_installed.plugin.jar_url is none
+      - plugin_installed.diff.before is none
+
+- name: Install it again
+  hpe.morpheus.plugin:
+    jar_path: "{{ plugin_jar_010 }}"
+  register: plugin_reinstalled
+
+- name: Verify nothing changed
+  ansible.builtin.assert:
+    that:
+      - plugin_reinstalled is not changed
+      - plugin_reinstalled.plugin.id == plugin_id | int
+      - plugin_reinstalled.plugin.version == '0.1.0'
+      - plugin_reinstalled.plugin.jar_sha256 == plugin_sha_010
+
+- name: Read the plugin by id alone
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+  register: plugin_read
+
+- name: Verify the read matches the install, with the jar fields null
+  ansible.builtin.assert:
+    that:
+      - plugin_read is not changed
+      - plugin_read.plugin.id == plugin_id | int
+      - plugin_read.plugin.code == plugin_code
+      - plugin_read.plugin.version == '0.1.0'
+      - plugin_read.plugin.enabled
+      - plugin_read.plugin.jar_path is none
+      - plugin_read.plugin.jar_url is none
+      - plugin_read.plugin.jar_sha256 is none
+
+# Cross-module consistency: plugin and plugin_info share how a plugin is
+# reported (module_utils/morpheus_plugin.py), so the lookup reports the
+# installed plugin exactly as the read above did, the jar arguments aside.
+- name: Read the plugin back with plugin_info
+  hpe.morpheus.plugin_info:
+    id: "{{ plugin_id }}"
+  register: plugin_looked_up
+
+- name: Verify both modules report the plugin identically
+  ansible.builtin.assert:
+    that:
+      - plugin_looked_up is not changed
+      - plugin_looked_up.plugin == (plugin_read.plugin | dict2items
+          | rejectattr('key', 'in', ['jar_path', 'jar_url', 'jar_sha256']) | items2dict)

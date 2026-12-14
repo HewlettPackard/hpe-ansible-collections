@@ -1,0 +1,7 @@
+# Dependencies of the Morpheus Python SDK. The SDK itself is vendored under
+# plugins/module_utils/sdk and is not on PyPI; install it into the test
+# interpreter first (`pip install plugins/module_utils/sdk` from the
+# collection root) -- ansible-test's pip runs outside the collection, so it
+# cannot be listed here as a relative path.
+httpx>=0.28.1
+pydantic>=2.11.2

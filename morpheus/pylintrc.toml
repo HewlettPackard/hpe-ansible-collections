@@ -1,0 +1,28 @@
+# Pylint configuration for the hpe.morpheus collection, in pylint's TOML form.
+# Pylint picks it up when run from this directory (the collection root, where
+# the Makefile runs the toolchain); elsewhere pass --rcfile=<path>/pylintrc.toml.
+#
+# It only says what pylint must not look at, mirroring the "exclude" list of
+# pyrightconfig.json and the --exclude the Makefile's `sanity` target gives
+# ansible-test. The vendored Speakeasy SDK (plugins/module_utils/sdk) is a
+# generated, standalone Python package -- absolute imports, asserts, its own
+# style -- and the collection's own code is what the checks apply to. Without
+# this, `pylint plugins` checks the SDK's ~4,500 files: plugins/ has no
+# __init__.py, so pylint lists every Python file beneath it.
+#
+# ignore-paths are anchored regular expressions matched against the path as
+# pylint sees it, so each pattern accepts an optional directory prefix
+# (relative to this directory, or absolute as in the ansible_collections/hpe/
+# morpheus build copy) and matches the directory itself -- which is what
+# --recursive=y prunes on -- as well as the files beneath it. Pylint rewrites
+# each pattern into a POSIX and a Windows form, treating a backslash as a path
+# separator, so escape with a character class ([.]) rather than a backslash.
+
+[tool.pylint.main]
+ignore-paths = [
+  # The generated Morpheus API client (pip's build artefacts in sdk/build included).
+  '^(.*/)?plugins/module_utils/sdk(/|$)',
+  # The Makefile-managed toolchain and ansible-test results.
+  '^(.*/)?[.]venv(/|$)',
+  '^(.*/)?tests/output(/|$)',
+]

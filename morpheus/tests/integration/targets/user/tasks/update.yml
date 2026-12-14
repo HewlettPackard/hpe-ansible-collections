@@ -1,0 +1,320 @@
+---
+# Change every changeable attribute in one update, then re-apply unchanged.
+# The update clears first_name and last_name with null, and the re-apply
+# leaves them cleared (MORPH-17990).
+
+- name: Change every changeable attribute in one update
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    username: "{{ user_name_renamed }}"
+    email: "bar-{{ morpheus_test_run_id }}@testacc.com"
+    password: Secret456!
+    update_password: always
+    role_ids:
+      - "{{ role_b }}"
+      - "{{ role_a }}"
+    first_name: null
+    last_name: null
+    linux_username: torvalds
+    linux_password: Linux1.0!
+    linux_key_pair_id: "{{ key_pair_b | default(omit) }}"
+    receive_notifications: true
+    windows_username: gates
+    windows_password: Windows95!
+  register: updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.user.id == user_id | int
+      - updated.user.username == user_name_renamed
+      - updated.user.email == 'bar-' ~ morpheus_test_run_id ~ '@testacc.com'
+      - updated.user.role_ids | sort == [role_a | int, role_b | int] | sort
+      - updated.user.first_name is none
+      - updated.user.last_name is none
+      - updated.user.linux_username == 'torvalds'
+      - updated.user.windows_username == 'gates'
+      - updated.user.receive_notifications == true
+      - updated.diff.before.username == user_name
+      - updated.diff.after.username == user_name_renamed
+      - updated.diff.after.password == '<updated>'
+
+- name: Verify the key pair change
+  ansible.builtin.assert:
+    that:
+      - updated.user.linux_key_pair_id == key_pair_b | int
+  when: key_pair_b is defined
+
+# update_password=always sent the new password: it signs in, the old one no
+# longer does.
+- name: Check the new password was sent
+  ansible.builtin.include_tasks: sign_in.yml
+  vars:
+    sign_in_username: "{{ user_name_renamed }}"
+    sign_in_expect:
+      "Secret456!": true
+      "Secret123!": false
+  when: user_can_sign_in | bool
+
+- name: Apply the same desired state again (passwords only on create)
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    username: "{{ user_name_renamed }}"
+    email: "bar-{{ morpheus_test_run_id }}@testacc.com"
+    password: Secret456!
+    role_ids:
+      - "{{ role_b }}"
+      - "{{ role_a }}"
+    first_name: null
+    last_name: null
+    linux_username: torvalds
+    linux_password: Linux1.0!
+    linux_key_pair_id: "{{ key_pair_b | default(omit) }}"
+    receive_notifications: true
+    windows_username: gates
+    windows_password: Windows95!
+  register: updated_again
+
+- name: Verify the second apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+      - updated_again.user == updated.user
+
+- name: Find the renamed user by its new username
+  hpe.morpheus.user:
+    username: "{{ user_name_renamed }}"
+  register: renamed_lookup
+
+- name: Verify the rename took effect
+  ansible.builtin.assert:
+    that:
+      - renamed_lookup is not changed
+      - renamed_lookup.user.id == user_id | int
+
+- name: Remember the new name for the phases that follow
+  ansible.builtin.set_fact:
+    user_current_name: "{{ user_name_renamed }}"
+
+- name: Confirm the old username no longer resolves
+  hpe.morpheus.user:
+    username: "{{ user_name }}"
+    state: absent
+  # Predict only: should the rename have silently failed, a real run would
+  # delete the test user.
+  check_mode: true
+  register: old_name
+
+- name: Verify the old username is gone
+  ansible.builtin.assert:
+    that:
+      - old_name is not changed
+      - old_name.user is none
+
+# role_ids is the set of roles the user must hold; the module never removes
+# a role, so asking for one of the two held roles changes nothing.
+
+- name: Ask for one of the roles the user already holds
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    role_ids:
+      - "{{ role_b }}"
+  register: one_role
+
+- name: Verify the other role was left in place
+  ansible.builtin.assert:
+    that:
+      - one_role is not changed
+      - one_role.user.role_ids | sort == [role_a | int, role_b | int] | sort
+
+- name: Re-send the passwords with update_password=always
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    password: Secret456!
+    update_password: always
+  register: password_always
+
+- name: Verify a forced password update always reports a change
+  ansible.builtin.assert:
+    that:
+      - password_always is changed
+      - password_always.user == one_role.user
+      - password_always.diff.before.password == '<unknown>'
+      - password_always.diff.after.password == '<updated>'
+
+# A password goes to Morpheus only with update_password=always. Without it a
+# different password is not a change, and the user keeps the one sent above.
+
+- name: Run with a different password and the default update_password
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    password: SomethingElse1!
+  register: password_not_sent
+
+- name: Verify a password alone is not a change
+  ansible.builtin.assert:
+    that:
+      - password_not_sent is not changed
+
+- name: Check the offered password was not sent
+  ansible.builtin.include_tasks: sign_in.yml
+  vars:
+    sign_in_username: "{{ user_name_renamed }}"
+    sign_in_expect:
+      "Secret456!": true
+      "SomethingElse1!": false
+  when: user_can_sign_in | bool
+
+# Clearing the OS usernames: the API rejects an explicit null for these two
+# with HTTP 500, so the module sends an empty string, which reads back as
+# null (MORPH-18060 / MORPH-18061). The key pair is cleared with them.
+
+- name: Clear the Linux and Windows usernames, and the key pair
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    linux_username: null
+    windows_username: null
+    linux_key_pair_id: null
+  register: os_names_cleared
+
+- name: Verify both usernames were cleared
+  ansible.builtin.assert:
+    that:
+      - os_names_cleared is changed
+      - os_names_cleared.user.linux_username is none
+      - os_names_cleared.user.windows_username is none
+      - os_names_cleared.diff.before.linux_username == 'torvalds'
+      - os_names_cleared.diff.after.linux_username is none
+      - os_names_cleared.user.linux_key_pair_id is none
+
+- name: Clear them again, the usernames with the empty string
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    linux_username: ""
+    windows_username: ""
+    linux_key_pair_id: null
+  register: os_names_cleared_again
+
+- name: Verify clearing is idempotent, whichever form clears
+  ansible.builtin.assert:
+    that:
+      - os_names_cleared_again is not changed
+
+# -- require_password_change (MORPH-18374) -------------------------------------
+# The user create.yml made with require_password_change. The module applies
+# the flag with a password it sends -- on create, and with
+# update_password=always -- and never on its own.
+
+# The user changes the password, which clears the flag; the API stands in
+# for the user here. The task that created the user is not a change, and
+# does not expire the password again.
+- name: Clear the expiry, as the user's own password change does
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/users/{{ expiring.user.id }}"
+    method: PUT
+    body_format: json
+    body:
+      user:
+        passwordExpired: false
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+
+- name: Run the task that created the user again
+  hpe.morpheus.user:
+    username: "{{ user_name_expiring }}"
+    email: "{{ user_name_expiring }}@testacc.com"
+    password: Secret123!
+    require_password_change: true
+    role_ids:
+      - "{{ role_a }}"
+  register: expiring_cleared
+
+- name: Verify the user's own change is left alone
+  ansible.builtin.assert:
+    that:
+      - expiring_cleared is not changed
+      - expiring_cleared.user.password_expired == false
+
+# A new password from the administrator is temporary again.
+- name: Set a new password the user must change
+  hpe.morpheus.user:
+    id: "{{ expiring.user.id }}"
+    password: Secret456!
+    update_password: always
+    require_password_change: true
+  register: expiring_reset
+
+- name: Verify the new password is marked expired
+  ansible.builtin.assert:
+    that:
+      - expiring_reset is changed
+      - expiring_reset.diff.after.password == '<updated>'
+      - expiring_reset.user.password_expired == true
+
+- name: Check the new password signs in
+  ansible.builtin.include_tasks: sign_in.yml
+  vars:
+    sign_in_username: "{{ user_name_expiring }}"
+    sign_in_expect:
+      "Secret456!": true
+  when: user_can_sign_in | bool
+
+# Without require_password_change a new password is not a temporary one: the
+# flag is not sent, so the password stays unexpired (the flag is cleared
+# first, as above).
+- name: Clear the expiry again
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/users/{{ expiring.user.id }}"
+    method: PUT
+    body_format: json
+    body:
+      user:
+        passwordExpired: false
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+
+- name: Set a new password without require_password_change
+  hpe.morpheus.user:
+    id: "{{ expiring.user.id }}"
+    password: Secret789!
+    update_password: always
+    require_password_change: false
+  register: expiring_permanent
+
+- name: Verify the new password is not marked expired
+  ansible.builtin.assert:
+    that:
+      - expiring_permanent is changed
+      - expiring_permanent.user.password_expired == false
+
+- name: Check the new password signs in
+  ansible.builtin.include_tasks: sign_in.yml
+  vars:
+    sign_in_username: "{{ user_name_expiring }}"
+    sign_in_expect:
+      "Secret789!": true
+  when: user_can_sign_in | bool
+
+# Unset, an unrelated change does not expire the password either.
+- name: Change only the user's email
+  hpe.morpheus.user:
+    id: "{{ expiring.user.id }}"
+    email: "{{ user_name_expiring }}-2@testacc.com"
+  register: expiring_email
+
+- name: Change it again
+  hpe.morpheus.user:
+    id: "{{ expiring.user.id }}"
+    email: "{{ user_name_expiring }}-2@testacc.com"
+  register: expiring_email_again
+
+- name: Verify the unrelated change left the password unexpired
+  ansible.builtin.assert:
+    that:
+      - expiring_email is changed
+      - expiring_email.user.email == user_name_expiring ~ '-2@testacc.com'
+      - expiring_email.user.password_expired == false
+      - expiring_email_again is not changed

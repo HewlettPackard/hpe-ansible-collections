@@ -1,0 +1,49 @@
+---
+# Destroy: state=absent uninstalls this licence only, by key id, and is
+# idempotent afterwards; selecting it by key finds nothing either. The
+# always: block in main.yml re-installs the licence afterwards.
+
+- name: Make sure the licence is installed, so that absent uninstalls it
+  hpe.morpheus.license:
+    key: "{{ morpheus_test_license_key }}"
+    state: present
+  register: before_absent
+
+- name: Uninstall the licence by key id
+  hpe.morpheus.license:
+    id: "{{ license_key_id }}"
+    state: absent
+  register: uninstalled
+  diff: true
+
+- name: Read the installed licences after the uninstall
+  ansible.builtin.include_tasks: installed.yml
+
+- name: Verify the uninstall
+  ansible.builtin.assert:
+    that:
+      - uninstalled is changed
+      - uninstalled.license == before_absent.license
+      - uninstalled.diff.before == before_absent.license
+      - uninstalled.diff.after is none
+      - license_key_id not in license_installed_key_ids
+
+- name: Uninstall again by key id (nothing to do)
+  hpe.morpheus.license:
+    id: "{{ license_key_id }}"
+    state: absent
+  register: absent_again
+
+- name: Uninstall again by key (nothing to do)
+  hpe.morpheus.license:
+    key: "{{ morpheus_test_license_key }}"
+    state: absent
+  register: absent_by_key
+
+- name: Verify the repeated uninstalls changed nothing
+  ansible.builtin.assert:
+    that:
+      - absent_again is not changed
+      - absent_again.license is none
+      - absent_by_key is not changed
+      - absent_by_key.license is none

@@ -1,0 +1,86 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# A name no group of the
+# cluster has fails the lookup.
+- name: Look up a cluster affinity group that does not exist
+  hpe.morpheus.cluster_affinity_group_info:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ cluster_affinity_group_info_name_missing }}"
+  register: cluster_affinity_group_info_missing
+  failed_when: "'no cluster affinity group found' not in (cluster_affinity_group_info_missing.msg | default(''))"
+
+# A cluster the appliance does not know answers both
+# paths with the same 404 (Cluster not found). Each fails with the
+# appliance's message, not as a missing group.
+- name: Look up an affinity group of a cluster that does not exist, by name
+  hpe.morpheus.cluster_affinity_group_info:
+    cluster_id: 2147483647
+    name: "{{ cluster_affinity_group_info_name }}"
+  register: cluster_affinity_group_info_no_cluster_by_name
+  failed_when: >-
+    cluster_affinity_group_info_no_cluster_by_name.status_code | default(0) != 404
+    or 'Cluster not found' not in (cluster_affinity_group_info_no_cluster_by_name.msg | default(''))
+
+- name: Look up an affinity group of a cluster that does not exist, by id
+  hpe.morpheus.cluster_affinity_group_info:
+    cluster_id: 2147483647
+    id: "{{ cluster_affinity_group_info_id }}"
+  register: cluster_affinity_group_info_no_cluster_by_id
+  failed_when: >-
+    cluster_affinity_group_info_no_cluster_by_id.status_code | default(0) != 404
+    or 'Cluster not found' not in (cluster_affinity_group_info_no_cluster_by_id.msg | default(''))
+
+# Since Morpheus 8.0.10 a name is not unique within a
+# cluster. The resource module would find the existing group by its name,
+# so the twin is made with a raw POST.
+- name: Create a second group of the same name
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}/affinity-groups"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    body_format: json
+    body:
+      affinityGroup:
+        name: "{{ cluster_affinity_group_info_name }}"
+        affinityType: KEEP_SEPARATE
+        active: true
+        servers: "{{ affinity_server_ids[:1] }}"
+  register: cluster_affinity_group_info_twin
+
+- name: Remember the twin for the cleanup
+  ansible.builtin.set_fact:
+    cluster_affinity_group_info_twin_ids: "{{ cluster_affinity_group_info_twin_ids + [cluster_affinity_group_info_twin.json.affinityGroup.id] }}"
+
+- name: Look up the shared name
+  hpe.morpheus.cluster_affinity_group_info:
+    cluster_id: "{{ affinity_cluster_id }}"
+    name: "{{ cluster_affinity_group_info_name }}"
+  register: cluster_affinity_group_info_ambiguous
+  failed_when: "'multiple cluster affinity groups were returned' not in (cluster_affinity_group_info_ambiguous.msg | default(''))"
+
+- name: Verify both ids are reported
+  ansible.builtin.assert:
+    that:
+      - >-
+        cluster_affinity_group_info_ambiguous.ids | map('int') | sort
+        == [cluster_affinity_group_info_id | int, cluster_affinity_group_info_twin_ids[0] | int] | sort
+
+- name: Delete the twin
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ cluster_affinity_group_info_twin_ids[0] }}"
+    state: absent
+  register: cluster_affinity_group_info_twin_deleted
+
+- name: Verify the twin is gone
+  ansible.builtin.assert:
+    that:
+      - cluster_affinity_group_info_twin_deleted is changed
+
+- name: Forget the deleted twin
+  ansible.builtin.set_fact:
+    cluster_affinity_group_info_twin_ids: []

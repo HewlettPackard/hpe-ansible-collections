@@ -1,0 +1,244 @@
+---
+# Provision one instance, then list it back every way the module filters:
+# by id; by cloud, status and an exact name pattern; by cloud and status
+# among the other instances there; by uuid, phrase, label, group with
+# instance type and environment, plan code, display-name and cloud-id
+# patterns, and by all of its labels. Each filter is then shown to be applied rather than ignored: a
+# value the instance does not have returns an empty list.
+
+- name: Provision the instance to list
+  hpe.morpheus.instance:
+    name: "{{ instances_info_name }}"
+    cloud_id: "{{ instances_info_cloud_id | int }}"
+    group_id: "{{ instances_info_group.group.id | int }}"
+    instance_type_id: "{{ instances_info_type_id | int }}"
+    layout_id: "{{ instances_info_layout_id | int }}"
+    plan_id: "{{ instances_info_plan_id | int }}"
+    instance_context: dev
+    labels:
+      - "{{ instances_info_label }}"
+    network_interfaces:
+      - network_id: "{{ instances_info_network_id | int }}"
+    # storage_type_id 1 is the seeded "standard" disk type.
+    volumes:
+      - "{{ {'root_volume': true, 'name': 'root', 'size': 10, 'storage_type_id': 1} | combine(instances_info_placement) }}"
+    config_hvm:
+      resource_pool_id: "{{ instances_info_pool }}"
+      no_agent: "{{ morpheus_test_hvm_no_agent | bool }}"
+      create_user: false
+    wait_timeout: "{{ instances_info_wait_timeout | int }}"
+  register: instances_info_created
+
+- name: Record the instance
+  ansible.builtin.set_fact:
+    instances_info_id: "{{ instances_info_created.instance.id | int }}"
+    instances_info_exact: "^{{ instances_info_name | regex_escape }}$"
+
+# -- the published example -----------------------------------------------------
+
+- name: List the instance by id
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+  register: instances_info_check
+
+- name: Verify the listing by id
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by id
+
+- name: Keep the listing by id
+  ansible.builtin.set_fact:
+    instances_info_known: "{{ instances_info_check.instances | first }}"
+
+- name: List the instance by cloud, status and an exact name pattern
+  hpe.morpheus.instances_info:
+    cloud_id: "{{ instances_info_cloud_id | int }}"
+    status: running
+    filter:
+      - name: name
+        values:
+          - "{{ instances_info_exact }}"
+  register: instances_info_check
+
+- name: Verify the listing by name pattern
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by cloud, status and name pattern
+
+- name: List the running instances of the cloud (in check mode, which still lists)
+  hpe.morpheus.instances_info:
+    cloud_id: "{{ instances_info_cloud_id | int }}"
+    status: running
+  check_mode: true
+  register: instances_info_running
+
+- name: Verify the instance is among them and every one honours the filters
+  ansible.builtin.assert:
+    that:
+      - instances_info_running is not changed
+      - instances_info_running.instances | length > 0
+      - instances_info_id | int in instances_info_running.instances | map(attribute='id') | list
+      - instances_info_running.instances | rejectattr('status', 'equalto', 'running') | list | length == 0
+      - instances_info_running.instances | map(attribute='cloud') | map(attribute='name') | reject('equalto', instances_info_cloud_name) | list | length == 0
+
+# -- the remaining arguments -----------------------------------------------------
+
+- name: List the instance by uuid
+  hpe.morpheus.instances_info:
+    uuid:
+      - "{{ instances_info_known.uuid }}"
+  register: instances_info_check
+
+- name: Verify the listing by uuid
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by uuid
+
+- name: List the instance by phrase
+  hpe.morpheus.instances_info:
+    phrase: "{{ instances_info_name }}"
+  register: instances_info_check
+
+- name: Verify the listing by phrase
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by phrase
+
+# Any of several labels matches; the instance carries only the first.
+- name: List the instance by label
+  hpe.morpheus.instances_info:
+    labels:
+      - "{{ instances_info_label }}"
+      - "{{ instances_info_label }}-other"
+  register: instances_info_check
+
+- name: Verify the listing by label
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by label
+
+# Every label given must be present: the one it carries alone qualifies.
+- name: List the instance by all of its labels
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    all_labels:
+      - "{{ instances_info_label }}"
+  register: instances_info_check
+
+- name: Verify the listing by all of its labels
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by all of its labels
+
+- name: List the instance by group, instance type and environment
+  hpe.morpheus.instances_info:
+    group_id: "{{ instances_info_group.group.id | int }}"
+    instance_type: "{{ instances_info_known.instance_type.code }}"
+    environment: dev
+  register: instances_info_check
+
+- name: Verify the listing by group, instance type and environment
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by group, instance type and environment
+
+- name: List the instance by id and plan code
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    plan_code:
+      - "{{ instances_info_known.plan.code }}"
+  register: instances_info_check
+
+- name: Verify the listing by plan code
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by id and plan code
+
+- name: List the instance by id with display-name and cloud-id patterns
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    filter:
+      - name: display_name
+        values:
+          - "{{ instances_info_exact }}"
+      - name: cloud_id
+        values:
+          - "^{{ instances_info_cloud_id }}$"
+  register: instances_info_check
+
+- name: Verify the listing by display-name and cloud-id patterns
+  ansible.builtin.include_tasks: check_element.yml
+  vars:
+    instances_info_how: by display-name and cloud-id patterns
+
+# -- filters are applied, not ignored ---------------------------------------------
+
+- name: List the instance with a status it does not have
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    status: stopped
+  register: instances_info_wrong_status
+
+- name: List the instance with an environment it does not have
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    environment: production
+  register: instances_info_wrong_environment
+
+- name: List the instance with a label it does not have
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    labels:
+      - "{{ instances_info_label }}-other"
+  register: instances_info_wrong_label
+
+- name: List the instance requiring a label it does not have alongside one it does
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    all_labels:
+      - "{{ instances_info_label }}"
+      - "{{ instances_info_label }}-other"
+  register: instances_info_missing_one_of_all_labels
+
+- name: List the instance with a name pattern it cannot match
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    filter:
+      - name: name
+        values:
+          - "^no-such-instance-{{ instances_info_name | regex_escape }}$"
+  register: instances_info_wrong_block
+
+- name: List the instance among the instances pending removal only
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+    deleted: true
+  register: instances_info_deleted_only
+
+# A failed listing stops the play at its own task, so only the shape of a
+# successful answer is asserted here.
+- name: Verify each returns an empty list
+  ansible.builtin.assert:
+    that:
+      - item is not changed
+      - item.instances == []
+    fail_msg: "{{ item.invocation.module_args | default({}) }} returned {{ item.instances | default('no list') }}"
+  loop:
+    - "{{ instances_info_wrong_status }}"
+    - "{{ instances_info_wrong_environment }}"
+    - "{{ instances_info_wrong_label }}"
+    - "{{ instances_info_missing_one_of_all_labels }}"
+    - "{{ instances_info_wrong_block }}"
+    - "{{ instances_info_deleted_only }}"
+  loop_control:
+    label: "{{ item.instances | default('no list') | length }} returned"

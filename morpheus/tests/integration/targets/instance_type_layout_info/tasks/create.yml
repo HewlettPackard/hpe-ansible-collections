@@ -1,0 +1,146 @@
+---
+# The fixtures every lookup below reads: two layouts sharing one name on one
+# instance type, (a) version "1" sort order 0 and (b) version "2" sort order
+# 5, created with POST /api/library/instance-types/{id}/layouts.
+
+- name: List the instance types
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/instance-types?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: instance_type_layout_info_types
+
+# Prefer the last stock instance type listed (a system type, not a test
+# leftover) so the fixture never hangs off an object another run may delete.
+- name: Pick the instance type the layouts belong to
+  ansible.builtin.set_fact:
+    instance_type_layout_info_type: >-
+      {{ (instance_type_layout_info_stock or instance_type_layout_info_all) | last }}
+  vars:
+    instance_type_layout_info_all: "{{ instance_type_layout_info_types.json.instanceTypes }}"
+    instance_type_layout_info_stock: >-
+      {{ instance_type_layout_info_all | selectattr('code', 'string')
+         | rejectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-') | list }}
+
+- name: Record the instance type used
+  ansible.builtin.debug:
+    msg: "Layouts are created on instance type {{ instance_type_layout_info_type.name }} (id {{ instance_type_layout_info_type.id }}, code {{ instance_type_layout_info_type.code }})"
+
+- name: Create the two same-name layouts
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/instance-types/{{ instance_type_layout_info_type.id }}/layouts"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    body_format: json
+    body:
+      instanceTypeLayout:
+        name: "{{ instance_type_layout_info_name }}"
+        instanceVersion: "{{ item.version }}"
+        provisionTypeCode: kvm
+        sortOrder: "{{ item.sort_order }}"
+  loop:
+    - {version: "1", sort_order: 0}
+    - {version: "2", sort_order: 5}
+  register: instance_type_layout_info_created
+  # Never fails here: whatever was created is recorded first, so that the
+  # always: cleanup removes a layout the other POST left alone; the assert
+  # below fails the run.
+  failed_when: false
+
+- name: Remember the created layouts for the cleanup
+  ansible.builtin.set_fact:
+    instance_type_layout_info_created_ids: >-
+      {{ instance_type_layout_info_created.results
+         | selectattr('json', 'defined') | map(attribute='json')
+         | selectattr('instanceTypeLayout', 'defined') | map(attribute='instanceTypeLayout')
+         | selectattr('id', 'defined') | map(attribute='id') | list }}
+
+- name: Verify both layouts were created
+  ansible.builtin.assert:
+    that:
+      - instance_type_layout_info_created.results | map(attribute='status') | reject('==', 200) | list == []
+      - instance_type_layout_info_created_ids | length == 2
+    fail_msg: >-
+      creating the layouts failed:
+      {{ instance_type_layout_info_created.results | map(attribute='status') | list }}
+      {{ instance_type_layout_info_created.results | map(attribute='json', default={}) | list }}
+
+- name: Record each layout's id
+  ansible.builtin.set_fact:
+    instance_type_layout_info_v1_id: "{{ instance_type_layout_info_created_ids[0] }}"
+    instance_type_layout_info_v2_id: "{{ instance_type_layout_info_created_ids[1] }}"
+
+# Found by id: every returned attribute matches the created layout,
+# sort_order included.
+- name: Look up the instance type layout by id
+  block:
+    - name: Look up the version 1 layout by id
+      hpe.morpheus.instance_type_layout_info:
+        id: "{{ instance_type_layout_info_v1_id }}"
+      register: instance_type_layout_info_by_id
+
+    - name: Verify the layout found by id
+      ansible.builtin.assert:
+        that:
+          - instance_type_layout_info_by_id is not changed
+          - instance_type_layout_info_by_id.instance_type_layout.id == instance_type_layout_info_v1_id | int
+          - instance_type_layout_info_by_id.instance_type_layout.name == instance_type_layout_info_name
+          - instance_type_layout_info_by_id.instance_type_layout.version == '1'
+          - instance_type_layout_info_by_id.instance_type_layout.sort_order == 0
+
+# Found by name. Two layouts share the name, and name alone must return the
+# one with the highest sort order (the module's documented rule).
+- name: Look up the instance type layout by name
+  block:
+    - name: Look up the layouts by name
+      hpe.morpheus.instance_type_layout_info:
+        name: "{{ instance_type_layout_info_name }}"
+      register: instance_type_layout_info_by_name
+
+    - name: Verify the highest-ordered layout was returned
+      ansible.builtin.assert:
+        that:
+          - instance_type_layout_info_by_name is not changed
+          - instance_type_layout_info_by_name.instance_type_layout.id == instance_type_layout_info_v2_id | int
+          - instance_type_layout_info_by_name.instance_type_layout.version == '2'
+          - instance_type_layout_info_by_name.instance_type_layout.sort_order == 5
+
+    - name: Look up the layouts by the name in upper case
+      hpe.morpheus.instance_type_layout_info:
+        name: "{{ instance_type_layout_info_name | upper }}"
+      register: instance_type_layout_info_by_upper
+
+    - name: Verify names match case-insensitively
+      ansible.builtin.assert:
+        that:
+          - instance_type_layout_info_by_upper.instance_type_layout == instance_type_layout_info_by_name.instance_type_layout
+
+# Version selects each.
+- name: Look up each layout by name and version
+  block:
+    - name: Look up each version by name and version
+      hpe.morpheus.instance_type_layout_info:
+        name: "{{ instance_type_layout_info_name }}"
+        version: "{{ item }}"
+      loop: ["1", "2"]
+      register: instance_type_layout_info_by_version
+
+    - name: Verify each version selects its layout
+      ansible.builtin.assert:
+        that:
+          - instance_type_layout_info_by_version.results[0].instance_type_layout.id == instance_type_layout_info_v1_id | int
+          - instance_type_layout_info_by_version.results[0].instance_type_layout.version == '1'
+          - instance_type_layout_info_by_version.results[1].instance_type_layout.id == instance_type_layout_info_v2_id | int
+          - instance_type_layout_info_by_version.results[1].instance_type_layout.version == '2'
+          - instance_type_layout_info_by_version.results[0].instance_type_layout == instance_type_layout_info_by_id.instance_type_layout
+
+# The layout's instance type.
+- name: Verify the layout's instance type
+  ansible.builtin.assert:
+    that:
+      - instance_type_layout_info_by_id.instance_type_layout.instance_type.id == instance_type_layout_info_type.id
+      - instance_type_layout_info_by_id.instance_type_layout.instance_type.name == instance_type_layout_info_type.name
+      - instance_type_layout_info_by_id.instance_type_layout.instance_type.code == instance_type_layout_info_type.code

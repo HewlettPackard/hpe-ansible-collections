@@ -1,0 +1,41 @@
+---
+# Integration tests for hpe.morpheus.os_type_info.
+#
+# create.yml   the seeded "debian 12 64-bit" OS type is looked up by name and
+#              its attributes verified; the same OS type is looked up by its
+#              discovered id (ids differ between appliances, so the id is
+#              discovered with a raw API call first).
+# errors.yml   a name no OS type has fails the lookup.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_os_type_info.py).
+#
+# OS types are seeded by the appliance; the target makes no change at all, so
+# there is no always: cleanup, nothing for morpheus_test_keep to keep and
+# nothing in sweep.yml.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=...`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors.
+#                         create always runs.
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    os_type_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the os_type_info module tests
+  module_defaults:
+    hpe.morpheus.os_type_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ os_type_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

@@ -1,0 +1,45 @@
+---
+# A default schedule that does not exist is refused as HTTP 200 with
+# success:false, which the module reports as a failure; a schedule of 0
+# (null clears one) is refused before any call; plus the singleton's missing
+# state argument.
+
+# Expected failures are written as `failed_when: <not the expected outcome>`.
+
+- name: Read the settings before the refusals
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Remember them
+  ansible.builtin.set_fact:
+    setting_backup_untouched: "{{ setting_backup_read }}"
+
+- name: Try to point the default schedule at one that does not exist
+  hpe.morpheus.setting_backup:
+    default_backup_schedule_id: 999999999
+  register: setting_backup_refused
+  # The module must report the appliance's validation errors as well as its
+  # message: the controller refuses the schedule under errors.defaultSchedule.
+  failed_when: >-
+    setting_backup_refused.msg | default('') is not search('^updating the backup settings: ')
+    or setting_backup_refused.api_request.body.backupSettings.defaultSchedule.id | default(0) != 999999999
+    or setting_backup_refused.errors.defaultSchedule is not defined
+
+- name: Try to clear the default schedule with 0
+  hpe.morpheus.setting_backup:
+    default_backup_schedule_id: 0
+  register: setting_backup_zero
+  failed_when: "setting_backup_zero.msg | default('') is not search('default_backup_schedule_id cannot be 0')"
+
+- name: Try to delete the backup settings
+  hpe.morpheus.setting_backup:
+    state: absent
+  register: setting_backup_absent
+  failed_when: "setting_backup_absent.msg | default('') is not search('Unsupported parameters.*state')"
+
+- name: Read the settings after the refusals
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Verify the refusals changed nothing
+  ansible.builtin.assert:
+    that:
+      - setting_backup_read == setting_backup_untouched

@@ -1,0 +1,83 @@
+---
+# Deletion, with check mode and idempotency.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.user:
+    username: "{{ user_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.user.id == user_id | int
+      - delete_predicted.diff.after is none
+
+- name: Confirm the user still exists
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+  register: still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - still_there is not changed
+      - still_there.user.id == user_id | int
+
+- name: Delete the user by username
+  hpe.morpheus.user:
+    username: "{{ user_current_name }}"
+    state: absent
+  register: deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.user.id == user_id | int
+      - deleted.diff.before.username == user_current_name
+      - deleted.diff.after is none
+
+- name: Delete the user again
+  hpe.morpheus.user:
+    username: "{{ user_current_name }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the user again by id
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    state: absent
+  register: deleted_by_id
+
+- name: Verify deleting a missing user is not a change
+  ansible.builtin.assert:
+    that:
+      - deleted_again is not changed
+      - deleted_again.user is none
+      - deleted_by_id is not changed
+      - deleted_by_id.user is none
+
+- name: Try to read the deleted user by id
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found')"
+
+- name: Delete the minimal, tenant and expiring users by id
+  hpe.morpheus.user:
+    id: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ minimal.user.id }}"
+    - "{{ tenant_user.user.id }}"
+    - "{{ expiring.user.id }}"
+  register: others_deleted
+
+- name: Verify the other users were deleted
+  ansible.builtin.assert:
+    that:
+      - others_deleted.results | map(attribute='changed') | list == [true, true, true]

@@ -1,0 +1,162 @@
+---
+# Integration tests for hpe.morpheus.cloud.
+#
+# create.yml      an HVM cloud with every attribute, verified and read back
+#                 by a bare id; the same cloud through the free-form config
+#                 with cloud_type_code given explicitly; the cloud assigned
+#                 the internal backup provider on create and reading it back;
+#                 a minimal cloud created without one reads back the provider
+#                 Morpheus assigns; a cloud created through the API without
+#                 certificateProvider reads back by id with the documented
+#                 default, "internal" (MORPH-16192), and a task stating that
+#                 default is not a change.
+# check_mode.yml  each single-field change predicted in check mode without
+#                 touching the appliance; security_mode and enabled are only
+#                 ever predicted -- flipping them acts on the appliance beyond
+#                 the cloud object itself.
+# update.yml      every changeable attribute changed in one update and the
+#                 re-apply unchanged; an update that omits backup_provider_ids
+#                 leaves it alone; code, labels, location, appliance_url,
+#                 data_center_name, external_id and keyboard_layout cleared
+#                 with null and import_existing_vms back to "off", then
+#                 unchanged on re-run with "" / [] (MORPH-17990).
+# errors.yml      a create refused when a create-time requirement is missing
+#                 or a choice is invalid; the tenant/type guards;
+#                 visibility=public needs the master tenant (MORPH-16419;
+#                 sub-tenant callers only).
+# absent.yml      delete; delete again unchanged.
+#
+# Backup providers: the internal one ("morpheus") is found through the
+# backupProviders option source, else the first listed; skipped when the
+# appliance has none. Before Morpheus 9.0.2 the cloud API does not report
+# backup providers, and the steps check that none is reported instead.
+#
+# Only HVM (standard) clouds are created: they need no external credentials.
+# The Azure, vSphere and AWS typed blocks would, so they are not exercised
+# live; nor is a config_vmware password (the module keeps no password digest
+# and never compares one, so there is nothing to test without a vCenter).
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         (create always runs: every later phase depends on
+#                         the cloud it creates)
+#   morpheus_test_keep    true leaves the created clouds on the appliance for
+#                         manual inspection (skips the cleanup below); note the
+#                         absent phase deletes them itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+# Which backup-provider read-backs apply depends on the version; the run
+# fails when it cannot determine it rather than guess.
+- name: Check that the appliance reports its version
+  ansible.builtin.assert:
+    that:
+      - morpheus_test_appliance_version | length > 0
+    fail_msg: >-
+      GET /api/whoami returned no appliance.buildVersion, so the backup provider
+      steps cannot tell whether this Morpheus reports a cloud's backup providers
+      (9.0.2 and later do).
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    cloud_name: "{{ morpheus_test_prefix }}-cloud-{{ morpheus_test_run_id }}"
+    cloud_name_renamed: "{{ morpheus_test_prefix }}-cloud-{{ morpheus_test_run_id }}-renamed"
+    cloud_name_generic: "{{ morpheus_test_prefix }}-generic-{{ morpheus_test_run_id }}"
+    cloud_name_minimal: "{{ morpheus_test_prefix }}-min-{{ morpheus_test_run_id }}"
+    cloud_name_out_of_band: "{{ morpheus_test_prefix }}-oob-{{ morpheus_test_run_id }}"
+    cloud_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    cloud_name_ghost: "{{ morpheus_test_prefix }}-ghost-{{ morpheus_test_run_id }}"
+    cloud_code: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}"
+    # The caller's own tenant (from whoami).
+    cloud_tenant_id: "{{ morpheus_test_tenant_id | int }}"
+    # Sub-tenants cannot create public clouds (MORPH-16419).
+    cloud_visibility: "{{ 'public' if morpheus_test_is_master | bool else 'private' }}"
+    # The cloud API reports a cloud's backup providers from Morpheus 9.0.2.
+    cloud_reports_backup_providers: "{{ morpheus_test_appliance_version is version('9.0.2', '>=') }}"
+
+# Discover a group. Optional: with no group the clouds are created
+# unassigned.
+- name: Discover the groups a cloud can be assigned to
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/groups?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_groups
+  failed_when: false
+
+- name: Record the discovered groups
+  ansible.builtin.set_fact:
+    morpheus_test_group_ids: >-
+      {{ ((morpheus_groups.json | default({})).groups | default([])) | map(attribute='id') | list }}
+
+- name: Record a group to assign the clouds to
+  ansible.builtin.set_fact:
+    cloud_group_id: "{{ morpheus_test_group_ids | first | int }}"
+  when: morpheus_test_group_ids | length > 0
+
+# The internal backup provider ("morpheus"), found through the
+# backupProviders option source, else the first listed.
+- name: Discover the backup providers a cloud can be assigned
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/options/backupProviders?max=200"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_backup_providers
+
+- name: Record the internal backup provider
+  vars:
+    providers: "{{ morpheus_backup_providers.json.data | default([]) }}"
+  ansible.builtin.set_fact:
+    cloud_backup_provider_id: "{{ ((providers | selectattr('name', 'equalto', 'morpheus') | list) or providers) | map(attribute='value') | first | int }}"
+  when: providers | length > 0
+
+- name: Run the selected phases of the cloud module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, because every later phase depends on the cloud it
+    # creates.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cloud_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ cloud_name }} (id {{ created.cloud.id | default('not created') }}, current name {{ cloud_current_name | default(cloud_name) }})"
+          - "{{ cloud_name_generic }} (id {{ generic.cloud.id | default('not created') }})"
+          - "{{ cloud_name_minimal }} (id {{ minimal.cloud.id | default('not created') }})"
+          - "{{ cloud_name_out_of_band }} (id {{ out_of_band.cloud.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any cloud left behind by this run
+      hpe.morpheus.cloud:
+        name: "{{ item }}"
+        state: absent
+        force: true
+      loop:
+        - "{{ cloud_name }}"
+        - "{{ cloud_name_renamed }}"
+        - "{{ cloud_name_generic }}"
+        - "{{ cloud_name_minimal }}"
+        - "{{ cloud_name_out_of_band }}"
+        - "{{ cloud_name_missing }}"
+        - "{{ cloud_name_ghost }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

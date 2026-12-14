@@ -1,0 +1,11 @@
+---
+# "all" for the HVM example and its updates. The steps that need an HVM
+# image (image_id, user_data, the volume actual_size growth) or an affinity
+# group are gated inside the target, on "hvm" and "affinity_group" in
+# morpheus_test_capabilities (MORPHEUS_TEST_CAPABILITIES).
+#
+# Every instance is a real virtual machine on the HVM cluster the fixture
+# names (see defaults/main.yml): a full run provisions two to five VMs and
+# takes tens of minutes.
+morpheus_test_required_capabilities:
+  - all

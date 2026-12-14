@@ -1,0 +1,79 @@
+---
+# A bogus key is posted and the appliance refuses it with HTTP 400
+# and "Error decoding license", leaving the installed licence as it is. Plus
+# the module's own refusals: a key id alone cannot install, a key id that
+# contradicts the key, a short id, and no selector at all.
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to install a bogus key
+  hpe.morpheus.license:
+    key: "{{ license_bogus_key }}"
+    state: present
+  register: bogus
+  failed_when: "bogus.msg | default('') is not search('installing licence NOTAREAL: Error decoding license \\(HTTP 400 from POST /api/license\\)')"
+
+- name: Try to install a bogus key in check mode (the decoder refuses it too)
+  hpe.morpheus.license:
+    key: "{{ license_bogus_key }}"
+    state: present
+  check_mode: true
+  register: bogus_predicted
+  # The decoder's message is the decoding exception's text, not the install's
+  # fixed "Error decoding license", so only the shape is asserted.
+  failed_when: "bogus_predicted.msg | default('') is not search('decoding licence NOTAREAL: .*\\(HTTP 400 from POST /api/license/test\\)')"
+
+- name: Try to install by key id alone a licence that is not installed
+  hpe.morpheus.license:
+    id: "{{ license_bogus_key[:8] }}"
+    state: present
+  register: id_only
+  failed_when: "id_only.msg | default('') is not search('licence NOTAREAL is not installed; set key to install it')"
+
+- name: Try a key id that contradicts the key
+  hpe.morpheus.license:
+    id: "{{ license_bogus_key[:8] }}"
+    key: "{{ morpheus_test_license_key }}"
+    state: present
+  register: mismatch
+  failed_when: "mismatch.msg | default('') is not search('id NOTAREAL does not match key, whose key id is ' ~ license_key_id)"
+
+- name: Try an id that is too short to be a key id
+  hpe.morpheus.license:
+    id: abc
+    state: absent
+  register: short_id
+  failed_when: "short_id.msg | default('') is not search('id must be the licence.s key id, the first 8 characters of the key')"
+
+- name: Try without a selector at all
+  hpe.morpheus.license:
+    state: absent
+  register: no_selector
+  failed_when: "no_selector.msg | default('') is not search('one of the following is required: id, key')"
+
+- name: Try an empty key
+  hpe.morpheus.license:
+    key: "   "
+    state: present
+  register: empty_key
+  failed_when: "empty_key.msg | default('') is not search('key must not be empty')"
+
+# The failed apply must not have changed state: the real key still plans
+# empty, and the appliance still lists it.
+- name: Re-run with the real key
+  hpe.morpheus.license:
+    key: "{{ morpheus_test_license_key }}"
+    state: present
+  register: still_installed
+
+- name: Read the installed licences after the refusals
+  ansible.builtin.include_tasks: installed.yml
+
+- name: Verify the refusals changed nothing
+  ansible.builtin.assert:
+    that:
+      - still_installed is not changed
+      - still_installed.license.id == license_key_id
+      - license_key_id in license_installed_key_ids
+      - license_bogus_key[:8] not in license_installed_key_ids

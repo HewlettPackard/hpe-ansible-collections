@@ -1,0 +1,46 @@
+---
+# Each single-field change is predicted in check mode, with its diff, without
+# touching the appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    # field: the argument; value: what it is given; expected: the prediction.
+    setting_backup_changes: >-
+      {{ [{'field': 'scheduled_backups', 'value': true, 'expected': true},
+          {'field': 'create_backups', 'value': false, 'expected': false},
+          {'field': 'retention_count', 'value': 8, 'expected': 8}]
+         + ([{'field': 'default_backup_schedule_id', 'value': 0, 'expected': none}] if setting_backup_schedule_id is not none else [])
+         + ([{'field': 'default_backup_storage_bucket_id', 'value': 0, 'expected': none}] if setting_backup_bucket_id is not none else []) }}
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.setting_backup: {}
+  args: "{{ {item.field: item.value} }}"
+  check_mode: true
+  diff: true
+  loop: "{{ setting_backup_changes }}"
+  loop_control:
+    label: "{{ item.field }}"
+  register: setting_backup_predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - item is changed
+      - item.diff.after[item.item.field] == item.item.expected
+      - item.diff.before[item.item.field] != item.item.expected
+      - item.setting_backup == item.diff.after
+  loop: "{{ setting_backup_predicted.results }}"
+  loop_control:
+    label: "{{ item.item.field }}"
+
+- name: Read the settings back through the API
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Verify nothing was applied
+  ansible.builtin.assert:
+    that:
+      - setting_backup_read.backupsEnabled is false
+      - setting_backup_read.createBackups is true
+      - setting_backup_read.retentionCount == 7
+      - setting_backup_schedule_id is none or setting_backup_read.defaultSchedule.id == setting_backup_schedule_id | int
+      - setting_backup_bucket_id is none or setting_backup_read.defaultStorageBucket.id == setting_backup_bucket_id | int

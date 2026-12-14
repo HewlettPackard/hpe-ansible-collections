@@ -1,0 +1,64 @@
+---
+# Each single-field change must be predicted in check mode without touching
+# the appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { name: "{{ cloud_name_renamed }}" }                           # name change
+      - { code: changed }                                              # code change
+      - { external_id: changed }                                       # external_id change
+      - { agent_install_mode: cloudInit }                              # agent_install_mode change
+      - { appliance_url: "https://changed.com" }                       # appliance_url change
+      - { auto_recover_power_state: false }                            # auto_recover_power_state change
+      - { costing_mode: "off" }                                        # costing_mode change
+      - { data_center_name: changed }                                  # data_center_name change
+      - { enabled: false }                                             # enabled change
+      - { guidance_mode: manual }                                      # guidance_mode change
+      - { import_existing_vms: basic }                                 # import_existing_vms change
+      - { keyboard_layout: uk }                                        # keyboard_layout change
+      - { labels: [aLabel1, aLabel2, aLabel3] }                        # labels change
+      - { location: changed }                                          # location change
+      - { security_mode: internal }                                    # security_mode change
+      - { config_hvm: { certificate_provider: manual } }               # certificate_provider change
+      - { config_hvm: { enable_network_type_selection: true } }        # enable_network_type_selection change
+
+- name: Add the visibility flip when the caller is the master tenant
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'visibility': 'private'}] }}"
+  when: morpheus_test_is_master | bool
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [cloud_name]
+
+- name: Verify the predicted nested change
+  ansible.builtin.assert:
+    that:
+      - item.cloud.config_hvm.enable_network_type_selection == true
+      - item.diff.before.config_hvm.enable_network_type_selection == false
+  loop: "{{ predicted.results | selectattr('item.config_hvm', 'defined') | selectattr('item.config_hvm.enable_network_type_selection', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the cloud back after the check-mode runs
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.cloud == created.cloud

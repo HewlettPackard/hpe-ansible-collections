@@ -1,0 +1,147 @@
+---
+# Integration tests for hpe.morpheus.setting_backup (the backup settings, a
+# singleton).
+#
+# update.yml      a full set of values applied and read back, then
+#                 scheduled_backups and retention_count changed in place. The
+#                 default schedule and storage bucket are pointed at an
+#                 existing schedule and bucket the target discovers (one that
+#                 is not already the default); those steps are skipped when
+#                 the appliance has none.
+# idempotent.yml  the re-apply changes nothing; a run with no arguments reads
+#                 the settings and changes nothing.
+# check_mode.yml  each single-field change predicted, with its diff, the
+#                 appliance untouched.
+# clear.yml       the two references cleared with null (sent as the API's
+#                 clearDefaultSchedule / clearDefaultStorageBucket).
+# errors.yml      a default schedule that does not exist (999999999) is
+#                 refused by the API as HTTP 200 with success:false: a failure
+#                 carrying the appliance's errors, the settings untouched; a
+#                 schedule of 0 refused before any call; a singleton has no
+#                 state argument.
+#
+# backup_appliance is only ever set false: true makes Morpheus create a real
+# appliance database backup job. The module's refusal of backup_appliance: true
+# from a tenant other than the master (Morpheus would apply it to the master
+# tenant's appliance backup) is not exercised here -- the run has no subtenant
+# credentials -- and is pinned by the unit tests instead; the same goes for the
+# read-back check that fails a setting the API accepted but did not apply.
+#
+# The settings are a singleton for the whole appliance: the target needs the
+# `settings` capability (vars/main.yml) and restores the snapshot whatever
+# happens. A null retentionCount cannot be restored (the API ignores a null
+# retentionCount), so on an appliance that had none, the retention this run
+# set remains.
+#
+# Knobs:
+#   morpheus_test_phases  which phases to run, default all:
+#                         update, idempotent, check_mode, clear, errors
+#                         Every other phase works on the values update
+#                         applies, so update is always required.
+#   morpheus_test_keep    ignored: the snapshot is always restored, as the
+#                         settings are shared by everyone on the appliance.
+#                         The target creates no objects.
+
+- name: Snapshot the backup settings
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Record the settings to restore
+  ansible.builtin.set_fact:
+    setting_backup_before: "{{ setting_backup_read }}"
+
+- name: Check that the update phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'update' in morpheus_test_phases"
+    fail_msg: "every other phase works on the values the update phase applies; include update in PHASES"
+
+- name: Discover an execute schedule to point the default at
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/execute-schedules?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: setting_backup_schedules
+
+- name: Discover a storage bucket to point the default at
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/storage-buckets?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: setting_backup_buckets
+
+- name: Pick the fixtures (one that is not already the default; none when there is none)
+  ansible.builtin.set_fact:
+    setting_backup_schedule_id: >-
+      {{ setting_backup_schedules.json.schedules | default([], true) | map(attribute='id')
+         | reject('equalto', (setting_backup_before.defaultSchedule | default({}, true)).id | default(none))
+         | first | default(none) }}
+    setting_backup_bucket_id: >-
+      {{ setting_backup_buckets.json.storageBuckets | default([], true) | map(attribute='id')
+         | reject('equalto', (setting_backup_before.defaultStorageBucket | default({}, true)).id | default(none))
+         | first | default(none) }}
+
+- name: Run the selected phases of the setting_backup module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # idempotent and clear are not in the collection-wide default phase list
+    # (setup_morpheus defaults): they join the run whenever that default --
+    # every phase of this target the list does name -- is selected, as
+    # network's typed_hvm does; PHASES= naming them directly runs them too.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: >-
+        {{ setting_backup_test_all_phases
+           | select('in', morpheus_test_phases
+                    + (['idempotent', 'clear'] if setting_backup_test_all_phases | difference(['idempotent', 'clear']) | difference(morpheus_test_phases) | length == 0 else []))
+           | list }}
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Build the body that restores the snapshot
+      ansible.builtin.set_fact:
+        # The flags always, the retention only when there was one (a null is
+        # ignored by the API), the references by id or cleared with the clear
+        # commands.
+        setting_backup_restore: >-
+          {{ {'backupsEnabled': setting_backup_before.backupsEnabled | default(false) | bool,
+              'createBackups': setting_backup_before.createBackups | default(false) | bool,
+              'backupAppliance': setting_backup_before.backupAppliance | default(false) | bool}
+             | combine({'retentionCount': setting_backup_before.retentionCount} if setting_backup_before.retentionCount is not none else {})
+             | combine({'defaultSchedule': {'id': setting_backup_before.defaultSchedule.id}}
+                       if (setting_backup_before.defaultSchedule | default(none)) is not none
+                       else {'clearDefaultSchedule': true})
+             | combine({'defaultStorageBucket': {'id': setting_backup_before.defaultStorageBucket.id}}
+                       if (setting_backup_before.defaultStorageBucket | default(none)) is not none
+                       else {'clearDefaultStorageBucket': true}) }}
+
+    - name: Restore the backup settings from the snapshot
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/backup-settings"
+        method: PUT
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        body_format: json
+        body:
+          backupSettings: "{{ setting_backup_restore }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: setting_backup_restored
+      failed_when: not (setting_backup_restored.json.success | default(false) | bool)
+
+    - name: Verify the restore took
+      ansible.builtin.include_tasks: read_settings.yml
+
+    - name: Verify the settings are back to the snapshot
+      ansible.builtin.assert:
+        that:
+          - setting_backup_read.backupsEnabled | bool == setting_backup_before.backupsEnabled | default(false) | bool
+          - setting_backup_read.createBackups | bool == setting_backup_before.createBackups | default(false) | bool
+          - setting_backup_read.backupAppliance | bool == setting_backup_before.backupAppliance | default(false) | bool
+          - setting_backup_before.retentionCount is none or setting_backup_read.retentionCount == setting_backup_before.retentionCount
+          - (setting_backup_read.defaultSchedule | default({}, true)).id | default(none) == (setting_backup_before.defaultSchedule | default({}, true)).id | default(none)
+          - (setting_backup_read.defaultStorageBucket | default({}, true)).id | default(none) == (setting_backup_before.defaultStorageBucket | default({}, true)).id | default(none)
+        fail_msg: "the backup settings were not restored to the snapshot; compare setting_backup_read with setting_backup_before"

@@ -1,0 +1,40 @@
+# Copyright 2026 Hewlett Packard Enterprise Development LP
+
+name: Pyright
+
+permissions:
+  contents: read
+
+# Static type checking (make pyright) of the collection's own Python;
+# pyrightconfig.json excludes the vendored SDK. The venv it checks against is
+# the one `make deps` builds -- the same ansible-core line as the Sanity and
+# Unit workflows.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: morpheus
+
+jobs:
+  pyright:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          # Controller Python supported by ansible-core 2.21 (3.12-3.14).
+          python-version: '3.13'
+      - run: make deps
+      - name: Show versions under test
+        run: .venv/bin/python --version && .venv/bin/ansible --version | head -1 && .venv/bin/pyright --version
+      - run: make pyright

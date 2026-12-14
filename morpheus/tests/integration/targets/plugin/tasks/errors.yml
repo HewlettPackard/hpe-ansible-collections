@@ -1,0 +1,61 @@
+---
+# A jar_sha256 mismatch, exactly one jar source, and jar_url validation:
+# each fails before any API call.
+
+- name: Read the plugin before the failing calls
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+  register: plugin_before_errors
+
+- name: Install with a wrong jar_sha256
+  hpe.morpheus.plugin:
+    jar_path: "{{ plugin_jar_010 }}"
+    jar_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+  register: plugin_mismatch
+  ignore_errors: true
+
+- name: Give both jar sources
+  hpe.morpheus.plugin:
+    jar_path: "{{ plugin_jar_010 }}"
+    jar_url: https://plugins.example.com/x.jar
+  register: plugin_both_sources
+  ignore_errors: true
+
+- name: Give a plain http jar_url without jar_sha256
+  hpe.morpheus.plugin:
+    jar_url: http://plugins.example.com/x.jar
+  register: plugin_plain_http
+  ignore_errors: true
+
+- name: Give a jar_url that is not http
+  hpe.morpheus.plugin:
+    jar_url: ftp://plugins.example.com/x.jar
+  register: plugin_ftp
+  ignore_errors: true
+
+- name: Give a jar_url on a loopback address
+  hpe.morpheus.plugin:
+    jar_url: https://127.0.0.1/x.jar
+  register: plugin_loopback
+  ignore_errors: true
+
+- name: Read the plugin after the failing calls
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+  register: plugin_after_errors
+
+- name: Verify every call failed and nothing was uploaded
+  ansible.builtin.assert:
+    that:
+      - plugin_mismatch is failed
+      - "'checksum mismatch' in plugin_mismatch.msg"
+      - plugin_both_sources is failed
+      - "'mutually exclusive' in plugin_both_sources.msg"
+      - plugin_plain_http is failed
+      - "'set jar_sha256' in plugin_plain_http.msg"
+      - plugin_ftp is failed
+      - "'must be an http:// or https:// URL' in plugin_ftp.msg"
+      - plugin_loopback is failed
+      - "'not an address a plugin can be fetched from' in plugin_loopback.msg"
+      - plugin_after_errors.plugin.version == plugin_before_errors.plugin.version
+      - plugin_after_errors.plugin.last_updated == plugin_before_errors.plugin.last_updated

@@ -1,0 +1,261 @@
+---
+# The comprehensive apply (with a rename and the provision type change), its
+# idempotent re-apply, and a task that omits the updatable attributes;
+# clearing the description and the price sets alongside it (MORPH-17990);
+# clearing the disk count limit with max_disks: null.
+#
+# The comprehensive update is also the first time ranges are set on the
+# required-attributes plan, which was created without any: the API only
+# merges ranges into a plan whose stored config already has a ranges key, so
+# this step proves the empty ranges object the module stores at create time
+# does its job.
+
+- name: Set the updated attributes
+  ansible.builtin.set_fact:
+    plan_update_args:
+      id: "{{ plan_id }}"
+      name: "{{ plan_name_renamed }}"
+      description: Comprehensive update test
+      provision_type_code: "{{ service_plan_provision_type_updated }}"
+      max_memory: 8589934592
+      max_storage: 10737418240
+      max_cores: 4
+      max_cpu: 100
+      max_disks: 5
+      cores_per_socket: 2
+      add_volumes: true
+      custom_cores: true
+      custom_cpu: true
+      custom_max_memory: true
+      custom_max_storage: true
+      memory_size_type: gb
+      storage_size_type: mb
+      sort_order: 20000
+      config_ranges:
+        min_storage: 2
+        max_storage: 4
+        # Bytes, as always -- but Morpheus 9.1 and later store the memory
+        # ranges in whole units of memory_size_type (gb here), so these must
+        # be whole GiBs; the module refuses values that are not.
+        min_memory: 1073741824
+        max_memory: 4294967296
+        min_cores: 2
+        max_cores: 4
+        min_sockets: 2
+        max_sockets: 20
+        min_cores_per_socket: 2
+        max_cores_per_socket: 20
+        min_per_disk_size: 1
+        max_per_disk_size: 50
+
+- name: Update the plan in place
+  hpe.morpheus.service_plan:
+  args: "{{ plan_update_args }}"
+  diff: true
+  register: updated
+
+- name: Record the plan's current name
+  ansible.builtin.set_fact:
+    plan_current_name: "{{ plan_name_renamed }}"
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.service_plan.id == plan_id | int
+      - updated.service_plan.name == plan_name_renamed
+      - updated.service_plan.description == 'Comprehensive update test'
+      - updated.service_plan.provision_type_code == service_plan_provision_type_updated
+      - updated.service_plan.max_memory == 8589934592
+      - updated.service_plan.max_storage == 10737418240
+      - updated.service_plan.max_cores == 4
+      - updated.service_plan.max_cpu == 100
+      - updated.service_plan.max_disks == 5
+      - updated.service_plan.cores_per_socket == 2
+      - updated.service_plan.add_volumes == true
+      - updated.service_plan.custom_cores == true
+      - updated.service_plan.custom_cpu == true
+      - updated.service_plan.custom_max_memory == true
+      - updated.service_plan.custom_max_storage == true
+      - updated.service_plan.memory_size_type == 'gb'
+      - updated.service_plan.storage_size_type == 'mb'
+      - updated.service_plan.sort_order == 20000
+      - updated.service_plan.config_ranges == plan_update_args.config_ranges
+      # Untouched by the update.
+      - updated.service_plan.code == plan_code
+      - updated.service_plan.price_set_ids == []
+      - updated.diff.before.name == plan_name
+      - updated.diff.after.name == plan_name_renamed
+      - updated.diff.before.config_ranges is none
+      - updated.diff.after.config_ranges == plan_update_args.config_ranges
+
+- name: Apply the same update again
+  hpe.morpheus.service_plan:
+  args: "{{ plan_update_args }}"
+  register: updated_again
+
+# An omitted argument leaves the attribute alone.
+- name: Name only the selector
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name_renamed }}"
+  register: selector_only
+
+- name: Set some of the ranges, leaving the others alone
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+    config_ranges:
+      min_storage: 2
+      max_cores_per_socket: 20
+  register: partial_ranges
+
+- name: Verify the re-applies change nothing
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+      - updated_again.service_plan == updated.service_plan
+      - selector_only is not changed
+      - selector_only.service_plan == updated.service_plan
+      - partial_ranges is not changed
+      - partial_ranges.service_plan == updated.service_plan
+
+# The API merges the config keys individually: a size type change must leave
+# the ranges in place.
+- name: Change only the storage size type
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+    storage_size_type: gb
+  diff: true
+  register: size_type_changed
+
+- name: Change only one range
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+    config_ranges:
+      max_storage: 8
+  register: one_range_changed
+
+- name: Move the plan back to its original provision type
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+    provision_type_code: "{{ service_plan_provision_type }}"
+  register: provision_type_restored
+
+- name: Verify the partial updates kept everything else
+  ansible.builtin.assert:
+    that:
+      - size_type_changed is changed
+      - size_type_changed.service_plan.storage_size_type == 'gb'
+      - size_type_changed.service_plan.memory_size_type == 'gb'
+      - size_type_changed.service_plan.config_ranges == plan_update_args.config_ranges
+      - size_type_changed.diff.before.storage_size_type == 'mb'
+      - one_range_changed is changed
+      - "one_range_changed.service_plan.config_ranges == plan_update_args.config_ranges | combine({'max_storage': 8})"
+      - provision_type_restored is changed
+      - provision_type_restored.service_plan.provision_type_code == service_plan_provision_type
+      - provision_type_restored.service_plan.name == plan_name_renamed
+      - provision_type_restored.service_plan.max_memory == 8589934592
+
+- name: Record the plan's settled state for the later phases
+  ansible.builtin.set_fact:
+    plan_settled: "{{ provision_type_restored.service_plan }}"
+
+# Clearing is explicit (MORPH-17990). The all-attributes plan carries
+# a description and (when the appliance has one) a price set.
+- name: Clear the description and the price sets
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    description: null
+    price_set_ids: null
+  diff: true
+  register: cleared
+
+- name: Read the plan back after the clear
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+  register: cleared_read
+
+- name: Clear them again, with the empty values
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    description: ""
+    price_set_ids: []
+  register: cleared_again
+
+- name: Verify the attributes were cleared, idempotently whichever form clears
+  ansible.builtin.assert:
+    that:
+      - cleared is changed
+      - cleared.diff.before.description == 'test serviceplan'
+      - cleared.diff.after.description is none
+      - cleared.diff.before.price_set_ids == plan_price_set_list
+      - cleared.diff.after.price_set_ids == []
+      - cleared_read.service_plan.description is none
+      - cleared_read.service_plan.price_set_ids == []
+      # Everything else stayed.
+      - cleared_read.service_plan.config_ranges == plan_all_args.config_ranges
+      - cleared_read.service_plan.max_disks == 2
+      - cleared_again is not changed
+      - cleared_again.service_plan.description is none
+      - cleared_again.service_plan.price_set_ids == []
+
+# Without a price set on the appliance the clear above found an empty list
+# and the removal path is not exercised; the restore below is skipped too.
+# Creating one would need a price as well, so the gap is reported instead.
+- name: Note that the price set removal was not exercised
+  ansible.builtin.debug:
+    msg: "No price set on this appliance: price_set_ids was cleared from an empty list, so removing a price set was not exercised"
+  when: plan_price_set_list | length == 0
+
+- name: Restore the price set on the all-attributes plan
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    price_set_ids: "{{ plan_price_set_list }}"
+  register: price_set_restored
+  when: plan_price_set_list | length > 0
+
+- name: Verify the price set was restored
+  ansible.builtin.assert:
+    that:
+      - price_set_restored is changed
+      - price_set_restored.service_plan.price_set_ids == plan_price_set_list
+  when: plan_price_set_list | length > 0
+
+# max_disks: null clears the disk count limit, as the Morpheus UI does with a
+# 0 (an explicit null on the wire; a literal 0 is stored as a limit that
+# rejects every instance on the plan, MORPH-18341, so the module refuses it:
+# see errors.yml).
+- name: Clear the disk count limit with max_disks null
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    max_disks: null
+  diff: true
+  register: disks_cleared
+
+- name: Read the plan back after clearing the disk count limit
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+  register: disks_cleared_read
+
+- name: Clear the disk count limit again
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    max_disks: null
+  register: disks_cleared_again
+
+- name: Set the disk count limit back
+  hpe.morpheus.service_plan:
+    id: "{{ created_all.service_plan.id }}"
+    max_disks: 2
+  register: disks_restored
+
+- name: Verify the disk count limit was cleared, idempotently, and restored
+  ansible.builtin.assert:
+    that:
+      - disks_cleared is changed
+      - disks_cleared.diff.before.max_disks == 2
+      - disks_cleared.diff.after.max_disks is none
+      - disks_cleared.service_plan.max_disks is none
+      - disks_cleared_read.service_plan.max_disks is none
+      - disks_cleared_again is not changed
+      - disks_restored is changed
+      - disks_restored.service_plan.max_disks == 2

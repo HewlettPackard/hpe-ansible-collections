@@ -1,0 +1,384 @@
+---
+# Integration tests for hpe.morpheus.setting_appliance (the appliance
+# settings, a singleton; the module manages a subset of them).
+#
+# update.yml      a full set of values applied and every attribute read back;
+#                 an in-place change applied cleanly and read back (the PUT
+#                 answers with a success envelope only); two pairs of default
+#                 roles the run creates, changed in place with registration
+#                 off; and the settings that are safe to change on a shared
+#                 appliance (password policy, sessions, sync interval,
+#                 option-list size, Twilio; the HTTP deny list only when the
+#                 appliance has none, as a credential is set only when it
+#                 holds none).
+# idempotent.yml  the re-apply changes nothing.
+# check_mode.yml  the single-field changes predicted, including the ones
+#                 that are only ever predicted, never applied -- the appliance
+#                 URLs and the proxy host (they redirect the agents and the
+#                 appliance's outbound traffic the moment they are set), the
+#                 retention periods (lowering one purges data), user
+#                 deactivation, the Agent, SSH and Murph flags, the locale.
+# clear.yml       clears what update.yml set with null (re-cleared with "",
+#                 which clears a string too).
+# errors.yml      the refusals, a port of 0 among them.
+#
+# The settings are a singleton that applies to the whole appliance, so the
+# target needs the `settings` capability (vars/main.yml) and restores the
+# snapshot it takes here whatever happens. The passwords cannot be restored
+# (the API reports only their digests), so the password steps run only when
+# the appliance has no password set, and the restore clears them again. The
+# plugin exchange URL cannot be restored either -- the API resets it to its
+# default on every update and does not accept it back -- so the target
+# refuses to run on an appliance whose exchange URL is not the default.
+# Every read of the settings goes through read_settings.yml, which keeps the
+# currency provider's key and the password digests out of anything the run
+# prints (see there).
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         update, idempotent, check_mode, clear, errors
+#                         Every other phase works on the values update
+#                         applies, so update is always required; the others
+#                         are independent of each other.
+#   morpheus_test_keep    ignored: the snapshot is always restored, as the
+#                         settings are shared by everyone on the appliance.
+
+- name: Snapshot the appliance settings
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Record the settings to restore
+  ansible.builtin.set_fact:
+    # The redacted view for the assertions; the full object only for the
+    # restore, which sends the currency key back and runs with no_log.
+    settings_before: "{{ settings_read }}"
+    settings_before_secret: "{{ settings_secret }}"
+  no_log: true
+
+- name: Refuse to run on an appliance whose plugin exchange URL the run would lose
+  ansible.builtin.fail:
+    msg: >-
+      The appliance's plugin exchange URL is {{ settings_before.exchangeUrl }}, not the default
+      https://share.morpheusdata.com. Every PUT /api/appliance-settings resets it to the default and
+      the endpoint does not accept it back, so this target's first update would lose it for good.
+      Set it to the default under Administration > Settings > Appliance before running the target
+      (and back afterwards), or run against another appliance.
+  when: >-
+    (settings_before.exchangeUrl | default('', true)) | length > 0
+    and settings_before.exchangeUrl != 'https://share.morpheusdata.com'
+
+# A run that was killed before its always: block leaves its values on the
+# appliance. A rerun would snapshot those and, at its end, restore them --
+# cementing the loss of the originals, which nothing on the appliance keeps.
+# Refuse instead: only a hand restore recovers them.
+- name: Refuse to run on an appliance that still carries a previous run's values
+  ansible.builtin.fail:
+    msg: >-
+      The appliance's settings carry values of an earlier run of this target
+      ({{ leftover_settings | join(', ') }} contain '{{ morpheus_test_prefix }}-'). A rerun cannot
+      recover the originals: it would snapshot these and restore them again. Put the settings
+      back by hand under Administration > Settings > Appliance, then rerun.
+  vars:
+    # The string settings the run writes its host name into.
+    leftover_settings: >-
+      {{ settings_before | dict2items
+         | selectattr('key', 'in', ['corsAllowed', 'smtpMailFrom', 'smtpServer', 'httpBlacklistHosts'])
+         | selectattr('value', 'string')
+         | selectattr('value', 'search', (morpheus_test_prefix ~ '-') | regex_escape)
+         | map(attribute='key') | list }}
+  when: leftover_settings | length > 0
+
+- name: Pick unique values for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Decide which guarded settings the run may set
+  ansible.builtin.set_fact:
+    # A password the appliance holds cannot be put back (the API reports its
+    # mask and, on a release that has them, its digest -- never the password),
+    # so only an unset one is exercised, and cleared again by the restore.
+    # Presence is what the module goes by, either of the two, so the guard
+    # asks both: a mask-only appliance must not have its password overwritten
+    # and then cleared.
+    smtp_password_testable: >-
+      {{ (settings_before.smtpPassword | default('', true)) | length == 0
+         and (settings_before.smtpPasswordHash | default('', true)) | length == 0 }}
+    # The proxy's port, user, password, domain, workstation and exceptions are
+    # inert until a proxy host is set and live the moment one is: on an
+    # appliance that routes through a proxy, changing them would send its
+    # outbound traffic to that host on another port with the test identity.
+    # Exercised only when the appliance has no proxy host (the host itself is
+    # only ever predicted, in check mode); the password also only when none
+    # is held, as for SMTP.
+    proxy_testable: "{{ (settings_before.proxyHost | default('', true)) | length == 0 }}"
+    proxy_password_testable: >-
+      {{ (settings_before.proxyHost | default('', true)) | length == 0
+         and (settings_before.proxyPassword | default('', true)) | length == 0
+         and (settings_before.proxyPasswordHash | default('', true)) | length == 0 }}
+    # The Twilio token is masked with no digest: the mask says whether one is held.
+    twilio_token_testable: "{{ (settings_before.twilioAuthToken | default('', true)) | length == 0 }}"
+    # The HTTP deny list protects whatever the operator put in it; replacing
+    # it, even until the restore, would lift that. Exercised only when empty.
+    http_deny_list_testable: "{{ (settings_before.httpBlacklistHosts | default('', true)) | length == 0 }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    settings_host: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}.test.local"
+    # Two pairs of default roles -- a tenant role and a user role each -- so
+    # that the second step changes both ids in place. Created below and
+    # removed in the always: block; `make sweep` removes leftovers.
+    settings_role_names:
+      tenant_a: "{{ morpheus_test_prefix }}-settings-tenant-a-{{ morpheus_test_run_id }}"
+      user_a: "{{ morpheus_test_prefix }}-settings-user-a-{{ morpheus_test_run_id }}"
+      tenant_b: "{{ morpheus_test_prefix }}-settings-tenant-b-{{ morpheus_test_run_id }}"
+      user_b: "{{ morpheus_test_prefix }}-settings-user-b-{{ morpheus_test_run_id }}"
+
+- name: Check that the update phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'update' in morpheus_test_phases"
+    fail_msg: "every other phase works on the values the update phase applies; include update in PHASES"
+
+- name: Run the selected phases of the setting_appliance module tests
+  # The connection arguments apply through the collection's action group,
+  # which also checks that the module is in it (meta/runtime.yml).
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Create the default roles the registration steps use
+      hpe.morpheus.role:
+        name: "{{ item.name }}"
+        role_type: "{{ item.type }}"
+        description: hpe.morpheus setting_appliance integration test
+      loop:
+        - { name: "{{ settings_role_names.tenant_a }}", type: tenant }
+        - { name: "{{ settings_role_names.user_a }}", type: user }
+        - { name: "{{ settings_role_names.tenant_b }}", type: tenant }
+        - { name: "{{ settings_role_names.user_b }}", type: user }
+      loop_control:
+        label: "{{ item.name }}"
+      register: roles_created
+
+    - name: Record the role pairs
+      ansible.builtin.set_fact:
+        role_pair_a:
+          tenant: "{{ roles_created.results[0].role.id | int }}"
+          user: "{{ roles_created.results[1].role.id | int }}"
+        role_pair_b:
+          tenant: "{{ roles_created.results[2].role.id | int }}"
+          user: "{{ roles_created.results[3].role.id | int }}"
+
+    - name: Derive the values the update phase applies
+      ansible.builtin.set_fact:
+        # The desired values, with this run's name in the free-form ones;
+        # registration stays off (enabling it opens the appliance to
+        # sign-ups), and the Docker flag is
+        # flipped so that it is a change whatever the appliance had.
+        settings_desired:
+          api_allowed_origins: "https://{{ settings_host }}"
+          docker_privileged_mode: "{{ not (settings_before.dockerPrivilegedMode | default(false) | bool) }}"
+          smtp_from_address: "testemail@{{ settings_host }}"
+          smtp_server: "smtp01.{{ settings_host }}"
+          smtp_port: 465
+          smtp_use_ssl: true
+          smtp_use_tls: true
+          smtp_username: jsmith
+          smtp_password: "{{ 'Password12' if smtp_password_testable else omit }}"
+          proxy_port: "{{ 3128 if proxy_testable else omit }}"
+          proxy_user: "{{ 'jsmith' if proxy_testable else omit }}"
+          proxy_password: "{{ 'Password123456' if proxy_password_testable else omit }}"
+          proxy_domain: "{{ 'test.local' if proxy_testable else omit }}"
+          proxy_workstation: "{{ 'work123' if proxy_testable else omit }}"
+          no_proxy: "{{ '10.0.0.0/8,localhost,127.0.0.1' if proxy_testable else omit }}"
+          currency_provider: fixer
+          # Unique per run, so that it is a change whatever the appliance
+          # holds.
+          currency_provider_api_key: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}-currency-key"
+          registration_enabled: false
+          default_role_id: "{{ role_pair_a.tenant | int }}"
+          default_user_role_id: "{{ role_pair_a.user | int }}"
+          # The settings that are safe to change
+          # on a shared appliance for the length of a run, each derived from
+          # the snapshot so the run never loosens anything the appliance has
+          # -- a stricter password policy (binds only new passwords), a session
+          # a minute shorter and its warning a minute earlier (never below the
+          # API's minimum of 1), a larger option list, a longer sync interval
+          # -- and that the GET always reports with a value, so the restore can
+          # put them back. The HTTP deny list
+          # is set only when the appliance has none (replacing one would lift
+          # it). The retention periods, user deactivation, the Agent, SSH and
+          # Murph flags, the locale and the VDI gateway are only ever predicted
+          # in check mode: lowering a retention purges data, the rest changes
+          # the appliance for everyone the moment it is set.
+          password_min_length: "{{ (settings_before.passwordMinLength | int) + 1 }}"
+          password_min_upper_case: "{{ (settings_before.passwordMinUpperCase | int) + 1 }}"
+          password_min_numbers: "{{ (settings_before.passwordMinNumbers | int) + 1 }}"
+          password_min_symbols: "{{ (settings_before.passwordMinSymbols | int) + 1 }}"
+          user_browser_session_timeout: "{{ [(settings_before.userBrowserSessionTimeout | int) - 1, 1] | max }}"
+          user_browser_session_warning: "{{ [(settings_before.userBrowserSessionWarning | int) - 1, 1] | max }}"
+          max_option_list_size: "{{ (settings_before.maxOptionListSize | int) + 1 }}"
+          cloud_sync_interval_seconds: "{{ (settings_before.cloudSyncIntervalSeconds | int) + 60 }}"
+          http_blacklist_hosts: "{{ 'blocked.' ~ settings_host if http_deny_list_testable else omit }}"
+          twilio_account_sid: "AC{{ morpheus_test_run_id }}"
+          twilio_sms_from: "+15555550100"
+          twilio_auth_token: "{{ 'Token12' if twilio_token_testable else omit }}"
+
+    # Phases run in canonical order whatever order they were requested in;
+    # every phase after update depends only on the values it applied
+    # (settings_desired, role_pair_b). idempotent and clear are not in the
+    # collection-wide default list (setup_morpheus defaults), so they join
+    # the run whenever that default -- every phase of this target the list
+    # does name -- is selected, as network's typed_hvm does; PHASES= naming
+    # them directly runs them too.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: >-
+        {{ setting_appliance_test_all_phases
+           | select('in', morpheus_test_phases
+                    + (['idempotent', 'clear'] if setting_appliance_test_all_phases | difference(['idempotent', 'clear']) | difference(morpheus_test_phases) | length == 0 else []))
+           | list }}
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Build the body that restores the snapshot
+      ansible.builtin.set_fact:
+        # The settings as read, with "" for the ones that were unset so that whatever the run set is
+        # cleared again. The appliance URL is replayed only when there was one
+        # (a blank would leave the agents without an install URL), and a
+        # password is cleared only when there was none (the one the
+        # appliance held cannot be put back).
+        settings_restore:
+          internalApplianceUrl: "{{ settings_before.internalApplianceUrl | default('', true) }}"
+          corsAllowed: "{{ settings_before.corsAllowed | default('', true) }}"
+          registrationEnabled: "{{ settings_before.registrationEnabled | default(false) | bool }}"
+          defaultRoleId: "{{ settings_before.defaultRoleId | default('', true) }}"
+          defaultUserRoleId: "{{ settings_before.defaultUserRoleId | default('', true) }}"
+          dockerPrivilegedMode: "{{ settings_before.dockerPrivilegedMode | default(false) | bool }}"
+          # The API reports its default sender when none is set; replaying
+          # that would store the default explicitly, so it is cleared instead
+          # (the read-back is the same either way).
+          smtpMailFrom: "{{ '' if (settings_before.smtpMailFrom | default('', true)) == 'info@gomorpheus.com' else settings_before.smtpMailFrom | default('', true) }}"
+          smtpServer: "{{ settings_before.smtpServer | default('', true) }}"
+          smtpPort: "{{ settings_before.smtpPort | default('', true) }}"
+          smtpSSL: "{{ settings_before.smtpSSL | default(false) | bool }}"
+          smtpTLS: "{{ settings_before.smtpTLS | default(false) | bool }}"
+          smtpUser: "{{ settings_before.smtpUser | default('', true) }}"
+          proxyHost: "{{ settings_before.proxyHost | default('', true) }}"
+          proxyPort: "{{ settings_before.proxyPort | default('', true) }}"
+          proxyUser: "{{ settings_before.proxyUser | default('', true) }}"
+          proxyDomain: "{{ settings_before.proxyDomain | default('', true) }}"
+          proxyWorkstation: "{{ settings_before.proxyWorkstation | default('', true) }}"
+          noProxy: "{{ settings_before.noProxy | default('', true) }}"
+          currencyProvider: "{{ settings_before.currencyProvider | default('', true) }}"
+          currencyKey: "{{ settings_before_secret.currencyKey | default('', true) }}"
+          passwordMinLength: "{{ settings_before.passwordMinLength }}"
+          passwordMinUpperCase: "{{ settings_before.passwordMinUpperCase }}"
+          passwordMinNumbers: "{{ settings_before.passwordMinNumbers }}"
+          passwordMinSymbols: "{{ settings_before.passwordMinSymbols }}"
+          userBrowserSessionTimeout: "{{ settings_before.userBrowserSessionTimeout }}"
+          userBrowserSessionWarning: "{{ settings_before.userBrowserSessionWarning }}"
+          maxOptionListSize: "{{ settings_before.maxOptionListSize }}"
+          cloudSyncIntervalSeconds: "{{ settings_before.cloudSyncIntervalSeconds }}"
+          httpBlacklistHosts: "{{ settings_before.httpBlacklistHosts | default('', true) }}"
+          twilioAccountSid: "{{ settings_before.twilioAccountSid | default('', true) }}"
+          twilioSmsFrom: "{{ settings_before.twilioSmsFrom | default('', true) }}"
+        settings_restore_optional: >-
+          {{ ({'applianceUrl': settings_before.applianceUrl} if settings_before.applianceUrl | default('', true) | length > 0 else {})
+             | combine({'smtpPassword': ''} if smtp_password_testable else {})
+             | combine({'proxyPassword': ''} if proxy_password_testable else {})
+             | combine({'twilioAuthToken': ''} if twilio_token_testable else {}) }}
+      # The body carries the appliance's currency key.
+      no_log: true
+
+    - name: Restore the appliance settings from the snapshot
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/appliance-settings"
+        method: PUT
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        body_format: json
+        body:
+          applianceSettings: "{{ settings_restore | combine(settings_restore_optional) }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: settings_restored
+      # Never fails here: the result is hidden (the body carries the currency
+      # key), so the outcome is reported, without the body, by the two tasks
+      # below -- which is what matters most when the restore did not take.
+      failed_when: false
+      no_log: true
+
+    - name: Report the restore
+      ansible.builtin.debug:
+        msg:
+          - "restore PUT /api/appliance-settings answered {{ settings_restored.status | default('nothing') }}, success={{ settings_restored.json.success | default('unknown') }}"
+          - "msg: {{ settings_restored.json.msg | default(settings_restored.msg) | default('') }}"
+          - "errors: {{ settings_restored.json.errors | default({}) }}"
+
+    - name: Fail when the restore was refused
+      ansible.builtin.fail:
+        msg: >-
+          the appliance settings could not be restored from the snapshot (PUT answered
+          {{ settings_restored.status | default('nothing') }}, success={{ settings_restored.json.success | default('unknown') }}):
+          {{ settings_restored.json.msg | default(settings_restored.msg) | default('no reason given') }}
+          {{ settings_restored.json.errors | default({}) }}
+      when: settings_restored.status | default(-1) != 200 or not (settings_restored.json.success | default(false) | bool)
+
+    - name: Verify the restore took
+      ansible.builtin.include_tasks: read_settings.yml
+
+    - name: Verify the settings are back to the snapshot
+      ansible.builtin.assert:
+        that:
+          - settings_read.applianceUrl | default('', true) == settings_before.applianceUrl | default('', true)
+          - settings_read.internalApplianceUrl | default('', true) == settings_before.internalApplianceUrl | default('', true)
+          - settings_read.corsAllowed | default('', true) == settings_before.corsAllowed | default('', true)
+          - settings_read.registrationEnabled | bool == settings_before.registrationEnabled | bool
+          - settings_read.defaultRoleId | default('', true) | string == settings_before.defaultRoleId | default('', true) | string
+          - settings_read.defaultUserRoleId | default('', true) | string == settings_before.defaultUserRoleId | default('', true) | string
+          - settings_read.dockerPrivilegedMode | bool == settings_before.dockerPrivilegedMode | bool
+          - settings_read.smtpMailFrom | default('', true) == settings_before.smtpMailFrom | default('', true)
+          - settings_read.smtpServer | default('', true) == settings_before.smtpServer | default('', true)
+          - settings_read.smtpPort | default('', true) | string == settings_before.smtpPort | default('', true) | string
+          - settings_read.smtpSSL | bool == settings_before.smtpSSL | bool
+          - settings_read.smtpTLS | bool == settings_before.smtpTLS | bool
+          - settings_read.smtpUser | default('', true) == settings_before.smtpUser | default('', true)
+          - settings_read.proxyHost | default('', true) == settings_before.proxyHost | default('', true)
+          - settings_read.proxyPort | default('', true) | string == settings_before.proxyPort | default('', true) | string
+          - settings_read.proxyUser | default('', true) == settings_before.proxyUser | default('', true)
+          - settings_read.proxyDomain | default('', true) == settings_before.proxyDomain | default('', true)
+          - settings_read.proxyWorkstation | default('', true) == settings_before.proxyWorkstation | default('', true)
+          - settings_read.noProxy | default('', true) == settings_before.noProxy | default('', true)
+          - settings_read.currencyProvider | default('', true) == settings_before.currencyProvider | default('', true)
+          - settings_read.passwordMinLength | string == settings_before.passwordMinLength | string
+          - settings_read.passwordMinUpperCase | string == settings_before.passwordMinUpperCase | string
+          - settings_read.passwordMinNumbers | string == settings_before.passwordMinNumbers | string
+          - settings_read.passwordMinSymbols | string == settings_before.passwordMinSymbols | string
+          - settings_read.userBrowserSessionTimeout | string == settings_before.userBrowserSessionTimeout | string
+          - settings_read.userBrowserSessionWarning | string == settings_before.userBrowserSessionWarning | string
+          - settings_read.maxOptionListSize | string == settings_before.maxOptionListSize | string
+          - settings_read.cloudSyncIntervalSeconds | string == settings_before.cloudSyncIntervalSeconds | string
+          - settings_read.httpBlacklistHosts | default('', true) == settings_before.httpBlacklistHosts | default('', true)
+          - settings_read.twilioAccountSid | default('', true) == settings_before.twilioAccountSid | default('', true)
+          - settings_read.twilioSmsFrom | default('', true) == settings_before.twilioSmsFrom | default('', true)
+          - not smtp_password_testable or (settings_read.smtpPasswordHash == '' and (settings_read.smtpPassword | default('', true)) | length == 0)
+          - not proxy_password_testable or (settings_read.proxyPasswordHash == '' and (settings_read.proxyPassword | default('', true)) | length == 0)
+          - not twilio_token_testable or (settings_read.twilioAuthToken | default('', true)) | length == 0
+        fail_msg: "the appliance settings were not restored to the snapshot taken at the start; compare settings_read with settings_before"
+
+    - name: Verify the currency key is back to the snapshot (values hidden)
+      ansible.builtin.assert:
+        that:
+          - settings_secret.currencyKey | default('', true) == settings_before_secret.currencyKey | default('', true)
+        fail_msg: "the currency provider's key was not restored"
+      no_log: true
+
+    # After the restore: the settings referenced these roles until then.
+    - name: Remove the roles this run created
+      hpe.morpheus.role:
+        name: "{{ item }}"
+        state: absent
+      loop: "{{ settings_role_names.values() | list }}"
+      failed_when: false

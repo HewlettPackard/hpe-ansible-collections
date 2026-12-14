@@ -1,0 +1,234 @@
+---
+# Integration tests for hpe.morpheus.network.
+#
+# create.yml      a host network with every attribute (the host type needs no
+#                 cloud credentials), every attribute asserted, re-run
+#                 unchanged; read back by a bare id; a network with the
+#                 create-required attributes alone (name, cloud_id, group_id,
+#                 type_code).
+# check_mode.yml  each single-field change predicted in check mode, with the
+#                 value in the diff, without touching the appliance.
+# update.yml      the comprehensive apply; tenant_ids changed in place and
+#                 untouched when omitted; name and cidr edited in place (the
+#                 host type has nameEditable); clears with null (re-cleared
+#                 with "" / []) -- tenant_ids cleared reads back as the owner
+#                 alone, cidr on its own; a rename and display_name null in
+#                 one run (Morpheus fills an empty display name from a new
+#                 name unless the stored one is set, so the clear must land
+#                 in the same request).
+# errors.yml      the create-time requirements and argument types (a missing
+#                 name / cloud_id / group_id / type selector, both type
+#                 selectors, config not a map, pool_id and tenant_ids of the
+#                 wrong type, a pool_id of 0, config: null accepted); the
+#                 module's own
+#                 refusals: changes Morpheus cannot make in place (cloud_id,
+#                 the type, a name or cidr on a type that ignores them) fail
+#                 rather than recreate; two typed blocks, block + config, a
+#                 block for another type; visibility=public without the
+#                 caller's tenant (public needs the master tenant and its id in
+#                 tenant_ids on create); state=absent with a mismatched
+#                 cloud_id.
+# absent.yml      delete; a network deleted outside Ansible is absent, and
+#                 state=present creates it anew (MORPH-18584).
+# typed_hvm.yml   the typed blocks of the HVM network plugin: an OVS port
+#                 group (vlan_trunks changed in place; a switch_id change fails
+#                 rather than replaces) and an HVM data network (config_hvm_data;
+#                 a vlan_id change fails rather than replaces). Needs an existing
+#                 HVM cluster with its hidden "HVM Network Server" and the hvm
+#                 and network_server capabilities.
+#
+# Not exercised live: the AWS, GCP, Azure, NSX-T and OpenStack typed blocks
+# (they need those clouds' credentials or integrations; the Azure block's
+# shape checks are in errors.yml) and childNetwork (it needs a VMware parent
+# network).
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+# The target creates its own standard (HVM) cloud to hold the host networks and
+# removes it afterwards; it needs at least one group. Optional fixtures
+# (marked * in the phases) are looked up and the steps using them skipped when
+# absent: a network pool, a network domain, and a second tenant (master only).
+# typed_hvm.yml needs an existing HVM cluster with its hidden "HVM Network
+# Server" and the hvm and network_server capabilities.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent (+ typed_hvm)
+#                         (create always runs: every later phase but typed_hvm
+#                         depends on the networks it creates)
+#   morpheus_test_keep    true leaves the networks and the cloud on the appliance
+#                         for manual inspection (skips the cleanup below); the
+#                         absent phase deletes the networks itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    network_cloud_name: "{{ morpheus_test_prefix }}-netcloud-{{ morpheus_test_run_id }}"
+    network_name: "{{ morpheus_test_prefix }}-net-{{ morpheus_test_run_id }}"
+    network_name_renamed: "{{ morpheus_test_prefix }}-net-{{ morpheus_test_run_id }}-renamed"
+    network_name_renamed_twice: "{{ morpheus_test_prefix }}-net-{{ morpheus_test_run_id }}-renamed2"
+    network_name_minimal: "{{ morpheus_test_prefix }}-netmin-{{ morpheus_test_run_id }}"
+    network_name_missing: "{{ morpheus_test_prefix }}-netmissing-{{ morpheus_test_run_id }}"
+    network_name_oob: "{{ morpheus_test_prefix }}-netoob-{{ morpheus_test_run_id }}"
+    network_name_ovs: "{{ morpheus_test_prefix }}-netovs-{{ morpheus_test_run_id }}"
+    network_name_hvm_data: "{{ morpheus_test_prefix }}-nethvmdata-{{ morpheus_test_run_id }}"
+    # The caller's own tenant (from whoami).
+    network_tenant_id: "{{ morpheus_test_tenant_id | int }}"
+    # Selected phases: typed_hvm joins the default full run (see defaults/main.yml).
+    network_test_phases: >-
+      {{ morpheus_test_phases + ['create']
+         + (['typed_hvm'] if (network_test_all_phases | difference(['typed_hvm']) | difference(morpheus_test_phases) | length == 0) else []) }}
+
+# A network needs a group (site); discover one.
+- name: Discover the groups a network can be assigned to
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/groups?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: network_groups
+
+- name: Check that a group exists
+  ansible.builtin.assert:
+    that:
+      - (network_groups.json.groups | default([])) | length > 0
+    fail_msg: "The network tests need at least one group on the appliance (GET /api/groups returned none)."
+
+- name: Record the group
+  ansible.builtin.set_fact:
+    network_group_id: "{{ (network_groups.json.groups | sort(attribute='id') | first).id | int }}"
+
+# Optional fixtures (*): the steps using them are skipped when absent.
+- name: Discover network pools (optional; pool_id steps)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/networks/pools?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: network_pools
+  failed_when: false
+
+- name: Discover network domains (optional; network_domain_id steps)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/networks/domains?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: network_domains
+  failed_when: false
+
+- name: Discover tenants (optional, master tenant only; tenant_ids steps with a second tenant)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/accounts?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: network_accounts
+  failed_when: false
+  when: morpheus_test_is_master | bool
+
+- name: Record the optional fixtures
+  ansible.builtin.set_fact:
+    network_pool_ids: "{{ ((network_pools.json | default({})).networkPools | default([])) | map(attribute='id') | list }}"
+    network_domain_ids: "{{ ((network_domains.json | default({})).networkDomains | default([])) | map(attribute='id') | list }}"
+    network_other_tenant_ids: >-
+      {{ ((network_accounts.json | default({})).accounts | default([])) | map(attribute='id')
+         | reject('equalto', network_tenant_id | int) | list }}
+
+- name: Name the network pool found
+  ansible.builtin.set_fact:
+    network_pool_id: "{{ network_pool_ids | first | int }}"
+  when: network_pool_ids | length > 0
+
+- name: Name the network domain found
+  ansible.builtin.set_fact:
+    network_domain_id: "{{ network_domain_ids | first | int }}"
+  when: network_domain_ids | length > 0
+
+- name: Name the second tenant found
+  ansible.builtin.set_fact:
+    network_other_tenant_id: "{{ network_other_tenant_ids | first | int }}"
+  when: network_other_tenant_ids | length > 0
+
+- name: Note the optional steps that will be skipped
+  ansible.builtin.debug:
+    msg:
+      - "network pool: {{ network_pool_id | default('none visible; pool_id steps skipped') }}"
+      - "network domain: {{ network_domain_id | default('none visible; network_domain_id steps skipped') }}"
+      - "second tenant: {{ network_other_tenant_id | default('none (or not the master tenant); second-tenant steps skipped') }}"
+
+- name: Run the selected phases of the network module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # The target makes its own standard (HVM) cloud, which needs no
+    # credentials.
+    - name: Create the cloud the networks live in
+      hpe.morpheus.cloud:
+        name: "{{ network_cloud_name }}"
+        tenant_id: "{{ network_tenant_id }}"
+        group_id: "{{ network_group_id }}"
+        config_hvm:
+          certificate_provider: internal
+      register: network_cloud
+
+    - name: Record the cloud
+      ansible.builtin.set_fact:
+        network_cloud_id: "{{ network_cloud.cloud.id | int }}"
+
+    # Phases run in canonical order whatever order they were requested in;
+    # create always runs, because every later phase but typed_hvm depends on
+    # the networks it creates.
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ network_test_all_phases | select('in', network_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "cloud {{ network_cloud_name }} (id {{ network_cloud_id | default('not created') }})"
+          - "{{ network_name }} (id {{ network_id | default('not created') }}, current name {{ network_current_name | default(network_name) }})"
+          - "{{ network_name_minimal }} (id {{ network_minimal_id | default('not created') }})"
+          - "{{ network_name_ovs }} / {{ network_name_hvm_data }} (typed_hvm, on the HVM cluster's cloud, when it ran)"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any network left behind by this run
+      hpe.morpheus.network:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ network_name }}"
+        - "{{ network_name_renamed }}"
+        - "{{ network_name_renamed_twice }}"
+        - "{{ network_name_minimal }}"
+        - "{{ network_name_missing }}"
+        - "{{ network_name_oob }}"
+        - "{{ network_name_ovs }}"
+        - "{{ network_name_hvm_data }}"
+      module_defaults:
+        group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+      environment: "{{ morpheus_test_environment }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool
+
+    # After the networks: a cloud that still holds networks may refuse removal.
+    - name: Remove the cloud created by this run
+      hpe.morpheus.cloud:
+        name: "{{ network_cloud_name }}"
+        state: absent
+        force: true
+      module_defaults:
+        group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+      environment: "{{ morpheus_test_environment }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

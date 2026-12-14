@@ -1,0 +1,131 @@
+---
+# Integration tests for hpe.morpheus.network_pool_server, against a reachable
+# IPAM service (see "Gating" below).
+#
+# create.yml      every attribute, the Infoblox-only ones for an infoblox
+#                 fixture only; re-run unchanged; read back by id and by name.
+# check_mode.yml  each change predicted, the appliance untouched; a changed
+#                 service_password alone is not a change under
+#                 update_password=on_create, and update_password=always
+#                 predicts a re-send.
+# update.yml      enabled, network_filter and service_throttle_rate changed in
+#                 place, re-apply unchanged; update_password=always re-sends
+#                 the password; a rename by id; network_filter cleared with
+#                 null, re-clear with "" unchanged.
+# errors.yml      the create-time requirements; the type rules refused before
+#                 any call; the immutable type_code refused rather than
+#                 replaced on update, and refused rather than deleted with
+#                 state=absent; an unknown id.
+# absent.yml      delete, with check mode and idempotency.
+# phpipam.yml     run with the create phase when the phpIPAM knobs are set: a
+#                 missing app_id refused, create, re-run unchanged, a rename
+#                 that keeps app_id, the app_id change (with a second
+#                 application only), read back by id, delete.
+#
+# The module keeps no state between runs, so it cannot detect a service
+# password rotated out of band; update_password=always re-asserts it instead
+# (update.yml).
+#
+# Gating: capability network_pool (vars/main.yml) and a reachable IPAM service
+# (morpheus_test_ipam_*, from MORPHEUS_TEST_IPAM_*; see
+# defaults/main.yml) -- Morpheus connects to the service on every create and
+# update, so without one the target skips. The phpIPAM steps additionally need
+# morpheus_test_phpipam_* (MORPHEUS_TEST_PHPIPAM_*) and
+# skip without them.
+#
+# Knobs (`make integration PHASES=... KEEP=1`):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         Every other phase works on the pool server create makes.
+#   morpheus_test_keep    true leaves the created pool servers on the appliance
+#                         (skips the cleanup below); combine with phases that
+#                         stop before absent, e.g. PHASES=create,update
+
+- name: Skip this target when no IPAM service is configured
+  block:
+    - name: Report the missing IPAM fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: the IPAM fixture is not configured; set MORPHEUS_TEST_IPAM_TYPE, _URL, _USERNAME,
+          _PASSWORD (and _APP_ID for phpipam). Morpheus connects to
+          the IPAM service on create, so nothing can be created without a reachable one.
+    - name: End the target
+      ansible.builtin.meta: end_host
+  when: >-
+    (morpheus_test_ipam_type | trim | length == 0) or (morpheus_test_ipam_url | trim | length == 0)
+    or (morpheus_test_ipam_username | trim | length == 0) or (morpheus_test_ipam_password | length == 0)
+    or (morpheus_test_ipam_type | trim == 'phpipam' and morpheus_test_ipam_app_id | trim | length == 0)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    network_pool_server_name: "{{ morpheus_test_prefix }}-poolserver-{{ morpheus_test_run_id }}"
+    network_pool_server_name_renamed: "{{ morpheus_test_prefix }}-poolserver-{{ morpheus_test_run_id }}-renamed"
+    network_pool_server_name_missing: "{{ morpheus_test_prefix }}-poolserver-missing-{{ morpheus_test_run_id }}"
+    network_pool_server_name_php: "{{ morpheus_test_prefix }}-poolserver-php-{{ morpheus_test_run_id }}"
+    network_pool_server_name_php_renamed: "{{ morpheus_test_prefix }}-poolserver-php-{{ morpheus_test_run_id }}-renamed"
+    network_pool_server_type: "{{ morpheus_test_ipam_type | trim }}"
+    # The fixture's application id, for a phpipam fixture only (omitted otherwise).
+    network_pool_server_app_id: "{{ (morpheus_test_ipam_app_id | trim) if (morpheus_test_ipam_type | trim) == 'phpipam' else '' }}"
+    # Which type-specific attributes the fixture's type carries (the module
+    # refuses the others).
+    network_pool_server_infoblox: "{{ (morpheus_test_ipam_type | trim) == 'infoblox' }}"
+    network_pool_server_has_network_filter: "{{ (morpheus_test_ipam_type | trim) != 'solarwindsipam' }}"
+    network_pool_server_phpipam_configured: >-
+      {{ (morpheus_test_phpipam_url | trim | length > 0) and (morpheus_test_phpipam_app_id | trim | length > 0)
+         and (morpheus_test_phpipam_username | trim | length > 0) and (morpheus_test_phpipam_password | length > 0) }}
+
+- name: Check that the create phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'create' in morpheus_test_phases"
+    fail_msg: "every other phase works on the pool server the create phase makes; include create in PHASES"
+
+- name: Run the selected phases of the network_pool_server module tests
+  module_defaults:
+    hpe.morpheus.network_pool_server: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ network_pool_server_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+    - name: Run the phpIPAM steps
+      ansible.builtin.include_tasks: phpipam.yml
+      when: network_pool_server_phpipam_configured | bool
+
+    - name: Report the skipped phpIPAM steps
+      ansible.builtin.debug:
+        msg: >-
+          Skipped the phpIPAM steps: set MORPHEUS_TEST_PHPIPAM_URL, _APP_ID, _USERNAME and _PASSWORD to run
+          them.
+      when: not network_pool_server_phpipam_configured | bool
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ network_pool_server_name }} (id {{ network_pool_server_created.network_pool_server.id | default('not created') }})"
+          - "{{ network_pool_server_name_renamed }} (same pool server after update.yml, if it ran)"
+          - "{{ network_pool_server_name_php }} / {{ network_pool_server_name_php_renamed }} (phpIPAM steps, if they ran)"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any network pool server left behind by this run
+      hpe.morpheus.network_pool_server:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ network_pool_server_name }}"
+        - "{{ network_pool_server_name_renamed }}"
+        - "{{ network_pool_server_name_missing }}"
+        - "{{ network_pool_server_name_php }}"
+        - "{{ network_pool_server_name_php_renamed }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

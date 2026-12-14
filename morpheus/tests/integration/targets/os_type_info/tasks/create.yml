@@ -1,0 +1,94 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the OS type
+# looked up is one the appliance seeds.
+
+- name: Find the seeded OS type with a raw API call
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/operating-systems/os-types?name={{ os_type_info_fixture_name | urlencode }}&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: os_type_info_listed
+
+- name: Record the fixture
+  ansible.builtin.set_fact:
+    os_type_info_candidates: >-
+      {{ os_type_info_listed.json.osTypes
+         | selectattr('name', 'equalto', os_type_info_fixture_name)
+         | list }}
+
+- name: Fail when the appliance does not have exactly one such OS type
+  ansible.builtin.fail:
+    msg: >-
+      The target looks up the seeded OS type {{ os_type_info_fixture_name | quote }};
+      the appliance has {{ os_type_info_candidates | length }} of them.
+  when: os_type_info_candidates | length != 1
+
+- name: Record the fixture id
+  ansible.builtin.set_fact:
+    os_type_info_fixture_id: "{{ os_type_info_candidates[0].id }}"
+
+# The seeded OS type is found by name and its attributes verified.
+- name: Look up the os type by name
+  block:
+    - name: Look up the OS type by name
+      hpe.morpheus.os_type_info:
+        name: "{{ os_type_info_fixture_name }}"
+      register: os_type_info_by_name
+
+    - name: Verify the OS type found by name
+      ansible.builtin.assert:
+        that:
+          - os_type_info_by_name is not changed
+          - os_type_info_by_name.os_type.id == os_type_info_fixture_id | int
+          - os_type_info_by_name.os_type.name == os_type_info_fixture_name
+          - os_type_info_by_name.os_type.code == 'debian.12.64'
+          - os_type_info_by_name.os_type.platform == 'linux'
+          - os_type_info_by_name.os_type.category == 'debian'
+          - os_type_info_by_name.os_type.vendor == 'debian'
+          - os_type_info_by_name.os_type.os_name == 'debian'
+          - os_type_info_by_name.os_type.os_version == '12'
+          - os_type_info_by_name.os_type.os_family == 'debian'
+          - os_type_info_by_name.os_type.bit_count == 64
+          - os_type_info_by_name.os_type.install_agent is true
+          - os_type_info_by_name.os_type.owner == 'System'
+          - os_type_info_by_name.os_type.description is none
+          - os_type_info_by_name.os_type.cloud_init_version is none
+          - os_type_info_by_name.os_type.os_codename is none
+          - os_type_info_by_name.os_type.images is sequence
+
+    - name: Look up the OS type by name spelled in another case
+      hpe.morpheus.os_type_info:
+        name: "{{ os_type_info_fixture_name | upper }}"
+      register: os_type_info_by_upper_name
+
+    - name: Verify the name is matched case-insensitively
+      ansible.builtin.assert:
+        that:
+          - os_type_info_by_upper_name.os_type == os_type_info_by_name.os_type
+
+# The same OS type is found by id.
+- name: Look up the os type by id
+  block:
+    - name: Look up the OS type by id
+      hpe.morpheus.os_type_info:
+        id: "{{ os_type_info_fixture_id }}"
+      register: os_type_info_by_id
+
+    - name: Verify the OS type found by id is the one found by name
+      ansible.builtin.assert:
+        that:
+          - os_type_info_by_id is not changed
+          - os_type_info_by_id.os_type == os_type_info_by_name.os_type
+
+    - name: Look up the OS type by id in check mode
+      hpe.morpheus.os_type_info:
+        id: "{{ os_type_info_fixture_id }}"
+      check_mode: true
+      register: os_type_info_by_id_check
+
+    - name: Verify the lookup runs in check mode
+      ansible.builtin.assert:
+        that:
+          - os_type_info_by_id_check is not changed
+          - os_type_info_by_id_check.os_type == os_type_info_by_id.os_type

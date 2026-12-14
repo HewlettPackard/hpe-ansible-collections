@@ -1,0 +1,97 @@
+---
+# A second instance with wait_for_ip_address, and always the agent (the
+# agent reports the guest's address), with the fixture image when there is
+# one -- a layout without an image of its own boots nothing and never reports
+# an address.
+#
+# With the hvm capability and the image, the same instance carries
+# config_hvm.image_id and a cloud-init user_data, read back, also by id, and
+# a re-run is unchanged. Changing either is a refusal in errors.yml.
+
+- name: Decide whether the image_id and user_data steps run
+  ansible.builtin.set_fact:
+    instance_secondary_hvm: "{{ instance_has_hvm | bool and instance_image_id | string | length > 0 }}"
+    # No packages: the test network may have no route to a package mirror,
+    # which would block cloud-init (and IP detection) until the timeout.
+    instance_user_data: |
+      #cloud-config
+      write_files:
+        - path: /etc/ansible-user-data
+          content: "{{ instance_name_secondary }}\n"
+
+- name: Note when the image_id and user_data steps are skipped
+  ansible.builtin.debug:
+    msg: >-
+      Skipping the image_id and user_data steps: they need the hvm capability and
+      morpheus_test_hvm_image_name.
+  when: not instance_secondary_hvm | bool
+
+- name: Describe the instance that waits for an IP address
+  ansible.builtin.set_fact:
+    instance_secondary_args:
+      name: "{{ instance_name_secondary }}"
+      cloud_id: "{{ instance_cloud_id | int }}"
+      group_id: "{{ instance_group_id | int }}"
+      instance_type_id: "{{ instance_type_id | int }}"
+      layout_id: "{{ instance_layout_id | int }}"
+      plan_id: "{{ instance_plan_id | int }}"
+      instance_context: dev
+      wait_for_ip_address: true
+      network_interfaces:
+        - network_id: "{{ instance_network_id | int }}"
+      volumes:
+        - root_volume: true
+          name: root
+          size: 10
+          storage_type_id: 1
+          datastore_auto_selection: auto
+      tags:
+        - name: managed_by
+          value: ansible
+      config_hvm: >-
+        {{ {'resource_pool_id': instance_pool, 'no_agent': false, 'create_user': false}
+           | combine({'image_id': instance_image_id | int} if instance_image_id | string | length > 0 else {})
+           | combine({'user_data': instance_user_data} if instance_secondary_hvm | bool else {}) }}
+      wait_timeout: "{{ instance_wait_timeout | int }}"
+
+- name: Create the instance that waits for an IP address
+  hpe.morpheus.instance:
+  args: "{{ instance_secondary_args }}"
+  register: secondary
+
+# The address must be a real one: a container that has not reported yet
+# answers with the placeholder 0.0.0.0, so a presence check proves nothing.
+- name: Verify the instance waited for a real address
+  ansible.builtin.assert:
+    that:
+      - secondary is changed
+      - secondary.instance.wait_for_ip_address
+      - secondary.instance.connection_info | default([], true) | length > 0
+      - secondary.instance.connection_info[0] is match('^[0-9a-fA-F.:]+$')
+      - secondary.instance.connection_info[0] not in ['0.0.0.0', '::']
+    fail_msg: "connection_info is {{ secondary.instance.connection_info }}; wait_for_ip_address should have waited for a real address"
+
+- name: Verify image_id and user_data
+  ansible.builtin.assert:
+    that:
+      - secondary.instance.config_hvm.image_id == instance_image_id | int
+      - secondary.instance.config_hvm.user_data is match('#cloud-config\n')
+  when: instance_secondary_hvm | bool
+
+- name: Re-run the instance that waits for an IP address unchanged
+  hpe.morpheus.instance:
+  args: "{{ instance_secondary_args }}"
+  register: secondary_again
+
+- name: Read it back by id
+  hpe.morpheus.instance:
+    id: "{{ secondary.instance.id }}"
+  register: secondary_read
+
+- name: Verify the re-run and the read-back
+  ansible.builtin.assert:
+    that:
+      - secondary_again is not changed
+      - secondary_read is not changed
+      - secondary_read.instance.config_hvm.image_id == secondary.instance.config_hvm.image_id
+      - secondary_read.instance.config_hvm.user_data == secondary.instance.config_hvm.user_data

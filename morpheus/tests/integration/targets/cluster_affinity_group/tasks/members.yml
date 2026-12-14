@@ -1,0 +1,268 @@
+---
+# The members of the group, through hpe.morpheus.cluster_affinity_group_member:
+# a server put into the group, the API showing it there, the task applied
+# again without effect, the server taken out and taken out again; a second
+# server that joined out of band -- as an instance provisioned into the
+# group would -- survives the member task's re-application, and the group's
+# own update beside it; check mode, two servers in one task, and one of two
+# taken out alone.
+#
+# Morpheus 9.1 refuses an affinity group with no servers, so from there the
+# first server's lifecycle runs beside a second member that keeps the group
+# from emptying, and taking out the group's last members is shown to send
+# nothing: the task fails naming them, the members kept.
+#
+# Needs the fixture's servers (see defaults/main.yml): one for the
+# lifecycle (two from Morpheus 9.1), two for the rest.
+
+- name: Note why the member steps are skipped
+  ansible.builtin.debug:
+    msg: "No compute server is named in morpheus_test_affinity_server_names; the member steps are skipped."
+  when: affinity_server_ids | length == 0
+
+- name: Exercise one member
+  when: affinity_server_ids | length > 0
+  vars:
+    affinity_group_path: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}/affinity-groups/{{ affinity_group_id }}"
+    # From Morpheus 9.1 the second server stays in the group while the first
+    # is taken out and put back, so the removal is not of the last member.
+    member_keeper: "{{ affinity_server_ids[1:2] if affinity_rule_shape_enforced | bool else [] }}"
+    member_held: "{{ (affinity_server_ids[:1] + member_keeper) | sort }}"
+  block:
+    # Start from a group holding the first server (and the keeper): create.yml
+    # built it with the first, and update.yml's membership steps may have
+    # added the second.
+    - name: Take every other fixture server out
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[1:] | difference(member_keeper) }}"
+        state: absent
+      when: affinity_server_ids[1:] | difference(member_keeper) | length > 0
+
+    - name: Keep a second member in the group
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ member_keeper }}"
+      when: member_keeper | length > 0
+
+    - name: Exercise the first server's lifecycle
+      # On Morpheus 9.1 with a single fixture server, the first server is the
+      # last member and cannot be taken out; the step below shows that.
+      when: not affinity_rule_shape_enforced | bool or member_keeper | length > 0
+      block:
+        - name: Predict taking the first server out, in check mode
+          hpe.morpheus.cluster_affinity_group_member:
+            cluster_id: "{{ affinity_cluster_id }}"
+            affinity_group_id: "{{ affinity_group_id }}"
+            server_ids: "{{ affinity_server_ids[:1] }}"
+            state: absent
+          check_mode: true
+          diff: true
+          register: removal_predicted
+
+        - name: Read the membership after the prediction
+          hpe.morpheus.cluster_affinity_group:
+            cluster_id: "{{ affinity_cluster_id }}"
+            id: "{{ affinity_group_id }}"
+          register: after_prediction
+
+        - name: Verify the removal was predicted but not performed
+          ansible.builtin.assert:
+            that:
+              - removal_predicted is changed
+              - removal_predicted.cluster_affinity_group.servers == member_keeper
+              - removal_predicted.diff.before.servers == member_held
+              - affinity_server_ids[0] in after_prediction.cluster_affinity_group.servers
+
+        - name: Take the first server out
+          hpe.morpheus.cluster_affinity_group_member:
+            cluster_id: "{{ affinity_cluster_id }}"
+            affinity_group_id: "{{ affinity_group_id }}"
+            server_ids: "{{ affinity_server_ids[:1] }}"
+            state: absent
+          register: removed
+
+        - name: Take it out again
+          hpe.morpheus.cluster_affinity_group_member:
+            cluster_id: "{{ affinity_cluster_id }}"
+            affinity_group_id: "{{ affinity_group_id }}"
+            server_ids: "{{ affinity_server_ids[:1] }}"
+            state: absent
+          register: removed_again
+
+        - name: Put the first server back, by the group's name
+          hpe.morpheus.cluster_affinity_group_member:
+            cluster_id: "{{ affinity_cluster_id }}"
+            affinity_group_name: "{{ affinity_group_current_name }}"
+            server_ids: "{{ affinity_server_ids[:1] }}"
+          register: added
+
+        - name: Put it back again
+          hpe.morpheus.cluster_affinity_group_member:
+            cluster_id: "{{ affinity_cluster_id }}"
+            affinity_group_name: "{{ affinity_group_current_name }}"
+            server_ids: "{{ affinity_server_ids[:1] }}"
+          register: added_again
+
+        # The API, not the module, says who is in the group.
+        - name: Read the membership as the API reports it
+          ansible.builtin.uri:
+            url: "{{ affinity_group_path }}"
+            headers:
+              Authorization: "Bearer {{ morpheus_raw_token }}"
+            validate_certs: "{{ morpheus_validate_certs }}"
+          register: lifecycle_detail
+
+        - name: Verify the lifecycle of one member
+          ansible.builtin.assert:
+            that:
+              - removed is changed
+              - removed.cluster_affinity_group.id == affinity_group_id | int
+              - removed.cluster_affinity_group.servers == member_keeper
+              - removed.diff.before.servers == member_held
+              - removed_again is not changed
+              - added is changed
+              - added.cluster_affinity_group.servers == member_held
+              - added.warnings is not defined
+              - added_again is not changed
+              - lifecycle_detail.json.affinityGroup.servers | map(attribute='id') | sort == member_held
+
+    - name: Leave the first server as the group's only member
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ member_keeper }}"
+        state: absent
+      when: member_keeper | length > 0
+
+    - name: Refuse taking the last member out on Morpheus 9.1 or later
+      when: affinity_rule_shape_enforced | bool
+      block:
+        - name: Try to take the last member out, in check mode
+          hpe.morpheus.cluster_affinity_group_member:
+            cluster_id: "{{ affinity_cluster_id }}"
+            affinity_group_id: "{{ affinity_group_id }}"
+            server_ids: "{{ affinity_server_ids[:1] }}"
+            state: absent
+          check_mode: true
+          register: last_predicted
+          failed_when: "last_predicted.msg | default('') is not search('refuses to leave an affinity group with no servers.*is the group.s only member; nothing was sent')"
+
+        - name: Try to take the last member out
+          hpe.morpheus.cluster_affinity_group_member:
+            cluster_id: "{{ affinity_cluster_id }}"
+            affinity_group_id: "{{ affinity_group_id }}"
+            server_ids: "{{ affinity_server_ids[:1] }}"
+            state: absent
+          register: last_refused
+          failed_when: "last_refused.msg | default('') is not search('server ' ~ affinity_server_ids[0] ~ ' is the group.s only member; nothing was sent')"
+
+        - name: Read the membership as the API reports it
+          ansible.builtin.uri:
+            url: "{{ affinity_group_path }}"
+            headers:
+              Authorization: "Bearer {{ morpheus_raw_token }}"
+            validate_certs: "{{ morpheus_validate_certs }}"
+          register: last_detail
+
+        - name: Verify the last member was kept and the refusal reported the group
+          ansible.builtin.assert:
+            that:
+              - last_predicted.cluster_affinity_group.servers == affinity_server_ids[:1]
+              - last_refused.cluster_affinity_group.servers == affinity_server_ids[:1]
+              - last_detail.json.affinityGroup.servers | map(attribute='id') | list == affinity_server_ids[:1]
+
+- name: Exercise two members
+  when: affinity_server_ids | length > 1
+  vars:
+    affinity_group_path: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}/affinity-groups/{{ affinity_group_id }}"
+  block:
+    # The second server joins out of band -- the whole list written back
+    # through the API, as an instance provisioned into the group would (see
+    # out_of_band.yml).
+    - name: Join the second server out of band
+      ansible.builtin.include_tasks: out_of_band.yml
+      vars:
+        out_of_band_servers: "{{ affinity_server_ids[:2] }}"
+
+    - name: Apply the first server's membership again
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[:1] }}"
+      register: coexists
+
+    - name: Read the membership as the API reports it
+      ansible.builtin.uri:
+        url: "{{ affinity_group_path }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: coexists_detail
+
+    - name: Verify the member that joined out of band survived
+      ansible.builtin.assert:
+        that:
+          - coexists is not changed
+          - coexists.cluster_affinity_group.servers == affinity_server_ids[:2] | sort
+          - coexists_detail.json.affinityGroup.servers | map(attribute='id') | sort == affinity_server_ids[:2] | sort
+
+    - name: Take the second server out alone
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[1:2] }}"
+        state: absent
+      register: second_removed
+
+    - name: Put both servers in with one task
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[:2] | reverse | list }}"
+      register: both_added
+
+    # From Morpheus 9.1 these are the group's last members: the removal is
+    # refused, nothing sent, rather than done.
+    - name: Take both out with one task
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[:2] }}"
+        state: absent
+      register: both_removed
+      # failed_when rewrites the result's failed flag, so the assertion
+      # below reads the refusal from the message instead.
+      failed_when: "(both_removed.failed | default(false)) != (affinity_rule_shape_enforced | bool) or (affinity_rule_shape_enforced | bool and both_removed.msg | default('') is not search('are the group.s only members; nothing was sent'))"
+
+    - name: Put the first server back for the later phases
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[:1] }}"
+      register: first_restored
+
+    - name: Leave the first server alone for the later phases
+      hpe.morpheus.cluster_affinity_group_member:
+        cluster_id: "{{ affinity_cluster_id }}"
+        affinity_group_id: "{{ affinity_group_id }}"
+        server_ids: "{{ affinity_server_ids[1:2] }}"
+        state: absent
+      register: second_dropped
+
+    - name: Verify several members are managed at once, the others untouched
+      ansible.builtin.assert:
+        that:
+          - second_removed is changed
+          - second_removed.cluster_affinity_group.servers == affinity_server_ids[:1]
+          - both_added is changed
+          - both_added.cluster_affinity_group.servers == affinity_server_ids[:2] | sort
+          - both_added.diff.before.servers == affinity_server_ids[:1]
+          - (both_removed is changed) != (affinity_rule_shape_enforced | bool)
+          - (both_removed.msg | default('') is search('are the group.s only members; nothing was sent')) == (affinity_rule_shape_enforced | bool)
+          - both_removed.cluster_affinity_group.servers == ((affinity_server_ids[:2] | sort) if affinity_rule_shape_enforced | bool else [])
+          - (first_restored is changed) != (affinity_rule_shape_enforced | bool)
+          - (second_dropped is changed) == (affinity_rule_shape_enforced | bool)
+          - second_dropped.cluster_affinity_group.servers == affinity_server_ids[:1]

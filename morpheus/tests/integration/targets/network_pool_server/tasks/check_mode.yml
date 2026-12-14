@@ -1,0 +1,86 @@
+---
+# Each change of the update configuration is predicted in check mode, and
+# the appliance is left untouched. A changed password alone is not a change
+# under update_password=on_create, and update_password=always predicts a
+# re-send.
+
+- name: Predict each change of the update configuration
+  hpe.morpheus.network_pool_server: "{{ {'id': network_pool_server_id | int} | combine(item.args) }}"
+  check_mode: true
+  diff: true
+  register: network_pool_server_predicted
+  loop:
+    - {field: enabled, args: {enabled: false}, expected: false}
+    - {field: service_throttle_rate, args: {service_throttle_rate: 25}, expected: 25}
+    - {field: name, args: {name: "{{ network_pool_server_name_renamed }}"}, expected: "{{ network_pool_server_name_renamed }}"}
+  loop_control:
+    label: "{{ item.field }}"
+
+- name: Verify each change was predicted
+  ansible.builtin.assert:
+    that:
+      - item is changed
+      - item.network_pool_server[item.item.field] == item.item.expected
+      - item.diff.before[item.item.field] != item.item.expected
+      - item.diff.after[item.item.field] == item.item.expected
+  loop: "{{ network_pool_server_predicted.results }}"
+  loop_control:
+    label: "{{ item.item.field }}"
+
+- name: Predict the network filter change
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    network_filter: 192.168.0.0/16
+  check_mode: true
+  diff: true
+  register: network_pool_server_predicted_filter
+  when: network_pool_server_has_network_filter | bool
+
+- name: Verify the network filter change was predicted
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_predicted_filter is changed
+      - network_pool_server_predicted_filter.diff.after.network_filter == '192.168.0.0/16'
+  when: network_pool_server_has_network_filter | bool
+
+- name: Change only the password (update_password defaults to on_create)
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    service_password: a-different-password
+  check_mode: true
+  diff: true
+  register: network_pool_server_password_only
+
+- name: Verify a changed password alone is not a change
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_password_only is not changed
+
+- name: Predict a password re-send with update_password=always
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    service_password: "{{ morpheus_test_ipam_password }}"
+    update_password: always
+  check_mode: true
+  diff: true
+  register: network_pool_server_password_always
+
+- name: Verify the re-send was predicted without revealing the password
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_password_always is changed
+      - network_pool_server_password_always.diff.after.service_password == '<updated>'
+      - "'service_password' not in network_pool_server_password_always.network_pool_server"
+
+- name: Read the network pool server after the predictions
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+  register: network_pool_server_after_check
+
+- name: Verify check mode left the appliance untouched
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_after_check is not changed
+      - network_pool_server_after_check.network_pool_server.name == network_pool_server_current_name
+      - network_pool_server_after_check.network_pool_server.enabled is true
+      - network_pool_server_after_check.network_pool_server.service_throttle_rate == 0

@@ -1,0 +1,54 @@
+---
+# Integration tests for hpe.morpheus.compute_server_info.
+#
+# create.yml   a server discovered on the appliance -- the first (host or VM)
+#              whose name is unique there and is not a test leftover -- is
+#              looked up by name and by id.
+# errors.yml   an unknown name fails; a name several servers share (a VM and
+#              its host, the same name in two clouds), when the appliance has
+#              one, fails with "multiple compute servers were returned" and
+#              the ids.
+# The selector refusal (no selector) happens before any API call and is a
+# unit test (test_compute_server_info.py).
+#
+# Nothing on an appliance guarantees a server with a given name and no module
+# creates one cheaply, hence the discovery. When the appliance has none, the
+# lookups by id and by name are skipped with a message and errors.yml still
+# runs (the unknown name needs no fixture). The discovery reads one page of
+# 1000 servers (stats=false, since the listing otherwise computes usage stats
+# for each) and the target fails on an appliance with more. The by-id result
+# is compared attribute by attribute with a raw read taken just before it --
+# one call apart, so a server whose state moves in between fails the step --
+# and the by-name result with the by-id one on identity and placement only,
+# since status, power state, addresses and agent state can move between two
+# live reads. The target makes no change at all, so there is no always:
+# cleanup and nothing for morpheus_test_keep to keep.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=...`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors.
+#                         create always runs: it discovers the fixture and
+#                         the shared names that errors.yml looks up, so
+#                         PHASES=errors still runs create first.
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    compute_server_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the compute_server_info module tests
+  module_defaults:
+    hpe.morpheus.compute_server_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ compute_server_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

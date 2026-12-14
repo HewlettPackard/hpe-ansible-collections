@@ -1,0 +1,71 @@
+---
+# Integration tests for hpe.morpheus.role_info.
+#
+# create.yml   a user role and a tenant role are created with every attribute
+#              (hpe.morpheus.role) and looked up by id and by name -- the API
+#              matches the name case-insensitively, so a differently cased
+#              name finds it too; every attribute is verified, default_persona
+#              as {code, id, name}, the permissions as hpe.morpheus.role
+#              reports them (the two share the read-side mapping); a
+#              multitenant role (master tenant only) reports tenant_copies as
+#              a list, empty when the appliance omits the field, so no version
+#              gate is needed.
+# errors.yml   an unknown name and an unknown id fail.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_role_info.py).
+#
+# sweep.yml's role sweep (prefix match) also covers the <prefix>-info-* names.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the roles)
+#   morpheus_test_keep    true leaves the created roles on the appliance for
+#                         manual inspection (skips the cleanup below)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+# Facts are prefixed role_info_: role_name and role_path are Ansible magic
+# variables, which would silently beat a set_fact of the same name.
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    role_info_user_name: "{{ morpheus_test_prefix }}-info-user-{{ morpheus_test_run_id }}"
+    role_info_tenant_name: "{{ morpheus_test_prefix }}-info-tenant-{{ morpheus_test_run_id }}"
+    role_info_mt_name: "{{ morpheus_test_prefix }}-info-mt-{{ morpheus_test_run_id }}"
+    role_info_name_missing: "{{ morpheus_test_prefix }}-info-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the role_info module tests
+  module_defaults:
+    hpe.morpheus.role_info: "{{ morpheus_auth }}"
+    hpe.morpheus.role: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ role_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ role_info_user_name }} (id {{ role_info_user.role.id | default('not created') }})"
+          - "{{ role_info_tenant_name }} (id {{ role_info_tenant.role.id | default('not created') }})"
+          - "{{ role_info_mt_name }} (id {{ role_info_mt.role.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove the roles this run created
+      hpe.morpheus.role:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ role_info_user_name }}"
+        - "{{ role_info_tenant_name }}"
+        - "{{ role_info_mt_name }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

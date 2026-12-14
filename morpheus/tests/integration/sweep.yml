@@ -1,0 +1,733 @@
+---
+# Remove objects left on the appliance by failed integration runs.
+# Everything the tests create is named "<morpheus_test_prefix>-..." (default ansible-test-...).
+# Each removal carries on past a failure, and each listing returns one page
+# (a longer backlog is swept a page per run); whatever could not be removed,
+# and any kind with more left than one page listed, is reported at the end
+# and fails the sweep.
+#
+#   make sweep                                   # appliance from the environment
+#   make sweep MORPHEUS_TEST_PREFIX=ansible-test
+#
+- name: Sweep hpe.morpheus integration-test leftovers
+  hosts: localhost
+  gather_facts: false
+  # The connection arguments collected by setup_morpheus -- api_url, api_token
+  # or api_username/api_password/api_tenant_subdomain, and validate_certs --
+  # apply to every hpe.morpheus module through the collection's action group.
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  roles:
+    - setup_morpheus
+  tasks:
+    # Every step below deletes objects whose names start "<prefix>-"; an empty
+    # prefix (a hand-written integration_config.yml can set one) would widen
+    # each of them, so refuse to sweep without one.
+    - name: Check that the test prefix is set
+      ansible.builtin.assert:
+        that:
+          - morpheus_test_prefix | default('', true) | string | trim | length > 0
+        fail_msg: morpheus_test_prefix is empty; set it (default ansible-test) before sweeping
+
+    - name: List users carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/users?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_users
+
+    - name: Select the users to remove
+      ansible.builtin.set_fact:
+        sweep_user_ids: >-
+          {{ sweep_users.json.users | selectattr('username', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_user_ids | length }} user(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_user_ids }}"
+
+    - name: Remove the leftover users
+      hpe.morpheus.user:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_user_ids }}"
+      register: sweep_user_removal
+      ignore_errors: true  # reported at the end
+
+    # Tenants after users and before roles (a role in use as a tenant's base
+    # role cannot be deleted), and children before parents: each tenant's
+    # depth is the length of its parent chain within the listing. The module
+    # waits for each delete's background job.
+    - name: List tenants carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/accounts?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_tenants
+
+    - name: Select the tenants to remove, deepest first
+      ansible.builtin.set_fact:
+        sweep_tenant_ids: >-
+          {%- set listed = sweep_tenants.json.accounts | default([]) -%}
+          {%- set parents = dict(listed | map(attribute='id') | zip(listed | map(attribute='parent.id', default=none))) -%}
+          {%- set ns = namespace(ranked=[]) -%}
+          {%- for t in listed | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-') -%}
+            {%- set walk = namespace(depth=0, id=t.id) -%}
+            {%- for _step in listed -%}
+              {%- if parents.get(walk.id) is not none and walk.id in parents -%}
+                {%- set walk.depth = walk.depth + 1 -%}
+                {%- set walk.id = parents[walk.id] -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- set ns.ranked = ns.ranked + [{'id': t.id, 'depth': walk.depth}] -%}
+          {%- endfor -%}
+          {{ ns.ranked | sort(attribute='depth', reverse=true) | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_tenant_ids | length }} tenant(s) matching '{{ morpheus_test_prefix }}-*', deepest first: {{ sweep_tenant_ids }}"
+
+    - name: Remove the leftover tenants
+      hpe.morpheus.tenant:
+        id: "{{ item }}"
+        remove_resources: true
+        state: absent
+      loop: "{{ sweep_tenant_ids }}"
+      register: sweep_tenant_removal
+      ignore_errors: true  # reported at the end
+
+    # Networks before the clouds that hold them. The phrase filter is a
+    # search, hence the name check.
+    - name: List networks carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/networks?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_networks
+
+    - name: Select the networks to remove
+      ansible.builtin.set_fact:
+        sweep_network_ids: >-
+          {{ sweep_networks.json.networks | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_network_ids | length }} network(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_network_ids }}"
+
+    - name: Remove the leftover networks
+      hpe.morpheus.network:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_network_ids }}"
+
+    - name: Check that the network listing was complete
+      ansible.builtin.assert:
+        that:
+          - (sweep_networks.json.meta | default({})).total | default(0) | int <= sweep_networks.json.networks | length
+        fail_msg: >-
+          More test networks than one page ({{ (sweep_networks.json.meta | default({})).total | default(0) }} total,
+          {{ sweep_networks.json.networks | length }} listed); this page is swept, run the sweep again
+
+    - name: List clouds carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/zones?phrase={{ morpheus_test_prefix | urlencode }}&max=200"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_clouds
+
+    - name: Select the clouds to remove
+      ansible.builtin.set_fact:
+        sweep_cloud_ids: >-
+          {{ sweep_clouds.json.zones | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_cloud_ids | length }} cloud(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_cloud_ids }}"
+
+    - name: Remove the leftover clouds
+      hpe.morpheus.cloud:
+        id: "{{ item }}"
+        state: absent
+        force: true
+      loop: "{{ sweep_cloud_ids }}"
+      register: sweep_cloud_removal
+      ignore_errors: true  # reported at the end
+
+    - name: List virtual images carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/virtual-images?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_images
+
+    - name: Select the virtual images to remove
+      ansible.builtin.set_fact:
+        sweep_image_ids: >-
+          {{ sweep_images.json.virtualImages | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_image_ids | length }} virtual image(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_image_ids }}"
+
+    - name: Remove the leftover virtual images
+      hpe.morpheus.image:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_image_ids }}"
+      register: sweep_image_removal
+      ignore_errors: true  # reported at the end
+
+    # Instances before groups: a group that still holds instances cannot be
+    # deleted. The module waits for each instance (and its servers) to go.
+    - name: List instances carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/instances?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_instances
+
+    - name: Select the instances to remove
+      ansible.builtin.set_fact:
+        sweep_instance_ids: >-
+          {{ sweep_instances.json.instances | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_instance_ids | length }} instance(s) matching '{{ morpheus_test_prefix }}-*':
+          {{ sweep_instances.json.instances | default([]) | selectattr('id', 'in', sweep_instance_ids)
+             | map(attribute='name') | zip(sweep_instances.json.instances | default([]) | selectattr('id', 'in', sweep_instance_ids)
+             | map(attribute='id')) | map('join', ' #') | list }}
+
+    - name: Remove the leftover instances
+      hpe.morpheus.instance:
+        id: "{{ item }}"
+        state: absent
+        wait_timeout: 1200
+      loop: "{{ sweep_instance_ids }}"
+      register: sweep_instance_removal
+      ignore_errors: true  # reported at the end
+
+    # User groups (the instance target's user_group); no module manages them,
+    # and they control access, so only what that target creates is matched:
+    # the name "<prefix>-instug-..." AND the description it sets
+    # ("user group for <prefix>-inst-..."), never the whole prefix.
+    - name: List user groups carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/user-groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_user_groups
+
+    - name: Select the user groups to remove
+      ansible.builtin.set_fact:
+        sweep_user_group_ids: >-
+          {{ sweep_user_groups.json.userGroups | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-instug-')
+             | selectattr('description', 'string')
+             | selectattr('description', 'match', '^user group for ' ~ (morpheus_test_prefix | regex_escape) ~ '-inst-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_user_group_ids | length }} user group(s) matching '{{ morpheus_test_prefix }}-instug-*':
+          {{ sweep_user_groups.json.userGroups | default([]) | selectattr('id', 'in', sweep_user_group_ids)
+             | map(attribute='name') | zip(sweep_user_groups.json.userGroups | default([]) | selectattr('id', 'in', sweep_user_group_ids)
+             | map(attribute='id')) | map('join', ' #') | list }}
+
+    - name: Remove the leftover user groups
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/user-groups/{{ item }}"
+        method: DELETE
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # Already gone (removed concurrently) is what a sweep wants.
+        status_code: [200, 404]
+      loop: "{{ sweep_user_group_ids }}"
+      register: sweep_user_group_removal
+      # Morpheus can answer a refusal with 200 and success: false (the modules'
+      # refusal()); that must count as left behind, not as removed.
+      failed_when: >-
+        sweep_user_group_removal.status | default(-1) not in [200, 404]
+        or (sweep_user_group_removal.status | default(-1) == 200 and not (sweep_user_group_removal.json.success | default(true)))
+      ignore_errors: true  # reported at the end
+
+    # Affinity groups before clusters (and clouds): they have no listing of
+    # their own, so every cluster's and every cloud's are read. (A cluster or
+    # cloud the tests built is deleted below with its groups; the fixture
+    # cluster and cloud of the affinity group targets stay, so their
+    # leftovers are what this finds.)
+    - name: List the clusters
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/clusters?max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_all_clusters
+
+    - name: List the affinity groups of each cluster
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/clusters/{{ item.id }}/affinity-groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # A cluster type without affinity groups answers 404 (or 400), and a
+        # cluster the token may not read 403. Every cluster on the appliance
+        # is read here, not only the tests' own, so one that refuses is
+        # passed over and the selection below takes the 200s.
+        status_code: [200, 400, 403, 404]
+      loop: "{{ sweep_all_clusters.json.clusters | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      register: sweep_affinity_listings
+
+    - name: Select the cluster affinity groups to remove
+      ansible.builtin.set_fact:
+        sweep_affinity_groups: >-
+          {{ sweep_affinity_groups | default([])
+             + (item.json.affinityGroups | default([])
+                | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+                | map('combine', {'cluster_id': item.item.id}) | list) }}
+      loop: "{{ sweep_affinity_listings.results }}"
+      loop_control:
+        label: "{{ item.item.name }} ({{ item.item.id }})"
+      when: item.status == 200
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_affinity_groups | default([]) | length }} cluster affinity group(s) matching '{{ morpheus_test_prefix }}-*':
+          {{ sweep_affinity_groups | default([]) | map(attribute='id') | list }}
+
+    - name: Remove the leftover cluster affinity groups
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ item.cluster_id }}"
+        id: "{{ item.id }}"
+        state: absent
+      loop: "{{ sweep_affinity_groups | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }} on cluster {{ item.cluster_id }})"
+      register: sweep_affinity_group_removal
+      ignore_errors: true  # reported at the end
+
+    - name: List the clouds
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/zones?max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_all_zones
+
+    - name: List the affinity groups of each cloud
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/zones/{{ item.id }}/affinity-groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # A cloud type without affinity groups answers 404 (or 400), and a
+        # cloud the token may not read 403: passed over, as the clusters are.
+        status_code: [200, 400, 403, 404]
+      loop: "{{ sweep_all_zones.json.zones | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }})"
+      register: sweep_cloud_affinity_listings
+
+    - name: Select the cloud affinity groups to remove
+      ansible.builtin.set_fact:
+        sweep_cloud_affinity_groups: >-
+          {{ sweep_cloud_affinity_groups | default([])
+             + (item.json.affinityGroups | default([])
+                | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+                | map('combine', {'cloud_id': item.item.id}) | list) }}
+      loop: "{{ sweep_cloud_affinity_listings.results }}"
+      loop_control:
+        label: "{{ item.item.name }} ({{ item.item.id }})"
+      when: item.status == 200
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: >-
+          Removing {{ sweep_cloud_affinity_groups | default([]) | length }} cloud affinity group(s) matching '{{ morpheus_test_prefix }}-*':
+          {{ sweep_cloud_affinity_groups | default([]) | map(attribute='id') | list }}
+
+    - name: Remove the leftover cloud affinity groups
+      hpe.morpheus.cloud_affinity_group:
+        cloud_id: "{{ item.cloud_id }}"
+        id: "{{ item.id }}"
+        state: absent
+      loop: "{{ sweep_cloud_affinity_groups | default([]) }}"
+      loop_control:
+        label: "{{ item.name }} ({{ item.id }} on cloud {{ item.cloud_id }})"
+      register: sweep_cloud_affinity_group_removal
+      ignore_errors: true  # reported at the end
+
+    # Clusters before groups: a group that still holds a cluster cannot be
+    # deleted. The module deletes a cluster forcibly and waits until Morpheus
+    # has removed it -- each can take many minutes.
+    - name: List clusters carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/clusters?phrase={{ morpheus_test_prefix | urlencode }}&max=200"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_clusters
+
+    - name: Select the clusters to remove
+      ansible.builtin.set_fact:
+        sweep_cluster_ids: >-
+          {{ sweep_clusters.json.clusters | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_cluster_ids | length }} cluster(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_cluster_ids }}"
+
+    - name: Remove the leftover clusters
+      hpe.morpheus.cluster:
+        id: "{{ item }}"
+        state: absent
+        wait_timeout: 3600
+      loop: "{{ sweep_cluster_ids }}"
+      register: sweep_cluster_removal
+      ignore_errors: true  # reported at the end
+
+    # Service plans are soft-deleted and leave the default listing, so this
+    # page holds live plans only and a rerun advances past what it removed,
+    # as for every other kind. Listing with includeInactive would keep every
+    # plan ever deleted on the first page and a rerun could never get past
+    # them. The tests never deactivate a plan, so an inactive one is not a
+    # leftover of theirs.
+    - name: List service plans carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/service-plans?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_plans
+
+    - name: Select the service plans to remove
+      ansible.builtin.set_fact:
+        sweep_plan_ids: >-
+          {{ sweep_plans.json.servicePlans | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_plan_ids | length }} service plan(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_plan_ids }}"
+
+    - name: Remove the leftover service plans
+      hpe.morpheus.service_plan:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_plan_ids }}"
+      register: sweep_plan_removal
+      ignore_errors: true  # reported at the end
+
+    # Groups: the phrase filter matches the name or the location, hence the
+    # name check. A group that still holds instances or clusters cannot be
+    # deleted; both were swept above.
+    - name: List groups carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/groups?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_groups
+
+    - name: Select the groups to remove
+      ansible.builtin.set_fact:
+        sweep_group_ids: >-
+          {{ sweep_groups.json.groups | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_group_ids | length }} group(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_group_ids }}"
+
+    - name: Remove the leftover groups
+      hpe.morpheus.group:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_group_ids }}"
+      register: sweep_group_removal
+      ignore_errors: true  # reported at the end
+
+    - name: List network pools carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/networks/pools?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_network_pools
+
+    - name: Select the network pools to remove
+      ansible.builtin.set_fact:
+        sweep_network_pool_ids: >-
+          {{ sweep_network_pools.json.networkPools | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_network_pool_ids | length }} network pool(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_network_pool_ids }}"
+
+    - name: Remove the leftover network pools
+      hpe.morpheus.network_pool:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_network_pool_ids }}"
+      register: sweep_network_pool_removal
+      ignore_errors: true  # reported at the end
+
+    - name: List network pool servers carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/networks/pool-servers?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_network_pool_servers
+
+    - name: Select the network pool servers to remove
+      ansible.builtin.set_fact:
+        sweep_network_pool_server_ids: >-
+          {{ sweep_network_pool_servers.json.networkPoolServers | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_network_pool_server_ids | length }} network pool server(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_network_pool_server_ids }}"
+
+    - name: Remove the leftover network pool servers
+      hpe.morpheus.network_pool_server:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_network_pool_server_ids }}"
+      register: sweep_network_pool_server_removal
+      ignore_errors: true  # reported at the end
+
+    # Roles after users: a role still assigned to a user cannot be deleted.
+    - name: List roles carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/roles?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_roles
+
+    - name: Select the roles to remove
+      ansible.builtin.set_fact:
+        sweep_role_ids: >-
+          {{ sweep_roles.json.roles | selectattr('authority', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_role_ids | length }} role(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_role_ids }}"
+
+    - name: Remove the leftover roles
+      hpe.morpheus.role:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_role_ids }}"
+      register: sweep_role_removal
+      ignore_errors: true  # reported at the end
+
+    # Instance type layouts (the instance_type_layout_info target's fixtures);
+    # no module manages them, so they are removed through the API.
+    - name: List instance type layouts carrying the test prefix
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts?phrase={{ morpheus_test_prefix | urlencode }}&max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: sweep_layouts
+
+    - name: Select the instance type layouts to remove
+      ansible.builtin.set_fact:
+        sweep_layout_ids: >-
+          {{ sweep_layouts.json.instanceTypeLayouts | default([]) | selectattr('name', 'match', '^' ~ (morpheus_test_prefix | regex_escape) ~ '-')
+             | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_layout_ids | length }} instance type layout(s) matching '{{ morpheus_test_prefix }}-*': {{ sweep_layout_ids }}"
+
+    - name: Remove the leftover instance type layouts
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"
+        method: DELETE
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # Already gone (removed concurrently) is what a sweep wants.
+        status_code: [200, 404]
+      loop: "{{ sweep_layout_ids }}"
+      register: sweep_layout_removal
+      # A refusal can come back as 200 with success: false; it is left behind.
+      failed_when: >-
+        sweep_layout_removal.status | default(-1) not in [200, 404]
+        or (sweep_layout_removal.status | default(-1) == 200 and not (sweep_layout_removal.json.success | default(true)))
+      ignore_errors: true  # reported at the end
+
+    # The appliance answers success: true even when the removal failed (the
+    # service swallows its own errors), so each layout is read back and must
+    # be gone. The delete is synchronous, so one read is enough.
+    - name: Confirm each instance type layout is gone
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        status_code: [200, 404]
+      loop: "{{ sweep_layout_ids }}"
+      register: sweep_layout_gone
+      failed_when: sweep_layout_gone.status | default(-1) != 404
+      ignore_errors: true  # reported at the end
+
+    # Every removal above carries on past a failure: a module can refuse on
+    # purpose (an instance whose server also runs another instance is never
+    # force-deleted), and a group still holding that instance cannot be
+    # deleted either, so stopping at the first failure would leave the rest
+    # of the appliance unswept. Each listing also returns a single page, so a
+    # longer backlog is swept a page per run. Both are checked here, once every
+    # kind has been swept, and either fails the sweep.
+    - name: Check that nothing was left behind
+      ansible.builtin.assert:
+        that:
+          - sweep_failed | length == 0
+          - sweep_unswept | length == 0
+        fail_msg: >-
+          The sweep is incomplete; fix the cause and run it again.
+          Could not remove (ids by kind; see the failed tasks above): {{ sweep_failed }}.
+          More matching objects than the one page listed, so not swept this run (count by kind): {{ sweep_unswept }}.
+      vars:
+        sweep_failed: "{{ sweep_left_behind | dict2items | selectattr('value') | items2dict }}"
+        sweep_unswept: "{{ sweep_unlisted | dict2items | selectattr('value', 'gt', 0) | items2dict }}"
+        # Objects matching the phrase that the one page did not list, by kind.
+        sweep_unlisted:
+          users: "{{ ((sweep_users.json.meta | default({})).total | default(0) | int) - (sweep_users.json.users | default([]) | length) }}"
+          tenants: "{{ ((sweep_tenants.json.meta | default({})).total | default(0) | int) - (sweep_tenants.json.accounts | default([]) | length) }}"
+          clouds: "{{ ((sweep_clouds.json.meta | default({})).total | default(0) | int) - (sweep_clouds.json.zones | default([]) | length) }}"
+          virtual_images: >-
+            {{ ((sweep_images.json.meta | default({})).total | default(0) | int) - (sweep_images.json.virtualImages | default([]) | length) }}
+          instances: >-
+            {{ ((sweep_instances.json.meta | default({})).total | default(0) | int) - (sweep_instances.json.instances | default([]) | length) }}
+          user_groups: >-
+            {{ ((sweep_user_groups.json.meta | default({})).total | default(0) | int) - (sweep_user_groups.json.userGroups | default([]) | length) }}
+          # The affinity groups are listed per cluster, every cluster on the
+          # appliance: clusters past the page were not looked at, and a
+          # cluster's test groups past its page were not swept.
+          affinity_group_clusters: >-
+            {{ ((sweep_all_clusters.json.meta | default({})).total | default(0) | int) - (sweep_all_clusters.json.clusters | default([]) | length) }}
+          affinity_groups: >-
+            {{ (sweep_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                | map(attribute='json.meta.total', default=0) | map('int') | sum)
+               - (sweep_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                  | map(attribute='json.affinityGroups', default=[]) | map('length') | sum) }}
+          cloud_affinity_group_clouds: >-
+            {{ ((sweep_all_zones.json.meta | default({})).total | default(0) | int) - (sweep_all_zones.json.zones | default([]) | length) }}
+          cloud_affinity_groups: >-
+            {{ (sweep_cloud_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                | map(attribute='json.meta.total', default=0) | map('int') | sum)
+               - (sweep_cloud_affinity_listings.results | default([]) | selectattr('status', 'equalto', 200)
+                  | map(attribute='json.affinityGroups', default=[]) | map('length') | sum) }}
+          clusters: >-
+            {{ ((sweep_clusters.json.meta | default({})).total | default(0) | int) - (sweep_clusters.json.clusters | default([]) | length) }}
+          service_plans: >-
+            {{ ((sweep_plans.json.meta | default({})).total | default(0) | int) - (sweep_plans.json.servicePlans | default([]) | length) }}
+          groups: "{{ ((sweep_groups.json.meta | default({})).total | default(0) | int) - (sweep_groups.json.groups | default([]) | length) }}"
+          network_pools: >-
+            {{ ((sweep_network_pools.json.meta | default({})).total | default(0) | int) - (sweep_network_pools.json.networkPools | default([]) | length) }}
+          network_pool_servers: >-
+            {{ ((sweep_network_pool_servers.json.meta | default({})).total | default(0) | int) - (sweep_network_pool_servers.json.networkPoolServers | default([]) | length) }}
+          roles: "{{ ((sweep_roles.json.meta | default({})).total | default(0) | int) - (sweep_roles.json.roles | default([]) | length) }}"
+          instance_type_layouts: >-
+            {{ ((sweep_layouts.json.meta | default({})).total | default(0) | int) - (sweep_layouts.json.instanceTypeLayouts | default([]) | length) }}
+        sweep_left_behind:
+          users: >-
+            {{ sweep_user_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          tenants: >-
+            {{ sweep_tenant_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          clouds: >-
+            {{ sweep_cloud_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          virtual_images: >-
+            {{ sweep_image_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          instances: >-
+            {{ sweep_instance_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          user_groups: >-
+            {{ sweep_user_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          affinity_groups: >-
+            {{ sweep_affinity_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item.id') | list }}
+          cloud_affinity_groups: >-
+            {{ sweep_cloud_affinity_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item.id') | list }}
+          clusters: >-
+            {{ sweep_cluster_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          service_plans: >-
+            {{ sweep_plan_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          groups: >-
+            {{ sweep_group_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          network_pools: >-
+            {{ sweep_network_pool_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          network_pool_servers: >-
+            {{ sweep_network_pool_server_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          roles: >-
+            {{ sweep_role_removal.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+          instance_type_layouts: >-
+            {{ sweep_layout_gone.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+               | map(attribute='item') | list }}
+
+    # Plugins carry no name prefix: remove the plugin code the plugin target
+    # installs -- the inert skeleton plugin, whose code another test suite on
+    # the appliance may share -- never a prepackaged plugin, and never
+    # the Exchange's Vault plugin: this collection's tests never install it,
+    # so a Vault plugin here is the appliance's own.
+    - name: List the plugins
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/plugins?max=1000"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        status_code: [200, 403, 404]
+      register: sweep_plugins
+
+    - name: Select the plugins to remove
+      ansible.builtin.set_fact:
+        sweep_plugin_ids: >-
+          {{ ((sweep_plugins.json | default({})).plugins | default([]))
+             | selectattr('code', 'equalto', 'hpe-terraform-skeleton-plugin')
+             | rejectattr('isPrepackaged', 'true') | map(attribute='id') | list }}
+
+    - name: Report what will be removed
+      ansible.builtin.debug:
+        msg: "Removing {{ sweep_plugin_ids | length }} test plugin(s): {{ sweep_plugin_ids }}"
+
+    - name: Remove the leftover plugins
+      hpe.morpheus.plugin:
+        id: "{{ item }}"
+        state: absent
+      loop: "{{ sweep_plugin_ids }}"

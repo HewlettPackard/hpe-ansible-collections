@@ -1,0 +1,19 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# A name no cluster has fails the lookup;
+# so does an id no cluster has.
+- name: Look up a cluster that does not exist
+  block:
+    - name: Look up a cluster name that does not exist
+      hpe.morpheus.cluster_info:
+        name: "{{ cluster_info_name_missing }}"
+      register: cluster_info_missing_name
+      failed_when: "'no cluster found' not in (cluster_info_missing_name.msg | default(''))"
+
+    - name: Look up a cluster id that does not exist
+      hpe.morpheus.cluster_info:
+        id: 2147483000
+      register: cluster_info_missing_id
+      failed_when: "'no cluster found' not in (cluster_info_missing_id.msg | default(''))"

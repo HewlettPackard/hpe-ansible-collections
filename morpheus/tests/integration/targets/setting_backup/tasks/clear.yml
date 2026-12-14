@@ -1,0 +1,36 @@
+---
+# null clears a reference, sent as the API's clearDefaultSchedule /
+# clearDefaultStorageBucket. Only for a reference
+# update.yml set (the appliance had a schedule or bucket to point at): on an
+# appliance whose only schedule or bucket is already the default, the fixture
+# is none and that reference is left alone in both runs, or the second run
+# would clear a default this run never set.
+
+- name: Clear the default schedule and storage bucket
+  when: setting_backup_schedule_id is not none or setting_backup_bucket_id is not none
+  block:
+    - name: Clear the references with null
+      hpe.morpheus.setting_backup:
+        default_backup_schedule_id: "{{ none if setting_backup_schedule_id is not none else omit }}"
+        default_backup_storage_bucket_id: "{{ none if setting_backup_bucket_id is not none else omit }}"
+      register: setting_backup_cleared
+
+    - name: Clear them again, the same references (one without a fixture was never set by this run)
+      hpe.morpheus.setting_backup:
+        default_backup_schedule_id: "{{ none if setting_backup_schedule_id is not none else omit }}"
+        default_backup_storage_bucket_id: "{{ none if setting_backup_bucket_id is not none else omit }}"
+      register: setting_backup_cleared_again
+
+    - name: Read the settings back through the API
+      ansible.builtin.include_tasks: read_settings.yml
+
+    - name: Verify the references were cleared, and the clear is idempotent
+      ansible.builtin.assert:
+        that:
+          - setting_backup_cleared is changed
+          - setting_backup_cleared_again is not changed
+          - setting_backup_schedule_id is none or setting_backup_cleared.setting_backup.default_backup_schedule_id is none
+          - setting_backup_bucket_id is none or setting_backup_cleared.setting_backup.default_backup_storage_bucket_id is none
+          - setting_backup_schedule_id is none or (setting_backup_read.defaultSchedule | default(none)) is none
+          - setting_backup_bucket_id is none or (setting_backup_read.defaultStorageBucket | default(none)) is none
+          - setting_backup_read.retentionCount == 7

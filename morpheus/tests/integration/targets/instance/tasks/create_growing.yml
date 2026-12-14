@@ -1,0 +1,53 @@
+---
+# MORPH-16949: on an image whose raw size is just over its minimum disk, a 10 GB request is
+# accepted and grown to 11 GB. The module returns what exists (actual_size
+# 11); a re-run asking for 10 is satisfied -- never a shrink -- and the read
+# back by id agrees.
+
+- name: Describe the instance on the growing image
+  ansible.builtin.set_fact:
+    instance_growing_args:
+      name: "{{ instance_name_growing }}"
+      cloud_id: "{{ instance_cloud_id | int }}"
+      group_id: "{{ instance_group_id | int }}"
+      instance_type_id: "{{ instance_type_id | int }}"
+      layout_id: "{{ instance_layout_id | int }}"
+      plan_id: "{{ instance_plan_id | int }}"
+      instance_context: dev
+      network_interfaces:
+        - network_id: "{{ instance_network_id | int }}"
+      volumes:
+        - root_volume: true
+          name: root
+          size: 10
+          storage_type_id: 1
+          datastore_auto_selection: auto
+      config_hvm:
+        resource_pool_id: "{{ instance_pool }}"
+        no_agent: "{{ morpheus_test_hvm_no_agent | bool }}"
+        create_user: false
+        image_id: "{{ instance_growing_image_id | int }}"
+      wait_timeout: "{{ instance_wait_timeout | int }}"
+
+- name: Create the instance on the growing image
+  hpe.morpheus.instance:
+  args: "{{ instance_growing_args }}"
+  register: growing
+
+- name: Re-run it asking for the requested 10 GB
+  hpe.morpheus.instance:
+  args: "{{ instance_growing_args }}"
+  register: growing_again
+
+- name: Read it back by id
+  hpe.morpheus.instance:
+    id: "{{ growing.instance.id }}"
+  register: growing_read
+
+- name: Verify the platform grew the volume and the request stays satisfied
+  ansible.builtin.assert:
+    that:
+      - growing is changed
+      - growing.instance.volumes[0].actual_size == 11
+      - growing_again is not changed
+      - growing_read.instance.volumes[0].actual_size == 11

@@ -1,0 +1,49 @@
+---
+# Resolve one fixture object by name against the API into the fact named by
+# lookup_fact. Fails unless exactly one
+# object of that name (and, for a layout, version) is listed.
+#
+#   lookup_what     what is looked up, for the messages
+#   lookup_path     the API path and query, e.g. /api/zones?name=X&max=100
+#   lookup_key      the list in the response, e.g. zones
+#   lookup_name     the exact name to keep
+#   lookup_version  optional: keep only this instanceVersion (layouts); compared
+#                   as text, so a version given as a YAML number (an unquoted
+#                   1.0) works too
+#   lookup_fact     the fact to set to the object found
+
+# The API's instanceVersion is a string; a number cannot be measured or
+# compared with it, so the version is read as text once, here.
+- name: Read the requested version as text
+  ansible.builtin.set_fact:
+    lookup_version_text: "{{ lookup_version | default('', true) | string }}"
+
+- name: Look up the {{ lookup_what }} named {{ lookup_name }}
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}{{ lookup_path }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: lookup_response
+
+- name: Keep the exact matches
+  ansible.builtin.set_fact:
+    lookup_matches: "{{ (lookup_response.json[lookup_key] | default([])) | selectattr('name', 'equalto', lookup_name) | list }}"
+
+- name: Keep the requested version
+  ansible.builtin.set_fact:
+    lookup_matches: "{{ lookup_matches | selectattr('instanceVersion', 'defined') | selectattr('instanceVersion', 'equalto', lookup_version_text) | list }}"
+  when: lookup_version_text | length > 0
+
+- name: Check that exactly one {{ lookup_what }} matches
+  ansible.builtin.assert:
+    that:
+      - lookup_matches | list | length == 1
+    fail_msg: >-
+      Expected exactly one {{ lookup_what }} named {{ lookup_name | quote }}
+      {{ ('version ' ~ lookup_version_text) if lookup_version_text | length > 0 else '' }}
+      at {{ lookup_path }}; found {{ lookup_matches | list | map(attribute='id') | list }}.
+
+- name: Record the {{ lookup_what }}
+  ansible.builtin.set_fact:
+    "{{ lookup_fact }}": "{{ lookup_matches | list | first }}"

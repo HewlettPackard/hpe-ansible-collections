@@ -1,0 +1,186 @@
+---
+# Integration tests for hpe.morpheus.role.
+#
+# create.yml      a user role with every attribute and every kind of
+#                 permission the appliance offers (default_*_access and the
+#                 per-entry lists), read back by id and by name, and read
+#                 again with hpe.morpheus.role_info to assert both modules
+#                 report it identically (they share the read-side mapping in
+#                 module_utils/morpheus_role.py); a role with the name only
+#                 (role_type user, multitenant false by default); a tenant
+#                 ("account") role, with a cloud permission when the appliance
+#                 has a public cloud -- the API reports cloud permissions for
+#                 public clouds only; tenant_copies is a list.
+# check_mode.yml  each single-field change predicted in check mode without
+#                 touching the appliance.
+# update.yml      every changeable attribute changed in one update, re-apply,
+#                 rename; description, landing_url and the default persona
+#                 cleared with null (MORPH-17990); the tenant role's
+#                 cloud permission and default cloud access changed.
+# errors.yml      role-type conflicts refused; role_type is immutable; the
+#                 master-tenant guard on multitenant / multitenant_locked
+#                 (MORPH-17516: a sub-tenant caller is refused before anything
+#                 is sent); the API's own validation of permission codes.
+# absent.yml      delete; delete again unchanged.
+#
+# Only what the appliance already has is permissioned (a group, a public
+# cloud, an instance type, a report type); the matching steps are skipped
+# when one is missing. Needs a live appliance; see
+# tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         Every other phase works on the roles that create
+#                         makes, so create is always required; the others
+#                         are independent of each other.
+#   morpheus_test_keep    true leaves the created roles on the appliance for
+#                         manual inspection (skips the cleanup below); note the
+#                         absent phase deletes them itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    test_role_name: "{{ morpheus_test_prefix }}-role-{{ morpheus_test_run_id }}"
+    test_role_name_renamed: "{{ morpheus_test_prefix }}-role-{{ morpheus_test_run_id }}-renamed"
+    test_role_name_minimal: "{{ morpheus_test_prefix }}-min-{{ morpheus_test_run_id }}"
+    test_role_name_tenant: "{{ morpheus_test_prefix }}-tenant-{{ morpheus_test_run_id }}"
+    test_role_name_ghost: "{{ morpheus_test_prefix }}-ghost-{{ morpheus_test_run_id }}"
+    # multitenant / multitenant_locked are master-tenant-only (MORPH-17516):
+    # only exercise the true case as the master tenant.
+    test_role_multitenant: "{{ morpheus_test_is_master | bool }}"
+
+# Discover what the appliance has to permission. Each is optional: the steps
+# that need one are skipped when it is missing.
+
+- name: Discover a group to permission (user roles)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/groups?max=5"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_groups
+  failed_when: false
+
+- name: Discover clouds to permission (tenant roles; a public one to set, a private one to be refused)
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones?max=50"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: role_test_clouds
+  failed_when: false
+
+- name: Discover an instance type to permission
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/instance-types?max=5"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_instance_types
+  failed_when: false
+
+- name: Discover a report type to permission
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/report-types?max=5"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: morpheus_report_types
+  failed_when: false
+
+- name: Record the discovered fixtures
+  ansible.builtin.set_fact:
+    role_group_ids: "{{ ((morpheus_groups.json | default({})).groups | default([])) | map(attribute='id') | list }}"
+    role_cloud_ids: >-
+      {{ ((role_test_clouds.json | default({})).zones | default([]))
+         | selectattr('visibility', 'defined') | selectattr('visibility', 'equalto', 'public') | map(attribute='id') | list }}
+    role_private_cloud_ids: >-
+      {{ ((role_test_clouds.json | default({})).zones | default([]))
+         | selectattr('visibility', 'defined') | rejectattr('visibility', 'equalto', 'public') | map(attribute='id') | list }}
+    role_instance_type_ids: "{{ ((morpheus_instance_types.json | default({})).instanceTypes | default([])) | map(attribute='id') | list }}"
+    role_report_type_codes: "{{ ((morpheus_report_types.json | default({})).reportTypes | default([])) | map(attribute='code') | list }}"
+
+- name: Record the groups when the appliance has at least two
+  ansible.builtin.set_fact:
+    group_a: "{{ role_group_ids[0] | int }}"
+    group_b: "{{ role_group_ids[1] | int }}"
+  when: role_group_ids | length >= 2
+
+- name: Record a public cloud when the appliance has one
+  ansible.builtin.set_fact:
+    cloud_a: "{{ role_cloud_ids[0] | int }}"
+  when: role_cloud_ids | length > 0
+
+- name: Record a private cloud when the appliance has one
+  ansible.builtin.set_fact:
+    private_cloud: "{{ role_private_cloud_ids[0] | int }}"
+  when: role_private_cloud_ids | length > 0
+
+- name: Record an instance type when the appliance has one
+  ansible.builtin.set_fact:
+    instance_type_a: "{{ role_instance_type_ids[0] | int }}"
+  when: role_instance_type_ids | length > 0
+
+- name: Record a report type when the appliance has one
+  ansible.builtin.set_fact:
+    report_type_a: "{{ role_report_type_codes[0] }}"
+  when: role_report_type_codes | length > 0
+
+- name: Note the steps that will be skipped
+  ansible.builtin.debug:
+    msg: >-
+      Discovered groups {{ role_group_ids }}, public clouds {{ role_cloud_ids }}, private clouds {{ role_private_cloud_ids }},
+      instance types {{ role_instance_type_ids }}, report types {{ role_report_type_codes }};
+      the steps that need a missing one are skipped.
+
+- name: Check that the create phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'create' in morpheus_test_phases"
+    fail_msg: "every other phase works on the roles the create phase makes; include create in PHASES"
+
+- name: Run the selected phases of the role module tests
+  module_defaults:
+    hpe.morpheus.role: "{{ morpheus_auth }}"
+    hpe.morpheus.role_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # every phase after create depends only on the roles it creates
+    # (test_role_id, test_role_current_name, created, minimal, tenant_role).
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ role_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ test_role_name }} (id {{ created.role.id | default('not created') }})"
+          - "{{ test_role_name_renamed }} (same role after update.yml, if it ran)"
+          - "{{ test_role_name_minimal }} (id {{ minimal.role.id | default('not created') }})"
+          - "{{ test_role_name_tenant }} (id {{ tenant_role.role.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any role left behind by this run
+      hpe.morpheus.role:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ test_role_name }}"
+        - "{{ test_role_name_renamed }}"
+        - "{{ test_role_name_minimal }}"
+        - "{{ test_role_name_tenant }}"
+        - "{{ test_role_name_ghost }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

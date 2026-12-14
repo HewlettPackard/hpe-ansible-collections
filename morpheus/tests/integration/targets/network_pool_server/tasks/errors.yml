@@ -1,0 +1,122 @@
+---
+# The module's own refusals (the create-time requirements, the type rules
+# and the immutable type_code), each before anything is changed.
+
+- name: Create without a type
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name_missing }}"
+    service_url: "{{ morpheus_test_ipam_url | trim }}"
+  register: network_pool_server_no_type
+  ignore_errors: true
+
+- name: Verify the missing type is refused
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_no_type is failed
+      - "'type_code, type_id' in network_pool_server_no_type.msg"
+
+- name: Give app_id to a non-phpIPAM type
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name_missing }}"
+    type_code: bluecat
+    app_id: not-for-bluecat
+  register: network_pool_server_bad_app_id
+  ignore_errors: true
+
+- name: Give an Infoblox-only attribute to another type
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name_missing }}"
+    type_code: bluecat
+    zone_filter: example.com
+  register: network_pool_server_bad_zone
+  ignore_errors: true
+
+- name: Create a phpIPAM pool server without app_id
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name_missing }}"
+    type_code: phpipam
+    service_url: https://phpipam.invalid
+  register: network_pool_server_no_app_id
+  ignore_errors: true
+
+- name: Give both a credential and a username
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name_missing }}"
+    type_code: infoblox
+    credential_id: 1
+    service_username: admin
+  register: network_pool_server_both_credentials
+  ignore_errors: true
+
+- name: Verify the type rules are refused
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_bad_app_id is failed
+      - "'app_id' in network_pool_server_bad_app_id.msg"
+      - network_pool_server_bad_zone is failed
+      - "'zone_filter applies to infoblox' in network_pool_server_bad_zone.msg"
+      - network_pool_server_no_app_id is failed
+      - "'app_id' in network_pool_server_no_app_id.msg"
+      - network_pool_server_both_credentials is failed
+      - "'mutually exclusive' in network_pool_server_both_credentials.msg"
+
+- name: Verify nothing was created by the refused tasks
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name_missing }}"
+    state: absent
+  check_mode: true
+  register: network_pool_server_missing_absent
+
+- name: Verify the refused names do not exist
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_missing_absent is not changed
+
+- name: Change the type of the existing pool server
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    type_code: "{{ 'bluecat' if network_pool_server_type != 'bluecat' else 'infoblox' }}"
+  register: network_pool_server_type_change
+  ignore_errors: true
+
+- name: Verify the immutable type is refused rather than replaced
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_type_change is failed
+      - "'type_code cannot be changed' in network_pool_server_type_change.msg"
+
+# state=absent names the type too: a task removing a pool server of one type
+# must not delete a same-named server of another (ensure_absent runs the same
+# immutable check as an update).
+- name: Remove the existing pool server as a server of another type
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+    type_code: "{{ 'bluecat' if network_pool_server_type != 'bluecat' else 'infoblox' }}"
+    state: absent
+  register: network_pool_server_absent_wrong_type
+  ignore_errors: true
+
+- name: Read the pool server after the refused removal
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_id | int }}"
+  register: network_pool_server_after_refused_removal
+
+- name: Verify the removal of another type is refused and the pool server still exists
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_absent_wrong_type is failed
+      - "'type_code cannot be changed' in network_pool_server_absent_wrong_type.msg"
+      - network_pool_server_after_refused_removal is not changed
+      - network_pool_server_after_refused_removal.network_pool_server.id == network_pool_server_id | int
+
+- name: Read a pool server id that does not exist
+  hpe.morpheus.network_pool_server:
+    id: 999999999
+  register: network_pool_server_unknown
+  ignore_errors: true
+
+- name: Verify the unknown id fails
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_unknown is failed
+      - "'not found' in network_pool_server_unknown.msg"

@@ -1,0 +1,17 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# A name no OS type has fails the lookup.
+- name: Look up a os type that does not exist
+  block:
+    - name: Look up an OS type that does not exist
+      hpe.morpheus.os_type_info:
+        name: "{{ os_type_info_name_missing }}"
+      register: os_type_info_missing
+      failed_when: "'no os type found' not in (os_type_info_missing.msg | default(''))"
+
+    - name: Verify no OS type is returned
+      ansible.builtin.assert:
+        that:
+          - os_type_info_missing.os_type is not defined

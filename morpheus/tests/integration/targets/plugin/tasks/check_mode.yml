@@ -1,0 +1,39 @@
+---
+# Upgrading to 0.2.0 while disabling the plugin is predicted without touching
+# the appliance.
+
+- name: Predict the upgrade to 0.2.0 with enabled=false
+  hpe.morpheus.plugin:
+    jar_path: "{{ plugin_jar_020 }}"
+    enabled: false
+  check_mode: true
+  diff: true
+  register: plugin_predicted
+
+- name: Predict disabling alone, by id
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+    enabled: false
+  check_mode: true
+  diff: true
+  register: plugin_predicted_disable
+
+- name: Read the plugin after the predictions
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+  register: plugin_untouched
+
+- name: Verify the changes were predicted and the appliance untouched
+  ansible.builtin.assert:
+    that:
+      - plugin_predicted is changed
+      - plugin_predicted.plugin.version == '0.2.0'
+      - not plugin_predicted.plugin.enabled
+      - plugin_predicted.plugin.jar_sha256 == plugin_sha_020
+      - plugin_predicted.diff.before.version == '0.1.0'
+      - plugin_predicted.diff.after.version == '0.2.0'
+      - plugin_predicted_disable is changed
+      - not plugin_predicted_disable.plugin.enabled
+      - plugin_untouched is not changed
+      - plugin_untouched.plugin.version == '0.1.0'
+      - plugin_untouched.plugin.enabled

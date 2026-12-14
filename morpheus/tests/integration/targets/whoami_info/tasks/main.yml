@@ -1,0 +1,28 @@
+---
+# Integration tests for hpe.morpheus.whoami_info.
+#
+# create.yml   read the authenticated user: id, username, email and the
+#              tenant are set, plus the shape of the tenant, roles and
+#              permissions.
+#
+# There is no errors phase: the module takes no arguments, so nothing can fail
+# validation, and there is no selector that could miss. The one failure the
+# module codes around (a response without a user) cannot be provoked on a live
+# appliance: test_whoami_info.py::test_missing_user_fails pins it.
+#
+# Nothing is created, so there is no always: cleanup, morpheus_test_keep has
+# nothing to keep, and nothing is registered in tests/integration/sweep.yml.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+
+- name: Run the selected phases of the whoami_info module tests
+  module_defaults:
+    hpe.morpheus.whoami_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ whoami_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

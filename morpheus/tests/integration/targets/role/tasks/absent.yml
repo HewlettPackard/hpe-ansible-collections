@@ -1,0 +1,82 @@
+---
+# Deletion, with check mode and idempotency.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.role:
+    name: "{{ test_role_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.role.id == test_role_id | int
+      - delete_predicted.diff.after is none
+
+- name: Confirm the role still exists
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+  register: still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - still_there is not changed
+      - still_there.role.id == test_role_id | int
+
+- name: Delete the role by name
+  hpe.morpheus.role:
+    name: "{{ test_role_current_name }}"
+    state: absent
+  register: deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.role.id == test_role_id | int
+      - deleted.diff.before.name == test_role_current_name
+      - deleted.diff.after is none
+
+- name: Delete the role again
+  hpe.morpheus.role:
+    name: "{{ test_role_current_name }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the role again by id
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    state: absent
+  register: deleted_by_id
+
+- name: Verify deleting a missing role is not a change
+  ansible.builtin.assert:
+    that:
+      - deleted_again is not changed
+      - deleted_again.role is none
+      - deleted_by_id is not changed
+      - deleted_by_id.role is none
+
+- name: Try to read the deleted role by id
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found')"
+
+- name: Delete the minimal and tenant roles by id
+  hpe.morpheus.role:
+    id: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ minimal.role.id }}"
+    - "{{ tenant_role.role.id }}"
+  register: others_deleted
+
+- name: Verify the other roles were deleted
+  ansible.builtin.assert:
+    that:
+      - others_deleted.results | map(attribute='changed') | list == [true, true]

@@ -1,0 +1,223 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the plan
+# looked up is discovered from the appliance's seeded plans.
+
+- name: List every service plan with the clouds it is available in
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/service-plans?max=1000&includeZones=true"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: service_plan_info_listed
+
+- name: Verify the list fits one page
+  ansible.builtin.assert:
+    that:
+      - service_plan_info_listed.json.meta.total <= service_plan_info_listed.json.servicePlans | length
+
+- name: Pick a plan available in a cloud whose name is unique within its provision type and is not a test leftover
+  ansible.builtin.set_fact:
+    service_plan_info_candidates: >-
+      {{ service_plan_info_listed.json.servicePlans
+         | selectattr('provisionType', 'defined') | selectattr('provisionType')
+         | selectattr('zones', 'defined')
+         | selectattr('zones')
+         | rejectattr('name', 'match', 'TestAcc')
+         | rejectattr('name', 'match', morpheus_test_prefix | regex_escape)
+         | selectattr('id', 'in', service_plan_info_unique_ids)
+         | list }}
+  vars:
+    # Plain Jinja (no collection dependency): the ids of the plans whose
+    # (provision type code, name) pair is listed exactly once. Names are
+    # compared case-insensitively, as the API's name filter matches them.
+    service_plan_info_unique_ids: >-
+      {%- set plans = service_plan_info_listed.json.servicePlans | selectattr('provisionType', 'defined') | selectattr('provisionType') | list -%}
+      {%- set ns = namespace(ids=[]) -%}
+      {%- for p in plans -%}
+      {%- set same = namespace(n=0) -%}
+      {%- for q in plans if (q.name | lower) == (p.name | lower) and q.provisionType.code == p.provisionType.code -%}
+      {%- set same.n = same.n + 1 -%}
+      {%- endfor -%}
+      {%- if same.n == 1 -%}
+      {%- set ns.ids = ns.ids + [p.id] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.ids }}
+
+- name: Fail when no plan qualifies as the fixture
+  ansible.builtin.fail:
+    msg: >-
+      No service plan on the appliance is available in a cloud and has a name
+      unique within its provision type that is not a test leftover; the target
+      needs one to look up.
+  when: service_plan_info_candidates | length == 0
+
+- name: Record the fixture
+  ansible.builtin.set_fact:
+    service_plan_info_fixture: "{{ service_plan_info_candidates[0] }}"
+    service_plan_info_fixture_id: "{{ service_plan_info_candidates[0].id }}"
+    service_plan_info_fixture_name: "{{ service_plan_info_candidates[0].name }}"
+    service_plan_info_fixture_type: "{{ service_plan_info_candidates[0].provisionType.code }}"
+    service_plan_info_fixture_cloud_id: "{{ service_plan_info_candidates[0].zones[0].id }}"
+    service_plan_info_other_cloud_id: "{{ (service_plan_info_candidates[0].zones | map(attribute='id') | max) + 1000000 }}"
+
+# The plan is found by id.
+- name: Look up the service plan by id
+  block:
+    - name: Look up the service plan by id
+      hpe.morpheus.service_plan_info:
+        id: "{{ service_plan_info_fixture_id }}"
+      register: service_plan_info_by_id
+
+    - name: Verify the service plan found by id
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_by_id is not changed
+          - service_plan_info_by_id.service_plan.id == service_plan_info_fixture_id | int
+          - service_plan_info_by_id.service_plan.name == service_plan_info_fixture_name
+          - service_plan_info_by_id.service_plan.provision_type_code == service_plan_info_fixture_type
+          - service_plan_info_by_id.service_plan.cloud_id is none
+
+# The same plan by name and provision type.
+- name: Look up the service plan by name
+  block:
+    - name: Look up the service plan by name and provision type
+      hpe.morpheus.service_plan_info:
+        name: "{{ service_plan_info_fixture_name }}"
+        provision_type_code: "{{ service_plan_info_fixture_type }}"
+      register: service_plan_info_by_name
+
+    - name: Verify the service plan found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_by_name is not changed
+          - service_plan_info_by_name.service_plan == service_plan_info_by_id.service_plan
+
+    - name: Look up the service plan in check mode
+      hpe.morpheus.service_plan_info:
+        name: "{{ service_plan_info_fixture_name }}"
+        provision_type_code: "{{ service_plan_info_fixture_type }}"
+      check_mode: true
+      register: service_plan_info_check
+
+    - name: Verify check mode looks it up too
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_check is not changed
+          - service_plan_info_check.service_plan == service_plan_info_by_id.service_plan
+
+# With cloud_id: the plan is found by name in a cloud it is available in,
+# and cloud_id is echoed back.
+- name: Look up the service plan by name in a cloud
+  block:
+    - name: Look up the service plan by name, provision type and cloud
+      hpe.morpheus.service_plan_info:
+        name: "{{ service_plan_info_fixture_name }}"
+        provision_type_code: "{{ service_plan_info_fixture_type }}"
+        cloud_id: "{{ service_plan_info_fixture_cloud_id }}"
+      register: service_plan_info_in_cloud
+
+    - name: Verify the service plan found in the cloud
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_in_cloud is not changed
+          - service_plan_info_in_cloud.service_plan.id == service_plan_info_fixture_id | int
+          - service_plan_info_in_cloud.service_plan.cloud_id == service_plan_info_fixture_cloud_id | int
+          - (service_plan_info_in_cloud.service_plan | dict2items | rejectattr('key', 'equalto', 'cloud_id') | items2dict)
+            == (service_plan_info_by_id.service_plan | dict2items | rejectattr('key', 'equalto', 'cloud_id') | items2dict)
+
+# Every attribute against the
+# plan as GET /api/service-plans/{id} reports it.
+- name: Verify every attribute the lookup returns
+  block:
+    - name: Read the service plan from the API
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/service-plans/{{ service_plan_info_fixture_id }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: service_plan_info_raw
+
+    - name: Verify every attribute
+      ansible.builtin.assert:
+        that:
+          - plan.id == raw.id
+          - plan.name == raw.name
+          - plan.code == raw.code
+          - plan.description == raw.description
+          - plan.sort_order == raw.sortOrder
+          - plan.max_storage == raw.maxStorage
+          - plan.max_memory == raw.maxMemory
+          - plan.max_cpu == raw.maxCpu | default(none)
+          - plan.max_cores == raw.maxCores | default(none)
+          - plan.max_disks == raw.maxDisks | default(none)
+          - plan.cores_per_socket == raw.coresPerSocket | default(none)
+          - plan.custom_cpu == raw.customCpu
+          - plan.custom_cores == raw.customCores
+          - plan.custom_max_storage == raw.customMaxStorage | default(none)
+          - plan.custom_max_memory == raw.customMaxMemory | default(none)
+          - plan.add_volumes == raw.addVolumes | default(none)
+          - plan.provision_type_code == raw.provisionType.code
+          - plan.price_set_ids == raw.priceSets | map(attribute='id') | sort
+          - plan.memory_size_type == (raw.config | default({}, true)).memorySizeType | default(none)
+          - plan.storage_size_type == (raw.config | default({}, true)).storageSizeType | default(none)
+          - (plan.config_ranges is none) == ((raw.config | default({}, true)).ranges | default(none) is none)
+          - plan.cloud_id is none
+      vars:
+        plan: "{{ service_plan_info_by_id.service_plan }}"
+        raw: "{{ service_plan_info_raw.json.servicePlan }}"
+
+# The config_ranges block: the fixture above has no custom ranges (no seeded plan does), so a plan that has
+# them is looked up by id - any plan, test leftovers included, since a lookup
+# changes nothing - and every range is compared with the API's. Skipped with a
+# message when the appliance has no such plan: the fact is then null (an
+# omitted value would leave set_fact nothing to set, and fail).
+- name: Pick a plan with custom ranges
+  ansible.builtin.set_fact:
+    service_plan_info_ranged_id: >-
+      {{ service_plan_info_listed.json.servicePlans
+         | selectattr('config', 'defined') | selectattr('config')
+         | selectattr('config.ranges', 'defined') | selectattr('config.ranges')
+         | map(attribute='id') | first | default(none) }}
+
+- name: Verify config_ranges on a plan that has custom ranges
+  when: service_plan_info_ranged_id is not none
+  block:
+    - name: Read a plan with custom ranges from the API
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/service-plans/{{ service_plan_info_ranged_id }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: service_plan_info_ranged_raw
+
+    - name: Look the plan with custom ranges up by id
+      hpe.morpheus.service_plan_info:
+        id: "{{ service_plan_info_ranged_id }}"
+      register: service_plan_info_ranged
+
+    - name: Every range is reported as the API reports it
+      ansible.builtin.assert:
+        that:
+          - service_plan_info_ranged is not changed
+          - ranges is not none
+          - ranges.min_storage == raw.minStorage | default(none)
+          - ranges.max_storage == raw.maxStorage | default(none)
+          - ranges.min_per_disk_size == raw.minPerDiskSize | default(none)
+          - ranges.max_per_disk_size == raw.maxPerDiskSize | default(none)
+          - ranges.min_memory == raw.minMemory | default(none)
+          - ranges.max_memory == raw.maxMemory | default(none)
+          - ranges.min_cores == raw.minCores | default(none)
+          - ranges.max_cores == raw.maxCores | default(none)
+          - ranges.min_sockets == raw.minSockets | default(none)
+          - ranges.max_sockets == raw.maxSockets | default(none)
+          - ranges.min_cores_per_socket == raw.minCoresPerSocket | default(none)
+          - ranges.max_cores_per_socket == raw.maxCoresPerSocket | default(none)
+      vars:
+        ranges: "{{ service_plan_info_ranged.service_plan.config_ranges }}"
+        raw: "{{ service_plan_info_ranged_raw.json.servicePlan.config.ranges }}"
+
+- name: Report that config_ranges is not exercised
+  ansible.builtin.debug:
+    msg: No plan on the appliance has custom ranges; the config_ranges values are not compared.
+  when: service_plan_info_ranged_id is none

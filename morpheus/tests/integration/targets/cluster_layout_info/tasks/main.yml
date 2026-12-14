@@ -1,0 +1,44 @@
+---
+# Integration tests for hpe.morpheus.cluster_layout_info.
+#
+# create.yml   a layout discovered on the appliance -- the first whose name
+#              is unique there and is not a test leftover -- is looked up by
+#              name and by id.
+# errors.yml   an unknown name fails; a name several layouts share (the
+#              versions of a layout), when the appliance has one, fails with
+#              "multiple cluster layouts were returned" and the ids.
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_cluster_layout_info.py).
+#
+# Cluster layouts are seeded by the appliance and differ between appliances,
+# hence the discovery. The target makes no change at all, so there is no
+# always: cleanup and nothing for morpheus_test_keep to keep.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=...`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors.
+#                         create always runs: it discovers the fixture and
+#                         the shared names that errors.yml looks up, so
+#                         PHASES=errors still runs create first.
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    cluster_layout_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the cluster_layout_info module tests
+  module_defaults:
+    hpe.morpheus.cluster_layout_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cluster_layout_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

@@ -1,0 +1,65 @@
+---
+# The key is POSTed on create; the same key again changes nothing; a
+# whitespace variant trims to the same key; and the licence is read back by
+# its key id alone, the key itself never being stored.
+
+- name: Make sure the licence is not installed, so that present installs it
+  ansible.builtin.include_tasks: uninstall_out_of_band.yml
+
+- name: Install the licence
+  hpe.morpheus.license:
+    key: "{{ morpheus_test_license_key }}"
+    state: present
+  register: installed
+  diff: true
+
+- name: Verify the install (installedChecks)
+  ansible.builtin.assert:
+    that:
+      - installed is changed
+      - installed.license.id == license_key_id
+      - installed.license.product_tier is string and installed.license.product_tier | length > 0
+      - installed.license.account_name is string and installed.license.account_name | length > 0
+      - installed.license.start_date is string and installed.license.start_date | length > 0
+      - "'key' not in installed.license"
+      # Nothing was installed, so nothing was replaced.
+      - installed.diff.before is none
+      - installed.diff.after == installed.license
+
+- name: Read the installed licences after the install
+  ansible.builtin.include_tasks: installed.yml
+
+- name: Verify the appliance lists the licence
+  ansible.builtin.assert:
+    that:
+      - license_key_id in license_installed_key_ids
+    quiet: true
+
+- name: Re-run with the same key
+  hpe.morpheus.license:
+    key: "{{ morpheus_test_license_key }}"
+    state: present
+  register: rerun
+
+- name: Re-run with the key surrounded by whitespace (trimmed to the same key)
+  hpe.morpheus.license:
+    key: "  {{ morpheus_test_license_key }}\n"
+    state: present
+  register: whitespace
+
+- name: Read the licence back by key id alone
+  hpe.morpheus.license:
+    id: "{{ license_key_id }}"
+    state: present
+  register: by_id
+
+- name: Verify nothing changed and the same licence is reported each time
+  ansible.builtin.assert:
+    that:
+      - rerun is not changed
+      - whitespace is not changed
+      - by_id is not changed
+      - rerun.license == installed.license
+      - whitespace.license == installed.license
+      - by_id.license == installed.license
+      - "'key' not in by_id.license"

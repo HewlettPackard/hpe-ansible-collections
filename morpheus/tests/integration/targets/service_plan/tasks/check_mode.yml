@@ -1,0 +1,88 @@
+---
+# Each single-field change must be predicted in check mode without touching
+# the appliance.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { name: "{{ plan_name_renamed }}" }                            # rename (selected by id)
+      - { code: "{{ plan_code }}-updated" }                            # code change
+      - { description: Updated description }                          # description change
+      - { max_memory: 8589934592 }                                    # max_memory change (8GB)
+      - { max_storage: 10737418240 }                                  # max_storage change (10GB)
+      - { cores_per_socket: 2 }                                       # cores_per_socket change
+      - { custom_cores: true }                                        # custom_cores toggle
+      - { custom_cpu: true }                                          # custom_cpu toggle
+      - { custom_max_memory: true }                                   # custom_max_memory toggle
+      - { custom_max_storage: true }                                  # custom_max_storage toggle
+      - { add_volumes: true }                                         # add_volumes toggle
+      - { max_cores: 4 }                                              # max_cores change
+      - { max_cpu: 100 }                                              # max_cpu change
+      - { max_disks: 5 }                                              # max_disks change
+      - { memory_size_type: gb }                                      # memory_size_type change
+      - { sort_order: 20000 }                                         # sort_order change
+      - { storage_size_type: mb }                                     # storage_size_type change
+      - { provision_type_code: "{{ service_plan_provision_type_updated }}" }  # provision type change
+      - { config_ranges: { min_sockets: 2, max_sockets: 20 } }       # config_ranges change
+
+- name: Add the price set change when the appliance has a price set
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'price_set_ids': plan_price_set_list}] }}"
+  when: plan_price_set_list | length > 0
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [plan_name]
+
+- name: Verify each prediction carries the new value
+  ansible.builtin.assert:
+    that:
+      - item.service_plan[item.item.keys() | first] == (item.item.values() | first)
+  loop: "{{ predicted.results | rejectattr('item.config_ranges', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Verify the predicted ranges were merged into the (empty) current ones
+  ansible.builtin.assert:
+    that:
+      # The returned block names every range, the unset ones as null.
+      - >-
+        (predicted.results | selectattr('item.config_ranges', 'defined') | first).service_plan.config_ranges
+        | dict2items | rejectattr('value', 'none') | items2dict == {'min_sockets': 2, 'max_sockets': 20}
+
+# Clearing an attribute that is already clear, and restating the current
+# values, are not changes.
+- name: Restate the current values and clear the empty description
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+    name: "{{ plan_name }}"
+    description: null
+    price_set_ids: []
+    max_memory: 4294967296
+    provision_type_code: "{{ service_plan_provision_type }}"
+    config_ranges: {}
+  check_mode: true
+  register: restated
+
+- name: Read the plan back after the check-mode runs
+  hpe.morpheus.service_plan:
+    id: "{{ plan_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - restated is not changed
+      - after_check_mode is not changed
+      - after_check_mode.service_plan == created.service_plan

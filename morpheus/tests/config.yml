@@ -1,0 +1,9 @@
+---
+# Read by ansible-test. The modules are controller-only: they run with
+# connection: local and import the vendored Python SDK
+# (plugins/module_utils/sdk, Python >= 3.10). ansible-test therefore tests
+# module code with the controller's Python versions instead of every target
+# version down to the oldest, where pip could not even install the SDK for
+# the unit tests.
+modules:
+  python_requires: controller

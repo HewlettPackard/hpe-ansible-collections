@@ -1,0 +1,106 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the plugin
+# looked up is one discovered on the appliance -- the preferred prepackaged
+# one (plugin_info_preferred_code) when it is installed, otherwise any
+# loaded, enabled plugin.
+
+- name: List the installed plugins
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/plugins?max=1000"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: plugin_info_listed
+
+# isPrepackaged is not asked of the list: the API reports it only from a
+# version after 9.0.1 (_plugin.gson), and the plugins that ship with the
+# appliance are loaded and enabled either way.
+- name: Pick a loaded, enabled plugin
+  ansible.builtin.set_fact:
+    plugin_info_candidates: >-
+      {{ plugin_info_listed.json.plugins | default([])
+         | selectattr('enabled', 'defined') | selectattr('enabled')
+         | selectattr('status', 'equalto', 'loaded')
+         | list }}
+
+- name: Verify the appliance has one
+  ansible.builtin.assert:
+    that:
+      - plugin_info_listed.json.meta.total <= plugin_info_listed.json.plugins | length
+      - plugin_info_candidates | length > 0
+    fail_msg: The appliance has no loaded, enabled plugin to look up.
+
+- name: Prefer the prepackaged plugin when it is installed
+  ansible.builtin.set_fact:
+    plugin_info_fixture: >-
+      {{ (plugin_info_candidates | selectattr('code', 'equalto', plugin_info_preferred_code) | list
+          + plugin_info_candidates) | first }}
+
+- name: Read the fixture raw
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/plugins/{{ plugin_info_fixture.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: plugin_info_raw
+
+- name: Look up the plugin by code
+  hpe.morpheus.plugin_info:
+    code: "{{ plugin_info_fixture.code }}"
+  register: plugin_info_by_code
+
+- name: Verify the plugin found by code
+  vars:
+    raw: "{{ plugin_info_raw.json.plugin }}"
+    found: "{{ plugin_info_by_code.plugin }}"
+  ansible.builtin.assert:
+    that:
+      - plugin_info_by_code is not changed
+      - found.id == plugin_info_fixture.id
+      - found.code == plugin_info_fixture.code
+      - found.status == 'loaded'
+      # The API reports isPrepackaged only from a version after 9.0.1, and the
+      # module's rule is that an absent boolean is false, so the raw answer
+      # decides rather than a fixed true.
+      - found.is_prepackaged == (raw.isPrepackaged | default(false) is true)
+      - found.enabled is true
+      - found.name is string and found.name | length > 0
+      - found.version is string and found.version | length > 0
+      - found.description == raw.description | default(none)
+      - found.author == raw.author | default(none)
+      - found.website_url == raw.websiteUrl | default(none)
+      - found.source_code_location_url == raw.sourceCodeLocationUrl | default(none)
+      - found.issue_tracker_url == raw.issueTrackerUrl | default(none)
+      - found.status_message == raw.statusMessage | default(none)
+      - found.date_created == raw.dateCreated | default(none)
+      - found.last_updated == raw.lastUpdated | default(none)
+      - found.valid == (raw.valid | default(false) is true)
+      - found.has_valid_update == (raw.hasValidUpdate | default(false) is true)
+      - found.providers | length == raw.providers | default([]) | length
+      # The module orders providers by (type, name); the API's order varies per read.
+      - found.providers == (found.providers | sort(attribute='type,name') | list)
+      - (found.config or {}) | dict2items | rejectattr('key', 'search', 'Hash$') | items2dict
+        == (raw.config | default({}) or {}) | dict2items | rejectattr('key', 'search', 'Hash$') | items2dict
+
+- name: Look up the plugin by code in check mode
+  hpe.morpheus.plugin_info:
+    code: "{{ plugin_info_fixture.code }}"
+  check_mode: true
+  register: plugin_info_check
+
+- name: Verify check mode still looks it up
+  ansible.builtin.assert:
+    that:
+      - plugin_info_check is not changed
+      - plugin_info_check.plugin.id == plugin_info_fixture.id
+
+- name: Look up the plugin by id
+  hpe.morpheus.plugin_info:
+    id: "{{ plugin_info_by_code.plugin.id }}"
+  register: plugin_info_by_id
+
+- name: Verify the lookup by id reports the plugin found by code
+  ansible.builtin.assert:
+    that:
+      - plugin_info_by_id is not changed
+      - plugin_info_by_id.plugin == plugin_info_by_code.plugin

@@ -1,0 +1,10 @@
+---
+# Phases of the network_pool target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset.
+network_pool_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent

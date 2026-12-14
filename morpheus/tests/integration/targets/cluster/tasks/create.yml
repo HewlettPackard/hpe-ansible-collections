@@ -1,0 +1,227 @@
+---
+# Build the HVM cluster with every attribute, check each one, apply it again
+# unchanged, then read it back by id and by name. With the hosts' SSH
+# password in the fixture, the build sends it and reports write_only_revision.
+#
+# The build carries HVM 2.0 network settings, which Morpheus honours only
+# with a layout of clusterVersion 2.0 or greater. They are built here with
+# such a layout, limited to those that cannot cut the hosts off while they are being
+# built (the DNS servers and the proxy are changed in update.yml instead);
+# errors.yml asserts their refusal for an older layout.
+#
+# The build sets vcpu_placement_mode: only the create sets it on Morpheus
+# 9.0.1, which does not report it either (update.yml changes it where
+# Morpheus can).
+
+- name: Describe the example's configuration block
+  ansible.builtin.set_fact:
+    cluster_config_hvm: >-
+      {{ {'create_user': false, 'dynamic_placement': false, 'cpu_arch': 'x86_64', 'cpu_model': 'host-model', 'power_policy': 'balanced',
+          'vcpu_placement_mode': 'auto'}
+         | combine({'compute_interface_name': morpheus_test_cluster_compute_interface_name}
+                   if morpheus_test_cluster_compute_interface_name | length > 0 else {})
+         | combine({'overlay_interface_name': morpheus_test_cluster_overlay_interface_name}
+                   if morpheus_test_cluster_overlay_interface_name | length > 0 else {})
+         | combine({'virt_switch_name': 'vSwitch0', 'search_domain': 'example.com', 'ntp1': '0.pool.ntp.org', 'ntp2': '1.pool.ntp.org'}
+                   if cluster_layout_hvm2 | bool else {}) }}
+
+- name: Describe the example cluster
+  ansible.builtin.set_fact:
+    cluster_example:
+      name: "{{ cluster_name }}"
+      description: A test HVM cluster
+      cloud_id: "{{ cluster_cloud_id }}"
+      group_id: "{{ cluster_group_id }}"
+      layout_id: "{{ cluster_layout_id }}"
+      labels: [ansible, test]
+      config_hvm: "{{ cluster_config_hvm }}"
+      server:
+        service_plan_id: "{{ cluster_plan_id }}"
+        ssh_port: 22
+        ssh_username: "{{ morpheus_test_cluster_ssh_username }}"
+        ssh_password: "{{ morpheus_test_cluster_ssh_password | default(omit, true) }}"
+        ssh_key_pair_id: "{{ cluster_key_pair_id }}"
+        management_net_interface: "{{ morpheus_test_cluster_management_interface | default(omit, true) }}"
+        ssh_hosts: "{{ cluster_ssh_hosts }}"
+        visibility: private
+        tags:
+          - name: source
+            value: ansible
+          - name: environment
+            value: test
+  no_log: "{{ morpheus_test_cluster_ssh_password | length > 0 }}"
+
+- name: Predict the build in check mode
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_example }}"
+  check_mode: true
+  diff: true
+  register: create_predicted
+
+- name: Verify the build was predicted
+  ansible.builtin.assert:
+    that:
+      - create_predicted is changed
+      - create_predicted.cluster.id is none
+      - create_predicted.cluster.name == cluster_name
+      - create_predicted.cluster.cluster_type_code == 'mvm-cluster'
+      - create_predicted.cluster.config_hvm.cpu_model == 'host-model'
+      - create_predicted.cluster.server.ssh_hosts | length == cluster_host_ips | length
+      - "'ssh_password' not in create_predicted.cluster.server"
+      - create_predicted.diff.before is none
+
+- name: Confirm check mode built nothing
+  hpe.morpheus.cluster:
+    name: "{{ cluster_name }}"
+    state: absent
+  check_mode: true
+  register: create_predicted_absent
+
+- name: Verify no cluster exists yet
+  ansible.builtin.assert:
+    that:
+      - create_predicted_absent is not changed
+      - create_predicted_absent.cluster is none
+
+- name: Build the HVM cluster
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_example }}"
+  register: created
+
+- name: Verify the hosts were built
+  ansible.builtin.include_tasks: hosts.yml
+  vars:
+    hosts_cluster_id: "{{ created.cluster.id }}"
+
+# From 9.0.2 Morpheus reports a cluster's cpuPlacementMode, and updates it;
+# 9.0.1 does neither, so the module reports no vCPU placement there and does
+# not check it after the create. The vCPU placement checks follow the GET.
+- name: Read the built cluster as the API reports it
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ created.cluster.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: created_raw
+
+- name: Note whether Morpheus reports the vCPU placement
+  ansible.builtin.set_fact:
+    cluster_reports_placement: "{{ 'cpuPlacementMode' in created_raw.json.cluster }}"
+
+- name: Verify the built cluster
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.cluster.id is number
+      - created.cluster.uuid is string
+      - created.cluster.name == cluster_name
+      - created.cluster.description == 'A test HVM cluster'
+      - created.cluster.cloud_id == cluster_cloud_id | int
+      - created.cluster.group_id == cluster_group_id | int
+      - created.cluster.layout_id == cluster_layout_id | int
+      - created.cluster.cluster_type_code == 'mvm-cluster'
+      - created.cluster.labels | sort == ['ansible', 'test']
+      - created.cluster.config_hvm.create_user == false
+      - created.cluster.config_hvm.dynamic_placement == false
+      - created.cluster.config_hvm.cpu_arch == 'x86_64'
+      - created.cluster.config_hvm.cpu_model == 'host-model'
+      - created.cluster.config_hvm.power_policy == 'balanced'
+      # set by the create itself, as the layouts' "vCPU Placement", and
+      # reported where Morpheus reports it
+      - created.cluster.config_hvm.vcpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      - created.cluster.cpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      - created.cluster.server.service_plan_id == cluster_plan_id | int
+      - created.cluster.server.ssh_port == 22
+      - created.cluster.server.ssh_username == morpheus_test_cluster_ssh_username
+      - created.cluster.server.ssh_key_pair_id == cluster_key_pair_id | int
+      - created.cluster.server.ssh_hosts | length == cluster_host_ips | length
+      - created.cluster.server.visibility == 'private'
+      - created.cluster.server.tags | length == 2
+      - "'ssh_password' not in created.cluster.server"
+      - created.cluster.config is none
+      - created.diff.before is none
+      - created.diff.after.id == created.cluster.id
+      # Morpheus reports back everything the build asked for. Ansible adds a
+      # warning of its own to a task whose arguments are a template
+      # (argsplat-unsafe); only the module's count.
+      - created.warnings | default([]) | reject('search', 'argsplat') | list == []
+
+- name: Verify the management interface
+  ansible.builtin.assert:
+    that:
+      - created.cluster.server.management_net_interface == morpheus_test_cluster_management_interface
+  when: morpheus_test_cluster_management_interface | length > 0
+
+# The run that sends the password reports when it did; one that sends none
+# reports nothing.
+- name: Verify write_only_revision follows the password
+  ansible.builtin.assert:
+    that:
+      - (created.cluster.write_only_revision is number) == (morpheus_test_cluster_ssh_password | length > 0)
+
+- name: Verify the HVM 2.0 network settings were built
+  ansible.builtin.assert:
+    that:
+      - created.cluster.config_hvm.virt_switch_name == 'vSwitch0'
+      - created.cluster.config_hvm.search_domain == 'example.com'
+      - created.cluster.config_hvm.ntp1 == '0.pool.ntp.org'
+      - created.cluster.config_hvm.ntp2 == '1.pool.ntp.org'
+  when: cluster_layout_hvm2 | bool
+
+- name: Remember the cluster id and its current name
+  ansible.builtin.set_fact:
+    cluster_id: "{{ created.cluster.id }}"
+    # The cluster as a run that sends no password reports it.
+    cluster_created: "{{ created.cluster | combine({'write_only_revision': none}) }}"
+    # Later phases select by name; update.yml advances this on rename so
+    # errors/absent work in any PHASES subset.
+    cluster_current_name: "{{ cluster_name }}"
+
+- name: Build the same cluster again
+  hpe.morpheus.cluster:
+    wait_timeout: "{{ cluster_wait_timeout }}"
+  args: "{{ cluster_example }}"
+  register: created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.cluster == cluster_created
+
+# Read back by id: a bare id reads the cluster back unchanged. What Morpheus
+# does not report (the server block, create_user) is null without the task.
+
+- name: Read the cluster back by id only
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  register: by_id
+
+- name: Verify the read-back matches the built cluster
+  ansible.builtin.assert:
+    that:
+      - by_id is not changed
+      - by_id.cluster.id == cluster_id | int
+      - by_id.cluster.name == cluster_name
+      - by_id.cluster.description == created.cluster.description
+      - by_id.cluster.cloud_id == created.cluster.cloud_id
+      - by_id.cluster.group_id == created.cluster.group_id
+      - by_id.cluster.layout_id == created.cluster.layout_id
+      - by_id.cluster.labels == created.cluster.labels
+      - by_id.cluster.cluster_type_code == 'mvm-cluster'
+      - by_id.cluster.config_hvm.cpu_model == 'host-model'
+      - by_id.cluster.config_hvm.create_user is none
+      - by_id.cluster.server is none
+
+- name: Read the cluster back by name only
+  hpe.morpheus.cluster:
+    name: "{{ cluster_name }}"
+  register: by_name
+
+- name: Verify the name lookup finds the same cluster
+  ansible.builtin.assert:
+    that:
+      - by_name is not changed
+      - by_name.cluster == by_id.cluster

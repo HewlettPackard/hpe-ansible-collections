@@ -1,0 +1,130 @@
+---
+# A create is refused when a create-time requirement (roles, username,
+# email, password) is missing.
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to create a user without role_ids
+  hpe.morpheus.user:
+    username: "{{ user_name_missing }}"
+    email: "{{ user_name_missing }}@testacc.com"
+    password: Secret123!
+  register: missing_roles
+  failed_when: "missing_roles.msg | default('') is not search('required to create it: role_ids')"
+
+- name: Try to create a user without an email
+  hpe.morpheus.user:
+    username: "{{ user_name_missing }}"
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+  register: missing_email
+  failed_when: "missing_email.msg | default('') is not search('required to create it: email')"
+
+- name: Try to create a user without a password
+  hpe.morpheus.user:
+    username: "{{ user_name_missing }}"
+    email: "{{ user_name_missing }}@testacc.com"
+    role_ids:
+      - "{{ role_a }}"
+  register: missing_password
+  failed_when: "missing_password.msg | default('') is not search('required to create it: password')"
+
+- name: Try to create a user without a username (no selector at all)
+  hpe.morpheus.user:
+    email: "{{ user_name_missing }}@testacc.com"
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+  register: no_username
+  failed_when: "no_username.msg | default('') is not search('one of the following is required: id, username')"
+
+- name: Confirm none of the refused users were created
+  hpe.morpheus.user:
+    username: "{{ user_name_missing }}"
+    state: absent
+  register: refused_cleanup
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - refused_cleanup is not changed
+
+# 0 is not a key pair: the module refuses it before any call rather than
+# let Morpheus store a 0 (null clears the key pair).
+
+- name: Try to clear the key pair with 0
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    linux_key_pair_id: 0
+  register: zero_key_pair
+  failed_when: "zero_key_pair.msg | default('') is not search('linux_key_pair_id cannot be 0')"
+
+# tenant_id is immutable: moving a user to another tenant is refused, the
+# user is never deleted and recreated.
+
+- name: Try to move the user to another tenant
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    tenant_id: "{{ (created.user.tenant_id | int) + 1 }}"
+  register: moved
+  failed_when: "moved.msg | default('') is not search('tenant_id is immutable')"
+
+- name: Verify the refusal reports the existing user
+  ansible.builtin.assert:
+    that:
+      - moved.user.id == user_id | int
+      - moved.user.tenant_id == created.user.tenant_id
+
+- name: Verify the user was not touched
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+  register: after_move_attempt
+
+- name: Verify the user is unchanged after the refused move
+  ansible.builtin.assert:
+    that:
+      - after_move_attempt is not changed
+      - after_move_attempt.user.tenant_id == created.user.tenant_id
+
+# state=absent with a tenant_id the user does not belong to must not delete it.
+
+- name: Try to delete the user through another tenant
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+    tenant_id: "{{ (created.user.tenant_id | int) + 1 }}"
+    state: absent
+  register: wrong_tenant_delete
+  failed_when: "wrong_tenant_delete.msg | default('') is not search('it was not deleted')"
+
+- name: Verify the user survived
+  hpe.morpheus.user:
+    id: "{{ user_id }}"
+  register: after_wrong_tenant_delete
+
+- name: Verify nothing was deleted
+  ansible.builtin.assert:
+    that:
+      - after_wrong_tenant_delete is not changed
+      - after_wrong_tenant_delete.user.id == user_id | int
+
+# An id that does not exist cannot be created into.
+
+- name: Try to manage a user by an id that does not exist
+  hpe.morpheus.user:
+    id: 2147483647
+    username: "{{ user_name_ghost }}"
+    email: ghost@testacc.com
+    password: Secret123!
+    role_ids:
+      - "{{ role_a }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('2147483647 not found; omit id')"
+
+- name: Verify no ghost user was created
+  hpe.morpheus.user:
+    username: "{{ user_name_ghost }}"
+    state: absent
+  register: ghost_cleanup
+  failed_when: ghost_cleanup is failed or ghost_cleanup is changed

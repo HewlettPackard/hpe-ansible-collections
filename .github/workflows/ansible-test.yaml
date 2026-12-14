@@ -1,0 +1,87 @@
+# Copyright 2026 Hewlett Packard Enterprise Development LP
+
+name: Ansible Tests
+
+permissions:
+  contents: read
+
+# Sanity and unit tests through ansible-community/ansible-test-gh-action, the
+# community's standard CI entry point for collections. The action checks the
+# collection out into the ansible_collections/hpe/morpheus layout ansible-test
+# requires, installs ansible-core from the stable-2.21 branch (the line the
+# collection requires -- bump together with requires_ansible in
+# meta/runtime.yml and ANSIBLE_CORE in the Makefile) and runs ansible-test
+# with --docker default: the release's pinned test container, sanity tools
+# preinstalled, every supported Python available. tests/config.yml declares
+# the modules controller-only (they run with connection: local and need the
+# vendored SDK, Python >= 3.10), so module code is tested on the controller
+# Pythons (3.12-3.14) rather than every target Python down to 3.9, where pip
+# could not even install the SDK for the unit tests.
+#
+# Coverage upload is disabled: no Codecov here.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  sanity:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: ansible-test sanity
+        uses: ansible-community/ansible-test-gh-action@release/v1
+        with:
+          ansible-core-version: stable-2.21
+          testing-type: sanity
+          collection-root: morpheus
+          coverage: never
+          # The vendored Speakeasy SDK (plugins/module_utils/sdk, ~4,500
+          # generated files) is a standalone Python package with its own
+          # style; the collection's own code is what sanity applies to --
+          # the same exclusion `make sanity` uses. The action has no exclude
+          # input: `target` is shlex-split and appended to the ansible-test
+          # command line, which accepts options after positional arguments.
+          target: "--exclude plugins/module_utils/sdk/"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sanity-junit
+          path: ansible_collections/hpe/morpheus/tests/output/junit/*.xml
+          if-no-files-found: warn
+
+  units:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: ansible-test units
+        uses: ansible-community/ansible-test-gh-action@release/v1
+        with:
+          ansible-core-version: stable-2.21
+          testing-type: units
+          collection-root: morpheus
+          coverage: never
+          # The unit tests import the vendored SDK (package `openapi`).
+          # tests/unit/requirements.txt cannot name it by relative path:
+          # ansible-test copies the file's contents to a temp directory and
+          # runs pip from there. Append the absolute path the collection has
+          # inside ansible-test's default container (its content root is
+          # <working dir>/ansible_collections/<ns>/<name>, working dir
+          # /root). pre-test-cmd runs in the collection checkout on the host
+          # before ansible-test builds the container payload, so the edited
+          # file travels into the container with everything else.
+          pre-test-cmd: >-
+            echo /root/ansible_collections/hpe/morpheus/plugins/module_utils/sdk
+            >> tests/unit/requirements.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: units-junit
+          path: ansible_collections/hpe/morpheus/tests/output/junit/*.xml
+          if-no-files-found: warn

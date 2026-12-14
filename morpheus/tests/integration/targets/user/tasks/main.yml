@@ -1,0 +1,125 @@
+---
+# Integration tests for hpe.morpheus.user.
+#
+# create.yml   a user with every attribute, then with the required attributes
+#              only (the API's defaults for the rest); each re-run unchanged;
+#              read back by a bare id and by username; a user created in an
+#              explicit tenant; a user created with require_password_change
+#              (the password is marked expired and still signs in through the
+#              API -- the flag only redirects the next UI sign-in; MORPH-18374).
+# check_mode.yml  each single-field change predicted in check mode without
+#              touching the appliance; a changed password alone is predicted
+#              only with update_password=always.
+# update.yml   every changeable attribute changed in one update and the
+#              re-apply unchanged; first_name / last_name cleared with null and
+#              left cleared (MORPH-17990); the OS usernames and the key pair
+#              cleared -- the API rejects an explicit null for the usernames,
+#              so the module sends "" (MORPH-18060 / MORPH-18061); a password
+#              reaches Morpheus only
+#              with update_password=always (shown by signing in); the
+#              require_password_change semantics: the user's own change (the
+#              flag cleared through the API) is left alone, a new password
+#              with the flag is temporary again, one without it is not, and an
+#              unrelated change does not expire it. The module applies the
+#              flag only with a password it sends and keeps no state to tell a
+#              flag just turned on from one that was always on, so it never
+#              re-applies it on its own -- that would undo the user's change.
+# errors.yml   a create refused when a create-time requirement (roles,
+#              username, email, password) is missing; a key pair of 0 refused
+#              (null clears it); tenant_id is immutable, so moving a user to
+#              another tenant is refused rather than recreated.
+# absent.yml   delete; delete again unchanged.
+#
+# tenant_id is never sent after create in the main flow. The module keeps no
+# password digest or version marker: a password is never read back or
+# compared, only re-sent when asked.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent
+#                         Every other phase works on the user that create
+#                         makes, so create is always required; the others
+#                         are independent of each other.
+#   morpheus_test_keep    true leaves the created users on the appliance for
+#                         manual inspection (skips the cleanup below); note the
+#                         absent phase deletes them itself, so combine keep
+#                         with phases that stop before it, e.g. PHASES=create
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    user_name: "{{ morpheus_test_prefix }}-user-{{ morpheus_test_run_id }}"
+    user_name_renamed: "{{ morpheus_test_prefix }}-user-{{ morpheus_test_run_id }}-renamed"
+    user_name_minimal: "{{ morpheus_test_prefix }}-min-{{ morpheus_test_run_id }}"
+    user_name_tenant: "{{ morpheus_test_prefix }}-tenant-{{ morpheus_test_run_id }}"
+    user_name_expiring: "{{ morpheus_test_prefix }}-expiring-{{ morpheus_test_run_id }}"
+    user_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    user_name_ghost: "{{ morpheus_test_prefix }}-ghost-{{ morpheus_test_run_id }}"
+    user_email: "{{ morpheus_test_prefix }}-{{ morpheus_test_run_id }}@testacc.com"
+    role_a: "{{ morpheus_test_role_ids[0] | int }}"
+    role_b: "{{ morpheus_test_role_ids[1] | int }}"
+    # The test users live in the caller's tenant: a master-tenant user signs
+    # in by username, a sub-tenant one as subdomain\username, which needs the
+    # subdomain (sign_in.yml).
+    user_can_sign_in: "{{ morpheus_test_is_master | bool or morpheus_api_tenant_subdomain | length > 0 }}"
+
+- name: Record the key pairs when the appliance has at least two
+  ansible.builtin.set_fact:
+    key_pair_a: "{{ morpheus_test_key_pair_ids[0] | int }}"
+    key_pair_b: "{{ morpheus_test_key_pair_ids[1] | int }}"
+  when: morpheus_test_key_pair_ids | length >= 2
+
+- name: Check that the create phase is selected
+  ansible.builtin.assert:
+    that:
+      - "'create' in morpheus_test_phases"
+    fail_msg: "every other phase works on the user the create phase makes; include create in PHASES"
+
+- name: Run the selected phases of the user module tests
+  module_defaults:
+    hpe.morpheus.user: "{{ morpheus_auth }}"
+    hpe.morpheus.user_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    # Phases run in canonical order whatever order they were requested in;
+    # every phase after create depends only on the user it creates
+    # (user_id, user_current_name, created, minimal, tenant_user).
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ user_test_all_phases | select('in', morpheus_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ user_name }} (id {{ created.user.id | default('not created') }})"
+          - "{{ user_name_renamed }} (same user after update.yml, if it ran)"
+          - "{{ user_name_minimal }} (id {{ minimal.user.id | default('not created') }})"
+          - "{{ user_name_tenant }} (id {{ tenant_user.user.id | default('not created') }})"
+          - "{{ user_name_expiring }} (id {{ expiring.user.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any user left behind by this run
+      hpe.morpheus.user:
+        username: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ user_name }}"
+        - "{{ user_name_renamed }}"
+        - "{{ user_name_minimal }}"
+        - "{{ user_name_tenant }}"
+        - "{{ user_name_expiring }}"
+        - "{{ user_name_missing }}"
+        - "{{ user_name_ghost }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

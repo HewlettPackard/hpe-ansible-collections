@@ -1,0 +1,21 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Look up a plugin code that is not installed
+  hpe.morpheus.plugin_info:
+    code: "{{ plugin_info_code_missing }}"
+  register: plugin_info_missing
+  failed_when: "'no plugin found with code' not in (plugin_info_missing.msg | default(''))"
+
+- name: Give both id and code
+  hpe.morpheus.plugin_info:
+    id: 1
+    code: "{{ plugin_info_preferred_code }}"
+  register: plugin_info_conflict
+  failed_when: "'mutually exclusive' not in (plugin_info_conflict.msg | default(''))"
+
+- name: Give neither id nor code
+  hpe.morpheus.plugin_info: {}
+  register: plugin_info_empty
+  failed_when: "'one of the following is required: id, code' not in (plugin_info_empty.msg | default(''))"

@@ -1,0 +1,106 @@
+---
+# Each single-field change must be predicted in check mode without touching
+# the appliance. A changed SSH password alone is not a change under the
+# default update_password=on_create.
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { name: "{{ image_name_renamed }}" }                              # rename (selected by id)
+      - { labels: [ansible-image, ansible-test] }                         # labels change
+      - { install_agent: false }                                          # install_agent change
+      - { cloud_init: false }                                             # cloud_init change
+      - { auto_join_domain: false }                                       # auto_join_domain change
+      - { min_ram: 2 }                                                    # min_ram change
+      - { min_disk: 25 }                                                  # min_disk change
+      - { uefi: true }                                                    # uefi change
+      - { trial_version: false }                                          # trial_version change
+      - { ssh_username: test-user2 }                                      # ssh_username change
+      - { user_data: "#!/bin/sh\napk add --no-cache bash go" }            # user_data change
+      - { virtio_supported: false }                                       # virtio_supported change
+      - { fips_enabled: true }                                            # fips_enabled change
+      - { force_customization: true }                                     # force_customization change
+      - { sysprep: true }                                                 # sysprep change
+      - { vm_tools_installed: false }                                     # vm_tools_installed change
+      - { tags: [{ name: test-tag, value: "true" }] }                     # tags change
+      - { os_type_id: null }                                              # os_type_id clear
+
+- name: Add the visibility flip when the caller is the master tenant
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'visibility': 'private'}] }}"
+  when: morpheus_test_is_master | bool
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='name') | unique | list == [image_name]
+
+- name: Verify each prediction carries the new value
+  ansible.builtin.assert:
+    that:
+      - item.image[item.item.keys() | first] == (item.item.values() | first)
+  loop: "{{ predicted.results | rejectattr('item.os_type_id', 'defined') | rejectattr('item.tags', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Verify the predicted tag set and the predicted clear
+  ansible.builtin.assert:
+    that:
+      - "(predicted.results | selectattr('item.tags', 'defined') | first).image.tags == [{'name': 'test-tag', 'value': 'true'}]"
+      - (predicted.results | selectattr('item.os_type_id', 'defined') | first).image.os_type_id is none
+
+# The appliance may re-case labels; a case-only difference is not a change.
+- name: Re-state the labels in another case
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    labels: [ANSIBLE-IMAGE]
+  check_mode: true
+  register: labels_recased
+
+- name: Change only the SSH password (update_password defaults to on_create)
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    ssh_password: a-different-password
+  check_mode: true
+  diff: true
+  register: password_only
+
+- name: Change the SSH password with update_password=always
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+    ssh_password: a-different-password
+    update_password: always
+  check_mode: true
+  diff: true
+  register: password_always
+
+- name: Verify the write-only password predictions
+  ansible.builtin.assert:
+    that:
+      - labels_recased is not changed
+      - password_only is not changed
+      - password_always is changed
+      - password_always.diff.before.ssh_password == '<unknown>'
+      - password_always.diff.after.ssh_password == '<updated>'
+      - "'ssh_password' not in password_always.image"
+
+- name: Read the image back after the check-mode runs
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  register: after_check_mode
+
+- name: Verify check mode modified nothing
+  ansible.builtin.assert:
+    that:
+      - after_check_mode is not changed
+      - after_check_mode.image == created.image

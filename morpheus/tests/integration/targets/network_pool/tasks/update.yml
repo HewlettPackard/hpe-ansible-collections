@@ -1,0 +1,105 @@
+---
+# gateway, dns_domain and the range change in place, then re-apply
+# unchanged; a rename by id (name updates in place).
+
+- name: Update the gateway, DNS domain and range
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+    name: "{{ network_pool_name_renamed }}"
+    type_code: morpheus
+    subnet_address: 10.0.1.0
+    netmask: 255.255.255.0
+    gateway: 10.0.1.254
+    dns_domain: updated.example.com
+    ip_ranges:
+      starting_address: 10.0.1.20
+      ending_address: 10.0.1.100
+  register: network_pool_updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - network_pool_updated is changed
+      - network_pool_updated.network_pool.id == network_pool_id | int
+      - network_pool_updated.network_pool.name == network_pool_name_renamed
+      - network_pool_updated.network_pool.type_code == 'morpheus'
+      - network_pool_updated.network_pool.subnet_address == '10.0.1.0'
+      - network_pool_updated.network_pool.netmask == '255.255.255.0'
+      - network_pool_updated.network_pool.gateway == '10.0.1.254'
+      - network_pool_updated.network_pool.dns_domain == 'updated.example.com'
+      - network_pool_updated.network_pool.ip_ranges.starting_address == '10.0.1.20'
+      - network_pool_updated.network_pool.ip_ranges.ending_address == '10.0.1.100'
+      - network_pool_updated.network_pool.ip_count is number
+      - network_pool_updated.diff.before.gateway == '10.0.1.1'
+
+- name: Remember the new name for the phases that follow
+  ansible.builtin.set_fact:
+    network_pool_current_name: "{{ network_pool_name_renamed }}"
+
+- name: Apply the same desired state again
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+    name: "{{ network_pool_name_renamed }}"
+    type_code: morpheus
+    subnet_address: 10.0.1.0
+    netmask: 255.255.255.0
+    gateway: 10.0.1.254
+    dns_domain: updated.example.com
+    ip_ranges:
+      starting_address: 10.0.1.20
+      ending_address: 10.0.1.100
+  register: network_pool_updated_again
+
+- name: Verify the second apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - network_pool_updated_again is not changed
+      - network_pool_updated_again.network_pool == network_pool_updated.network_pool
+
+# The four nullables are cleared on the pool with null.
+
+- name: Clear the DNS domain, gateway, netmask and subnet address
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name_renamed }}"
+    dns_domain: null
+    gateway: null
+    netmask: null
+    subnet_address: null
+  register: network_pool_cleared
+
+- name: Verify everything was cleared and nothing else moved
+  ansible.builtin.assert:
+    that:
+      - network_pool_cleared is changed
+      - network_pool_cleared.network_pool.dns_domain is none
+      - network_pool_cleared.network_pool.gateway is none
+      - network_pool_cleared.network_pool.netmask is none
+      - network_pool_cleared.network_pool.subnet_address is none
+      - network_pool_cleared.network_pool.name == network_pool_name_renamed
+      - network_pool_cleared.network_pool.ip_ranges == network_pool_updated.network_pool.ip_ranges
+      - network_pool_cleared.diff.before.dns_domain == 'updated.example.com'
+
+- name: Clear them again, with the empty string
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name_renamed }}"
+    dns_domain: ""
+    gateway: ""
+    netmask: ""
+    subnet_address: ""
+  register: network_pool_cleared_again
+
+- name: Verify clearing is idempotent, whichever form clears
+  ansible.builtin.assert:
+    that:
+      - network_pool_cleared_again is not changed
+
+- name: Read the network pool back after the updates
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+  register: network_pool_after_update
+
+- name: Verify the read-back reports the cleared pool
+  ansible.builtin.assert:
+    that:
+      - network_pool_after_update is not changed
+      - network_pool_after_update.network_pool == network_pool_cleared.network_pool

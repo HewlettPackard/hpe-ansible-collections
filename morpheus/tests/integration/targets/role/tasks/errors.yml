@@ -1,0 +1,209 @@
+---
+# Role-type conflicts, the immutable role_type, the master-tenant guard
+# (MORPH-17516) and the API's own validation of permission codes.
+
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to change the role type
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    role_type: tenant
+  register: retyped
+  failed_when: "retyped.msg | default('') is not search('role_type is immutable')"
+
+- name: Verify the refusal reports the existing role
+  ansible.builtin.assert:
+    that:
+      - retyped.role.id == test_role_id | int
+      - retyped.role.role_type == 'user'
+
+- name: Try to give a user role cloud permissions
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      cloud_permissions:
+        - id: 1
+          access: read
+  register: user_clouds
+  failed_when: "user_clouds.msg | default('') is not search('a user role does not take permissions.cloud_permissions')"
+
+- name: Try to give a user role a default cloud access level
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      default_cloud_access: read
+  register: user_cloud_access
+  failed_when: "user_cloud_access.msg | default('') is not search('a user role does not take permissions.default_cloud_access')"
+
+- name: Try to give a tenant role group permissions
+  hpe.morpheus.role:
+    id: "{{ tenant_role.role.id }}"
+    permissions:
+      default_group_access: read
+  register: tenant_groups
+  failed_when: "tenant_groups.msg | default('') is not search('a tenant role does not take permissions.default_group_access')"
+
+- name: Try to make a tenant role multitenant
+  hpe.morpheus.role:
+    id: "{{ tenant_role.role.id }}"
+    multitenant: true
+  register: tenant_multitenant
+  failed_when: "tenant_multitenant.msg | default('') is not search('a tenant role does not take multitenant')"
+
+# A tenant role's cloud permissions govern public clouds only: Morpheus never
+# consults them for a private cloud, though the API would store the entry.
+
+- name: Read the tenant role before the private-cloud attempt
+  hpe.morpheus.role:
+    id: "{{ tenant_role.role.id }}"
+  register: tenant_before_refusal
+  when: private_cloud is defined
+
+- name: Try to give a tenant role a permission on a private cloud
+  hpe.morpheus.role:
+    id: "{{ tenant_role.role.id }}"
+    permissions:
+      cloud_permissions:
+        - id: "{{ private_cloud }}"
+          access: read
+  register: private_cloud_permission
+  failed_when: "private_cloud_permission.msg | default('') is not search('apply to public clouds only')"
+  when: private_cloud is defined
+
+- name: Verify the private cloud was named
+  ansible.builtin.assert:
+    that:
+      - private_cloud_permission.msg is search('cloud ' ~ private_cloud ~ ' \(')
+      - private_cloud_permission.msg is search('is private')
+  when: private_cloud is defined
+
+- name: Read the tenant role back after the refusal
+  hpe.morpheus.role:
+    id: "{{ tenant_role.role.id }}"
+  register: tenant_after_refusal
+  when: private_cloud is defined
+
+- name: Verify nothing was written
+  ansible.builtin.assert:
+    that:
+      - tenant_after_refusal is not changed
+      - tenant_after_refusal.role == tenant_before_refusal.role
+  when: private_cloud is defined
+
+- name: Try to create a tenant role with group permissions
+  hpe.morpheus.role:
+    name: "{{ test_role_name_ghost }}"
+    role_type: tenant
+    permissions:
+      group_permissions:
+        - id: 1
+          access: full
+  register: ghost_conflict
+  failed_when: "ghost_conflict.msg | default('') is not search('a tenant role does not take permissions.group_permissions')"
+
+- name: Try to list a permission entry twice
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      feature_permissions:
+        - code: integrations-ansible
+          access: full
+        - code: integrations-ansible
+          access: none
+  register: duplicated
+  failed_when: "duplicated.msg | default('') is not search('lists code .integrations-ansible. more than once')"
+
+# The appliance validates permission codes and access levels itself.
+
+- name: Try to set a feature permission the appliance does not have
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      feature_permissions:
+        - code: no-such-permission
+          access: full
+  register: bogus_code
+  failed_when: "bogus_code.msg | default('') is not search('Invalid role permissions')"
+
+- name: Verify the API's answer was reported with its details
+  ansible.builtin.assert:
+    that:
+      - bogus_code.status_code == 400
+      - bogus_code.errors.values() | select('search', 'Permission not found by code') | list | length == 1
+
+- name: Try to set an access level a feature permission does not offer
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    permissions:
+      feature_permissions:
+        - code: integrations-ansible
+          access: provision
+  register: bogus_access
+  failed_when: "bogus_access.msg | default('') is not search('Invalid role permissions')"
+
+- name: Verify the API named the allowed access types
+  ansible.builtin.assert:
+    that:
+      - bogus_access.status_code == 400
+      - bogus_access.errors.values() | select('search', 'does not support access type') | list | length == 1
+
+- name: Verify the role was not touched by the refused updates
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+  register: after_refusals
+
+- name: Verify the role is unchanged
+  ansible.builtin.assert:
+    that:
+      - after_refusals is not changed
+      - after_refusals.role.role_type == 'user'
+      - after_refusals.role.permissions.feature_permissions | selectattr('code', 'equalto', 'integrations-ansible') | map(attribute='access') | first == 'full'
+
+# multitenant needs the master tenant (MORPH-17516): a sub-tenant caller is
+# refused before anything is sent.
+
+- name: Try to make the role multitenant as a sub-tenant
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    multitenant: true
+  register: sub_tenant_multitenant
+  failed_when: "sub_tenant_multitenant.msg | default('') is not search('requires the master tenant')"
+  when: not morpheus_test_is_master | bool
+
+# An id that does not exist cannot be created into.
+
+- name: Try to manage a role by an id that does not exist
+  hpe.morpheus.role:
+    id: 2147483647
+    name: "{{ test_role_name_ghost }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('2147483647 not found; omit id')"
+
+- name: Verify no ghost role was created
+  hpe.morpheus.role:
+    name: "{{ test_role_name_ghost }}"
+    state: absent
+  register: ghost_cleanup
+  failed_when: ghost_cleanup is failed or ghost_cleanup is changed
+
+# state=absent with a role_type the role does not have must not delete it.
+
+- name: Try to delete the role as a tenant role
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+    role_type: tenant
+    state: absent
+  register: wrong_type_delete
+  failed_when: "wrong_type_delete.msg | default('') is not search('it was not deleted')"
+
+- name: Verify the role survived
+  hpe.morpheus.role:
+    id: "{{ test_role_id }}"
+  register: after_wrong_type_delete
+
+- name: Verify nothing was deleted
+  ansible.builtin.assert:
+    that:
+      - after_wrong_type_delete is not changed
+      - after_wrong_type_delete.role.id == test_role_id | int

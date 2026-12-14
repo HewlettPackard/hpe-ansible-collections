@@ -1,0 +1,103 @@
+---
+# Integration tests for hpe.morpheus.instance_type_layout_info.
+#
+# create.yml   two layouts of the same name on a discovered instance type,
+#              (a) version "1" sort order 0 and (b) version "2" sort order 5,
+#              are created with raw API calls (the collection has no module
+#              managing instance type layouts). A layout by id: every returned
+#              attribute matches the created layout, sort_order included; by
+#              name alone the higher-ordered of the two is picked (the
+#              module's documented rule); name + version selects each; the
+#              layout's instance_type id/name/code.
+# errors.yml   an unknown name fails; so does a known name with an unknown
+#              version.
+# The selector refusals (no selector, id with name, id with version) happen
+# before any API call and are unit tests
+# (test_instance_type_layout_info.py).
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the layouts)
+#   morpheus_test_keep    true leaves the two created layouts on the appliance
+#                         for manual inspection (skips the cleanup below)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    instance_type_layout_info_name: "{{ morpheus_test_prefix }}-layout-{{ morpheus_test_run_id }}"
+    instance_type_layout_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    instance_type_layout_info_created_ids: []
+
+- name: Run the selected phases of the instance_type_layout_info module tests
+  module_defaults:
+    hpe.morpheus.instance_type_layout_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ instance_type_layout_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep`:"
+          - "instance type layouts {{ instance_type_layout_info_name }} (ids {{ instance_type_layout_info_created_ids }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove the layouts this run created
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"
+        method: DELETE
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        # Already gone is what a cleanup wants.
+        status_code: [200, 404]
+      loop: "{{ instance_type_layout_info_created_ids }}"
+      register: instance_type_layout_info_removal
+      # As sweep.yml: a refusal can come back as 200 with success: false. The
+      # failure is kept visible here; whether each layout is really gone is
+      # settled by the read below.
+      failed_when: >-
+        instance_type_layout_info_removal.status | default(-1) not in [200, 404]
+        or (instance_type_layout_info_removal.status | default(-1) == 200
+            and not (instance_type_layout_info_removal.json.success | default(true)))
+      ignore_errors: true
+      when: not morpheus_test_keep | bool
+
+    # The appliance answers the DELETE with success: true even when the
+    # removal failed (the service logs and swallows its own errors), so the
+    # response is no evidence. Read each layout back and expect 404; the
+    # delete is synchronous, so a single read is enough.
+    - name: Confirm each layout is gone
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/library/layouts/{{ item }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+        status_code: [200, 404]
+      loop: "{{ instance_type_layout_info_created_ids }}"
+      register: instance_type_layout_info_gone
+      failed_when: instance_type_layout_info_gone.status | default(-1) != 404
+      ignore_errors: true
+      when: not morpheus_test_keep | bool
+
+    - name: Verify the cleanup left nothing behind
+      ansible.builtin.assert:
+        that:
+          - instance_type_layout_info_gone.results | default([]) | selectattr('failed', 'defined') | selectattr('failed') | list == []
+        fail_msg: >-
+          instance type layouts left on the appliance (ids
+          {{ instance_type_layout_info_gone.results | default([]) | selectattr('failed', 'defined') | selectattr('failed')
+             | map(attribute='item') | list }}); remove them with `make sweep`
+      when: not morpheus_test_keep | bool

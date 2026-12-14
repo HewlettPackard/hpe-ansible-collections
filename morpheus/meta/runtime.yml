@@ -1,0 +1,51 @@
+---
+# The line the collection is tested against; bump together with the
+# Makefile's ANSIBLE_CORE and the ansible-core-version in
+# .github/workflows/ansible-test.yaml.
+requires_ansible: ">=2.21.0"
+
+# Every module joins this group so a play can set the connection arguments
+# once: module_defaults: {group/hpe.morpheus.morpheus: {api_url: ..., ...}}.
+action_groups:
+  morpheus:
+    - cloud
+    - cloud_affinity_group
+    - cloud_affinity_group_info
+    - cloud_affinity_group_member
+    - cloud_info
+    - cluster
+    - cluster_affinity_group
+    - cluster_affinity_group_info
+    - cluster_affinity_group_member
+    - cluster_info
+    - cluster_layout_info
+    - compute_server_info
+    - datastore_info
+    - group
+    - group_info
+    - image
+    - image_info
+    - instance
+    - instance_info
+    - instance_type_layout_info
+    - instances_info
+    - license
+    - network
+    - network_info
+    - network_pool
+    - network_pool_server
+    - option_source_value_info
+    - os_type_info
+    - plugin
+    - plugin_info
+    - role
+    - role_info
+    - service_plan
+    - service_plan_info
+    - setting_appliance
+    - setting_backup
+    - tenant
+    - tenant_info
+    - user
+    - user_info
+    - whoami_info

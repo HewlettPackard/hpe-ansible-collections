@@ -1,0 +1,22 @@
+---
+# Remove the instance, then show it is no longer listed: an empty list, not a
+# failure.
+
+- name: Delete the instance
+  hpe.morpheus.instance:
+    id: "{{ instances_info_id | int }}"
+    state: absent
+    wait_timeout: "{{ instances_info_delete_timeout }}"
+  register: instances_info_deleted
+
+- name: List the deleted instance by id
+  hpe.morpheus.instances_info:
+    instance_id:
+      - "{{ instances_info_id | int }}"
+  register: instances_info_after_delete
+
+- name: Verify the instance is gone from the listing
+  ansible.builtin.assert:
+    that:
+      - instances_info_deleted is changed
+      - instances_info_after_delete.instances == []

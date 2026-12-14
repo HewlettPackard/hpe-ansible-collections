@@ -1,0 +1,40 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# The scoped not-found (the name alone runs in main.yml, before the fixture
+# check): a name no datastore of the
+# fixture's cluster has fails the lookup.
+- name: Look up a datastore that does not exist
+  block:
+    - name: Look up a datastore that does not exist within the cluster
+      hpe.morpheus.datastore_info:
+        name: "{{ datastore_info_name_missing }}"
+        cluster_id: "{{ datastore_info_cluster_id }}"
+      register: datastore_info_missing_scoped
+      failed_when: >-
+        ('no datastore found with name %r in cluster %d' % (datastore_info_name_missing, datastore_info_cluster_id | int))
+        not in (datastore_info_missing_scoped.msg | default(''))
+
+# A cluster that does not exist has no datastores (the cluster listing's 404, reported as not
+# found with the appliance's message), and the fixture's id is not one of its
+# datastores (the cluster-scoped read's 404: the membership failure).
+- name: Look up datastores in clusters that do not have them
+  block:
+    - name: Look up the datastore by name in a cluster that does not exist
+      hpe.morpheus.datastore_info:
+        name: "{{ morpheus_test_hvm_datastore_name }}"
+        cluster_id: "{{ datastore_info_cluster_missing }}"
+      register: datastore_info_elsewhere
+      failed_when: >-
+        ('in cluster %d: the cluster was not found' % datastore_info_cluster_missing)
+        not in (datastore_info_elsewhere.msg | default(''))
+
+    - name: Look up the datastore by id in a cluster that does not have it
+      hpe.morpheus.datastore_info:
+        id: "{{ datastore_info_scoped.datastore.id }}"
+        cluster_id: "{{ datastore_info_cluster_missing }}"
+      register: datastore_info_misplaced
+      failed_when: >-
+        ('no datastore found with id %s in cluster %d' % (datastore_info_scoped.datastore.id, datastore_info_cluster_missing))
+        not in (datastore_info_misplaced.msg | default(''))

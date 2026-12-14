@@ -1,0 +1,110 @@
+---
+# A phpIPAM pool server, against the service of morpheus_test_phpipam_*: a
+# missing app_id is refused, then create, re-run unchanged, rename
+# (config.appId kept), the app_id change (with
+# morpheus_test_phpipam_app_id_2 only), a read back by id, and delete. The
+# module refuses a missing or empty app_id itself, before any call.
+
+- name: Create a phpIPAM pool server without app_id
+  hpe.morpheus.network_pool_server:
+    name: "{{ network_pool_server_name_php }}"
+    type_code: phpipam
+    service_url: "{{ morpheus_test_phpipam_url | trim }}"
+    service_username: "{{ morpheus_test_phpipam_username | trim }}"
+    service_password: "{{ morpheus_test_phpipam_password }}"
+    ignore_ssl: true
+  register: network_pool_server_php_no_app_id
+  ignore_errors: true
+
+- name: Verify the missing app_id is refused
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_php_no_app_id is failed
+      - "'app_id' in network_pool_server_php_no_app_id.msg"
+
+- name: Create a phpIPAM pool server
+  hpe.morpheus.network_pool_server: &network_pool_server_php
+    name: "{{ network_pool_server_name_php }}"
+    type_code: phpipam
+    app_id: "{{ morpheus_test_phpipam_app_id | trim }}"
+    service_url: "{{ morpheus_test_phpipam_url | trim }}"
+    service_username: "{{ morpheus_test_phpipam_username | trim }}"
+    service_password: "{{ morpheus_test_phpipam_password }}"
+    ignore_ssl: true
+  register: network_pool_server_php_created
+
+- name: Verify the phpIPAM pool server
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_php_created is changed
+      - network_pool_server_php_created.network_pool_server.id is number
+      - network_pool_server_php_created.network_pool_server.name == network_pool_server_name_php
+      - network_pool_server_php_created.network_pool_server.type_code == 'phpipam'
+      - network_pool_server_php_created.network_pool_server.service_url == morpheus_test_phpipam_url | trim
+      - network_pool_server_php_created.network_pool_server.app_id == morpheus_test_phpipam_app_id | trim
+
+- name: Remember the phpIPAM pool server id
+  ansible.builtin.set_fact:
+    network_pool_server_php_id: "{{ network_pool_server_php_created.network_pool_server.id }}"
+
+- name: Create the phpIPAM pool server again
+  hpe.morpheus.network_pool_server: *network_pool_server_php
+  register: network_pool_server_php_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_php_again is not changed
+
+- name: Rename the phpIPAM pool server
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_php_id | int }}"
+    name: "{{ network_pool_server_name_php_renamed }}"
+    app_id: "{{ morpheus_test_phpipam_app_id | trim }}"
+  register: network_pool_server_php_renamed
+
+- name: Verify the rename kept the application id
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_php_renamed is changed
+      - network_pool_server_php_renamed.network_pool_server.name == network_pool_server_name_php_renamed
+      - network_pool_server_php_renamed.network_pool_server.app_id == morpheus_test_phpipam_app_id | trim
+
+- name: Change the application id
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_php_id | int }}"
+    app_id: "{{ morpheus_test_phpipam_app_id_2 | trim }}"
+  register: network_pool_server_php_app_id_2
+  when: morpheus_test_phpipam_app_id_2 | trim | length > 0
+
+- name: Verify the application id change
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_php_app_id_2 is changed
+      - network_pool_server_php_app_id_2.network_pool_server.app_id == morpheus_test_phpipam_app_id_2 | trim
+  when: morpheus_test_phpipam_app_id_2 | trim | length > 0
+
+- name: Read the phpIPAM pool server back by id only
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_php_id | int }}"
+  register: network_pool_server_php_by_id
+
+- name: Verify the read-back
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_php_by_id is not changed
+      - network_pool_server_php_by_id.network_pool_server.name == network_pool_server_name_php_renamed
+      - network_pool_server_php_by_id.network_pool_server.type_code == 'phpipam'
+
+- name: Delete the phpIPAM pool server
+  hpe.morpheus.network_pool_server:
+    id: "{{ network_pool_server_php_id | int }}"
+    state: absent
+  register: network_pool_server_php_deleted
+  when: not morpheus_test_keep | bool
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - network_pool_server_php_deleted is changed
+  when: not morpheus_test_keep | bool

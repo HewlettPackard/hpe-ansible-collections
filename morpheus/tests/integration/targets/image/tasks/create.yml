@@ -1,0 +1,167 @@
+---
+# An image with every attribute, read back by id, deleted out of band and
+# recreated (MORPH-18584); a second image with only the required attributes
+# and an SSH password.
+#
+# Downloads the Alpine image on the appliance (twice); expect minutes.
+
+- name: Set the attributes of the example image
+  ansible.builtin.set_fact:
+    image_example_args:
+      name: "{{ image_name }}"
+      description: this is an example image
+      labels:
+        - ansible-image
+      image_type: qcow2
+      url: "{{ image_url }}"
+      storage_provider_id: "{{ image_bucket_id | int }}"
+      auto_join_domain: true
+      cloud_init: true
+      os_type_id: "{{ image_os_type_id | int }}"
+      ssh_username: alpine
+      ssh_password: this-is-a-test-password
+      min_ram: 1
+      min_disk: 20
+      trial_version: true
+      user_data: |-
+        #!/bin/sh
+        apk add --no-cache bash
+      virtio_supported: true
+      visibility: "{{ image_visibility }}"
+
+- name: Predict the creation in check mode
+  hpe.morpheus.image:
+  args: "{{ image_example_args }}"
+  check_mode: true
+  diff: true
+  register: create_predicted
+
+- name: Look for the image after the check-mode run
+  hpe.morpheus.image:
+    name: "{{ image_name }}"
+    state: absent
+  check_mode: true
+  register: not_created
+
+- name: Verify check mode predicted the creation without creating it
+  ansible.builtin.assert:
+    that:
+      - create_predicted is changed
+      - create_predicted.image.name == image_name
+      - create_predicted.image.id is none
+      - create_predicted.diff.before is none
+      - "'ssh_password' not in create_predicted.image"
+      - not_created is not changed
+      - not_created.image is none
+
+- name: Create the example image
+  hpe.morpheus.image:
+  args: "{{ image_example_args }}"
+  register: created_first
+
+- name: Verify the created image
+  ansible.builtin.assert:
+    that:
+      - created_first is changed
+      - created_first.image.id is number
+      - created_first.image.name == image_name
+      - created_first.image.image_type == 'qcow2'
+      - created_first.image.description == 'this is an example image'
+      - created_first.image.labels == ['ansible-image']
+      - created_first.image.user_data == "#!/bin/sh\napk add --no-cache bash"
+      - created_first.image.ssh_username == 'alpine'
+      - created_first.image.os_type_id == image_os_type_id | int
+      - created_first.image.storage_provider_id == image_bucket_id | int
+      - created_first.image.min_ram == 1
+      - created_first.image.min_disk == 20
+      - created_first.image.auto_join_domain == true
+      - created_first.image.cloud_init == true
+      - created_first.image.trial_version == true
+      - created_first.image.virtio_supported == true
+      - created_first.image.visibility == image_visibility
+      # Write-only: accepted, never returned.
+      - "'ssh_password' not in created_first.image"
+      - created_first.image.url is none
+
+- name: Create the example image again
+  hpe.morpheus.image:
+  args: "{{ image_example_args }}"
+  register: created_again
+
+- name: Read the image back by id only
+  hpe.morpheus.image:
+    id: "{{ created_first.image.id }}"
+  register: read_by_id
+
+- name: Verify the re-run and the read by id change nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.image == created_first.image
+      - read_by_id is not changed
+      - read_by_id.image == created_first.image
+
+# MORPH-18584: the image is deleted outside Ansible; the next run must create
+# it again rather than fail.
+- name: Delete the image out of band through the API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/virtual-images/{{ created_first.image.id }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+
+- name: Wait for the appliance to finish removing it
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/virtual-images/{{ created_first.image.id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: [200, 404]
+  register: oob_removal
+  until: oob_removal.status == 404
+  retries: 60
+  delay: 5
+
+- name: Run the example task after the out-of-band delete
+  hpe.morpheus.image:
+  args: "{{ image_example_args }}"
+  register: created
+
+- name: Run the same task once more, expecting no change
+  hpe.morpheus.image:
+  args: "{{ image_example_args }}"
+  register: created_settled
+
+- name: Verify the image was recreated and is settled
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.image.id != created_first.image.id
+      - created.image.name == image_name
+      - created.image.min_disk == 20
+      - created_settled is not changed
+      - created_settled.image == created.image
+
+- name: Record the image the later phases use
+  ansible.builtin.set_fact:
+    image_id: "{{ created.image.id }}"
+
+- name: Create an image with the required attributes and an SSH password
+  hpe.morpheus.image:
+    name: "{{ image_name_password }}"
+    description: this is a test image
+    image_type: qcow2
+    storage_provider_id: "{{ image_bucket_id | int }}"
+    ssh_password: this-is-a-test-password
+  register: password_image
+
+- name: Verify the defaults were applied and the password is not returned
+  ansible.builtin.assert:
+    that:
+      - password_image is changed
+      - password_image.image.name == image_name_password
+      - password_image.image.cloud_init == true
+      - password_image.image.install_agent == true
+      - password_image.image.visibility == 'private'
+      - "'ssh_password' not in password_image.image"

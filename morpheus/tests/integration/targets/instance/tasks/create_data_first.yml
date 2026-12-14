@@ -1,0 +1,73 @@
+---
+# MORPH-20900: an instance whose task lists a data volume before the root
+# volume. The appliance decides the order it provisions and reports them in;
+# the module reads the instance back with the root volume first and matches
+# each volume by its name and root flag, so the identical task applied again
+# is no change, in check mode too, and the volumes keep their ids.
+#
+# Run only with morpheus_test_hvm_data_first (MORPHEUS_TEST_HVM_DATA_FIRST):
+# the appliance takes tens of minutes over this provision -- the guest gets
+# no address, and Morpheus waits out its network and finalize steps -- where
+# the same instance with the root volume first takes about a minute.
+
+- name: Describe the instance whose task lists the data volume first
+  ansible.builtin.set_fact:
+    instance_data_first_args:
+      name: "{{ instance_name_data_first }}"
+      cloud_id: "{{ instance_cloud_id | int }}"
+      group_id: "{{ instance_group_id | int }}"
+      instance_type_id: "{{ instance_type_id | int }}"
+      layout_id: "{{ instance_layout_id | int }}"
+      plan_id: "{{ instance_plan_id | int }}"
+      instance_context: dev
+      network_interfaces:
+        - network_id: "{{ instance_network_id | int }}"
+      # The data volume first, and a size of its own, so a size applied to
+      # the wrong volume would show.
+      volumes:
+        - "{{ {'root_volume': false, 'name': 'data', 'size': 12, 'storage_type_id': 1} | combine(instance_placement) }}"
+        - "{{ {'root_volume': true, 'name': 'root', 'size': 10, 'storage_type_id': 1} | combine(instance_placement) }}"
+      config_hvm: "{{ instance_config_hvm }}"
+      wait_timeout: "{{ instance_wait_timeout | int }}"
+
+- name: Create the instance with the data volume listed first
+  hpe.morpheus.instance:
+  args: "{{ instance_data_first_args }}"
+  register: data_first
+
+- name: Re-run the identical task
+  hpe.morpheus.instance:
+  args: "{{ instance_data_first_args }}"
+  register: data_first_again
+
+- name: Re-run it in check mode with diff
+  hpe.morpheus.instance:
+  args: "{{ instance_data_first_args }}"
+  check_mode: true
+  diff: true
+  register: data_first_check
+
+- name: Read it back by id
+  hpe.morpheus.instance:
+    id: "{{ data_first.instance.id }}"
+  register: data_first_read
+
+- name: Verify the instance reads back root volume first and the task is no change again
+  ansible.builtin.assert:
+    that:
+      - data_first is changed
+      - data_first.instance.volumes | length == 2
+      - data_first.instance.volumes[0].root_volume
+      - data_first.instance.volumes[0].name == 'root'
+      - data_first.instance.volumes[1].name == 'data'
+      # Each volume at the size it was asked (the root at least that: Morpheus
+      # may grow it to fit the image).
+      - data_first.instance.volumes[0].actual_size >= 10
+      - data_first.instance.volumes[1].actual_size == 12
+      - data_first.instance.volumes | map(attribute='id') | select('none') | list | length == 0
+      - data_first_again is not changed
+      - data_first_again.instance.id == data_first.instance.id
+      - data_first_check is not changed
+      - data_first_read is not changed
+      - data_first_read.instance.volumes | map(attribute='id') | list == data_first.instance.volumes | map(attribute='id') | list
+      - data_first_read.instance.volumes | map(attribute='name') | list == ['root', 'data']

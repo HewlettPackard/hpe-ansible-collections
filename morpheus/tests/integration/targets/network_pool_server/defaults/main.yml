@@ -1,0 +1,42 @@
+---
+# Phases of the network_pool_server target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset.
+network_pool_server_test_all_phases:
+  - create
+  - check_mode
+  - update
+  - errors
+  - absent
+
+# A reachable IPAM service: Morpheus connects to the service on every create
+# and update, so nothing can be created without one. `make integration`
+# writes these into integration_config.yml from MORPHEUS_TEST_IPAM_*; the
+# env lookups serve plays run by hand. Any of
+# type/url/username/password empty (or app_id for a phpipam type) skips the
+# target.
+morpheus_test_ipam_type: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_IPAM_TYPE') | default(lookup('ansible.builtin.env', 'TF_ACC_IPAM_TYPE'), true) }}
+morpheus_test_ipam_url: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_IPAM_URL') | default(lookup('ansible.builtin.env', 'TF_ACC_IPAM_URL'), true) }}
+morpheus_test_ipam_username: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_IPAM_USERNAME') | default(lookup('ansible.builtin.env', 'TF_ACC_IPAM_USERNAME'), true) }}
+morpheus_test_ipam_password: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_IPAM_PASSWORD') | default(lookup('ansible.builtin.env', 'TF_ACC_IPAM_PASSWORD'), true) }}
+morpheus_test_ipam_app_id: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_IPAM_APP_ID') | default(lookup('ansible.builtin.env', 'TF_ACC_IPAM_APP_ID'), true) }}
+
+# A reachable phpIPAM service for phpipam.yml (MORPHEUS_TEST_PHPIPAM_*). Any
+# of url/app_id/username/password empty skips those
+# steps; app_id_2 (a second application on the service) is optional and
+# enables the app_id change.
+morpheus_test_phpipam_url: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PHPIPAM_URL') | default(lookup('ansible.builtin.env', 'TF_ACC_PHPIPAM_URL'), true) }}
+morpheus_test_phpipam_app_id: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PHPIPAM_APP_ID') | default(lookup('ansible.builtin.env', 'TF_ACC_PHPIPAM_APP_ID'), true) }}
+morpheus_test_phpipam_username: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PHPIPAM_USERNAME') | default(lookup('ansible.builtin.env', 'TF_ACC_PHPIPAM_USERNAME'), true) }}
+morpheus_test_phpipam_password: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PHPIPAM_PASSWORD') | default(lookup('ansible.builtin.env', 'TF_ACC_PHPIPAM_PASSWORD'), true) }}
+morpheus_test_phpipam_app_id_2: >-
+  {{ lookup('ansible.builtin.env', 'MORPHEUS_TEST_PHPIPAM_APP_ID_2') | default(lookup('ansible.builtin.env', 'TF_ACC_PHPIPAM_APP_ID_2'), true) }}

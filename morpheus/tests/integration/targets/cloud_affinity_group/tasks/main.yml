@@ -1,0 +1,159 @@
+---
+# Integration tests for hpe.morpheus.cloud_affinity_group and
+# hpe.morpheus.cloud_affinity_group_member. The groups go on an existing
+# VMware cloud, in a resource pool of type Cluster, the ones the fixture
+# names (see defaults/main.yml). The steps are the cluster target's
+# (tests/integration/targets/cluster_affinity_group), which the cloud modules
+# share their policy with, plus the pool.
+#
+# create.yml      a group (cloud, pool, name, KEEP_TOGETHER): active true
+#                 although not given, the spec's private visibility, the pool
+#                 as given; re-run unchanged; read back by id and by name. The
+#                 group is created with servers, the fixture's first server as
+#                 its exact membership, where one is named: Morpheus 9.1
+#                 refuses a group with no members.
+# check_mode.yml  the rename predicted, nothing changed; each other in-place
+#                 change predicted the same way.
+# update.yml      the rename applied in place (same id), re-run unchanged,
+#                 found by the new name and no longer by the old; the active
+#                 flag and the visibility changed and changed back; the
+#                 membership -- server_ids as the servers the group must hold,
+#                 a member that joined out of band surviving the group's
+#                 updates, a missing member added. A PUT without the
+#                 membership would empty the group; the module never sends one.
+# members.yml     a server put into the group, the API showing it there,
+#                 re-applied without effect, taken out, taken out again; a
+#                 second server joined out of band survives the member task's
+#                 re-application; check mode, two servers in one task, one of
+#                 two taken out alone. From Morpheus 9.1 a second member keeps
+#                 the group from emptying during the lifecycle, and taking out
+#                 the last members is refused, nothing sent.
+# errors.yml      a blank name refused before anything is sent; a changed
+#                 affinity_type, and a changed pool, refused with the group
+#                 left as it is (the module never recreates an object); neither
+#                 id nor name; the create-time requirement, the pool (a create
+#                 without a type is predicted with the API's default instead,
+#                 then made, read back as KEEP_SEPARATE and removed);
+#                 the cloud; an id that does not exist; a mismatched
+#                 delete; a membership of a group, or a cloud, that does not
+#                 exist fails an add and satisfies a removal; a membership with
+#                 no server; on Morpheus 9.1 or later a create with no server,
+#                 and servers=[] on the group, refused before anything is sent.
+# absent.yml      check mode, delete, delete again; a name that no longer
+#                 exists is no group for state=absent, not an error (the
+#                 lookup module's not-found error is the
+#                 cloud_affinity_group_info target's).
+#
+# The affinity group section of tests/integration/sweep.yml covers leftover
+# groups (a membership has no name to sweep by).
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all:
+#                         create, check_mode, update, errors, absent -- and
+#                         members, which runs whenever update runs, and
+#                         whenever it is named (create always runs: every
+#                         later phase works on its group)
+#   morpheus_test_keep    true leaves the groups on the appliance (skips the
+#                         cleanup below). The absent phase deletes the group
+#                         itself, so combine keep with phases that stop before
+#                         it, e.g. PHASES=create
+
+- name: Find the unset fixture variables
+  ansible.builtin.set_fact:
+    cloud_affinity_missing_fixture: >-
+      {{ {
+           'morpheus_test_affinity_cloud_name': morpheus_test_affinity_cloud_name,
+           'morpheus_test_affinity_pool_name': morpheus_test_affinity_pool_name,
+         } | dict2items | selectattr('value', 'equalto', '') | map(attribute='key') | list }}
+
+- name: Skip the target without the cloud fixture
+  when: cloud_affinity_missing_fixture | length > 0
+  block:
+    - name: Report the missing cloud fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: the cloud_affinity_group target puts its groups on an existing VMware cloud and resource pool, and
+          {{ cloud_affinity_missing_fixture | join(', ') }} {{ 'is' if cloud_affinity_missing_fixture | length == 1 else 'are' }}
+          not set (MORPHEUS_TEST_AFFINITY_CLOUD_NAME, MORPHEUS_TEST_AFFINITY_POOL_NAME; see the target's defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test names and the phases to run
+  ansible.builtin.set_fact:
+    cloud_affinity_group_name: "{{ morpheus_test_prefix }}-cloudaffinity-{{ morpheus_test_run_id }}"
+    cloud_affinity_group_name_renamed: "{{ morpheus_test_prefix }}-cloudaffinity-{{ morpheus_test_run_id }}-renamed"
+    cloud_affinity_group_name_ghost: "{{ morpheus_test_prefix }}-cloudaffinity-ghost-{{ morpheus_test_run_id }}"
+    cloud_affinity_group_name_untyped: "{{ morpheus_test_prefix }}-cloudaffinity-untyped-{{ morpheus_test_run_id }}"
+    # Morpheus 9.1 refuses an affinity group with no servers, and the modules
+    # with it (the group module refuses such a write, the member module
+    # keeps a group's last member). The build is what setup_morpheus's
+    # whoami reported.
+    cloud_affinity_rule_shape_enforced: >-
+      {{ (morpheus_whoami.json.appliance.buildVersion | default('') | regex_search('^[0-9]+([.][0-9]+)+') or '0') is version('9.1', '>=') }}
+    # Canonical order, whatever order they were requested in; create always
+    # runs, because every later phase depends on the group it makes, and
+    # members with update, whose membership steps it continues.
+    cloud_affinity_group_phases: >-
+      {{ cloud_affinity_group_test_all_phases
+         | select('in', morpheus_test_phases + ['create'] + (['members'] if 'update' in morpheus_test_phases else []))
+         | list }}
+
+- name: Resolve the fixture
+  ansible.builtin.include_tasks: fixtures.yml
+
+# Morpheus 9.1 refuses to create an affinity group with no members, so from there the target needs a server
+# to build the group around, and skips -- rather than fail at the API --
+# without one. The build is what setup_morpheus's whoami reported.
+- name: Skip the target without a server on an appliance that requires one
+  when:
+    - cloud_affinity_server_ids | length == 0
+    - cloud_affinity_rule_shape_enforced | bool
+  block:
+    - name: Report the missing server fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: Morpheus {{ morpheus_whoami.json.appliance.buildVersion }} refuses an affinity group with no members, and
+          morpheus_test_affinity_cloud_server_names names none (MORPHEUS_TEST_AFFINITY_CLOUD_SERVER_NAMES; see the target's
+          defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Run the selected phases of the cloud_affinity_group module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ cloud_affinity_group_phases }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "affinity group {{ cloud_affinity_group_current_name | default(cloud_affinity_group_name) }} (id {{ cloud_affinity_group_id | default('not created') }}) on cloud {{ affinity_cloud_id }}"
+      when: morpheus_test_keep | bool
+
+    - name: Remove any affinity group left behind by this run
+      hpe.morpheus.cloud_affinity_group:
+        cloud_id: "{{ affinity_cloud_id }}"
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ cloud_affinity_group_name }}"
+        - "{{ cloud_affinity_group_name_renamed }}"
+        - "{{ cloud_affinity_group_name_ghost }}"
+        - "{{ cloud_affinity_group_name_untyped }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

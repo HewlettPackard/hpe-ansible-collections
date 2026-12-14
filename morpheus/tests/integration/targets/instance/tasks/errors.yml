@@ -1,0 +1,291 @@
+---
+# Validation and refusals. Create-time requirements, choices and the
+# schema's constraints; the provision-time attributes the module refuses to
+# change rather than recreate the instance (user_group, user_data, image_id,
+# the affinity group); removing the root volume; and the "Invalid network"
+# explanations.
+#
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Describe a create the API would accept
+  ansible.builtin.set_fact:
+    instance_refused_args:
+      name: "{{ instance_name_refused }}"
+      cloud_id: "{{ instance_cloud_id | int }}"
+      group_id: "{{ instance_group_id | int }}"
+      instance_type_id: "{{ instance_type_id | int }}"
+      layout_id: "{{ instance_layout_id | int }}"
+      plan_id: "{{ instance_plan_id | int }}"
+      network_interfaces:
+        - network_id: "{{ instance_network_id | int }}"
+      volumes:
+        - { root_volume: true, name: root, size: 10, storage_type_id: 1, datastore_auto_selection: auto }
+      config_hvm:
+        resource_pool_id: "{{ instance_pool }}"
+
+# -- create-time requirements --------------------------------------------------
+
+- name: Try to create an instance without a configuration block
+  hpe.morpheus.instance:
+  args: "{{ instance_refused_args | ansible.builtin.dict2items | rejectattr('key', 'equalto', 'config_hvm') | ansible.builtin.items2dict }}"
+  register: missing_config
+  failed_when: >-
+    missing_config.msg | default('') is not search('one of the following arguments is required to create it: config, config_aws, config_azure, config_bmaas, config_hvm, config_vmware')
+
+- name: Try to create an instance with only a name and a configuration block
+  hpe.morpheus.instance:
+    name: "{{ instance_name_refused }}"
+    config_hvm:
+      resource_pool_id: "{{ instance_pool }}"
+  register: missing_required
+  failed_when: >-
+    missing_required.msg | default('') is not search('required to create it: group_id, instance_type_id, layout_id, network_interfaces, plan_id')
+
+- name: Try to manage an instance without a name or an id
+  hpe.morpheus.instance:
+    plan_id: "{{ instance_plan_id | int }}"
+  register: no_selector
+  failed_when: "no_selector.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try to give two configuration blocks
+  hpe.morpheus.instance:
+    config_vmware:
+      resource_pool_id: "{{ instance_pool }}"
+  args: "{{ instance_refused_args }}"
+  register: two_blocks
+  failed_when: "two_blocks.msg | default('') is not search('mutually exclusive')"
+
+- name: Try an invalid choice for each enumerated option
+  hpe.morpheus.instance:
+  args: "{{ instance_refused_args | combine(item, recursive=true) }}"
+  loop:
+    - { layout_size: 2 }
+    - { config_hvm: { nested_virtualization: maybe } }
+  register: invalid_choice
+  failed_when: "invalid_choice.msg | default('') is not search('must be one of')"
+
+- name: Try an invalid choice inside a list element
+  hpe.morpheus.instance:
+  args: "{{ instance_refused_args | combine(item) }}"
+  loop:
+    - { volumes: [{ root_volume: true, name: root, size: 10, storage_type_id: 1, datastore_auto_selection: somewhere }] }
+    - { network_interfaces: [{ network_id: "{{ instance_network_id | int }}", ip_mode: sometimes }] }
+  register: invalid_element_choice
+  failed_when: "invalid_element_choice.msg | default('') is not search('must be one of')"
+
+- name: Try values the schema's constraints reject
+  hpe.morpheus.instance:
+  args: "{{ instance_refused_args | combine(item.args, recursive=true) }}"
+  loop:
+    - { args: { service_plan_options: { max_memory: 0 } }, message: 'service_plan_options.max_memory must be at least 1' }
+    - { args: { service_plan_options: { max_cores: 0 } }, message: 'service_plan_options.max_cores must be at least 1' }
+    - { args: { config_hvm: { user_data: "" } }, message: 'user_data must be at least 1 characters long' }
+  loop_control:
+    label: "{{ item.message }}"
+  register: constrained
+  failed_when: "constrained.msg | default('') is not search(item.message)"
+
+- name: Try to pin a KVM host and an affinity group together
+  hpe.morpheus.instance:
+  args: "{{ instance_refused_args | combine({'config_hvm': {'kvm_host_id': 1, 'affinity_group_id': 1}}, recursive=true) }}"
+  register: host_and_affinity
+  failed_when: "host_and_affinity.msg | default('') is not search('kvm_host_id and config_hvm.affinity_group_id cannot both be set')"
+
+- name: Try to manage an instance by an id that does not exist
+  hpe.morpheus.instance:
+    id: 2147483647
+  args: "{{ instance_refused_args | ansible.builtin.dict2items | rejectattr('key', 'equalto', 'name') | ansible.builtin.items2dict }}"
+  register: ghost
+  failed_when: "ghost.msg | default('') is not search('instance 2147483647 does not exist; omit id to create it')"
+
+- name: Confirm none of the refused instances were created
+  hpe.morpheus.instance:
+    name: "{{ instance_name_refused }}"
+    state: absent
+  register: refused_cleanup
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - refused_cleanup is not changed
+
+# -- provision-time attributes: refused, never recreated -----------------------
+
+- name: Read the instance before the refused updates
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: pre_refusals
+
+- name: Try to change what Morpheus applies only when it provisions
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    # A change the refusal must keep from being applied alongside.
+    description: must not be applied
+  args: "{{ item.args }}"
+  loop:
+    - { args: { cloud_id: "{{ (instance_cloud_id | int) + 1000000 }}" }, field: cloud_id }
+    - { args: { layout_id: "{{ (instance_layout_id | int) + 1000000 }}" }, field: layout_id }
+    - { args: { instance_type_id: "{{ (instance_type_id | int) + 1000000 }}" }, field: instance_type_id }
+    # user_group is a provision-time attribute.
+    - { args: { user_group: "{{ (instance_user_group_id | int) + 1000000 }}" }, field: user_group }
+    - { args: { config_hvm: { resource_pool_id: "{{ instance_pool }}", no_agent: "{{ not (morpheus_test_hvm_no_agent | bool) }}" } },
+        field: config_hvm.no_agent }
+    - { args: { config_hvm: { resource_pool_id: "pool-2147483647" } }, field: config_hvm.resource_pool_id }
+  loop_control:
+    label: "{{ item.field }}"
+  register: provision_time
+  failed_when: >-
+    provision_time.msg | default('') is not search(item.field ~ " can't be changed after the instance is created")
+    or provision_time.msg | default('') is not search('the module does not recreate instances')
+
+- name: Verify the refusals report the existing instance
+  ansible.builtin.assert:
+    that:
+      - provision_time.results | map(attribute='instance') | map(attribute='id') | unique | list == [instance_id | int]
+
+- name: Try to turn the HVM instance into a VMware one
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    config_vmware:
+      resource_pool_id: "{{ instance_pool }}"
+  register: retyped
+  failed_when: "retyped.msg | default('') is not search(\"config_vmware can't be changed after the instance is created\")"
+
+# The resize can grow and add volumes, and remove a data volume, but never
+# the root volume.
+- name: Try to remove the root volume
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    volumes:
+      - name: "{{ pre_refusals.instance.volumes[-1].name }}"
+        size: "{{ pre_refusals.instance.volumes[-1].actual_size }}"
+  register: root_removed
+  failed_when: >-
+    root_removed.msg | default('') is not search("volumes can't be changed on an existing instance \\(current \"root volume")
+
+- name: Try to rename an existing volume
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    volumes: >-
+      {%- set out = [] -%}{%- for v in pre_refusals.instance.volumes -%}
+      {%- set _ = out.append({'name': (v.name ~ '-renamed') if loop.first else v.name, 'size': v.actual_size}) -%}{%- endfor -%}
+      {{ out }}
+  register: volume_renamed
+  failed_when: "volume_renamed.msg | default('') is not search(\"volumes\\[0\\].name can't be changed on an existing instance\")"
+
+- name: Try to delete the instance with a selector that does not match it
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+    layout_id: "{{ (instance_layout_id | int) + 1000000 }}"
+    state: absent
+  register: mismatched_delete
+  failed_when: "mismatched_delete.msg | default('') is not search('refusing to delete an instance that does not match the task')"
+
+- name: Read the instance after the refusals
+  hpe.morpheus.instance:
+    id: "{{ instance_id }}"
+  register: after_refusals
+
+- name: Verify the instance is untouched
+  ansible.builtin.assert:
+    that:
+      - after_refusals is not changed
+      - after_refusals.instance.description == pre_refusals.instance.description
+      - after_refusals.instance.user_group == pre_refusals.instance.user_group
+      - after_refusals.instance.config_hvm == pre_refusals.instance.config_hvm
+      # By id, name and size, not as whole dicts (see check_mode.yml): a
+      # refusal that leaked would have removed or renamed a volume.
+      - after_refusals.instance.volumes | map(attribute='id') | list == pre_refusals.instance.volumes | map(attribute='id') | list
+      - after_refusals.instance.volumes | map(attribute='name') | list == pre_refusals.instance.volumes | map(attribute='name') | list
+      - after_refusals.instance.volumes | map(attribute='size') | list == pre_refusals.instance.volumes | map(attribute='size') | list
+
+# -- user_data and image_id are provision-time attributes ----------------------
+
+- name: Try to change the user data of the instance that carries it
+  hpe.morpheus.instance:
+    id: "{{ secondary.instance.id }}"
+    config_hvm:
+      resource_pool_id: "{{ instance_pool }}"
+      user_data: "{{ instance_user_data }}runcmd:\n  - true\n"
+  register: user_data_changed
+  failed_when: "user_data_changed.msg | default('') is not search(\"config_hvm.user_data can't be changed after the instance is created\")"
+  when: instance_secondary_hvm | default(false) | bool
+
+- name: Try to change the image of the instance that carries one
+  hpe.morpheus.instance:
+    id: "{{ secondary.instance.id }}"
+    config_hvm:
+      resource_pool_id: "{{ instance_pool }}"
+      image_id: "{{ (instance_image_id | int) + 1000000 }}"
+  register: image_changed
+  failed_when: "image_changed.msg | default('') is not search(\"config_hvm.image_id can't be changed after the instance is created\")"
+  when: instance_secondary_hvm | default(false) | bool
+
+# -- the affinity group is a provision-time attribute --------------------------
+# An omitted option is not compared, so the refusal is shown with a
+# different group.
+
+- name: Try to move the instance to another affinity group
+  hpe.morpheus.instance:
+    id: "{{ affinity.instance.id }}"
+    config_hvm:
+      resource_pool_id: "{{ instance_pool }}"
+      affinity_group_id: "{{ (instance_affinity_group_id | int) + 1000000 }}"
+  register: affinity_changed
+  failed_when: "affinity_changed.msg | default('') is not search(\"config_hvm.affinity_group_id can't be changed after the instance is created\")"
+  when: affinity.instance.id is defined
+
+# -- the "Invalid network" explanations ----------------------------------------
+# Morpheus rejects these during validation, before anything is provisioned:
+# the API answers `"networkInterfaces":"Invalid network"`; the module reports
+# the appliance's validation errors as the `errors` key, with the explanation
+# after the message (api_call in module_utils/morpheus.py).
+
+- name: Try to provision into the second cluster's pool with the first cluster's network
+  hpe.morpheus.instance:
+  args: "{{ instance_refused_args | combine({'config_hvm': {'resource_pool_id': instance_other_pool}}) }}"
+  register: wrong_pool
+  failed_when: >-
+    wrong_pool.errors.networkInterfaces | default('') != 'Invalid network'
+    or wrong_pool.msg | default('') is not search('(?s)'
+      ~ 'network \d+ "' ~ (morpheus_test_hvm_network_name | regex_escape) ~ '"( \([^)]*\))? belongs to resource pools? \d+ "[^"]*"[^;]*; '
+      ~ 'this instance targets resource pool \d+\..*'
+      ~ "Provision into the cluster's pool.*"
+      ~ '(No network at all is selectable for this instance|Networks Morpheus would accept for this instance) '
+      ~ '\(cloud \d+, group \d+, layout \d+, resource pool \d+\)')
+  when: instance_other_pool | string | length > 0
+
+- name: Note when the wrong-pool step is skipped
+  ansible.builtin.debug:
+    msg: "Skipping the network of another cluster: morpheus_test_hvm_other_cluster_name is not set."
+  when: instance_other_pool | string | length == 0
+
+- name: Try to provision with a network that belongs to no resource pool
+  hpe.morpheus.instance:
+  args: "{{ instance_refused_args | combine({'network_interfaces': [{'network_id': instance_poolless_network_id | int}]}) }}"
+  register: poolless
+  failed_when: >-
+    poolless.errors.networkInterfaces | default('') != 'Invalid network'
+    or poolless.msg | default('') is not search('(?s)'
+      ~ 'network \d+ "' ~ (morpheus_test_hvm_poolless_network_name | regex_escape) ~ '"( \([^)]*\))? belongs to no resource pool, '
+      ~ 'which does not exclude it from resource pool \d+;.*'
+      ~ 'Networks Morpheus would accept for this instance \(cloud \d+, group \d+, layout \d+, resource pool \d+\):.*'
+      ~ 'network \d+ "' ~ (morpheus_test_hvm_network_name | regex_escape) ~ '"')
+  when: instance_poolless_network_id | string | length > 0
+
+- name: Note when the pool-less network step is skipped
+  ansible.builtin.debug:
+    msg: "Skipping the network in no resource pool: morpheus_test_hvm_poolless_network_name is not set."
+  when: instance_poolless_network_id | string | length == 0
+
+- name: Confirm the rejected creates left nothing behind
+  hpe.morpheus.instance:
+    name: "{{ instance_name_refused }}"
+    state: absent
+  register: invalid_network_cleanup
+
+- name: Verify nothing was provisioned
+  ansible.builtin.assert:
+    that:
+      - invalid_network_cleanup is not changed

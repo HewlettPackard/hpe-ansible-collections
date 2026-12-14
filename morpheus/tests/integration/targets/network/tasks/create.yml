@@ -1,0 +1,154 @@
+---
+# A host network with every attribute, each one verified, then re-run
+# unchanged; read back by a bare id; a network with the create-required
+# attributes alone.
+
+- name: Create a host network with every attribute
+  hpe.morpheus.network:
+    name: "{{ network_name }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    description: A test host network
+    cidr: 10.212.0.0/24
+    gateway: 10.212.0.1
+    dns_primary: 10.212.0.53
+    dns_secondary: 10.212.0.54
+    search_domains: example.test
+    active: true
+    dhcp_server: false
+    allow_static_override: false
+    appliance_url_proxy_bypass: true
+    visibility: private
+    tenant_ids: ["{{ network_tenant_id }}"]
+    labels: [acctest, hpe_morpheus_network, sweepable, terraform]
+  register: created
+
+- name: Verify the created network
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.network.id is number
+      - created.network.name == network_name
+      - created.network.cloud_id == network_cloud_id | int
+      - created.network.group_id == network_group_id | int
+      - created.network.type_code == 'host'
+      - created.network.type_id is number
+      - created.network.description == 'A test host network'
+      - created.network.cidr == '10.212.0.0/24'
+      - created.network.gateway == '10.212.0.1'
+      - created.network.dns_primary == '10.212.0.53'
+      - created.network.dns_secondary == '10.212.0.54'
+      - created.network.search_domains == 'example.test'
+      - created.network.active == true
+      - created.network.dhcp_server == false
+      - created.network.allow_static_override == false
+      - created.network.appliance_url_proxy_bypass == true
+      - created.network.visibility == 'private'
+      - created.network.tenant_ids == [network_tenant_id | int]
+      - created.network.labels == ['acctest', 'hpe_morpheus_network', 'sweepable', 'terraform']
+      - created.network.resource_permissions is not none
+      - created.network.resource_permissions.all is boolean
+      # The host type takes no configuration; the write-only inputs are never returned.
+      - created.network.config_from_api is none or created.network.config_from_api == {}
+      - "'config' not in created.network"
+      - "'config_ovs_port_group' not in created.network"
+      - created.diff.before is none
+
+- name: Remember the network
+  ansible.builtin.set_fact:
+    network_id: "{{ created.network.id }}"
+    network_created: "{{ created.network }}"
+    # Later phases select by id; update.yml advances this on rename.
+    network_current_name: "{{ network_name }}"
+
+- name: Create the same network again
+  hpe.morpheus.network:
+    name: "{{ network_name }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+    description: A test host network
+    cidr: 10.212.0.0/24
+    gateway: 10.212.0.1
+    dns_primary: 10.212.0.53
+    dns_secondary: 10.212.0.54
+    search_domains: example.test
+    active: true
+    dhcp_server: false
+    allow_static_override: false
+    appliance_url_proxy_bypass: true
+    visibility: private
+    tenant_ids: ["{{ network_tenant_id }}"]
+    labels: [acctest, hpe_morpheus_network, sweepable, terraform]
+  register: created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.network == created.network
+
+# Read back by id: a bare id reads the object back unchanged.
+
+- name: Read the network back by id only
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+  register: by_id
+
+- name: Verify the read-back matches the created network
+  ansible.builtin.assert:
+    that:
+      - by_id is not changed
+      - by_id.network == created.network
+
+- name: Read the network back by name within its cloud
+  hpe.morpheus.network:
+    name: "{{ network_name }}"
+    cloud_id: "{{ network_cloud_id }}"
+  register: by_name
+
+- name: Verify the name lookup finds the same network
+  ansible.builtin.assert:
+    that:
+      - by_name is not changed
+      - by_name.network.id == network_id | int
+
+# Only the create-required attributes.
+
+- name: Create a network with only the required attributes
+  hpe.morpheus.network:
+    name: "{{ network_name_minimal }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+  register: minimal
+
+- name: Verify the minimal network and the create defaults
+  ansible.builtin.assert:
+    that:
+      - minimal is changed
+      - minimal.network.id is number
+      - minimal.network.name == network_name_minimal
+      - minimal.network.type_code == 'host'
+      - minimal.network.visibility == 'private'
+      - minimal.network.labels == []
+      - minimal.network.description is none
+
+- name: Remember the minimal network
+  ansible.builtin.set_fact:
+    network_minimal_id: "{{ minimal.network.id }}"
+
+- name: Create the minimal network again
+  hpe.morpheus.network:
+    name: "{{ network_name_minimal }}"
+    cloud_id: "{{ network_cloud_id }}"
+    group_id: "{{ network_group_id }}"
+    type_code: host
+  register: minimal_again
+
+- name: Verify the minimal network is stable
+  ansible.builtin.assert:
+    that:
+      - minimal_again is not changed
+      - minimal_again.network == minimal.network

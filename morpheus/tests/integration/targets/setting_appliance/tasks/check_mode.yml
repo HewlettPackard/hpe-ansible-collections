@@ -1,0 +1,101 @@
+---
+# Each single-field change is predicted in check mode, with its diff, without
+# touching the appliance. This is also where the settings that are never
+# applied by this target are exercised: the appliance URLs (the agents'
+# install URL), the proxy host (the appliance's outbound traffic) and tenant
+# registration (sign-ups).
+
+- name: Build the list of single-field changes to predict
+  ansible.builtin.set_fact:
+    single_field_changes:
+      - { appliance_url: "https://{{ settings_host }}" }                  # the agents' URL
+      - { internal_appliance_url: "https://pxe.{{ settings_host }}" }     # the PXE URL
+      - { proxy_host: 10.0.0.100 }                                        # the proxy comes on
+      - { registration_enabled: true }                                    # with the roles the appliance has
+      - { api_allowed_origins: "" }                                       # a string cleared (an empty string clears too)
+      - { smtp_port: null }                                               # an integer cleared
+      - { default_role_id: null }                                         # a role dropped (registration is off)
+      - { docker_privileged_mode: "{{ not settings_desired.docker_privileged_mode | bool }}" }
+      # Only ever predicted: they change the appliance for everyone the moment
+      # they are set, or purge data when lowered.
+      - { no_agent: "{{ not (settings_before.noAgent | default(false) | bool) }}" }
+      - { disable_ssh_password_auth: "{{ not (settings_before.disableSSHPasswordAuth | default(false) | bool) }}" }
+      - { enable_murph: "{{ not (settings_before.enableMurph | default(false) | bool) }}" }
+      - { agent_ssl_verify: "{{ not (settings_before.agentSSLVerify | default(false) | bool) }}" }
+      - { usage_retainment_period: "{{ (settings_before.usageRetainmentPeriod | default(30, true) | int) + 1 }}" }
+      - { expire_password_after_days: "{{ (settings_before.expirePwdDays | default(0, true) | int) + 30 }}" }
+      - { disable_user_after_days_inactive: "{{ (settings_before.disableAfterDaysInactive | default(0, true) | int) + 30 }}" }
+      - { stats_retainment_period: "{{ 90 if (settings_before.statsRetainmentPeriod | default(30, true) | int) != 90 else 60 }}" }
+
+- name: Add a password rotation when the appliance holds the test password
+  ansible.builtin.set_fact:
+    single_field_changes: "{{ single_field_changes + [{'smtp_password': 'Rotated12'}] }}"   # a different digest
+  when: smtp_password_testable
+
+- name: Predict each single-field change in check mode
+  hpe.morpheus.setting_appliance: {}
+  args: "{{ item }}"
+  check_mode: true
+  diff: true
+  loop: "{{ single_field_changes }}"
+  register: predicted
+
+- name: Verify every change was predicted
+  ansible.builtin.assert:
+    that:
+      - predicted.results | map(attribute='changed') | list == [true] * (single_field_changes | length)
+      - predicted.results | map(attribute='diff') | map(attribute='before') | map(attribute='api_allowed_origins') | unique | list == [settings_desired.api_allowed_origins]
+
+- name: Verify the predictions read as they would apply
+  ansible.builtin.assert:
+    that:
+      - predicted.results[0].setting_appliance.appliance_url == 'https://' ~ settings_host
+      - predicted.results[0].diff.before.appliance_url == (settings_before.applianceUrl | default(none, true))
+      - predicted.results[1].setting_appliance.internal_appliance_url == 'https://pxe.' ~ settings_host
+      - predicted.results[2].setting_appliance.proxy_host == '10.0.0.100'
+      - predicted.results[3].setting_appliance.registration_enabled is true
+      - predicted.results[3].setting_appliance.default_role_id == settings_desired.default_role_id | int
+      - predicted.results[4].setting_appliance.api_allowed_origins is none
+      - predicted.results[5].setting_appliance.smtp_port is none
+      - predicted.results[5].diff.before.smtp_port == 465
+      - predicted.results[6].setting_appliance.default_role_id is none
+      - predicted.results[7].setting_appliance.docker_privileged_mode == (not settings_desired.docker_privileged_mode | bool)
+      - predicted.results[8].setting_appliance.no_agent == (not (settings_before.noAgent | default(false) | bool))
+      - predicted.results[9].setting_appliance.disable_ssh_password_auth == (not (settings_before.disableSSHPasswordAuth | default(false) | bool))
+      - predicted.results[10].setting_appliance.enable_murph == (not (settings_before.enableMurph | default(false) | bool))
+      - predicted.results[11].setting_appliance.agent_ssl_verify == (not (settings_before.agentSSLVerify | default(false) | bool))
+      - predicted.results[12].setting_appliance.usage_retainment_period == (settings_before.usageRetainmentPeriod | default(30, true) | int) + 1
+      - predicted.results[13].setting_appliance.expire_password_after_days == (settings_before.expirePwdDays | default(0, true) | int) + 30
+      - predicted.results[14].setting_appliance.disable_user_after_days_inactive == (settings_before.disableAfterDaysInactive | default(0, true) | int) + 30
+      - predicted.results[15].setting_appliance.stats_retainment_period in [60, 90]
+
+- name: Verify the password rotation was predicted from the digest
+  ansible.builtin.assert:
+    that:
+      - predicted.results[16].diff.before.smtp_password == '<set>'
+      - predicted.results[16].diff.after.smtp_password == '<updated>'
+      - "'smtp_password' not in predicted.results[16].setting_appliance"
+  when: smtp_password_testable
+
+- name: Read the settings back through the API
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Verify nothing was applied
+  ansible.builtin.assert:
+    that:
+      - settings_read.applianceUrl | default('', true) == settings_before.applianceUrl | default('', true)
+      - settings_read.internalApplianceUrl | default('', true) == settings_before.internalApplianceUrl | default('', true)
+      - settings_read.proxyHost | default('', true) == settings_before.proxyHost | default('', true)
+      - settings_read.registrationEnabled is false
+      - settings_read.corsAllowed == settings_desired.api_allowed_origins
+      - settings_read.smtpPort | string == '465'
+      - settings_read.defaultRoleId | string == settings_desired.default_role_id | string
+      - settings_read.dockerPrivilegedMode == settings_desired.docker_privileged_mode | bool
+      - settings_read.noAgent | bool == settings_before.noAgent | default(false) | bool
+      - settings_read.disableSSHPasswordAuth | bool == settings_before.disableSSHPasswordAuth | default(false) | bool
+      - settings_read.enableMurph | bool == settings_before.enableMurph | default(false) | bool
+      - settings_read.agentSSLVerify | bool == settings_before.agentSSLVerify | default(false) | bool
+      - settings_read.usageRetainmentPeriod | default('', true) | string == settings_before.usageRetainmentPeriod | default('', true) | string
+      - settings_read.expirePwdDays | default('', true) | string == settings_before.expirePwdDays | default('', true) | string
+      - settings_read.disableAfterDaysInactive | default('', true) | string == settings_before.disableAfterDaysInactive | default('', true) | string
+      - settings_read.statsRetainmentPeriod | string == settings_before.statsRetainmentPeriod | string

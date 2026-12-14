@@ -1,0 +1,8 @@
+---
+# Nothing beyond the appliance itself. Note that the create phase makes the appliance download
+# the Alpine cloud image from dl-cdn.alpinelinux.org (twice: once more after
+# the out-of-band delete), so the appliance needs outbound internet access,
+# and a run takes several minutes per download (the module waits up to 45
+# minutes for an image to become Active).
+morpheus_test_required_capabilities:
+  - all

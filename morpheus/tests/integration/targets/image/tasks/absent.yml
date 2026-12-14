@@ -1,0 +1,64 @@
+---
+# Deletion, with check mode and idempotency. The
+# module waits until the appliance no longer returns the image.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.image:
+    name: "{{ image_current_name | default(image_name) }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Confirm the image still exists
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  register: still_there
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.image.id == image_id | int
+      - delete_predicted.diff.after is none
+      - still_there is not changed
+      - still_there.image.id == image_id | int
+
+- name: Delete the image by name
+  hpe.morpheus.image:
+    name: "{{ image_current_name | default(image_name) }}"
+    state: absent
+  diff: true
+  register: deleted
+
+- name: Delete the image again, by name and by id
+  hpe.morpheus.image:
+    state: absent
+    name: "{{ item.name | default(omit) }}"
+    id: "{{ item.id | default(omit) }}"
+  loop:
+    - name: "{{ image_current_name | default(image_name) }}"
+    - id: "{{ image_id }}"
+  register: deleted_again
+
+- name: Try to read the deleted image by id
+  hpe.morpheus.image:
+    id: "{{ image_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found')"
+
+- name: Delete the password image by id
+  hpe.morpheus.image:
+    id: "{{ password_image.image.id }}"
+    state: absent
+  register: password_deleted
+
+- name: Verify the deletions
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.image.id == image_id | int
+      - deleted.diff.after is none
+      - deleted_again.results | map(attribute='changed') | list == [false, false]
+      - deleted_again.results | map(attribute='image') | list == [none, none]
+      - password_deleted is changed

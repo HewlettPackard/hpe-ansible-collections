@@ -1,0 +1,149 @@
+---
+# Integration tests for hpe.morpheus.instance_info.
+#
+# create.yml   one HVM instance is provisioned with hpe.morpheus.instance (a
+#              per-run group, pool-<cluster pool>, the plan, layout, network,
+#              image and two volumes) and looked up by id: the HVM
+#              configuration (config.noAgent, config.resourcePoolId), the
+#              layout's instance type, the one container and its server
+#              (agent, resource pool, plan, source image), the volumes (the
+#              two created and the cloud-init CD-ROM) and the interface's
+#              network, then every other attribute against a raw GET; the
+#              same instance by name, equal to the by-id result; the name in
+#              swapped case finds it.
+# errors.yml   an unknown name and an unknown id fail. Needs no instance, so
+#              it runs on its own (PHASES=errors provisions nothing).
+# The selector refusals (neither id nor name, or both) happen before any API
+# call and are unit tests (test_instance_info.py).
+#
+# The instance and group sections of tests/integration/sweep.yml cover
+# leftovers.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`):
+#   morpheus_test_phases  default: create, errors. The HVM fixture, the
+#                         per-run group and the instance are only needed --
+#                         and only made -- when create is among them.
+#   morpheus_test_keep    true leaves the instance and its group on the
+#                         appliance (the run reports them)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test names and the phases
+  ansible.builtin.set_fact:
+    instance_info_name: "{{ morpheus_test_prefix }}-instinfo-{{ morpheus_test_run_id }}"
+    instance_info_group_name: "{{ morpheus_test_prefix }}-instinfogrp-{{ morpheus_test_run_id }}"
+    instance_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    # Set by hand in integration_config.yml, the phases may be one string ("create,errors").
+    instance_info_test_phases: >-
+      {{ (morpheus_test_phases | split(',') | map('trim') | list) if morpheus_test_phases is string else morpheus_test_phases }}
+
+- name: Decide whether this run provisions the instance
+  ansible.builtin.set_fact:
+    instance_info_provisions: "{{ 'create' in instance_info_test_phases }}"
+
+- name: Find the unset HVM fixture variables
+  ansible.builtin.set_fact:
+    instance_info_missing_fixture: >-
+      {{ {
+           'morpheus_test_hvm_cloud_name': morpheus_test_hvm_cloud_name,
+           'morpheus_test_hvm_cluster_name': morpheus_test_hvm_cluster_name,
+           'morpheus_test_hvm_network_name': morpheus_test_hvm_network_name,
+           'morpheus_test_hvm_layout_name': morpheus_test_hvm_layout_name,
+           'morpheus_test_hvm_layout_version': morpheus_test_hvm_layout_version | string,
+           'morpheus_test_hvm_plan_name': morpheus_test_hvm_plan_name,
+           'morpheus_test_hvm_image_name': morpheus_test_hvm_image_name,
+         } | dict2items | selectattr('value', 'equalto', '') | map(attribute='key') | list }}
+
+# Only a run that provisions needs the fixture; errors alone runs without it.
+- name: Skip the target without the HVM fixture
+  when:
+    - instance_info_provisions | bool
+    - instance_info_missing_fixture | length > 0
+  block:
+    - name: Report the missing HVM fixture
+      ansible.builtin.debug:
+        msg: >-
+          Skipping: the instance_info target provisions against the HVM fixture, and
+          {{ instance_info_missing_fixture | join(', ') }}
+          {{ 'is' if instance_info_missing_fixture | length == 1 else 'are' }} not set
+          (MORPHEUS_TEST_HVM_*; see the target's defaults/main.yml).
+
+    - name: End the target
+      ansible.builtin.meta: end_host
+
+- name: Run the selected phases of the instance_info module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Resolve the HVM fixture
+      ansible.builtin.include_tasks: fixtures.yml
+      when: instance_info_provisions | bool
+
+    # A per-run group attached to the fixture cloud, not a seeded group (which
+    # a sub-tenant cannot use).
+    - name: Create the group the instance is provisioned into
+      hpe.morpheus.group:
+        name: "{{ instance_info_group_name }}"
+        cloud_ids:
+          - "{{ instance_info_cloud.cloud.id }}"
+      register: instance_info_group
+      when: instance_info_provisions | bool
+
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ instance_info_test_all_phases | select('in', instance_info_test_phases) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "instance {{ instance_info_name }} (id {{ instance_info_created.instance.id | default('not created') }})"
+          - "group {{ instance_info_group_name }} (id {{ instance_info_group.group.id | default('not created') }})"
+      when:
+        - instance_info_provisions | bool
+        - morpheus_test_keep | bool
+
+    - name: Remove the instance
+      hpe.morpheus.instance:
+        name: "{{ instance_info_name }}"
+        state: absent
+        wait_timeout: "{{ instance_info_delete_timeout }}"
+      register: instance_info_cleanup
+      ignore_errors: true  # reported at the end
+      when:
+        - instance_info_provisions | bool
+        - not morpheus_test_keep | bool
+
+    - name: Remove the per-run group (after its instance)
+      hpe.morpheus.group:
+        name: "{{ instance_info_group_name }}"
+        state: absent
+      register: instance_info_group_cleanup
+      ignore_errors: true  # reported at the end
+      when:
+        - instance_info_provisions | bool
+        - not morpheus_test_keep | bool
+
+    # Both removals carry on past a failure; what was left is checked here,
+    # once. A run that leaves a virtual machine on the appliance must not pass.
+    - name: Check that the cleanup left nothing behind
+      ansible.builtin.assert:
+        that:
+          - instance_info_left_behind | length == 0
+        fail_msg: >-
+          Left on the appliance by this run (see the failed tasks above; remove with `make sweep`):
+          {{ instance_info_left_behind | join(', ') }}.
+      vars:
+        instance_info_left_behind: >-
+          {{ (['instance ' ~ instance_info_name] if instance_info_cleanup is failed else [])
+             + (['group ' ~ instance_info_group_name] if instance_info_group_cleanup is failed else []) }}
+      when:
+        - instance_info_provisions | bool
+        - not morpheus_test_keep | bool

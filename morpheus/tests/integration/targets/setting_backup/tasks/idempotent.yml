@@ -1,0 +1,26 @@
+---
+# Idempotency: the settings applied again change nothing, and a run with no
+# arguments reads the settings and changes nothing.
+
+- name: Re-apply the updated settings
+  hpe.morpheus.setting_backup:
+    scheduled_backups: false
+    create_backups: true
+    backup_appliance: false
+    retention_count: 7
+    default_backup_schedule_id: "{{ setting_backup_schedule_id if setting_backup_schedule_id is not none else omit }}"
+    default_backup_storage_bucket_id: "{{ setting_backup_bucket_id if setting_backup_bucket_id is not none else omit }}"
+  register: setting_backup_again
+
+- name: Read the settings with no arguments
+  hpe.morpheus.setting_backup: {}
+  register: setting_backup_imported
+
+- name: Verify neither run changed anything
+  ansible.builtin.assert:
+    that:
+      - setting_backup_again is not changed
+      - setting_backup_imported is not changed
+      - setting_backup_imported.setting_backup == setting_backup_again.setting_backup
+      - setting_backup_imported.setting_backup.retention_count == 7
+      - setting_backup_imported.setting_backup.scheduled_backups is false

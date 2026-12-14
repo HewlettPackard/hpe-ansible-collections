@@ -1,0 +1,84 @@
+---
+# Integration tests for hpe.morpheus.option_source_value_info.
+#
+# The behaviours are exercised on the `groups` source (each value: name = the
+# group's name, value = its id) against two groups this run creates, so the
+# target runs on any appliance; the behaviours that only a provisioning
+# source has (zonePools, zoneNetworkOptions) run when the optional context
+# variables are set (defaults/main.yml) and are skipped with a message
+# otherwise.
+#
+# create.yml   select a created group by name: value is its id, attributes
+#              returned; the lookup runs in check mode too; select by value:
+#              the name comes back; parameter_style top_level and config
+#              return the same value; with a provisioning context, an
+#              object-shaped source (zoneNetworkOptions) with a collection
+#              resolves a single network.
+# errors.yml   no filter: several groups fail the lookup and are listed; a
+#              missing name lists the values the source returned; a
+#              collection given for a list-shaped source fails; an unknown
+#              source fails on the server with HTTP 500 and the failure names
+#              the likely causes and shows the request; with a provisioning
+#              context, zonePools with only a cloud returns nothing and the
+#              failure names the missing context (also pinned by
+#              test_option_source_value_info.py), and zoneNetworkOptions
+#              without a collection names the lists available.
+#
+# The module creates nothing; the two groups are removed in the always: block
+# below and covered by tests/integration/sweep.yml (prefix-named groups).
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the groups)
+#   morpheus_test_keep    true leaves the two groups on the appliance for
+#                         manual inspection (skips the cleanup below)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    option_source_value_info_group_a: "{{ morpheus_test_prefix }}-group-{{ morpheus_test_run_id }}-a"
+    option_source_value_info_group_b: "{{ morpheus_test_prefix }}-group-{{ morpheus_test_run_id }}-b"
+    option_source_value_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+    option_source_value_info_has_context: >-
+      {{ (option_source_value_info_cloud_id | string | length > 0)
+         and (option_source_value_info_layout_id | string | length > 0)
+         and (option_source_value_info_pool_id | string | length > 0)
+         and (option_source_value_info_network_id | string | length > 0) }}
+
+- name: Run the selected phases of the option_source_value_info module tests
+  module_defaults:
+    hpe.morpheus.option_source_value_info: "{{ morpheus_auth }}"
+    hpe.morpheus.group: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ option_source_value_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ option_source_value_info_group_a }} (id {{ option_source_value_info_created_a.group.id | default('not created') }})"
+          - "{{ option_source_value_info_group_b }} (id {{ option_source_value_info_created_b.group.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove the groups this run created
+      hpe.morpheus.group:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ option_source_value_info_group_a }}"
+        - "{{ option_source_value_info_group_b }}"
+      failed_when: false
+      when: not morpheus_test_keep | bool

@@ -1,0 +1,10 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# Not found (as the group_info target): a name no image has fails the lookup.
+- name: Look up an image that does not exist
+  hpe.morpheus.image_info:
+    name: "{{ image_info_name_missing }}"
+  register: image_info_missing
+  failed_when: "'no image found' not in (image_info_missing.msg | default(''))"

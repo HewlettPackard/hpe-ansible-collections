@@ -1,0 +1,30 @@
+---
+# Resolve the fixture's names to ids against the API (the fixture is named,
+# never given by id, so it is portable between appliances).
+
+- name: Look up the cluster
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: cluster
+    lookup_path: "/api/clusters?name={{ morpheus_test_affinity_cluster_name | urlencode }}&max=100"
+    lookup_key: clusters
+    lookup_name: "{{ morpheus_test_affinity_cluster_name }}"
+    lookup_fact: affinity_cluster
+
+- name: Start with no servers
+  ansible.builtin.set_fact:
+    affinity_cluster_id: "{{ affinity_cluster.id | int }}"
+    affinity_server_ids: []
+
+- name: Look up the servers
+  ansible.builtin.include_tasks: server.yml
+  loop: "{{ morpheus_test_affinity_server_names.split(',') | map('trim') | reject('equalto', '') | list }}"
+  loop_control:
+    loop_var: affinity_server_name
+
+- name: Report the fixture
+  ansible.builtin.debug:
+    msg: >-
+      Affinity groups go on cluster {{ morpheus_test_affinity_cluster_name | quote }} (id {{ affinity_cluster_id }});
+      {{ 'the membership steps use server(s) ' ~ (affinity_server_ids | join(', '))
+         if affinity_server_ids | length > 0 else 'no servers are named, so the membership steps are skipped' }}.

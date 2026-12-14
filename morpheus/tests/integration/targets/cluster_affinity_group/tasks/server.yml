@@ -1,0 +1,18 @@
+---
+# Resolve one compute server of the fixture by name and add its id to
+# affinity_server_ids. Compute servers are the machine records behind
+# instances, which is what an affinity group holds; /api/servers lists them
+# with the hypervisor hosts, by exact name.
+
+- name: Look up the server
+  ansible.builtin.include_tasks: lookup.yml
+  vars:
+    lookup_what: compute server
+    lookup_path: "/api/servers?name={{ affinity_server_name | urlencode }}&max=100"
+    lookup_key: servers
+    lookup_name: "{{ affinity_server_name }}"
+    lookup_fact: affinity_server
+
+- name: Record the server
+  ansible.builtin.set_fact:
+    affinity_server_ids: "{{ affinity_server_ids + [affinity_server.id | int] }}"

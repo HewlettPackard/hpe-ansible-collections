@@ -1,0 +1,112 @@
+---
+# The fixture every lookup reads: two groups, which the `groups` option source
+# lists with name = the group's name and value = its id.
+
+- name: Create the groups to look up
+  hpe.morpheus.group:
+    name: "{{ option_source_value_info_group_a }}"
+  register: option_source_value_info_created_a
+
+- name: Create the second group
+  hpe.morpheus.group:
+    name: "{{ option_source_value_info_group_b }}"
+  register: option_source_value_info_created_b
+
+# One value selected by name,
+# in the form the API takes (value), with the source's other keys alongside.
+- name: Look up the option source value by name
+  block:
+    - name: Look up a group by name
+      hpe.morpheus.option_source_value_info:
+        source: groups
+        name: "{{ option_source_value_info_group_a }}"
+      register: option_source_value_info_by_name
+
+    - name: Verify the value found by name
+      ansible.builtin.assert:
+        that:
+          - option_source_value_info_by_name is not changed
+          - option_source_value_info_by_name.option_source_value.name == option_source_value_info_group_a
+          - option_source_value_info_by_name.option_source_value.value == option_source_value_info_created_a.group.id | string
+          - option_source_value_info_by_name.option_source_value.attributes is mapping
+
+    - name: The lookup runs in check mode too
+      hpe.morpheus.option_source_value_info:
+        source: groups
+        name: "{{ option_source_value_info_group_a }}"
+      check_mode: true
+      register: option_source_value_info_check
+
+    - name: Verify check mode returned the same value
+      ansible.builtin.assert:
+        that:
+          - option_source_value_info_check is not changed
+          - option_source_value_info_check.option_source_value == option_source_value_info_by_name.option_source_value
+
+# Selecting by value works too, and the name comes back.
+- name: Select a group by value
+  block:
+    - name: Look up a group by value
+      hpe.morpheus.option_source_value_info:
+        source: groups
+        value: "{{ option_source_value_info_created_b.group.id | string }}"
+      register: option_source_value_info_by_value
+
+    - name: Verify the name came back
+      ansible.builtin.assert:
+        that:
+          - option_source_value_info_by_value is not changed
+          - option_source_value_info_by_value.option_source_value.name == option_source_value_info_group_b
+          - option_source_value_info_by_value.option_source_value.value == option_source_value_info_created_b.group.id | string
+
+# The parameter placements other than auto read the same source (groups reads no parameter, so an unused key is sent).
+- name: Each parameter_style returns the same value
+  block:
+    - name: Look up the group with each parameter_style
+      hpe.morpheus.option_source_value_info:
+        source: groups
+        name: "{{ option_source_value_info_group_a }}"
+        parameters:
+          ansibleTestProbe: "1"
+        parameter_style: "{{ item }}"
+      loop: [top_level, config]
+      register: option_source_value_info_styles
+
+    - name: Verify every style returned the value found by name
+      ansible.builtin.assert:
+        that:
+          - item is not changed
+          - item.option_source_value == option_source_value_info_by_name.option_source_value
+      loop: "{{ option_source_value_info_styles.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+# An object-shaped source with a collection resolves a single network. Needs
+# a provisioning context.
+- name: Skip the network-from-collection lookup without a provisioning context
+  ansible.builtin.debug:
+    msg: >-
+      Skipping: set option_source_value_info_cloud_id, _layout_id, _pool_id and
+      _network_id (a cloud with a provisioning layout) to run it.
+  when: not option_source_value_info_has_context | bool
+
+- name: Resolve a network from the zoneNetworkOptions collection
+  when: option_source_value_info_has_context | bool
+  block:
+    - name: Look up a network from zoneNetworkOptions
+      hpe.morpheus.option_source_value_info:
+        source: zoneNetworkOptions
+        cloud_id: "{{ option_source_value_info_cloud_id | int }}"
+        layout_id: "{{ option_source_value_info_layout_id | int }}"
+        pool_id: "{{ option_source_value_info_pool_id }}"
+        collection: networks
+        value: "{{ option_source_value_info_network_id }}"
+      register: option_source_value_info_network
+
+    - name: Verify the network, whose value is its id
+      ansible.builtin.assert:
+        that:
+          - option_source_value_info_network is not changed
+          - option_source_value_info_network.option_source_value.value == option_source_value_info_network_id
+          - option_source_value_info_network.option_source_value.name | length > 0
+          - option_source_value_info_network.option_source_value.attributes.id == option_source_value_info_network_id

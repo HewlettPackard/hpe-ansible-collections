@@ -1,0 +1,30 @@
+---
+# Reads GET /api/license directly and records the installed licences and
+# their key ids, so the phases can verify what the module did without asking
+# the module.
+#
+# The installed licences are read with the module's own rule
+# (license.py, installed_licenses()): the installedLicenses list when the
+# report carries it; otherwise -- an appliance from before licences could be
+# stacked reports only the merged license object -- that object alone. The
+# rails in main.yml rely on this view matching the module's: a licence the
+# module would see installed must be one the target sees too.
+
+- name: Read the installed licences
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/license"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: license_report
+
+- name: Record the installed licences and their key ids
+  ansible.builtin.set_fact:
+    license_installed_entries: >-
+      {{ (license_report.json.installedLicenses | default([], true))
+         if 'installedLicenses' in license_report.json
+         else ([license_report.json.license] if license_report.json.license is mapping else []) }}
+
+- name: Record the installed key ids
+  ansible.builtin.set_fact:
+    license_installed_key_ids: "{{ license_installed_entries | selectattr('keyId', 'defined') | map(attribute='keyId') | list }}"

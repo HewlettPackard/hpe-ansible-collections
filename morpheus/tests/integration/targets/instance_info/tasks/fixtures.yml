@@ -1,0 +1,76 @@
+---
+# Resolve the HVM fixture's names to ids with the collection's lookup modules:
+# the cloud, the cluster (and its resource pool), the network and the
+# datastore within the cluster, the layout by name and version (and so its
+# instance type), the kvm service plan. The image is the one exception (see
+# its task).
+
+- name: Look up the cloud
+  hpe.morpheus.cloud_info:
+    name: "{{ morpheus_test_hvm_cloud_name }}"
+  register: instance_info_cloud
+
+- name: Look up the cluster
+  hpe.morpheus.cluster_info:
+    name: "{{ morpheus_test_hvm_cluster_name }}"
+  register: instance_info_cluster
+
+- name: Look up the network within the cluster
+  hpe.morpheus.network_info:
+    name: "{{ morpheus_test_hvm_network_name }}"
+    cluster_id: "{{ instance_info_cluster.cluster.id }}"
+  register: instance_info_network
+
+- name: Look up the layout by name and version
+  hpe.morpheus.instance_type_layout_info:
+    name: "{{ morpheus_test_hvm_layout_name }}"
+    version: "{{ morpheus_test_hvm_layout_version | string }}"
+  register: instance_info_layout
+
+- name: Look up the kvm service plan
+  hpe.morpheus.service_plan_info:
+    name: "{{ morpheus_test_hvm_plan_name }}"
+    provision_type_code: kvm
+  register: instance_info_plan
+
+- name: Look up the datastore within the cluster
+  hpe.morpheus.datastore_info:
+    name: "{{ morpheus_test_hvm_datastore_name }}"
+    cluster_id: "{{ instance_info_cluster.cluster.id }}"
+  register: instance_info_datastore
+  when: morpheus_test_hvm_datastore_name | length > 0
+
+# Through the API rather than hpe.morpheus.image_info: a name lookup there
+# considers user-uploaded images only (the API's default filterType=User),
+# and the fixture image may be a built-in one. filterType=All lists both.
+- name: List the images named as the fixture image
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/virtual-images?name={{ morpheus_test_hvm_image_name | urlencode }}&filterType=All&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: instance_info_images
+
+- name: Keep the image whose name matches exactly
+  ansible.builtin.set_fact:
+    instance_info_image_matches: >-
+      {{ instance_info_images.json.virtualImages | default([]) | selectattr('name', 'equalto', morpheus_test_hvm_image_name) | list }}
+
+- name: Check that exactly one image matches
+  ansible.builtin.assert:
+    that:
+      - instance_info_image_matches | length == 1
+    fail_msg: >-
+      Expected exactly one virtual image named {{ morpheus_test_hvm_image_name | quote }};
+      found {{ instance_info_image_matches | map(attribute='id') | list }}.
+
+- name: Record the fixture ids
+  ansible.builtin.set_fact:
+    instance_info_pool_id: "{{ instance_info_cluster.cluster.permissions.resource_pool.id | int }}"
+    instance_info_type_id: "{{ instance_info_layout.instance_type_layout.instance_type.id | int }}"
+    instance_info_image_id: "{{ (instance_info_image_matches | first).id | int }}"
+    # The datastore when the fixture names one, else automatic selection.
+    instance_info_placement: >-
+      {{ {'datastore_id': instance_info_datastore.datastore.id | int}
+         if morpheus_test_hvm_datastore_name | length > 0
+         else {'datastore_auto_selection': 'auto'} }}

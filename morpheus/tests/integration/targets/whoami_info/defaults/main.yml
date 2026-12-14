@@ -1,0 +1,6 @@
+---
+# Phases of the whoami_info target. A selector-less lookup has nothing to
+# create and no argument that can fail validation, so create is the only
+# phase (no errors phase).
+whoami_info_test_all_phases:
+  - create

@@ -1,0 +1,54 @@
+---
+# Integration tests for hpe.morpheus.network_info.
+#
+# create.yml   an existing network with a unique name is discovered (this
+#              collection creates none here) and looked up by id and by name,
+#              every attribute against a raw GET; cloud_id scopes a name
+#              lookup and checks an id lookup (the network's own cloud); by
+#              name and by id with cluster_id, on a cluster that has networks
+#              (skipped with a message when none does).
+# errors.yml   an unknown name and an unknown id fail `no network found`; the
+#              name with another cloud's id fails `not found in cloud` and the
+#              id with another cloud fails `belongs to cloud`; a cluster that
+#              does not exist (2147483647): `in cluster 2147483647` and `is
+#              not one of cluster 2147483647's networks`; a real cluster that
+#              has no networks (the service substitutes [-1] for its network
+#              ids, a different branch from a missing cluster), when the
+#              appliance has one.
+# The selector refusals (id/name validation) happen before any API call and
+# are unit tests (test_network_info.py).
+#
+# Not exercised: two clouds seeing one network under the same name (needs
+# Azure, two clouds sharing a VNet).
+#
+# Lookup rules, deliberate: names are compared case-insensitively, as the
+# API's own name filter matches them; blank strings are reported as null, as
+# the other lookups report them; the ambiguous-match failure adds
+# `candidates` naming each match's cloud. Error wording follows the
+# collection's lookup convention (`no network found ...`, `multiple networks
+# were returned ...`).
+#
+# Read-only: nothing is created, so there is nothing to clean up or keep and
+# no sweep registration. No capability is declared.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    network_info_name_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the network_info module tests
+  module_defaults:
+    hpe.morpheus.network_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ network_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

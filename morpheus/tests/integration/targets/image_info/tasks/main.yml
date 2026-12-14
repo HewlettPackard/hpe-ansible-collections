@@ -1,0 +1,102 @@
+---
+# Integration tests for hpe.morpheus.image_info.
+#
+# create.yml   one image (qcow2 from the Alpine URL, on the discovered bucket
+#              and the linux OS type) is created and looked up by id, by name
+#              and by name + image_type; the three results are identical and
+#              match the created image; a lookup in check mode still runs.
+# errors.yml   a name no image has fails with "no image found".
+# The selector refusals (image_type alone, id and name together) happen
+# before any API call and are unit tests (test_image_info.py). Tags and
+# tenants are returned as plain lists.
+#
+# Fixtures are discovered, as in the image target: the storage bucket by name
+# (morpheus_test_image_storage_bucket, default "Local Storage") and the
+# "linux" OS type through the API.
+#
+# Needs a live appliance with outbound internet access: the create phase
+# makes it download the Alpine cloud image once, which takes minutes. See
+# tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=... KEEP=1`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors
+#                         (create always runs: it makes the image)
+#   morpheus_test_keep    true leaves the created image on the appliance for
+#                         manual inspection (skips the cleanup below)
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    image_info_name: "{{ morpheus_test_prefix }}-image-info-{{ morpheus_test_run_id }}"
+    image_info_name_missing: "{{ morpheus_test_prefix }}-image-info-missing-{{ morpheus_test_run_id }}"
+    image_info_visibility: "{{ 'public' if morpheus_test_is_master | bool else 'private' }}"
+
+- name: Discover the storage bucket the image is uploaded to
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/storage-buckets?name={{ morpheus_test_image_storage_bucket | urlencode }}&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: image_info_buckets
+
+- name: Discover the linux OS type
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/library/operating-systems/os-types?name=linux&max=100"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: image_info_os_types
+
+- name: Record the discovered fixtures
+  ansible.builtin.set_fact:
+    image_info_bucket_ids: >-
+      {{ (image_info_buckets.json.storageBuckets | default([])) | selectattr('name', 'equalto', morpheus_test_image_storage_bucket)
+         | map(attribute='id') | list }}
+    image_info_os_type_ids: >-
+      {{ (image_info_os_types.json.osTypes | default([])) | selectattr('name', 'equalto', 'linux') | map(attribute='id') | list }}
+
+- name: Check that the fixtures exist
+  ansible.builtin.assert:
+    that:
+      - image_info_bucket_ids | length == 1
+      - image_info_os_type_ids | length == 1
+    fail_msg: >-
+      The image_info tests need exactly one storage bucket named {{ morpheus_test_image_storage_bucket | quote }}
+      (found ids {{ image_info_bucket_ids }}; set morpheus_test_image_storage_bucket) and one OS type named
+      'linux' (found ids {{ image_info_os_type_ids }}).
+
+- name: Record the fixture ids
+  ansible.builtin.set_fact:
+    image_info_bucket_id: "{{ image_info_bucket_ids | first | int }}"
+    image_info_os_type_id: "{{ image_info_os_type_ids | first | int }}"
+
+- name: Run the selected phases of the image_info module tests
+  module_defaults:
+    group/hpe.morpheus.morpheus: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ image_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase
+
+  always:
+    - name: Report what this run leaves on the appliance (morpheus_test_keep)
+      ansible.builtin.debug:
+        msg:
+          - "Kept for manual inspection; remove with `make sweep` or state=absent:"
+          - "{{ image_info_name }} (id {{ image_info_created.image.id | default('not created') }})"
+      when: morpheus_test_keep | bool
+
+    - name: Remove the image this run created
+      hpe.morpheus.image:
+        name: "{{ image_info_name }}"
+        state: absent
+      failed_when: false
+      when: not morpheus_test_keep | bool

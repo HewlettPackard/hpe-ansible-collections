@@ -1,0 +1,38 @@
+---
+# Phases of the instance_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. A lookup has no check_mode,
+# update or absent phase.
+instance_info_test_all_phases:
+  - create
+  - errors
+
+# The HVM fixture the looked-up instance is provisioned against, by name -- the
+# same variables as the instance target's. `make integration` writes the ones
+# that are set into integration_config.yml (scripts/integration-config.sh
+# reads MORPHEUS_TEST_HVM_<NAME>). There are no defaults: a guessed name
+# turns a target that should skip into one that fails against the API.
+#
+# Required (unset: the target is skipped, naming the variable):
+morpheus_test_hvm_cloud_name: ""        # the private cloud of the HVM cluster
+morpheus_test_hvm_cluster_name: ""      # the HVM cluster to provision into (its resource pool)
+morpheus_test_hvm_network_name: ""      # a network of that cluster that gives guests an address (an IP pool or DHCP): the agent must reach the appliance
+morpheus_test_hvm_layout_name: ""       # an HVM instance type layout ...
+morpheus_test_hvm_layout_version: ""    # ... and its version (layout names repeat per version)
+morpheus_test_hvm_plan_name: ""         # a small kvm service plan, e.g. "1 CPU, 1GB Memory"
+# The image to provision from (a cloud-init image that installs the agent,
+# e.g. "ubuntu-24.04-cloudimg"). Required here, unlike in the instance
+# target: the lookup is compared on what a provisioned OS shows -- the
+# agent on the server, the cloud-init CD-ROM among the volumes -- and a
+# layout whose node type carries no image boots an empty disk otherwise
+# (Morpheus still reports it running, after a quarter of an hour of network
+# and agent timeouts).
+morpheus_test_hvm_image_name: ""
+# Optional (unset: the volumes use datastore_auto_selection):
+morpheus_test_hvm_datastore_name: ""    # a datastore of the cluster
+# true provisions the VM without the Morpheus agent (see the instance target).
+morpheus_test_hvm_no_agent: false
+
+# Seconds the instance module waits for the provision, and for the delete.
+instance_info_wait_timeout: 3600
+instance_info_delete_timeout: 1200

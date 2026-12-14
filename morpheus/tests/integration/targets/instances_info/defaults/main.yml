@@ -1,0 +1,28 @@
+---
+# Phases of the instances_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. create provisions the instance
+# and lists it every way; absent removes it.
+instances_info_test_all_phases:
+  - create
+  - errors
+  - absent
+
+# The HVM fixture, by name (MORPHEUS_TEST_HVM_<NAME>, written into
+# integration_config.yml by `make integration`). No defaults: a guessed name
+# turns a target that should skip into one that fails. Unset required names
+# skip the target, naming the variables.
+morpheus_test_hvm_cloud_name: ""
+morpheus_test_hvm_cluster_name: ""
+morpheus_test_hvm_network_name: ""
+morpheus_test_hvm_layout_name: ""
+morpheus_test_hvm_layout_version: ""
+morpheus_test_hvm_plan_name: ""
+# Optional: unset, the volume uses automatic datastore selection.
+morpheus_test_hvm_datastore_name: ""
+# true provisions without the Morpheus agent.
+morpheus_test_hvm_no_agent: false
+
+# Seconds to wait for the provision and for the delete.
+instances_info_wait_timeout: 3600
+instances_info_delete_timeout: 1200

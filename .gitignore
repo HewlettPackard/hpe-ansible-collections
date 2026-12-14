@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+# ansible-test output and the Makefile-managed toolchain
+morpheus/tests/output/
+morpheus/.venv/
+
+# ansible-test integration credentials (copy of integration_config.yml.template)
+morpheus/tests/integration/integration_config.yml
+
+# pip build artefacts from installing the vendored SDK
+morpheus/plugins/module_utils/sdk/build/

@@ -1,0 +1,38 @@
+---
+# Upgrade to 0.2.0 and disable. The re-run must not change anything: the upload re-enables the
+# plugin, and the module restores enabled=false after it.
+
+- name: Upgrade to 0.2.0 and disable the plugin
+  hpe.morpheus.plugin:
+    jar_path: "{{ plugin_jar_020 }}"
+    enabled: false
+  diff: true
+  register: plugin_upgraded
+
+- name: Verify the upgrade
+  ansible.builtin.assert:
+    that:
+      - plugin_upgraded is changed
+      - plugin_upgraded.plugin.id == plugin_id | int
+      - plugin_upgraded.plugin.version == '0.2.0'
+      - not plugin_upgraded.plugin.enabled
+      - plugin_upgraded.plugin.status == 'loaded'
+      - plugin_upgraded.plugin.jar_sha256 == plugin_sha_020
+
+- name: Apply the same again
+  hpe.morpheus.plugin:
+    jar_path: "{{ plugin_jar_020 }}"
+    enabled: false
+  register: plugin_upgraded_again
+
+- name: Read the plugin back
+  hpe.morpheus.plugin:
+    id: "{{ plugin_id }}"
+  register: plugin_after_upgrade
+
+- name: Verify the re-run changed nothing
+  ansible.builtin.assert:
+    that:
+      - plugin_upgraded_again is not changed
+      - plugin_after_upgrade.plugin.version == '0.2.0'
+      - not plugin_after_upgrade.plugin.enabled

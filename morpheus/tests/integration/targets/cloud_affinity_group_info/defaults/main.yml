@@ -1,0 +1,18 @@
+---
+# Phases of the cloud_affinity_group_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. A lookup has no check_mode,
+# update or absent phase.
+cloud_affinity_group_info_test_all_phases:
+  - create
+  - errors
+
+# The fixture, as the cloud_affinity_group target's (see its
+# defaults/main.yml): an existing VMware cloud, a resource pool of type
+# Cluster on it, and optionally compute servers on it (the first is made a
+# member; Morpheus 9.1 refuses a group without one). `make integration`
+# writes these in from MORPHEUS_TEST_AFFINITY_CLOUD_NAME, _POOL_NAME and
+# _CLOUD_SERVER_NAMES. No defaults: unset, the target is skipped.
+morpheus_test_affinity_cloud_name: ""
+morpheus_test_affinity_pool_name: ""
+morpheus_test_affinity_cloud_server_names: ""

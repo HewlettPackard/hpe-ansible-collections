@@ -1,0 +1,67 @@
+---
+# Deletion, with check mode and idempotency.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: network_pool_delete_predicted
+
+- name: Verify the deletion was predicted
+  ansible.builtin.assert:
+    that:
+      - network_pool_delete_predicted is changed
+      - network_pool_delete_predicted.network_pool.id == network_pool_id | int
+      - network_pool_delete_predicted.diff.after is none
+
+- name: Confirm the network pool still exists
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+  register: network_pool_still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - network_pool_still_there is not changed
+      - network_pool_still_there.network_pool.id == network_pool_id | int
+
+- name: Delete the network pool by name
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_current_name }}"
+    state: absent
+  register: network_pool_deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - network_pool_deleted is changed
+      - network_pool_deleted.network_pool.id == network_pool_id | int
+      - network_pool_deleted.diff.after is none
+
+- name: Delete the network pool again by name
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_current_name }}"
+    state: absent
+  register: network_pool_deleted_again
+
+- name: Delete the network pool again by id
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+    state: absent
+  register: network_pool_deleted_by_id
+
+- name: Verify deleting a missing pool is not a change
+  ansible.builtin.assert:
+    that:
+      - network_pool_deleted_again is not changed
+      - network_pool_deleted_again.network_pool is none
+      - network_pool_deleted_by_id is not changed
+      - network_pool_deleted_by_id.network_pool is none
+
+- name: Try to read the deleted pool by id
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+  register: network_pool_gone
+  failed_when: "network_pool_gone.msg | default('') is not search('not found')"

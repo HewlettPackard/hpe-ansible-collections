@@ -1,0 +1,236 @@
+---
+# servers: a group whose membership the task owns. A second group is created
+# with the fixture's first server as its member, applied again unchanged,
+# renamed in place with servers still set, and read back by id alone; a task
+# without servers leaves its member where it is. A server that joined out of
+# band is evicted by servers -- predicted in check mode first, the appliance
+# untouched by the prediction. servers and server_ids are refused together.
+#
+# Then the Morpheus 9.1 member requirement: on 9.1 or later a create with no
+# server, and servers=[] on a group that has members, are refused before
+# anything is sent (in check mode too), naming the appliance version; below
+# 9.1 the memberless group is made, holding nothing, and removed.
+
+- name: Exercise a group that owns its membership
+  when: affinity_server_ids | length > 0
+  block:
+    - name: Create a group with its member
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        name: "{{ affinity_group_name_owned }}"
+        affinity_type: KEEP_TOGETHER
+        servers: "{{ affinity_server_ids[:1] }}"
+      register: owned_created
+
+    - name: Apply the same task again
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        name: "{{ affinity_group_name_owned }}"
+        affinity_type: KEEP_TOGETHER
+        servers: "{{ affinity_server_ids[:1] }}"
+      register: owned_again
+
+    - name: Verify the group holds exactly its member
+      ansible.builtin.assert:
+        that:
+          - owned_created is changed
+          - owned_created.cluster_affinity_group.id is number
+          - owned_created.cluster_affinity_group.cluster_id == affinity_cluster_id | int
+          - owned_created.cluster_affinity_group.name == affinity_group_name_owned
+          - owned_created.cluster_affinity_group.affinity_type == 'KEEP_TOGETHER'
+          - owned_created.cluster_affinity_group.servers == affinity_server_ids[:1]
+          - owned_again is not changed
+          - owned_again.cluster_affinity_group.servers == affinity_server_ids[:1]
+
+    - name: Remember the group
+      ansible.builtin.set_fact:
+        owned_group_id: "{{ owned_created.cluster_affinity_group.id }}"
+
+    - name: Rename the group with servers still set
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+        name: "{{ affinity_group_name_owned_renamed }}"
+        affinity_type: KEEP_TOGETHER
+        servers: "{{ affinity_server_ids[:1] }}"
+      register: owned_renamed
+
+    - name: Read the group back by id alone
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+      register: owned_read
+
+    - name: Leave servers out of the task
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+        name: "{{ affinity_group_name_owned_renamed }}"
+        affinity_type: KEEP_TOGETHER
+      register: owned_unmanaged
+
+    - name: Verify the rename was in place and the member stayed throughout
+      ansible.builtin.assert:
+        that:
+          - owned_renamed is changed
+          - owned_renamed.cluster_affinity_group.id == owned_group_id | int
+          - owned_renamed.cluster_affinity_group.name == affinity_group_name_owned_renamed
+          - owned_renamed.cluster_affinity_group.servers == affinity_server_ids[:1]
+          - owned_read is not changed
+          - owned_read.cluster_affinity_group == owned_renamed.cluster_affinity_group
+          - owned_unmanaged is not changed
+          - owned_unmanaged.cluster_affinity_group.servers == affinity_server_ids[:1]
+
+    - name: Refuse servers together with server_ids
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+        servers: "{{ affinity_server_ids[:1] }}"
+        server_ids: "{{ affinity_server_ids[:1] }}"
+      register: owned_both
+      failed_when: "owned_both.msg | default('') is not search('mutually exclusive: servers[|]server_ids')"
+
+- name: Evict a member that joined out of band
+  when: affinity_server_ids | length > 1
+  vars:
+    affinity_group_path: "{{ morpheus_api_url }}/api/clusters/{{ affinity_cluster_id }}/affinity-groups/{{ owned_group_id }}"
+  block:
+    - name: Join the second server out of band
+      ansible.builtin.include_tasks: out_of_band.yml
+      vars:
+        out_of_band_servers: "{{ affinity_server_ids[:2] }}"
+
+    - name: Predict the eviction in check mode
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+        servers: "{{ affinity_server_ids[:1] }}"
+      check_mode: true
+      diff: true
+      register: evict_predicted
+
+    - name: Read the membership after the prediction
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+      register: evict_untouched
+
+    - name: Evict the member
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+        servers: "{{ affinity_server_ids[:1] }}"
+      register: evicted
+
+    # The API, not the module, says who is in the group.
+    - name: Read the membership as the API reports it
+      ansible.builtin.uri:
+        url: "{{ affinity_group_path }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: evicted_detail
+
+    - name: Verify servers is the whole membership
+      ansible.builtin.assert:
+        that:
+          - evict_predicted is changed
+          - evict_predicted.diff.before.servers == affinity_server_ids[:2] | sort
+          - evict_predicted.diff.after.servers == affinity_server_ids[:1]
+          - evict_predicted.cluster_affinity_group.servers == affinity_server_ids[:1]
+          - evict_untouched.cluster_affinity_group.servers == affinity_server_ids[:2] | sort
+          - evicted is changed
+          - evicted.cluster_affinity_group.servers == affinity_server_ids[:1]
+          - evicted_detail.json.affinityGroup.servers | map(attribute='id') | list == affinity_server_ids[:1]
+
+- name: Refuse a group with no server on Morpheus 9.1 or later
+  when: affinity_rule_shape_enforced | bool
+  block:
+    - name: Refuse a memberless create in check mode
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        name: "{{ affinity_group_name_memberless }}"
+      check_mode: true
+      register: memberless_predicted
+      failed_when: "memberless_predicted.msg | default('') is not search('refuses an affinity group with no servers.*needs at least one server')"
+
+    - name: Refuse a memberless create
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        name: "{{ affinity_group_name_memberless }}"
+        affinity_type: KEEP_TOGETHER
+      register: memberless
+      failed_when: "memberless.msg | default('') is not search('refuses an affinity group with no servers.*needs at least one server')"
+
+    - name: Confirm no memberless group was made
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        name: "{{ affinity_group_name_memberless }}"
+        state: absent
+      check_mode: true
+      register: memberless_absent
+
+    - name: Refuse emptying a group with servers=[]
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+        servers: []
+      register: emptied
+      failed_when: "emptied.msg | default('') is not search('refuses an affinity group with no servers.*needs at least one server')"
+
+    - name: Read the group after the refusal
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        id: "{{ owned_group_id }}"
+      register: emptied_untouched
+
+    - name: Verify nothing was sent
+      ansible.builtin.assert:
+        that:
+          - memberless.msg is search(morpheus_whoami.json.appliance.buildVersion | regex_escape)
+          - memberless.changed | default(false) is false
+          - memberless_absent is not changed
+          - memberless_absent.cluster_affinity_group is none
+          - emptied.changed | default(false) is false
+          - emptied_untouched.cluster_affinity_group.servers == affinity_server_ids[:1]
+
+- name: Make a memberless group below Morpheus 9.1
+  when: not affinity_rule_shape_enforced | bool
+  block:
+    - name: Create a group with no server
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        name: "{{ affinity_group_name_memberless }}"
+      register: memberless_made
+
+    - name: Remove the memberless group
+      hpe.morpheus.cluster_affinity_group:
+        cluster_id: "{{ affinity_cluster_id }}"
+        name: "{{ affinity_group_name_memberless }}"
+        state: absent
+      register: memberless_removed
+
+    - name: Verify the memberless group was made
+      ansible.builtin.assert:
+        that:
+          - memberless_made is changed
+          - memberless_made.cluster_affinity_group.servers == []
+          - memberless_removed is changed
+
+- name: Remove the group that owns its membership
+  hpe.morpheus.cluster_affinity_group:
+    cluster_id: "{{ affinity_cluster_id }}"
+    id: "{{ owned_group_id }}"
+    state: absent
+  register: owned_removed
+  when:
+    - affinity_server_ids | length > 0
+    - not morpheus_test_keep | bool
+
+- name: Verify the group was removed
+  ansible.builtin.assert:
+    that:
+      - owned_removed is changed
+  when:
+    - affinity_server_ids | length > 0
+    - not morpheus_test_keep | bool

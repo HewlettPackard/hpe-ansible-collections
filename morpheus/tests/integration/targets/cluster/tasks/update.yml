@@ -1,0 +1,487 @@
+---
+# Every in-place change in one update -- name, description, labels and the
+# config_hvm sub-options
+# dynamic_placement, cpu_model, power_policy and vcpu_placement_mode (already
+# auto: the build set it) -- then applied again without effect, then the
+# description and labels cleared with null (MORPH-17990: the labels through
+# the API's labelArray) and cleared again with the empty values without
+# effect; two HVM 2.0 network settings cleared with null and "". Then
+# vcpu_placement_mode
+# changed beside the description, where Morpheus reports and updates it
+# (from 9.0.2; not 9.0.1). An unrelated change beside a different SSH
+# password is applied in place. The configuration changed through the
+# free-form config (generic.yml repeats the whole test on a cluster built
+# that way). A host password changed on the appliance is not a change. A
+# secret in the free-form config, at the top and nested in a value, which
+# Morpheus masks.
+
+- name: Change every in-place attribute in one update
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    name: "{{ cluster_name_renamed }}"
+    description: Updated description
+    labels: [ansible-updated, test-updated]
+    config_hvm:
+      create_user: false
+      dynamic_placement: true
+      cpu_arch: x86_64
+      cpu_model: host-passthrough
+      power_policy: performance
+      vcpu_placement_mode: auto
+    server:
+      ssh_password: Changed456!
+  register: updated
+
+- name: Verify the update
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.cluster.id == cluster_id | int
+      - updated.cluster.name == cluster_name_renamed
+      - updated.cluster.description == 'Updated description'
+      - updated.cluster.labels | sort == ['ansible-updated', 'test-updated']
+      - updated.cluster.config_hvm.dynamic_placement == true
+      - updated.cluster.config_hvm.cpu_arch == 'x86_64'
+      - updated.cluster.config_hvm.cpu_model == 'host-passthrough'
+      - updated.cluster.config_hvm.power_policy == 'performance'
+      - updated.cluster.config_hvm.vcpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      - updated.cluster.cpu_placement_mode == ('auto' if cluster_reports_placement | bool else none)
+      # what the update did not touch
+      - updated.cluster.cloud_id == created.cluster.cloud_id
+      - updated.cluster.layout_id == created.cluster.layout_id
+      - updated.cluster.write_only_revision is none
+      - updated.diff.before.name == cluster_name
+      - updated.diff.after.name == cluster_name_renamed
+      # Morpheus reports back everything it was sent
+      - updated.warnings is not defined
+
+- name: Record the rename for the later phases
+  ansible.builtin.set_fact:
+    cluster_current_name: "{{ cluster_name_renamed }}"
+
+- name: Apply the same desired state again
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    name: "{{ cluster_name_renamed }}"
+    description: Updated description
+    labels: [test-updated, ansible-updated]
+    config_hvm:
+      create_user: false
+      dynamic_placement: true
+      cpu_arch: x86_64
+      cpu_model: host-passthrough
+      power_policy: performance
+      vcpu_placement_mode: auto
+  register: updated_again
+
+- name: Verify the second apply changed nothing
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+      - updated_again.cluster.name == cluster_name_renamed
+      - updated_again.cluster.config_hvm == updated.cluster.config_hvm
+
+- name: Find the renamed cluster by its new name
+  hpe.morpheus.cluster:
+    name: "{{ cluster_name_renamed }}"
+  register: renamed_lookup
+
+# In check mode: were the rename not to take, a real state=absent here would
+# delete the test cluster every later phase works on.
+- name: Confirm the old name no longer resolves
+  hpe.morpheus.cluster:
+    name: "{{ cluster_name }}"
+    state: absent
+  check_mode: true
+  register: old_name
+
+- name: Verify the rename took effect
+  ansible.builtin.assert:
+    that:
+      - renamed_lookup is not changed
+      - renamed_lookup.cluster.id == cluster_id | int
+      - old_name is not changed
+      - old_name.cluster is none
+
+# The HVM 2.0 network settings are changed in place: Morpheus applies them to
+# the hosts through its daily sync, after this run has removed the cluster.
+
+- name: Change the HVM 2.0 network settings in place
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config_hvm:
+      cpu_arch: x86_64
+      cpu_model: host-passthrough
+      power_policy: performance
+      dns1: 8.8.8.8
+      dns2: 8.8.4.4
+      dns3: 1.1.1.1
+      proxy: http://proxy.example.com:3128
+      no_proxy: localhost,127.0.0.1,.example.com
+  register: hvm2_updated
+  when: cluster_layout_hvm2 | bool
+
+- name: Change them again
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config_hvm:
+      cpu_arch: x86_64
+      cpu_model: host-passthrough
+      power_policy: performance
+      dns1: 8.8.8.8
+      dns2: 8.8.4.4
+      dns3: 1.1.1.1
+      proxy: http://proxy.example.com:3128
+      no_proxy: localhost,127.0.0.1,.example.com
+  register: hvm2_updated_again
+  when: cluster_layout_hvm2 | bool
+
+- name: Verify the HVM 2.0 network settings were updated in place
+  ansible.builtin.assert:
+    that:
+      - hvm2_updated is changed
+      - hvm2_updated.cluster.id == cluster_id | int
+      - hvm2_updated.cluster.config_hvm.dns1 == '8.8.8.8'
+      - hvm2_updated.cluster.config_hvm.no_proxy == 'localhost,127.0.0.1,.example.com'
+      - hvm2_updated.cluster.config_hvm.virt_switch_name == 'vSwitch0'
+      - hvm2_updated_again is not changed
+  when: cluster_layout_hvm2 | bool
+
+- name: Clear two of the HVM 2.0 network settings, one with null and one with the empty string
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config_hvm:
+      dns3: null
+      no_proxy: ""
+  register: hvm2_cleared
+  when: cluster_layout_hvm2 | bool
+
+- name: Clear them again
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config_hvm:
+      dns3: null
+      no_proxy: null
+  register: hvm2_cleared_again
+  when: cluster_layout_hvm2 | bool
+
+- name: Verify the two settings were cleared, the others kept, and the re-clear changed nothing
+  ansible.builtin.assert:
+    that:
+      - hvm2_cleared is changed
+      - hvm2_cleared.cluster.config_hvm.dns3 is none
+      - hvm2_cleared.cluster.config_hvm.no_proxy is none
+      - hvm2_cleared.cluster.config_hvm.dns1 == '8.8.8.8'
+      - hvm2_cleared.cluster.config_hvm.proxy == 'http://proxy.example.com:3128'
+      - hvm2_cleared_again is not changed
+  when: cluster_layout_hvm2 | bool
+
+# The clearable attributes: null clears them (an empty string or list too).
+
+- name: Clear the description and the labels
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    description: null
+    labels: null
+  register: cleared
+
+- name: Verify they were cleared
+  ansible.builtin.assert:
+    that:
+      - cleared is changed
+      - cleared.cluster.description is none
+      - cleared.cluster.labels == []
+      - cleared.cluster.name == cluster_name_renamed
+      - cleared.diff.before.description == 'Updated description'
+      - cleared.diff.after.description is none
+
+- name: Clear them again, with the empty values
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    description: ""
+    labels: []
+  register: cleared_again
+
+- name: Verify clearing is idempotent, whichever form clears
+  ansible.builtin.assert:
+    that:
+      - cleared_again is not changed
+
+# The vCPU placement changed from the auto the build set, beside the
+# description. Where Morpheus reports the placement (from 9.0.2) both
+# change. 9.0.1 neither reports nor updates it, so the module leaves it and
+# changes the description alone. An appliance that reports it but refuses
+# the update fails the task, with nothing changed.
+
+- name: Change the vCPU placement, with a description beside it
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    description: Set beside a vCPU placement change
+    config_hvm:
+      cpu_arch: x86_64
+      cpu_model: host-passthrough
+      power_policy: performance
+      vcpu_placement_mode: unmanaged
+  register: placement_changed
+  ignore_errors: true
+
+- name: Read the cluster back after the vCPU placement change
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+  register: placement_after
+
+- name: Verify what changed follows what Morpheus reports, or nothing did
+  ansible.builtin.assert:
+    that:
+      - placement_after is not changed
+      - >-
+        (placement_changed is changed
+         and placement_after.cluster.description == 'Set beside a vCPU placement change'
+         and placement_after.cluster.cpu_placement_mode == ('unmanaged' if cluster_reports_placement | bool else none))
+        or
+        (placement_changed is failed
+         and "refused to change config_hvm.vcpu_placement_mode from 'auto' to 'unmanaged'" in placement_changed.msg
+         and placement_changed.errors.cpuPlacementMode is defined
+         and placement_after.cluster.cpu_placement_mode == 'auto'
+         and placement_after.cluster.description is none)
+
+# The configuration changed back through the free-form config, keyed as the
+# API keys it.
+
+- name: Change the configuration through the free-form config
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    cluster_type_code: mvm-cluster
+    config:
+      cpuArch: x86_64
+      cpuModel: host-model
+      dynamicPlacementMode: "off"
+      powerPolicy: balanced
+  register: generic_updated
+
+- name: Verify the free-form update
+  ansible.builtin.assert:
+    that:
+      - generic_updated is changed
+      - generic_updated.cluster.config.cpuModel == 'host-model'
+      - generic_updated.cluster.config.dynamicPlacementMode == 'off'
+      - generic_updated.cluster.config.powerPolicy == 'balanced'
+      # the typed view of the same configuration
+      - generic_updated.cluster.config_hvm.cpu_model == 'host-model'
+      - generic_updated.cluster.config_hvm.dynamic_placement == false
+      - generic_updated.cluster.config_hvm.power_policy == 'balanced'
+
+- name: Change it again through the free-form config
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    cluster_type_code: mvm-cluster
+    config:
+      cpuArch: x86_64
+      cpuModel: host-model
+      dynamicPlacementMode: "off"
+      powerPolicy: balanced
+  register: generic_updated_again
+
+- name: Verify the free-form update is idempotent
+  ansible.builtin.assert:
+    that:
+      - generic_updated_again is not changed
+      - generic_updated_again.cluster.config_hvm == generic_updated.cluster.config_hvm
+
+# A secret in the free-form config, under a key the HVM cluster type does not
+# use: Morpheus masks it once it is set, so applying it again is not a change
+# unless update_secrets=always sends it anyway; a clear is a change, and
+# converges, because an empty secret reads back null. The result never
+# reports the secret; the diff marks it.
+
+- name: Set a secret through the free-form config
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config:
+      ansibleTestPassword: first-value
+  register: secret_set
+
+- name: Set it again
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config:
+      ansibleTestPassword: first-value
+  register: secret_set_again
+
+- name: Send a new one with update_secrets=always
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    update_secrets: always
+    config:
+      ansibleTestPassword: second-value
+  register: secret_resent
+
+- name: Clear it
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config:
+      ansibleTestPassword: ""
+  register: secret_cleared
+
+- name: Clear it again
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config:
+      ansibleTestPassword: ""
+  register: secret_cleared_again
+
+- name: Verify a secret is sent only when it can be compared or is asked for
+  ansible.builtin.assert:
+    that:
+      - secret_set is changed
+      - "'ansibleTestPassword' not in secret_set.cluster.config"
+      - "'ansibleTestPassword' not in secret_set.diff.before.config"
+      - secret_set.diff.after.config.ansibleTestPassword == '<updated>'
+      - secret_set.warnings is not defined
+      - secret_set_again is not changed
+      - secret_resent is changed
+      - "'ansibleTestPassword' not in secret_resent.cluster.config"
+      - secret_resent.diff.before.config.ansibleTestPassword == '<unknown>'
+      - secret_resent.diff.after.config.ansibleTestPassword == '<updated>'
+      - secret_resent.warnings is not defined
+      - secret_cleared is changed
+      - secret_cleared.cluster.config.ansibleTestPassword | default(none) is none
+      - secret_cleared.diff.before.config.ansibleTestPassword == '<unknown>'
+      - secret_cleared.warnings is not defined
+      - secret_cleared_again is not changed
+
+# The same for a secret nested in a value: Morpheus masks it at any depth,
+# and the module compares, shows and logs it as it does one at the top. The
+# first run injects the invocation echo (off by default since ansible-core
+# 2.21), which must not carry the secret either.
+
+- name: Set a value that holds a secret
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config:
+      ansibleTestNested:
+        plain: visible
+        innerPassword: nested-first-value
+  vars:
+    ansible_inject_invocation: true
+  register: nested_set
+
+- name: Set it again
+  hpe.morpheus.cluster:
+    id: "{{ cluster_id }}"
+    config:
+      ansibleTestNested:
+        plain: visible
+        innerPassword: nested-first-value
+  register: nested_set_again
+
+- name: Verify a nested secret is masked, marked and never echoed
+  ansible.builtin.assert:
+    that:
+      - nested_set is changed
+      - "nested_set.cluster.config.ansibleTestNested == {'plain': 'visible'}"
+      - "nested_set.diff.after.config.ansibleTestNested == {'plain': 'visible', 'innerPassword': '<updated>'}"
+      - nested_set.invocation.module_args.config.ansibleTestNested.plain == 'visible'
+      - "'nested-first-value' not in (nested_set | to_json)"
+      - nested_set.warnings is not defined
+      - nested_set_again is not changed
+
+# One host's SSH password is changed on the appliance -- PUT /api/servers/{id};
+# that changes the credential Morpheus keeps for the host record, which goes
+# with the cluster, not the host's own -- and applying the task again is not
+# a change: the module keeps no password digest and never compares one.
+
+- name: Read the cluster's hosts
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/clusters/{{ cluster_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: cluster_detail
+
+- name: Pick the cluster's first host
+  ansible.builtin.set_fact:
+    cluster_drift_host_id: "{{ (cluster_detail.json.cluster.servers | selectattr('id', 'defined') | first).id }}"
+
+- name: Read the host's SSH password hash
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/servers/{{ cluster_drift_host_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+  register: drift_before
+
+# Morpheus logs in to a host with the stored password first and only then
+# with the key pair (SshUtility.connectSsh), so the rotated password must not
+# stay behind, however the checks end: every login Morpheus makes on the host
+# after this -- the delete's included -- would try it first, and fail outright
+# for a build that used the hosts' password. The build stored that password,
+# or none: put back the same.
+- name: Rotate the host's stored SSH password, and put it back afterwards
+  block:
+    - name: Change the host's SSH password on the appliance
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/servers/{{ cluster_drift_host_id }}"
+        method: PUT
+        body_format: json
+        body:
+          server:
+            sshPassword: Rotated456!
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+
+    - name: Read the host's SSH password hash again
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/servers/{{ cluster_drift_host_id }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      register: drift_after
+
+    # Without a changed hash there would be nothing to prove.
+    - name: Verify the password changed on the appliance
+      ansible.builtin.assert:
+        that:
+          - (drift_after.json.server.sshPasswordHash | default('')) != (drift_before.json.server.sshPasswordHash | default(''))
+
+    - name: Predict the task again in check mode
+      hpe.morpheus.cluster:
+        id: "{{ cluster_id }}"
+        server:
+          ssh_password: Changed456!
+      check_mode: true
+      register: after_drift_predicted
+
+    - name: Apply the task again
+      hpe.morpheus.cluster:
+        id: "{{ cluster_id }}"
+        server:
+          ssh_password: Changed456!
+      register: after_drift
+
+    - name: Verify a password changed on the appliance is not a change
+      ansible.builtin.assert:
+        that:
+          - after_drift_predicted is not changed
+          - after_drift is not changed
+          - after_drift.warnings is not defined
+          - after_drift.cluster.id == cluster_id | int
+
+  always:
+    # An empty password is none: the update assigns the value as given
+    # (ServersController.update), and SshUtility skips an empty one for the
+    # key pair. A JSON null would reach the field as Grails' JSONObject.NULL
+    # rather than as no password.
+    - name: Restore the host's stored SSH password
+      ansible.builtin.uri:
+        url: "{{ morpheus_api_url }}/api/servers/{{ cluster_drift_host_id }}"
+        method: PUT
+        body_format: json
+        body:
+          server:
+            sshPassword: "{{ morpheus_test_cluster_ssh_password }}"
+        headers:
+          Authorization: "Bearer {{ morpheus_raw_token }}"
+        validate_certs: "{{ morpheus_validate_certs }}"
+      no_log: true

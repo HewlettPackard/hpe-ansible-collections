@@ -1,0 +1,10 @@
+---
+# As the cloud_affinity_group target, which gates on "affinity_group" beside
+# "vmware": the appliance must be
+# Morpheus 8.0.10 or later and the cloud one of the types Morpheus enables
+# affinity groups on. Add both to MORPHEUS_TEST_CAPABILITIES and name the
+# cloud and its pool in MORPHEUS_TEST_AFFINITY_CLOUD_NAME and
+# MORPHEUS_TEST_AFFINITY_POOL_NAME.
+morpheus_test_required_capabilities:
+  - vmware
+  - affinity_group

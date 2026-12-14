@@ -1,0 +1,126 @@
+---
+# Create with every attribute and verify each one.
+
+- name: Create a group with every attribute
+  hpe.morpheus.group:
+    name: "{{ group_name }}"
+    code: "{{ group_code }}"
+    location: here
+    labels:
+      - aLabel2
+      - aLabel1
+    cloud_ids: "{{ [cloud_a] if cloud_a is defined else omit }}"
+  register: created
+
+- name: Verify the created group
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.group.id is number
+      - created.group.name == group_name
+      - created.group.code == group_code
+      - created.group.location == 'here'
+      - created.group.labels == ['aLabel1', 'aLabel2']
+      - created.diff.before is none
+      - created.diff.after.name == group_name
+
+- name: Verify the cloud was attached
+  ansible.builtin.assert:
+    that:
+      - created.group.cloud_ids == [cloud_a | int]
+  when: cloud_a is defined
+
+- name: Verify no cloud is attached when none was given
+  ansible.builtin.assert:
+    that:
+      - created.group.cloud_ids == []
+  when: cloud_a is not defined
+
+- name: Remember the group id and its current name (update.yml renames it)
+  ansible.builtin.set_fact:
+    group_id: "{{ created.group.id }}"
+    group_current_name: "{{ group_name }}"
+
+- name: Create the same group again
+  hpe.morpheus.group:
+    name: "{{ group_name }}"
+    code: "{{ group_code }}"
+    location: here
+    labels:
+      - aLabel1
+      - aLabel2
+    cloud_ids: "{{ [cloud_a] if cloud_a is defined else omit }}"
+  register: created_again
+
+- name: Verify the second run changed nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.group.id == group_id | int
+      - created_again.group == created.group
+
+# A bare id reads the object back unchanged.
+
+- name: Read the group back by id only
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+  register: by_id
+
+- name: Verify the read-back matches the created group
+  ansible.builtin.assert:
+    that:
+      - by_id is not changed
+      - by_id.group == created.group
+
+- name: Read the group back by name only
+  hpe.morpheus.group:
+    name: "{{ group_name }}"
+  register: by_name
+
+- name: Verify the name lookup finds the same group
+  ansible.builtin.assert:
+    that:
+      - by_name is not changed
+      - by_name.group.id == group_id | int
+
+- name: Look the group up by name in another case (without touching it)
+  hpe.morpheus.group:
+    name: "{{ group_name | upper }}"
+    state: absent
+  check_mode: true
+  register: by_upper_name
+
+- name: Verify the name lookup is case-insensitive, as the API is
+  ansible.builtin.assert:
+    that:
+      - by_upper_name is changed
+      - by_upper_name.group.id == group_id | int
+      - by_upper_name.group.name == group_name
+
+# Only the create-required attribute; nothing else is set on the appliance.
+
+- name: Create a group with only the required attribute
+  hpe.morpheus.group:
+    name: "{{ group_name_minimal }}"
+  register: minimal
+
+- name: Verify the minimal group
+  ansible.builtin.assert:
+    that:
+      - minimal is changed
+      - minimal.group.name == group_name_minimal
+      - minimal.group.code is none
+      - minimal.group.location is none
+      - minimal.group.labels == []
+      - minimal.group.cloud_ids == []
+
+- name: Create the minimal group again
+  hpe.morpheus.group:
+    name: "{{ group_name_minimal }}"
+  register: minimal_again
+
+- name: Verify the minimal group is stable
+  ansible.builtin.assert:
+    that:
+      - minimal_again is not changed
+      - minimal_again.group == minimal.group

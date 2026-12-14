@@ -1,0 +1,46 @@
+---
+# id, username, email and the tenant are set, plus the shape of the tenant,
+# roles and permissions.
+
+- name: Read the authenticated user and verify the result
+  block:
+    - name: Read the authenticated user
+      hpe.morpheus.whoami_info:
+      register: whoami_info_result
+
+    - name: Verify the authenticated user
+      ansible.builtin.assert:
+        that:
+          - whoami_info_result is not changed
+          - whoami_info_result.whoami.id is not none
+          - whoami_info_result.whoami.tenant_id is not none
+          - whoami_info_result.whoami.username is not none
+          - whoami_info_result.whoami.appliance_build_version is not none
+          - whoami_info_result.whoami.tenant.id == whoami_info_result.whoami.tenant_id
+          - whoami_info_result.whoami.roles is sequence
+          - whoami_info_result.whoami.roles is not string
+          - whoami_info_result.whoami.permissions is sequence
+          - whoami_info_result.whoami.permissions is not string
+          - whoami_info_result.whoami.is_master_account in [true, false]
+          - "'linux_password' not in whoami_info_result.whoami"
+          - "'windows_password' not in whoami_info_result.whoami"
+
+    - name: Read the authenticated user in check mode
+      hpe.morpheus.whoami_info:
+      check_mode: true
+      register: whoami_info_check
+
+    - name: Verify check mode runs the lookup and returns the same user
+      ansible.builtin.assert:
+        that:
+          - whoami_info_check is not changed
+          - >-
+            whoami_info_check.whoami | combine(whoami_info_volatile)
+            == whoami_info_result.whoami | combine(whoami_info_volatile)
+      vars:
+        # Login bookkeeping may move between two calls when the connection
+        # authenticates with a username and password.
+        whoami_info_volatile:
+          last_login_date:
+          last_updated:
+          login_count:

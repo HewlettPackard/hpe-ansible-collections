@@ -1,0 +1,12 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# A name no group has fails the lookup.
+- name: Look up a group that does not exist
+  block:
+    - name: Look up a group that does not exist
+      hpe.morpheus.group_info:
+        name: "{{ group_info_name_missing }}"
+      register: group_info_missing
+      failed_when: "'no group found' not in (group_info_missing.msg | default(''))"

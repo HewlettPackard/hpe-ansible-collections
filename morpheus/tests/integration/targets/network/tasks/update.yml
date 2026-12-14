@@ -1,0 +1,270 @@
+---
+# The comprehensive apply; tenant_ids changed in place and untouched when
+# omitted; name and cidr edited in place (the host type allows it); the
+# clears; a rename and a display_name clear in one run. Selects the network
+# by id throughout: its id never changes.
+
+- name: Apply many changes at once
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    description: Updated description
+    display_name: shown
+    cidr: 10.214.0.0/24
+    gateway: 10.214.0.1
+    dns_primary: 10.214.0.53
+    dns_secondary: 10.214.0.54
+    search_domains: updated.test
+    no_proxy: 10.0.0.0/8
+    dhcp_server: true
+    active: true
+    allow_static_override: true
+    appliance_url_proxy_bypass: false
+    vlan_id: 2212
+    labels: [acctest, Updated]
+    tenant_ids: "{{ ([network_tenant_id | int] + ([network_other_tenant_id | int] if network_other_tenant_id is defined else [])) | sort }}"
+    pool_id: "{{ network_pool_id | default(omit) }}"
+    network_domain_id: "{{ network_domain_id | default(omit) }}"
+  register: updated
+
+- name: Verify the applied changes
+  ansible.builtin.assert:
+    that:
+      - updated is changed
+      - updated.network.id == network_id | int
+      - updated.network.description == 'Updated description'
+      - updated.network.display_name == 'shown'
+      - updated.network.cidr == '10.214.0.0/24'
+      - updated.network.gateway == '10.214.0.1'
+      - updated.network.dns_primary == '10.214.0.53'
+      - updated.network.dns_secondary == '10.214.0.54'
+      - updated.network.search_domains == 'updated.test'
+      - updated.network.no_proxy == '10.0.0.0/8'
+      - updated.network.dhcp_server == true
+      - updated.network.allow_static_override == true
+      - updated.network.appliance_url_proxy_bypass == false
+      - updated.network.vlan_id == 2212
+      - updated.network.labels == ['Updated', 'acctest']
+      - updated.network.tenant_ids == ([network_tenant_id | int] + ([network_other_tenant_id | int] if network_other_tenant_id is defined else [])) | sort
+      - updated.network.type_code == 'host'
+      - updated.diff.before.description == 'A test host network'
+
+- name: Verify the pool (*)
+  ansible.builtin.assert:
+    that:
+      - updated.network.pool_id == network_pool_id | int
+  when: network_pool_id is defined
+
+- name: Verify the network domain (*)
+  ansible.builtin.assert:
+    that:
+      - updated.network.network_domain_id == network_domain_id | int
+  when: network_domain_id is defined
+
+- name: Apply the same changes again
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    description: Updated description
+    display_name: shown
+    cidr: 10.214.0.0/24
+    gateway: 10.214.0.1
+    dns_primary: 10.214.0.53
+    dns_secondary: 10.214.0.54
+    search_domains: updated.test
+    no_proxy: 10.0.0.0/8
+    dhcp_server: true
+    active: true
+    allow_static_override: true
+    appliance_url_proxy_bypass: false
+    vlan_id: 2212
+    # Morpheus may re-case labels; a different case is not a change.
+    labels: [ACCTEST, Updated]
+    tenant_ids: "{{ ([network_tenant_id | int] + ([network_other_tenant_id | int] if network_other_tenant_id is defined else [])) | sort }}"
+    pool_id: "{{ network_pool_id | default(omit) }}"
+    network_domain_id: "{{ network_domain_id | default(omit) }}"
+  register: updated_again
+
+- name: Verify the re-apply is idempotent
+  ansible.builtin.assert:
+    that:
+      - updated_again is not changed
+
+# Omitting tenant_ids leaves them alone.
+
+- name: Change only the description
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    description: Second description
+  register: tenants_untouched
+
+- name: Verify the tenants were left alone
+  ansible.builtin.assert:
+    that:
+      - tenants_untouched is changed
+      - tenants_untouched.network.description == 'Second description'
+      - tenants_untouched.network.tenant_ids == updated.network.tenant_ids
+
+# tenant_ids is the complete set, changed in place (*).
+
+- name: Narrow tenant_ids to the caller's tenant (*)
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    tenant_ids: ["{{ network_tenant_id }}"]
+  register: tenants_narrowed
+  when: network_other_tenant_id is defined
+
+- name: Verify the narrowed tenants (*)
+  ansible.builtin.assert:
+    that:
+      - tenants_narrowed is changed
+      - tenants_narrowed.network.tenant_ids == [network_tenant_id | int]
+      - tenants_narrowed.network.id == network_id | int
+  when: network_other_tenant_id is defined
+
+# null clears strings, ids, the VLAN and lists alike.
+# tenant_ids cleared revokes every tenant but the owner, whom Morpheus keeps.
+
+- name: Clear the clearable attributes
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    description: null
+    gateway: null
+    dns_primary: null
+    dns_secondary: null
+    search_domains: null
+    no_proxy: null
+    vlan_id: null
+    labels: null
+    tenant_ids: null
+    pool_id: "{{ none if network_pool_id is defined else omit }}"
+    network_domain_id: "{{ none if network_domain_id is defined else omit }}"
+  register: cleared
+
+- name: Verify the clears
+  ansible.builtin.assert:
+    that:
+      - cleared is changed
+      - cleared.network.id == network_id | int
+      - cleared.network.description is none
+      - cleared.network.gateway is none
+      - cleared.network.dns_primary is none
+      - cleared.network.dns_secondary is none
+      - cleared.network.search_domains is none
+      - cleared.network.no_proxy is none
+      - cleared.network.vlan_id is none
+      - cleared.network.pool_id is none
+      - cleared.network.network_domain_id is none
+      - cleared.network.labels == []
+      # The owner alone: the network was created by the caller's tenant.
+      - cleared.network.tenant_ids == [network_tenant_id | int]
+      # Untouched.
+      - cleared.network.cidr == '10.214.0.0/24'
+      - cleared.network.display_name == 'shown'
+
+- name: Clear the same attributes again, the strings and lists with the empty values
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    description: ""
+    gateway: ""
+    dns_primary: ""
+    dns_secondary: ""
+    search_domains: ""
+    no_proxy: ""
+    vlan_id: null
+    labels: []
+    tenant_ids: []
+    pool_id: "{{ none if network_pool_id is defined else omit }}"
+    network_domain_id: "{{ none if network_domain_id is defined else omit }}"
+  register: cleared_again
+
+- name: Verify the clears are idempotent, whichever form clears (tenant_ids [] converged on the owner)
+  ansible.builtin.assert:
+    that:
+      - cleared_again is not changed
+
+- name: Clear the CIDR on its own
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    cidr: null
+  register: cidr_cleared
+
+- name: Verify the CIDR clear
+  ansible.builtin.assert:
+    that:
+      - cidr_cleared is changed
+      - cidr_cleared.network.cidr is none
+
+# Morpheus fills an empty display name from a new name unless the stored one
+# is set -- so clearing a set display name in the same request as the rename
+# lands.
+
+- name: Rename the network and clear its display name in one run
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    name: "{{ network_name_renamed }}"
+    display_name: null
+    cidr: 10.215.0.0/24
+  register: renamed
+
+- name: Record the new name (later phases select by id; the cleanup by name)
+  ansible.builtin.set_fact:
+    network_current_name: "{{ network_name_renamed }}"
+
+- name: Verify the rename kept the network and cleared the display name
+  ansible.builtin.assert:
+    that:
+      - renamed is changed
+      - renamed.network.id == network_id | int
+      - renamed.network.name == network_name_renamed
+      - renamed.network.display_name is none
+      - renamed.network.cidr == '10.215.0.0/24'
+
+- name: Rename again with the same arguments
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    name: "{{ network_name_renamed }}"
+    display_name: null
+    cidr: 10.215.0.0/24
+  register: renamed_again
+
+- name: Verify the rename is idempotent
+  ansible.builtin.assert:
+    that:
+      - renamed_again is not changed
+      - renamed_again.network.display_name is none
+
+# A rename onto an already empty display name. Morpheus fills the new name in
+# whatever the request says for displayName, so the module clears it with a
+# second update once the rename has landed.
+
+- name: Rename the network again, keeping the empty display name
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    name: "{{ network_name_renamed_twice }}"
+    display_name: ""
+    cidr: 10.215.0.0/24
+  register: renamed_twice
+
+- name: Record the newest name
+  ansible.builtin.set_fact:
+    network_current_name: "{{ network_name_renamed_twice }}"
+
+- name: Verify the second rename left the display name empty
+  ansible.builtin.assert:
+    that:
+      - renamed_twice is changed
+      - renamed_twice.network.name == network_name_renamed_twice
+      - renamed_twice.network.display_name is none
+
+- name: Rename again with the same arguments
+  hpe.morpheus.network:
+    id: "{{ network_id }}"
+    name: "{{ network_name_renamed_twice }}"
+    display_name: ""
+    cidr: 10.215.0.0/24
+  register: renamed_twice_again
+
+- name: Verify the second rename is idempotent
+  ansible.builtin.assert:
+    that:
+      - renamed_twice_again is not changed
+      - renamed_twice_again.network.display_name is none

@@ -1,0 +1,64 @@
+---
+# Named "create" for the phase knob, though it creates nothing: the tenant
+# looked up is the calling tenant, recorded by setup_morpheus.
+#
+# Only a master-tenant caller can look itself up: the API shows a non-master
+# caller only its own sub-tenants (AccountsController.loadAccount does
+# findByIdAndParentAccount, loadAccountList filters on parentAccount.id), so
+# as a sub-tenant the by-id lookup would 404 and the by-name lookup would
+# find nothing. Both lookups are therefore skipped for a sub-tenant caller.
+
+- name: Note when the lookups are skipped
+  ansible.builtin.debug:
+    msg: >-
+      The caller {{ morpheus_test_tenant_name }} is a sub-tenant, which the API does not
+      let look itself up (it sees only its own sub-tenants): the by-id and by-name
+      lookups are skipped. Run the target as the master tenant to exercise them.
+  when: not morpheus_test_is_master | bool
+
+# The tenant is found by id and its
+# attributes are reported.
+- name: Look up the tenant by id
+  when: morpheus_test_is_master | bool
+  block:
+    - name: Look up the tenant by id
+      hpe.morpheus.tenant_info:
+        id: "{{ morpheus_test_tenant_id }}"
+      register: tenant_info_by_id
+
+    - name: Verify the tenant found by id
+      ansible.builtin.assert:
+        that:
+          - tenant_info_by_id is not changed
+          - tenant_info_by_id.tenant.id == morpheus_test_tenant_id | int
+          - tenant_info_by_id.tenant.name == morpheus_test_tenant_name
+          - tenant_info_by_id.tenant.enabled == true
+          - tenant_info_by_id.tenant.master == true
+          - tenant_info_by_id.tenant.currency is string
+          - tenant_info_by_id.tenant.base_role_id is number
+          - tenant_info_by_id.tenant.user_count is number
+          - tenant_info_by_id.tenant.date_created is match('^\d{4}-\d{2}-\d{2}T')
+
+# The same tenant is found by name.
+- name: Look up the tenant by name
+  when: morpheus_test_is_master | bool
+  block:
+    - name: Look up the tenant by name
+      hpe.morpheus.tenant_info:
+        name: "{{ morpheus_test_tenant_name }}"
+      register: tenant_info_by_name
+
+    # The fixture is the shared calling tenant, so instance_count,
+    # user_count and last_updated can move between the two lookups on a
+    # busy appliance: compare the stable attributes rather than the whole
+    # record.
+    - name: Verify the tenant found by name is the one found by id
+      ansible.builtin.assert:
+        that:
+          - tenant_info_by_name is not changed
+          - tenant_info_by_name.tenant.id == tenant_info_by_id.tenant.id
+          - tenant_info_by_name.tenant.name == tenant_info_by_id.tenant.name
+          - tenant_info_by_name.tenant.enabled == tenant_info_by_id.tenant.enabled
+          - tenant_info_by_name.tenant.master == tenant_info_by_id.tenant.master
+          - tenant_info_by_name.tenant.subdomain == tenant_info_by_id.tenant.subdomain
+          - tenant_info_by_name.tenant.currency == tenant_info_by_id.tenant.currency

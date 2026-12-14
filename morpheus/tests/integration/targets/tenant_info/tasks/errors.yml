@@ -1,0 +1,12 @@
+---
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+# A name no tenant has fails the lookup.
+- name: Look up a tenant that does not exist
+  block:
+    - name: Look up a tenant that does not exist
+      hpe.morpheus.tenant_info:
+        name: "{{ tenant_info_name_missing }}"
+      register: tenant_info_missing
+      failed_when: "'no tenant found' not in (tenant_info_missing.msg | default(''))"

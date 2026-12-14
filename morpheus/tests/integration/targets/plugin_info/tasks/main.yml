@@ -1,0 +1,50 @@
+---
+# Integration tests for hpe.morpheus.plugin_info.
+#
+# create.yml   a loaded, enabled plugin discovered on the appliance (the
+#              prepackaged morpheus-infoblox-plugin when installed, otherwise
+#              another, so the target runs on appliances without Infoblox) is
+#              looked up by code: id, code, status loaded, enabled, name,
+#              version, and every attribute against a raw GET. is_prepackaged
+#              is asserted as the raw GET reports it: the API carries
+#              isPrepackaged only after 9.0.1 (absent is false). The same
+#              plugin by id equals the by-code result.
+# errors.yml   an unknown code ("no plugin found"); id and code together,
+#              and neither, refused -- also pinned before any API call by
+#              unit tests (test_plugin_info.py).
+#
+# The plugin target's create.yml additionally reads the skeleton plugin it
+# installs back with plugin_info and asserts both modules report it
+# identically (the jar arguments aside).
+#
+# This target only reads, so it needs no capability (installing plugins is
+# appliance-wide; reading them is not). It makes no change at all, so there is
+# no always: cleanup, nothing for morpheus_test_keep to keep and nothing to
+# register in sweep.yml.
+#
+# Needs a live appliance; see tests/integration/integration_config.yml.template.
+#
+# Knobs (set via `make integration PHASES=...`, which writes them into
+# integration_config.yml, or directly in that file):
+#   morpheus_test_phases  which phases to run, default all: create, errors.
+#                         create always runs (it discovers the fixture).
+
+- name: Pick unique names for this run
+  ansible.builtin.set_fact:
+    morpheus_test_run_id: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_lowercase', 'digits'], length=8) }}"
+
+- name: Derive the test fixtures
+  ansible.builtin.set_fact:
+    plugin_info_code_missing: "{{ morpheus_test_prefix }}-missing-{{ morpheus_test_run_id }}"
+
+- name: Run the selected phases of the plugin_info module tests
+  module_defaults:
+    hpe.morpheus.plugin_info: "{{ morpheus_auth }}"
+  # The API tracing switches, when `make integration` was run with them.
+  environment: "{{ morpheus_test_environment }}"
+  block:
+    - name: Run phase
+      ansible.builtin.include_tasks: "{{ phase }}.yml"
+      loop: "{{ plugin_info_test_all_phases | select('in', morpheus_test_phases + ['create']) | list }}"
+      loop_control:
+        loop_var: phase

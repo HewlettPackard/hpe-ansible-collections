@@ -1,0 +1,101 @@
+---
+# Refusals: create-time requirements (CREATE_REQUIRED), an IPv6 pool type
+# (ip_ranges cannot carry its CIDR), the immutable type_code failing rather
+# than replacing the pool, and an unknown id never turned into a create.
+# Expected failures are written as `failed_when: <not the expected message>`
+# so that the refusal shows as ok and anything else fails the run.
+
+- name: Try to manage a network pool without a selector
+  hpe.morpheus.network_pool:
+    type_code: morpheus
+  register: network_pool_no_selector
+  failed_when: "network_pool_no_selector.msg | default('') is not search('one of the following is required: id, name')"
+
+- name: Try to create a network pool without a range
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name_missing }}"
+    type_code: morpheus
+  register: network_pool_no_range
+  failed_when: "network_pool_no_range.msg | default('') is not search('required to create it: ip_ranges')"
+
+- name: Try to create a network pool without a type
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name_missing }}"
+    ip_ranges:
+      starting_address: 10.0.1.10
+      ending_address: 10.0.1.50
+  register: network_pool_no_type
+  failed_when: "network_pool_no_type.msg | default('') is not search('required to create it: type_code')"
+
+- name: Try to create a network pool with half a range
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name_missing }}"
+    type_code: morpheus
+    ip_ranges:
+      starting_address: 10.0.1.10
+  register: network_pool_half_range
+  failed_when: "network_pool_half_range.msg | default('') is not search('ip_ranges needs both starting_address and ending_address')"
+
+# IPv6 pools take a CIDR range that ip_ranges cannot express: refused by the
+# module before any call (the API would reject the create too).
+- name: Try to create an IPv6 network pool
+  hpe.morpheus.network_pool:
+    name: "{{ network_pool_name_missing }}"
+    type_code: morpheusipv6
+    ip_ranges:
+      starting_address: "fd00:10::10"
+      ending_address: "fd00:10::50"
+  register: network_pool_ipv6
+  failed_when: "network_pool_ipv6.msg | default('') is not search('IPv6 pools are not supported')"
+
+- name: Try to change the type of the network pool
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+    type_code: morpheusipv6
+  register: network_pool_retype
+  failed_when: "network_pool_retype.msg | default('') is not search('type_code cannot be changed')"
+
+- name: Try to delete the network pool under a different type
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+    type_code: morpheusipv6
+    state: absent
+  register: network_pool_retype_absent
+  failed_when: "network_pool_retype_absent.msg | default('') is not search('type_code cannot be changed')"
+
+- name: Try to manage a network pool by an id that does not exist
+  hpe.morpheus.network_pool:
+    id: 2147483647
+    name: "{{ network_pool_name_ghost }}"
+    type_code: morpheus
+    ip_ranges:
+      starting_address: 10.0.1.10
+      ending_address: 10.0.1.50
+  register: network_pool_ghost
+  failed_when: "network_pool_ghost.msg | default('') is not search('not found; omit id to create a new network pool')"
+
+- name: Look for anything the refusals created
+  hpe.morpheus.network_pool:
+    name: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ network_pool_name_missing }}"
+    - "{{ network_pool_name_ghost }}"
+  register: network_pool_leaks
+
+- name: Verify nothing leaked
+  ansible.builtin.assert:
+    that:
+      - network_pool_leaks.results | map(attribute='changed') | list == [false, false]
+
+- name: Read the network pool under test
+  hpe.morpheus.network_pool:
+    id: "{{ network_pool_id }}"
+  register: network_pool_untouched
+
+- name: Verify the pool is unchanged after the refusals
+  ansible.builtin.assert:
+    that:
+      - network_pool_untouched is not changed
+      - network_pool_untouched.network_pool.type_code == 'morpheus'
+      - network_pool_untouched.network_pool.name == network_pool_current_name

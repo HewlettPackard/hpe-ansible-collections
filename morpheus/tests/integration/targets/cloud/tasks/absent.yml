@@ -1,0 +1,109 @@
+---
+# Deletion, with check mode and idempotency. The
+# appliance removes a cloud asynchronously: it may answer for a short while
+# with status "removing", which the module reports as absent.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.cloud:
+    name: "{{ cloud_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.cloud.id == cloud_id | int
+      - delete_predicted.diff.after is none
+
+- name: Confirm the cloud still exists
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+  register: still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - still_there is not changed
+      - still_there.cloud.id == cloud_id | int
+
+# force defaults to false, so the appliance's guard applies: a cloud still
+# assigned to groups is not deleted.
+- name: Try to delete without force while the cloud is assigned to groups
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+    state: absent
+  register: unforced
+  failed_when: "unforced is not failed or unforced.msg | default('') is not search('groups')"
+  when: cloud_group_id is defined
+
+- name: Delete the cloud by name
+  hpe.morpheus.cloud:
+    name: "{{ cloud_current_name }}"
+    state: absent
+    force: true
+  register: deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.cloud.id == cloud_id | int
+      - deleted.diff.before.name == cloud_current_name
+      - deleted.diff.after is none
+
+- name: Delete the cloud again
+  hpe.morpheus.cloud:
+    name: "{{ cloud_current_name }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the cloud again by id
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+    state: absent
+  register: deleted_by_id
+
+- name: Verify deleting a missing cloud is not a change
+  ansible.builtin.assert:
+    that:
+      - deleted_again is not changed
+      - deleted_again.cloud is none
+      - deleted_by_id is not changed
+      - deleted_by_id.cloud is none
+
+- name: Wait for the appliance to finish removing the cloud
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/zones/{{ cloud_id }}"
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+    status_code: [200, 404]
+  register: removal
+  until: removal.status == 404
+  retries: 30
+  delay: 5
+
+- name: Try to read the deleted cloud by id
+  hpe.morpheus.cloud:
+    id: "{{ cloud_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found')"
+
+- name: Delete the generic, minimal and out-of-band clouds by id
+  hpe.morpheus.cloud:
+    id: "{{ item }}"
+    state: absent
+    force: true
+  loop:
+    - "{{ generic.cloud.id }}"
+    - "{{ minimal.cloud.id }}"
+    - "{{ out_of_band.cloud.id }}"
+  register: others_deleted
+
+- name: Verify the other clouds were deleted
+  ansible.builtin.assert:
+    that:
+      - others_deleted.results | map(attribute='changed') | list == [true, true, true]

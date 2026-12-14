@@ -1,0 +1,51 @@
+---
+# A full set of values applied and read back, then scheduled_backups and
+# retention_count changed in place. backup_appliance stays false: true
+# creates a real appliance database backup job.
+
+- name: Apply the example's settings
+  hpe.morpheus.setting_backup:
+    scheduled_backups: true
+    create_backups: true
+    backup_appliance: false
+    retention_count: 21
+    default_backup_schedule_id: "{{ setting_backup_schedule_id if setting_backup_schedule_id is not none else omit }}"
+    default_backup_storage_bucket_id: "{{ setting_backup_bucket_id if setting_backup_bucket_id is not none else omit }}"
+  register: setting_backup_example
+
+- name: Verify the example's settings were returned
+  ansible.builtin.assert:
+    that:
+      - setting_backup_example.setting_backup.scheduled_backups is true
+      - setting_backup_example.setting_backup.create_backups is true
+      - setting_backup_example.setting_backup.backup_appliance is false
+      - setting_backup_example.setting_backup.retention_count == 21
+      - setting_backup_schedule_id is none or setting_backup_example.setting_backup.default_backup_schedule_id == setting_backup_schedule_id | int
+      - setting_backup_bucket_id is none or setting_backup_example.setting_backup.default_backup_storage_bucket_id == setting_backup_bucket_id | int
+      # The ids were not the defaults before, so pointing at them is a change.
+      - (setting_backup_schedule_id is none and setting_backup_bucket_id is none) or setting_backup_example is changed
+
+- name: Change scheduled_backups and retention_count in place
+  hpe.morpheus.setting_backup:
+    scheduled_backups: false
+    retention_count: 7
+  register: setting_backup_updated
+  diff: true
+
+- name: Read the settings back through the API
+  ansible.builtin.include_tasks: read_settings.yml
+
+- name: Verify the update was applied and reported
+  ansible.builtin.assert:
+    that:
+      - setting_backup_updated is changed
+      - setting_backup_updated.setting_backup.scheduled_backups is false
+      - setting_backup_updated.setting_backup.retention_count == 7
+      - setting_backup_updated.setting_backup.create_backups is true
+      - setting_backup_updated.diff.before.scheduled_backups is true
+      - setting_backup_updated.diff.before.retention_count == 21
+      - setting_backup_updated.diff.after.retention_count == 7
+      - setting_backup_read.backupsEnabled is false
+      - setting_backup_read.retentionCount == 7
+      - setting_backup_read.createBackups is true
+      - setting_backup_read.backupAppliance is false

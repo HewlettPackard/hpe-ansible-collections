@@ -1,0 +1,80 @@
+---
+# Deletion, with check mode and idempotency.
+
+- name: Predict the deletion in check mode
+  hpe.morpheus.group:
+    name: "{{ group_current_name }}"
+    state: absent
+  check_mode: true
+  diff: true
+  register: delete_predicted
+
+- name: Verify the deletion was predicted but not performed
+  ansible.builtin.assert:
+    that:
+      - delete_predicted is changed
+      - delete_predicted.group.id == group_id | int
+      - delete_predicted.diff.after is none
+
+- name: Confirm the group still exists
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+  register: still_there
+
+- name: Verify check mode did not delete
+  ansible.builtin.assert:
+    that:
+      - still_there is not changed
+      - still_there.group.id == group_id | int
+
+- name: Delete the group by name
+  hpe.morpheus.group:
+    name: "{{ group_current_name }}"
+    state: absent
+  register: deleted
+
+- name: Verify the deletion
+  ansible.builtin.assert:
+    that:
+      - deleted is changed
+      - deleted.group.id == group_id | int
+      - deleted.diff.before.name == group_current_name
+      - deleted.diff.after is none
+
+- name: Delete the group again
+  hpe.morpheus.group:
+    name: "{{ group_current_name }}"
+    state: absent
+  register: deleted_again
+
+- name: Delete the group again by id
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+    state: absent
+  register: deleted_by_id
+
+- name: Verify deleting a missing group is not a change
+  ansible.builtin.assert:
+    that:
+      - deleted_again is not changed
+      - deleted_again.group is none
+      - deleted_by_id is not changed
+      - deleted_by_id.group is none
+
+- name: Try to read the deleted group by id
+  hpe.morpheus.group:
+    id: "{{ group_id }}"
+  register: gone
+  failed_when: "gone.msg | default('') is not search('not found')"
+
+- name: Delete the minimal group by id
+  hpe.morpheus.group:
+    id: "{{ minimal.group.id }}"
+    state: absent
+  register: minimal_deleted
+
+- name: Verify the minimal group was deleted
+  ansible.builtin.assert:
+    that:
+      - minimal_deleted is changed
+      - minimal_deleted.group.name == group_name_minimal

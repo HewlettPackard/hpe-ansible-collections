@@ -1,0 +1,209 @@
+---
+# A plan with only the required attributes (plus a sort order), read back by
+# id, deleted out of band and recreated; a plan with every attribute.
+
+- name: Set the attributes of the required-attributes plan
+  ansible.builtin.set_fact:
+    plan_required_args:
+      name: "{{ plan_name }}"
+      code: "{{ plan_code }}"
+      provision_type_code: "{{ service_plan_provision_type }}"
+      max_memory: 4294967296
+      max_storage: 0
+      cores_per_socket: 1
+      sort_order: 10000
+    # This appliance's first price set, or none when it has none (an empty
+    # list is a valid "no price sets").
+    plan_price_set_list: "{{ plan_price_set_ids[:1] | map('int') | list }}"
+
+- name: Predict the creation in check mode
+  hpe.morpheus.service_plan:
+  args: "{{ plan_required_args }}"
+  check_mode: true
+  diff: true
+  register: create_predicted
+
+- name: Look for the plan after the check-mode run
+  hpe.morpheus.service_plan:
+    name: "{{ plan_name }}"
+    state: absent
+  check_mode: true
+  register: not_created
+
+- name: Verify check mode predicted the creation without creating it
+  ansible.builtin.assert:
+    that:
+      - create_predicted is changed
+      - create_predicted.service_plan.name == plan_name
+      - create_predicted.service_plan.id is none
+      - create_predicted.service_plan.config_ranges is none
+      - create_predicted.service_plan.price_set_ids == []
+      - create_predicted.diff.before is none
+      - not_created is not changed
+      - not_created.service_plan is none
+
+- name: Create the required-attributes plan
+  hpe.morpheus.service_plan:
+  args: "{{ plan_required_args }}"
+  register: created_first
+
+- name: Verify the created plan
+  ansible.builtin.assert:
+    that:
+      - created_first is changed
+      - created_first.service_plan.id is number
+      - created_first.service_plan.name == plan_name
+      - created_first.service_plan.code == plan_code
+      - created_first.service_plan.provision_type_code == service_plan_provision_type
+      - created_first.service_plan.max_memory == 4294967296
+      - created_first.service_plan.max_storage == 0
+      - created_first.service_plan.cores_per_socket == 1
+      - created_first.service_plan.sort_order == 10000
+      # The spec defaults, applied at create time.
+      - created_first.service_plan.add_volumes == false
+      - created_first.service_plan.custom_cores == false
+      - created_first.service_plan.custom_max_memory == false
+      - created_first.service_plan.custom_max_storage == false
+      - created_first.service_plan.memory_size_type == 'mb'
+      - created_first.service_plan.storage_size_type == 'gb'
+      # MORPH-18341: max_disks was left out of the task, so the create request
+      # must not carry it and Morpheus keeps the plan without a disk-count
+      # limit; a 0 here made every instance on the plan fail with "Number of
+      # volumes must be between 1 and 0".
+      - created_first.service_plan.max_disks is none
+      - created_first.service_plan.max_cpu is none
+      - created_first.service_plan.description is none
+      - created_first.service_plan.price_set_ids == []
+      - created_first.service_plan.config_ranges is none
+
+- name: Create the required-attributes plan again
+  hpe.morpheus.service_plan:
+  args: "{{ plan_required_args }}"
+  register: created_again
+
+- name: Read the plan back by id only
+  hpe.morpheus.service_plan:
+    id: "{{ created_first.service_plan.id }}"
+  register: read_by_id
+
+- name: Verify the re-run and the read by id change nothing
+  ansible.builtin.assert:
+    that:
+      - created_again is not changed
+      - created_again.service_plan == created_first.service_plan
+      - read_by_id is not changed
+      - read_by_id.service_plan == created_first.service_plan
+
+# The plan is deleted outside Ansible; the next run must create it again
+# rather than fail. Morpheus soft-deletes plans: the deleted one still turns
+# up in a listing that includes inactive plans, and the module must not
+# mistake it for the plan to manage.
+- name: Delete the plan out of band through the API
+  ansible.builtin.uri:
+    url: "{{ morpheus_api_url }}/api/service-plans/{{ created_first.service_plan.id }}"
+    method: DELETE
+    headers:
+      Authorization: "Bearer {{ morpheus_raw_token }}"
+    validate_certs: "{{ morpheus_validate_certs }}"
+
+- name: Run the task after the out-of-band delete
+  hpe.morpheus.service_plan:
+  args: "{{ plan_required_args }}"
+  register: created
+
+- name: Run the task once more, expecting no change
+  hpe.morpheus.service_plan:
+  args: "{{ plan_required_args }}"
+  register: created_settled
+
+- name: Verify the plan was recreated and is settled
+  ansible.builtin.assert:
+    that:
+      - created is changed
+      - created.service_plan.id != created_first.service_plan.id
+      - created.service_plan.name == plan_name
+      - created.service_plan.code == plan_code
+      - created_settled is not changed
+      - created_settled.service_plan == created.service_plan
+
+- name: Record the plan the later phases use
+  ansible.builtin.set_fact:
+    plan_id: "{{ created.service_plan.id }}"
+
+# A plan with every attribute, including the per-disk size range.
+- name: Set the attributes of the all-attributes plan
+  ansible.builtin.set_fact:
+    plan_all_args:
+      name: "{{ plan_name_all }}"
+      code: "{{ plan_code_all }}"
+      provision_type_code: "{{ service_plan_provision_type }}"
+      description: test serviceplan
+      max_memory: 4294967296
+      max_storage: 0
+      max_cores: 1
+      max_cpu: 0
+      max_disks: 2
+      cores_per_socket: 1
+      add_volumes: true
+      custom_cores: true
+      custom_cpu: false
+      custom_max_memory: true
+      custom_max_storage: true
+      memory_size_type: mb
+      storage_size_type: gb
+      sort_order: 10000
+      price_set_ids: "{{ plan_price_set_list }}"
+      config_ranges:
+        min_storage: 1
+        max_storage: 2
+        min_memory: 1048576
+        max_memory: 2097152
+        min_cores: 1
+        max_cores: 2
+        min_sockets: 1
+        max_sockets: 10
+        min_cores_per_socket: 1
+        max_cores_per_socket: 10
+        min_per_disk_size: 1
+        max_per_disk_size: 100
+
+- name: Create the all-attributes plan
+  hpe.morpheus.service_plan:
+  args: "{{ plan_all_args }}"
+  diff: true
+  register: created_all
+
+- name: Create the all-attributes plan again
+  hpe.morpheus.service_plan:
+  args: "{{ plan_all_args }}"
+  register: created_all_again
+
+- name: Verify the all-attributes plan
+  ansible.builtin.assert:
+    that:
+      - created_all is changed
+      - created_all.service_plan.id is number
+      - created_all.service_plan.name == plan_name_all
+      - created_all.service_plan.code == plan_code_all
+      - created_all.service_plan.provision_type_code == service_plan_provision_type
+      - created_all.service_plan.description == 'test serviceplan'
+      - created_all.service_plan.max_memory == 4294967296
+      - created_all.service_plan.max_storage == 0
+      - created_all.service_plan.max_cores == 1
+      # An explicit 0 is sent and stored.
+      - created_all.service_plan.max_cpu == 0
+      - created_all.service_plan.max_disks == 2
+      - created_all.service_plan.cores_per_socket == 1
+      - created_all.service_plan.add_volumes == true
+      - created_all.service_plan.custom_cores == true
+      - created_all.service_plan.custom_cpu == false
+      - created_all.service_plan.custom_max_memory == true
+      - created_all.service_plan.custom_max_storage == true
+      - created_all.service_plan.memory_size_type == 'mb'
+      - created_all.service_plan.storage_size_type == 'gb'
+      - created_all.service_plan.sort_order == 10000
+      - created_all.service_plan.price_set_ids == plan_price_set_list
+      - created_all.service_plan.config_ranges == plan_all_args.config_ranges
+      - created_all.diff.before is none
+      - created_all_again is not changed
+      - created_all_again.service_plan == created_all.service_plan

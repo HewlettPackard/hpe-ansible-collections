@@ -1,0 +1,21 @@
+---
+# Phases of the option_source_value_info target in the order they must run;
+# morpheus_test_phases (setup_morpheus defaults, overridable from
+# integration_config.yml) selects a subset. A lookup has no check_mode,
+# update or absent phase.
+option_source_value_info_test_all_phases:
+  - create
+  - errors
+
+# Optional provisioning context for the zonePools / zoneNetworkOptions tests
+# (an HVM cluster's cloud, layout and pool). Set them in
+# tests/integration/integration_config.yml to run those tests; unset, the
+# tests are skipped with a message.
+#   option_source_value_info_cloud_id:   a cloud (enough for the missing-context hint)
+#   option_source_value_info_layout_id:  a layout whose provision type that cloud offers
+#   option_source_value_info_pool_id:    one of its resource pools, as pool-<id>
+#   option_source_value_info_network_id: a network zoneNetworkOptions offers there, as network-<id>
+option_source_value_info_cloud_id: ""
+option_source_value_info_layout_id: ""
+option_source_value_info_pool_id: ""
+option_source_value_info_network_id: ""
